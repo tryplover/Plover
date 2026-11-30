@@ -89,13 +89,13 @@ Fit with Plover's rules (§1.3 no guilt, §1.5 non-goals, §2.3 the content scri
 
 Re-ranked by the skeptic for an extension specifically, with confidence levels:
 
-1. **Win the first session and the permission grant** (high). The buddy is invisible without the all-sites grant, and early uninstalls hurt ranking. → #611, plus a new issue to measure the grant rate and add an exit survey.
-2. **Store presence** (high): apply for the Featured badge, a listing that shows the bird moving on a real page, and a gentle review prompt after a celebration.
-3. **Ship the designed reason-to-return loop** (medium): §9.14 weekly goal, §9.12 recap, §9.2 wrap-up.
-4. **Finish the starting aids** (medium): §9.8 "Just 5 min" UI and §9.9.
+1. **Win the first session and the permission grant** (high). The buddy is invisible without the all-sites grant, and early uninstalls hurt ranking. → #611, #620.
+2. **Store presence** (high): apply for the Featured badge, a listing that shows the bird moving on a real page, and a gentle review prompt after a celebration. → #619
+3. **Ship the designed reason-to-return loop** (medium): §9.14 weekly goal, §9.12 recap, §9.2 wrap-up. → #621
+4. **Finish the starting aids** (medium): §9.8 "Just 5 min" UI and §9.9. → #622
 5. **Soft blocking** (medium): #605. Otto and Focus Bear both use it, and it settles §10.
 6. **A relationship that only grows** (medium-low, needs art): #618.
-7. **An opt-in new-tab companion** (low-medium): test after launch.
+7. **An opt-in new-tab companion** (low-medium): test after launch. → #623
 8. **A creator or community launch** in ADHD and study circles (low confidence, high variance): a go-to-market task, not a feature.
 
 Deliberately dropped: kill-on-leave, punitive HP, paid hard commitment, co-focus, a cosmetics economy, and monetisation tiers (Plover has no payments).
@@ -104,4 +104,4 @@ Deliberately dropped: kill-on-leave, punitive HP, paid hard commitment, co-focus
 
 - No competitor publishes D1, D7 or D30 retention. "Works" for the cute apps means ratings and review themes, which carry survivorship bias. Duolingo's first-party numbers are the only causal data, and they come from a push-driven mobile app.
 - Corrected during verification: Focus Bear's price and users, Opal's lifetime plan, Flora's tree count, Forest's country count (now 157), Otto's tagline (now "Block sites, Focus mindfully"), and Finch's "27% of negative reviews mention price" (Appbot's own counts give 13.8%).
-- §1.5 still lists "a public listing" as after-launch, while §1.4 says the listing is public. One of them is stale.
+- §1.5 listed "a public listing" as after-launch while §1.4 (and CLAUDE.md) say the listing is public. This PR removes the stale §1.5 item.
