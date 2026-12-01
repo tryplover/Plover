@@ -294,6 +294,8 @@ The bar every surface (popup, panel, options, blocked page, history) is held to.
 
 **Outbound hosts (documented allowlist):** the `plover-server` Cloud Run URL (step suggestions), the project's `*.supabase.co` (auth), `accounts.google.com` (OAuth), `www.googleapis.com` (Calendar). Fonts and assets are bundled. A new host is a design change.
 
+**Uninstall survey:** `syncBuddyScript` (install, startup and every permission change) calls `runtime.setUninstallURL` with `https://tryplover.com/bye?v=<version>&site=all|some|none` (`uninstallUrl`, `features/site-access/origins.ts`), so Chrome opens a one-question "what made you leave?" page on the website after removal. The two coarse flags (version, and whether the buddy had all sites, some or none) are all it carries: no task data, no identity. It's a page Chrome opens, not a request Plover makes, so the allowlist above is unchanged. The website owns the page (#620).
+
 **Privacy rules:** the content script reads nothing from the page; no browsing history; no keystroke content (counts only, if ever); no screenshots uploaded anywhere; tasks never leave the device. Privacy policy: https://tryplover.com/privacy.
 
 ---

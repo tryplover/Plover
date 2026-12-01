@@ -1,4 +1,5 @@
 import { httpHostname } from "@/shared/host";
+import { UNINSTALL_URL } from "@/shared/links";
 
 export const ALL_SITES = "<all_urls>";
 
@@ -23,6 +24,13 @@ export function buddyMatches(origins: string[]): string[] {
       ),
     ),
   ].sort();
+}
+
+export function uninstallUrl(version: string, origins: string[]): string {
+  const matches = buddyMatches(origins);
+  const site =
+    matches[0] === ALL_SITES ? "all" : matches.length > 0 ? "some" : "none";
+  return `${UNINSTALL_URL}?v=${version}&site=${site}`;
 }
 
 export function originForUrl(url: string | undefined): string | null {

@@ -26,6 +26,10 @@ beforeEach(async () => {
   const fb = fakeBrowser as unknown as Record<string, unknown>;
   fb.scripting = scripting;
   fb.permissions = { getAll: getAllPermissions };
+  Object.assign(fakeBrowser.runtime, {
+    getManifest: () => ({ version: "1.2.3" }),
+    setUninstallURL: () => Promise.resolve(),
+  });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(T0);
   fetchMock.mockReset();
