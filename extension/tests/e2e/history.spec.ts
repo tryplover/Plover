@@ -20,7 +20,7 @@ test("history: seeded tasks, steps, clear confirm", async ({
   await expect(inProgress).toBeVisible();
   await expect(inProgress.getByText("Plan next week")).toBeVisible();
   await expect(
-    inProgress.getByText("0 of 1 steps · 2 blocks · 1 h 4 m so far"),
+    inProgress.getByText("0 of 1 step · 2 blocks · 1 h 4 m so far"),
   ).toBeVisible();
   await shot(p, "history-1-list");
 

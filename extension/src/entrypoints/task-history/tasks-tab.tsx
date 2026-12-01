@@ -4,15 +4,12 @@ import {
   groupDoneByDay,
   taskStats,
 } from "@/features/tasks/history";
+import { plural } from "@/features/tasks/parking";
 import { inProgressTasks, vaultSearch } from "@/features/stats/stats";
 import { sendCommand } from "@/shared/messages";
 import type { Session, Task } from "@/shared/types";
 
 const UNDO_MS = 5000;
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
 
 function TaskCard({
   task,
@@ -40,7 +37,7 @@ function TaskCard({
     <li className="history-card">
       <p className="history-title">{task.title}</p>
       <p className="history-meta">
-        {`${stepsDone} of ${task.steps.length} steps · ${plural(blocks, "block")} · ${formatDuration(focusMs)} · ${time}`}
+        {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} · ${time}`}
       </p>
       {open && (
         <ul className="history-steps" id={`history-steps-${task.id}`}>
@@ -104,7 +101,7 @@ function InProgressCard({
     <li className="history-card">
       <p className="history-title">{task.title}</p>
       <p className="history-meta">
-        {`${stepsDone} of ${task.steps.length} steps · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far`}
+        {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far`}
       </p>
     </li>
   );

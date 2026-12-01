@@ -3,6 +3,10 @@ import type { ParkedTimer, Task } from "@/shared/types";
 
 export const MIN_PARK_MS = 30_000;
 
+export function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
 export function parkedFrom(
   timer: TimerState,
   config: TimerConfig,
@@ -57,7 +61,7 @@ export function savedTaskCaption(
   blocksPerLongBreak: number,
 ): string {
   const done = task.steps.filter((s) => s.done).length;
-  const steps = `${done} of ${task.steps.length} steps`;
+  const steps = `${done} of ${plural(task.steps.length, "step")}`;
   return task.parked
     ? `${steps} · Block ${(task.parked.blocksCompleted % blocksPerLongBreak) + 1} of ${blocksPerLongBreak}`
     : steps;

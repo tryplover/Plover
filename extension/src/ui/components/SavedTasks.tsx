@@ -171,7 +171,7 @@ export function SavedTasks({
               <p className="plover-saved-meta">
                 {task.parked
                   ? `${formatClock(Math.ceil(task.parked.remainingMs / 1000))} left`
-                  : formatClock(workMinutes * 60)}
+                  : `${workMinutes} min block`}
               </p>
               <div className="plover-row">
                 <button
