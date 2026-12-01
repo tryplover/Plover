@@ -271,7 +271,6 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           {activeTask && !local.transient.checkInPending && (
             <button
               type="button"
-              className="plover-btn-text"
               onClick={() => {
                 setJustDone({ id: activeTask.id, title: activeTask.title });
                 void sendCommand({
@@ -322,27 +321,27 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         </div>
       )}
       {body}
-      <button
-        type="button"
-        className="plover-btn-text plover-link"
-        onClick={() => void browser.runtime.openOptionsPage()}
-      >
-        Settings
-      </button>
-      {(local.sessions.length > 0 ||
-        local.tasks.some((t) => t.doneAt !== null)) && (
+      <div className="plover-row">
         <button
           type="button"
-          className="plover-btn-text plover-link"
-          onClick={() =>
-            void browser.tabs.create({
-              url: browser.runtime.getURL("/task-history.html"),
-            })
-          }
+          onClick={() => void browser.runtime.openOptionsPage()}
         >
-          History
+          Settings
         </button>
-      )}
+        {(local.sessions.length > 0 ||
+          local.tasks.some((t) => t.doneAt !== null)) && (
+          <button
+            type="button"
+            onClick={() =>
+              void browser.tabs.create({
+                url: browser.runtime.getURL("/task-history.html"),
+              })
+            }
+          >
+            History
+          </button>
+        )}
+      </div>
     </div>
   );
 }

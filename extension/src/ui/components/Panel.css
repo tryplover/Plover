@@ -109,13 +109,8 @@
   gap: 16px;
 }
 .plover-timer .plover-row {
-  flex-wrap: nowrap;
   justify-content: space-between;
-  gap: 4px;
-}
-.plover-timer .plover-btn-text {
-  padding: 0 8px;
-  white-space: nowrap;
+  gap: 8px;
 }
 .plover-timer-clock {
   flex: 1;
