@@ -135,6 +135,27 @@
   height: auto;
   aspect-ratio: 256 / 280;
 }
+.plover-buddy-compact .plover-buddy {
+  width: 72px;
+}
+.plover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plover-head-actions {
+  gap: 8px;
+}
+.plover-head-actions button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.plover-switches {
+  display: flex;
+  flex-direction: column;
+}
 .plover-buddy-small .plover-buddy {
   width: 72px;
   height: auto;
