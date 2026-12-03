@@ -32,6 +32,12 @@ export function siteFromInput(input: string): string | null {
   return normalizeDomain(word);
 }
 
+export function droppedPath(input: string): boolean {
+  const rest = input.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+  const i = rest.search(/[/?#]/);
+  return i >= 0 && rest.slice(i) !== "/";
+}
+
 export function isBlockedUrl(url: string, blocklist: string[]): boolean {
   const host = httpHostname(url);
   if (!host) return false;

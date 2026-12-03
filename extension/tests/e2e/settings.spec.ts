@@ -123,3 +123,27 @@ test("settings: start the next block automatically toggle", async ({
     )
     .toBe(true);
 });
+
+test("settings: blocked site says when a path was dropped", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${extensionId}/options.html`);
+  const input = p.getByRole("textbox", { name: "Blocked sites" });
+  await expect(input).toHaveAccessibleDescription(
+    "Blocks the site and its subdomains.",
+  );
+  await input.fill("github.com/tryplover/issues?q=1");
+  await input.press("Enter");
+  await expect(p.getByRole("status").filter({ hasText: "Added" })).toHaveText(
+    "Added github.com: the whole site (Plover blocks by domain, not by page)",
+  );
+  await input.fill("example.com");
+  await input.press("Enter");
+  await expect(p.getByRole("status").filter({ hasText: "Added" })).toHaveText(
+    "Added example.com",
+  );
+});

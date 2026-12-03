@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
-import { siteFromInput } from "@/features/blocking/domains";
+import { droppedPath, siteFromInput } from "@/features/blocking/domains";
 import { ALL_SITES, siteOrigin } from "@/features/site-access/origins";
 import { sendCommand } from "@/shared/messages";
 import { clampInput } from "@/shared/number-input";
@@ -125,16 +125,20 @@ function DomainList({
   items,
   onChange,
   onAdd,
+  hint,
 }: {
   id?: string;
   title: string;
   items: string[];
   onChange: (next: string[]) => void;
   onAdd?: (domain: string) => void;
+  hint?: string;
 }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [notice, setNotice] = useState(false);
+  const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const removeRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusAfter = useRef<{ domain: string | null } | null>(null);
@@ -158,6 +162,7 @@ function DomainList({
     const domain = items[i];
     if (domain === undefined) return;
     focusAfter.current = { domain: items[i + 1] ?? items[i - 1] ?? null };
+    setNotice(false);
     setAnnouncement(`Removed ${domain}`);
     onChange(items.filter((x) => x !== domain));
   }
@@ -170,11 +175,17 @@ function DomainList({
     }
     setError(null);
     setDraft("");
+    setNotice(false);
     onAdd?.(domain);
     if (items.includes(domain)) {
       setAnnouncement(`${domain} is already on the list`);
     } else {
-      setAnnouncement(`Added ${domain}`);
+      if (droppedPath(draft)) {
+        setNotice(true);
+        setAnnouncement(
+          `Added ${domain}: the whole site (Plover blocks by domain, not by page)`,
+        );
+      } else setAnnouncement(`Added ${domain}`);
       onChange([...items, domain]);
     }
   }
@@ -189,6 +200,7 @@ function DomainList({
           type="text"
           value={draft}
           aria-label={title}
+          aria-describedby={hint ? hintId : undefined}
           placeholder="youtube or example.com"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
@@ -197,8 +209,17 @@ function DomainList({
           Add
         </button>
       </div>
+      {hint && (
+        <p className="hint" id={hintId}>
+          {hint}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
-      <p className="plover-sr" role="status" aria-live="polite">
+      <p
+        className={notice ? "hint" : "plover-sr"}
+        role="status"
+        aria-live="polite"
+      >
         {announcement}
       </p>
       <ul className="domain-list">
@@ -303,6 +324,7 @@ function Options() {
       <DomainList
         id="blocked-sites"
         title="Blocked sites"
+        hint="Blocks the site and its subdomains."
         items={settings.blocklist}
         onChange={(blocklist) => save({ blocklist })}
         onAdd={(d) =>

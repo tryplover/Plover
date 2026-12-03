@@ -201,7 +201,7 @@ Every task is kept, with its steps and its place in the timer.
 
 ### 4.6 Site blocking
 
-- A blocklist of domains in settings. The input is forgiving (`siteFromInput`): "youtube" → youtube.com, `yt`/`fb`/`ig`/`insta`/`x` shorthands, full URLs → their domain.
+- A blocklist of domains in settings. The input is forgiving (`siteFromInput`): "youtube" → youtube.com, `yt`/`fb`/`ig`/`insta`/`x` shorthands, full URLs → their domain. Blocking is per domain (subdomains included, no page-level blocking): the field says "Blocks the site and its subdomains.", and when a path, query or hash is dropped the status says "Added github.com: the whole site (Plover blocks by domain, not by page)" (`droppedPath`, #607).
 - While blocking is on (during focus mode, or turned on by hand), `declarativeNetRequest` dynamic rules (`features/blocking/rules.ts`) block those domains. It turns off when the session ends.
 - **Redirect vs plain block:** a redirect to the calm blocked page needs host access to the site; without it the rule is a plain block (Chrome's error page). Adding a site in Settings requests access for that domain so it gets the blocked page. That grant doesn't put the buddy on the site (the buddy ignores subdomain-wildcard origins).
 - The redirect carries the requested URL in the blocked page's hash (`blocked.html#<url>`, DNR `regexSubstitution`; open tabs get the same when blocking turns on) so the page can name the site and offer to continue after focus ends (#525). The page shows the site's host above the heading while it's blocked and, once blocking is off, a **Continue to <host>** link to the original URL. `blockedDestination` only accepts http(s). The URL stays in that tab; nothing is stored.
@@ -236,7 +236,7 @@ One switch: starts or resumes the timer on the current task (when the timer is i
 
 ### 4.11 Settings page
 
-Opens in its own tab. Sections: timer lengths and nudge interval, plus a **Start the next block automatically** switch (helper text "Off: Plover waits for you after each break."; "On: Plover starts the next block after a short break, unless you haven't checked in.") (stepper rows: − value + with a unit; the field can be cleared while typing, and on blur or Enter an empty, zero or invalid value falls back to 1 and anything above the cap is capped: work 90, short break 30, long break 60, blocks 10, nudge 60; `clampInput` in `shared/number-input.ts`), blocklist, buddy (size, hide everywhere, sites without the buddy), calendar connect/disconnect, appearance, account. Site lists share one aligned row layout with a **Remove** text button. Planned redesign: §9.4.
+Opens in its own tab. Sections: timer lengths and nudge interval, plus a **Start the next block automatically** switch (helper text "Off: Plover waits for you after each break."; "On: Plover starts the next block after a short break, unless you haven't checked in.") (stepper rows: − value + with a unit; the field can be cleared while typing, and on blur or Enter an empty, zero or invalid value falls back to 1 and anything above the cap is capped: work 90, short break 30, long break 60, blocks 10, nudge 60; `clampInput` in `shared/number-input.ts`), blocklist, buddy (size, hide everywhere, sites without the buddy), calendar connect/disconnect, appearance, account. Site lists share one aligned row layout with a **Remove** text button. The Blocked sites field has a hint line under it and a visible note when an added site lost its path (#607). Planned redesign: §9.4.
 
 ### 4.12 Welcome page
 
