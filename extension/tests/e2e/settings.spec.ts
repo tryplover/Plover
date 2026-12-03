@@ -12,7 +12,7 @@ test("settings: work block stepper", async ({
   const field = p.getByRole("textbox", { name: "Work block" });
   await field.fill("");
   await field.press("Enter");
-  await expect(field).toHaveValue("1");
+  await expect(field).toHaveValue("5");
   await expect
     .poll(async () =>
       serviceWorker.evaluate(async () => {
@@ -20,10 +20,53 @@ test("settings: work block stepper", async ({
         return (settings as { workMinutes?: number } | undefined)?.workMinutes;
       }),
     )
-    .toBe(1);
+    .toBe(5);
+  await expect(
+    p.getByRole("button", { name: "Decrease work block" }),
+  ).toBeDisabled();
   await p.getByRole("button", { name: "Increase work block" }).click();
-  await expect(field).toHaveValue("2");
+  await expect(field).toHaveValue("6");
   await shot(p, "settings-1-work-block");
+});
+
+test("settings: layout, heads-up lead and shortcut", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 1280, height: 1100 });
+  await p.goto(`chrome-extension://${extensionId}/options.html`);
+  const nav = p.getByRole("navigation", { name: "Settings sections" });
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveCount(7);
+  await expect(p.getByText("Alt+Shift+O")).toBeVisible();
+  await expect(
+    p.getByRole("button", { name: "Change shortcut" }),
+  ).toBeVisible();
+  await shot(p, "settings-3-wide");
+
+  await p.locator("label.segment", { hasText: "10 min" }).click();
+  await expect(p.getByRole("radio", { name: "10 min" })).toBeChecked();
+  await expect
+    .poll(() =>
+      serviceWorker.evaluate(async () => {
+        const { settings } = await chrome.storage.sync.get("settings");
+        return (settings as { headsUpMinutes?: number } | undefined)
+          ?.headsUpMinutes;
+      }),
+    )
+    .toBe(10);
+
+  await p.setViewportSize({ width: 700, height: 1100 });
+  await expect(nav).toBeHidden();
+  await shot(p, "settings-4-narrow");
+
+  await p.setViewportSize({ width: 1280, height: 1100 });
+  await p.emulateMedia({ colorScheme: "dark" });
+  await shot(p, "settings-5-dark");
 });
 
 test("settings: site list names, focus and announcements", async ({

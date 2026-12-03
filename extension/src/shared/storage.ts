@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   longBreakMinutes: 15,
   blocksPerLongBreak: 4,
   focusNudgeMinutes: 15,
+  headsUpMinutes: 5,
   blocklist: [],
   buddyCorner: "bottom-right",
   buddySize: "medium",

@@ -13,6 +13,7 @@ export interface Settings {
   longBreakMinutes: number;
   blocksPerLongBreak: number;
   focusNudgeMinutes: number;
+  headsUpMinutes: number;
   blocklist: string[];
   buddyCorner: BuddyCorner;
   buddySize: BuddySize;

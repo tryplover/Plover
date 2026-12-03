@@ -1,34 +1,91 @@
 .options {
-  max-width: 520px;
+  box-sizing: border-box;
+  max-width: 600px;
   margin: 0 auto;
-  padding: 24px;
+  padding: var(--space-5) var(--space-4) var(--space-7);
 }
-.options section {
-  margin-bottom: 24px;
-}
-.options h2 {
-  font-size: 20px;
+.options h1 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-heading);
   font-weight: 500;
-  line-height: 1.35;
-  margin: 0 0 8px;
 }
-.options .field {
+.options .settings-nav {
+  display: none;
+}
+.options .settings-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.options .settings-card {
+  scroll-margin-top: var(--space-4);
+}
+.options .settings-rows {
+  display: flex;
+  flex-direction: column;
+}
+.options .settings-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-.options .stepper-list {
-  border-top: 1px solid var(--color-border-decorative);
-}
-.options .stepper-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  min-height: 51px;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-1) 0;
+  box-sizing: border-box;
   border-bottom: 1px solid var(--color-border-decorative);
+}
+.options .settings-row:last-child {
+  border-bottom: none;
+}
+.options .settings-row > :first-child {
+  min-width: 0;
+}
+.options .settings-sub {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+.options .settings-subhead {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-label);
+  font-weight: 500;
+}
+.options .settings-card .plover-btn-secondary {
+  flex: none;
+}
+@media (min-width: 900px) {
+  .options {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 600px);
+    column-gap: var(--space-6);
+    justify-content: center;
+    max-width: none;
+    align-items: start;
+  }
+  .options h1 {
+    grid-column: 1 / -1;
+  }
+  .options .settings-nav {
+    position: sticky;
+    top: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .options .settings-nav a {
+    padding: 8px 12px;
+    border-radius: var(--radius-control);
+    font-size: var(--font-size-label);
+    text-decoration: none;
+  }
+  .options .settings-nav a:hover {
+    background: color-mix(
+      in srgb,
+      var(--color-border-control) 10%,
+      transparent
+    );
+  }
 }
 .options .stepper {
   display: flex;
@@ -112,7 +169,7 @@
   margin: 0;
 }
 .options .hint {
-  margin: 8px 0 0;
+  margin: 0;
   color: var(--color-text-secondary);
   font-size: 14px;
 }
@@ -150,10 +207,4 @@
   .options .switch::after {
     transition: none;
   }
-}
-.options .field:has(> input[type="checkbox"]:first-child) {
-  justify-content: flex-start;
-}
-.options .plover-blocklist {
-  margin-top: 8px;
 }
