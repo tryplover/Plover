@@ -2,14 +2,22 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { sendCommand } from "@/shared/messages";
 import { remainingSeconds } from "@/features/timer/machine";
-import type { TimerState } from "@/features/timer/types";
+import { phaseProgress } from "@/features/timer/progress";
+import type { TimerConfig, TimerState } from "@/features/timer/types";
 import { Icon } from "@/ui/components/Icon";
 
 const PHASE_LABEL = {
   idle: "Idle",
-  work: "Focus block",
+  work: "Focus",
   shortBreak: "Short break",
   longBreak: "Long break",
+} as const;
+
+const PHASE_NOUN = {
+  idle: "",
+  work: "focus",
+  shortBreak: "short break",
+  longBreak: "long break",
 } as const;
 
 const READY_LABEL = "Ready for the next block?";
@@ -20,8 +28,21 @@ export function formatClock(totalSeconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+function ringText(
+  timer: TimerState,
+  now: number,
+  awaitingStart: boolean,
+): string {
+  const minutes = Math.max(1, Math.ceil(remainingSeconds(timer, now) / 60));
+  const unit = minutes === 1 ? "minute" : "minutes";
+  if (awaitingStart) return `${minutes} ${unit}, ready to start`;
+  const text = `${minutes} ${unit} left of ${PHASE_NOUN[timer.phase]}`;
+  return timer.pausedAt !== null ? `Paused, ${text}` : text;
+}
+
 export function TimerControls({
   timer,
+  config,
   now,
   buddy,
   canPark = false,
@@ -30,6 +51,7 @@ export function TimerControls({
   awaitingStart = false,
 }: {
   timer: TimerState;
+  config: TimerConfig;
   now: number;
   buddy?: ReactNode;
   canPark?: boolean;
@@ -47,31 +69,49 @@ export function TimerControls({
       pauseRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [awaitingStart]);
+  const progress = awaitingStart ? 0 : phaseProgress(timer, config, now);
+  const seconds = remainingSeconds(timer, now);
+  const isBreak = timer.phase === "shortBreak" || timer.phase === "longBreak";
+  const phaseLabel = awaitingStart
+    ? READY_LABEL
+    : paused
+      ? "Paused"
+      : PHASE_LABEL[timer.phase];
+  const playLabel = awaitingStart ? "Start" : paused ? "Resume" : "Pause";
   return (
     <div className="plover-timer plover-card">
-      <div className="plover-timer-row">
-        <div className="plover-timer-clock">
+      {buddy}
+      <div
+        className="plover-ring"
+        role="progressbar"
+        aria-label="Block progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+        aria-valuetext={ringText(timer, now, awaitingStart)}
+      >
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle className="plover-ring-track" cx="50" cy="50" r="45" />
+          {progress > 0 && (
+            <circle
+              className={`plover-ring-fill${isBreak ? " is-break" : ""}${paused ? " is-paused" : ""}`}
+              cx="50"
+              cy="50"
+              r="45"
+              pathLength={1}
+              strokeDasharray={1}
+              strokeDashoffset={1 - progress}
+            />
+          )}
+        </svg>
+        <div className="plover-ring-text">
           <p className="plover-clock" aria-live="off">
-            {formatClock(remainingSeconds(timer, now))}
+            {formatClock(seconds)}
           </p>
-          <p className="plover-phase">
-            {awaitingStart ? READY_LABEL : PHASE_LABEL[timer.phase]}
-          </p>
+          <p className="plover-phase">{phaseLabel}</p>
         </div>
-        {buddy}
       </div>
-      <div className="plover-row">
-        <button
-          ref={pauseRef}
-          data-focus-target="timer"
-          type="button"
-          className="plover-btn-compact"
-          onClick={() =>
-            void sendCommand({ type: paused ? "timer/resume" : "timer/pause" })
-          }
-        >
-          {awaitingStart ? "Start" : paused ? "Resume" : "Pause"}
-        </button>
+      <div className="plover-timer-controls">
         {!awaitingStart && (
           <button
             type="button"
@@ -84,6 +124,19 @@ export function TimerControls({
           </button>
         )}
         <button
+          ref={pauseRef}
+          data-focus-target="timer"
+          type="button"
+          className="plover-btn-round"
+          aria-label={playLabel}
+          title={playLabel}
+          onClick={() =>
+            void sendCommand({ type: paused ? "timer/resume" : "timer/pause" })
+          }
+        >
+          <Icon name={paused ? "play" : "pause"} filled />
+        </button>
+        <button
           type="button"
           className="plover-btn-icon is-outlined"
           aria-label="Stop"
@@ -92,16 +145,16 @@ export function TimerControls({
         >
           <Icon name="stop" />
         </button>
-        {canPark && (
-          <button
-            type="button"
-            className="plover-btn-secondary"
-            onClick={() => void sendCommand({ type: "task/park" })}
-          >
-            Save for later
-          </button>
-        )}
       </div>
+      {canPark && (
+        <button
+          type="button"
+          className="plover-btn-secondary"
+          onClick={() => void sendCommand({ type: "task/park" })}
+        >
+          Save for later
+        </button>
+      )}
     </div>
   );
 }

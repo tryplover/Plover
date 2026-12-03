@@ -26,7 +26,9 @@ test("popup: start, pause, skip, mark done, undo", async ({
   ).toBeVisible();
   await shot(p, "popup-1-steps");
   await p.getByRole("button", { name: "Start" }).click();
-  await expect(p.getByText("Focus block", { exact: true })).toBeVisible();
+  await expect(
+    p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
+  ).toBeVisible();
   await expect(p.getByRole("button", { name: "Pause" })).toBeFocused();
   await expect(p.getByRole("status").first()).toHaveText("Focus block started");
   await expect(p.getByRole("heading", { name: title })).toBeVisible();
@@ -35,6 +37,8 @@ test("popup: start, pause, skip, mark done, undo", async ({
 
   await p.getByRole("button", { name: "Pause" }).click();
   await expect(p.getByRole("button", { name: "Resume" }).first()).toBeVisible();
+  await expect(p.locator(".plover-phase")).toHaveText("Paused");
+  await shot(p, "popup-8-timer-paused");
   await p.getByRole("button", { name: "Resume" }).first().click();
   await p.waitForTimeout(1100);
   await p.getByRole("button", { name: "Skip" }).click();
@@ -92,7 +96,9 @@ test("popup: add to list without starting", async ({
   await p.getByRole("tab", { name: "Tasks" }).click();
   await expect(p.getByText("Your tasks")).toBeVisible();
   await expect(p.getByText(title).first()).toBeVisible();
-  await expect(p.getByText("Focus block", { exact: true })).toHaveCount(0);
+  await expect(
+    p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
+  ).toHaveCount(0);
 
   const local = await serviceWorker.evaluate(() =>
     chrome.storage.local.get(["tasks", "activeTaskId", "timer"]),

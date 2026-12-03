@@ -297,6 +297,22 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         </div>
       ) : (
         <>
+          <TimerControls
+            timer={local.timer}
+            config={settings}
+            now={now}
+            canPark={activeTask !== undefined}
+            autoFocusPause={justStarted && arrived}
+            focusStart={arrived}
+            awaitingStart={local.transient.awaitingStart}
+            buddy={
+              surface === "popup" ? (
+                <div className="plover-buddy-small">
+                  <Buddy state={buddy} />
+                </div>
+              ) : undefined
+            }
+          />
           {(titledTask || local.transient.checkInPending) && (
             <div className="plover-card">
               {titledTask && (
@@ -322,21 +338,6 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
               )}
             </div>
           )}
-          <TimerControls
-            timer={local.timer}
-            now={now}
-            canPark={activeTask !== undefined}
-            autoFocusPause={justStarted && arrived}
-            focusStart={arrived}
-            awaitingStart={local.transient.awaitingStart}
-            buddy={
-              surface === "popup" ? (
-                <div className="plover-buddy-small">
-                  <Buddy state={buddy} />
-                </div>
-              ) : undefined
-            }
-          />
           {focusSwitch}
         </>
       )}

@@ -8,6 +8,7 @@ import { inProgressTasks, vaultSearch } from "@/features/stats/stats";
 import { sendCommand } from "@/shared/messages";
 import type { Session, Task } from "@/shared/types";
 import { Icon } from "@/ui/components/Icon";
+import { Progress } from "@/ui/components/Progress";
 
 const UNDO_MS = 5000;
 
@@ -108,6 +109,14 @@ function InProgressCard({
       <p className="history-meta">
         {`${stepsDone} of ${task.steps.length} steps · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far`}
       </p>
+      {task.steps.length > 0 && (
+        <Progress
+          value={stepsDone}
+          max={task.steps.length}
+          label={`Progress on ${task.title}`}
+          valueText={`${stepsDone} of ${task.steps.length} steps done`}
+        />
+      )}
     </li>
   );
 }

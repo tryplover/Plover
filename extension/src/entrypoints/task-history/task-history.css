@@ -368,3 +368,6 @@
 .pager .plover-btn-secondary .plover-icon {
   transform: rotate(-90deg);
 }
+.history-card .plover-progress {
+  margin-top: 8px;
+}

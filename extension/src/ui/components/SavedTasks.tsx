@@ -5,6 +5,7 @@ import { sendCommand } from "@/shared/messages";
 import type { CalendarEvent, Task } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { Icon } from "@/ui/components/Icon";
+import { Progress } from "@/ui/components/Progress";
 import { formatClock } from "@/ui/components/TimerControls";
 
 export function SavedTasks({
@@ -61,82 +62,95 @@ export function SavedTasks({
         Your tasks{open.length > 0 && ` · ${open.length}`}
       </h2>
       {notice && <p className="plover-saved-meta">{notice}</p>}
-      {open.map((task) => (
-        <div key={task.id} className="plover-saved-task">
-          <div className="plover-saved-row">
-            <div className="plover-saved-text">
-              <p className="plover-saved-title" title={task.title}>
-                {task.title}
-              </p>
-              <p className="plover-saved-meta">
-                {savedTaskCaption(task, blocksPerLongBreak)}
-              </p>
-            </div>
-            <div className="plover-saved-side">
-              <p className="plover-saved-meta">
-                {task.parked
-                  ? `${formatClock(Math.ceil(task.parked.remainingMs / 1000))} left`
-                  : formatClock(workMinutes * 60)}
-              </p>
-              <div className="plover-row">
-                <button
-                  type="button"
-                  className="plover-btn-compact"
-                  aria-label={`Resume ${task.title}`}
-                  data-focus-target={`resume-${task.id}`}
-                  onClick={() => tryResume(task)}
-                >
-                  Resume
-                </button>
-                <button
-                  type="button"
-                  className="plover-btn-icon"
-                  aria-label={`More actions for ${task.title}`}
-                  aria-expanded={menuId === task.id}
-                  aria-controls={`plover-saved-menu-${task.id}`}
-                  onClick={() => setMenuId(menuId === task.id ? null : task.id)}
-                >
-                  <Icon name="more" />
-                </button>
+      {open.map((task) => {
+        const stepsDone = task.steps.filter((s) => s.done).length;
+        return (
+          <div key={task.id} className="plover-saved-task">
+            <div className="plover-saved-row">
+              <div className="plover-saved-text">
+                <p className="plover-saved-title" title={task.title}>
+                  {task.title}
+                </p>
+                <p className="plover-saved-meta">
+                  {savedTaskCaption(task, blocksPerLongBreak)}
+                </p>
+                {task.steps.length > 0 && (
+                  <Progress
+                    value={stepsDone}
+                    max={task.steps.length}
+                    label={`Progress on ${task.title}`}
+                    valueText={`${stepsDone} of ${task.steps.length} steps done`}
+                  />
+                )}
+              </div>
+              <div className="plover-saved-side">
+                <p className="plover-saved-meta">
+                  {task.parked
+                    ? `${formatClock(Math.ceil(task.parked.remainingMs / 1000))} left`
+                    : formatClock(workMinutes * 60)}
+                </p>
+                <div className="plover-row">
+                  <button
+                    type="button"
+                    className="plover-btn-compact"
+                    aria-label={`Resume ${task.title}`}
+                    data-focus-target={`resume-${task.id}`}
+                    onClick={() => tryResume(task)}
+                  >
+                    Resume
+                  </button>
+                  <button
+                    type="button"
+                    className="plover-btn-icon"
+                    aria-label={`More actions for ${task.title}`}
+                    aria-expanded={menuId === task.id}
+                    aria-controls={`plover-saved-menu-${task.id}`}
+                    onClick={() =>
+                      setMenuId(menuId === task.id ? null : task.id)
+                    }
+                  >
+                    <Icon name="more" />
+                  </button>
+                </div>
               </div>
             </div>
+            {menuId === task.id && (
+              <div
+                id={`plover-saved-menu-${task.id}`}
+                className="plover-row plover-saved-menu"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuId(null);
+                    onMarkDone(task);
+                  }}
+                >
+                  Mark done
+                </button>
+                <button
+                  type="button"
+                  className="plover-btn-danger"
+                  onClick={() => {
+                    setMenuId(null);
+                    onDelete(task);
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            )}
+            {conflict?.task.id === task.id && (
+              <ConflictOffer
+                event={conflict.event}
+                now={now}
+                onShorten={(endBy) => resume(task, endBy)}
+                onAnyway={() => resume(task)}
+              />
+            )}
           </div>
-          {menuId === task.id && (
-            <div
-              id={`plover-saved-menu-${task.id}`}
-              className="plover-row plover-saved-menu"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuId(null);
-                  onMarkDone(task);
-                }}
-              >
-                Mark done
-              </button>
-              <button
-                type="button"
-                className="plover-btn-danger"
-                onClick={() => {
-                  setMenuId(null);
-                  onDelete(task);
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          )}
-          {conflict?.task.id === task.id && (
-            <ConflictOffer
-              event={conflict.event}
-              now={now}
-              onShorten={(endBy) => resume(task, endBy)}
-              onAnyway={() => resume(task)}
-            />
-          )}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

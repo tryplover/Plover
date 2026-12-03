@@ -268,6 +268,19 @@ label.plover-heading {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.plover-progress {
+  box-sizing: border-box;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-decorative);
+}
+.plover-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-action-brand-bg);
+}
 .plover-section-label {
   margin: 0;
   font-size: var(--font-size-label);
