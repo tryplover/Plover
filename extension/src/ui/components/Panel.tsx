@@ -253,7 +253,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       {surface === "popup" && (
         <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
       )}
-      {surface === "popup" && idle && (
+      {idle && (
         <div className="plover-buddy-large">
           <Buddy state={buddy} />
         </div>
@@ -306,11 +306,9 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             focusStart={arrived}
             awaitingStart={local.transient.awaitingStart}
             buddy={
-              surface === "popup" ? (
-                <div className="plover-buddy-small">
-                  <Buddy state={buddy} />
-                </div>
-              ) : undefined
+              <div className="plover-buddy-small">
+                <Buddy state={buddy} />
+              </div>
             }
           />
           {(titledTask || local.transient.checkInPending) && (

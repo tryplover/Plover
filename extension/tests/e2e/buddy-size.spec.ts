@@ -1,17 +1,13 @@
-import { expect, shot, test } from "./fixtures";
+import { expect, playerBox, shot, test } from "./fixtures";
 
 const W = 1100;
 const H = 800;
-const MARGIN = 16;
-const SIZES = {
-  small: { width: 48, height: 53 },
-  medium: { width: 64, height: 70 },
-  large: { width: 88, height: 96 },
-} as const;
+const SCALES = { small: 0.85, medium: 1, large: 1.25 } as const;
+const RUNNING_HEIGHT = 44;
 
-for (const [size, dims] of Object.entries(SIZES)) {
+for (const [size, scale] of Object.entries(SCALES)) {
   for (const corner of ["bottom-right", "top-left"] as const) {
-    test(`buddy size: ${size} in ${corner} draws and anchors the panel clear of the bird`, async ({
+    test(`player size: ${size} in ${corner} draws and anchors the panel clear of the player`, async ({
       context,
       serviceWorker,
       signIn,
@@ -33,39 +29,39 @@ for (const [size, dims] of Object.entries(SIZES)) {
       });
       await p.waitForTimeout(1000);
 
-      const bottom = corner.startsWith("bottom");
-      const cx = bottom ? W - MARGIN - dims.width / 2 : MARGIN + dims.width / 2;
-      const cy = bottom
-        ? H - MARGIN - dims.height / 2
-        : MARGIN + dims.height / 2;
-      const birdEdge = bottom ? H - MARGIN - dims.height : MARGIN + dims.height;
-
+      const box = playerBox(W, H, { corner, scale });
+      const bottom = corner === "bottom-right";
+      const edge = bottom ? box.top : box.top + box.height;
       const hit = (x: number, y: number) =>
         p.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName, {
           px: x,
           py: y,
         });
-      expect(await hit(cx, cy)).toBe("PLOVER-BUDDY");
-      const outside = bottom ? birdEdge - 6 : birdEdge + 6;
-      expect(await hit(cx, outside)).not.toBe("PLOVER-BUDDY");
+      expect(await hit(box.face.x, box.face.y)).toBe("PLOVER-BUDDY");
+      expect(await hit(box.face.x, bottom ? edge - 6 : edge + 6)).not.toBe(
+        "PLOVER-BUDDY",
+      );
       await shot(p, `size-${size}-${corner}-1`);
 
-      await p.mouse.click(cx, cy);
+      await p.mouse.click(box.face.x, box.face.y);
       const panel = p.locator('iframe[src*="panel.html"]');
       await expect(panel).toBeVisible();
       await p.waitForTimeout(500);
-      const box = await panel.boundingBox();
-      expect(box).not.toBeNull();
-      if (box) {
-        if (bottom) expect(box.y + box.height).toBeLessThan(birdEdge);
-        else expect(box.y).toBeGreaterThan(birdEdge);
+      const frame = await panel.boundingBox();
+      expect(frame).not.toBeNull();
+      const runningEdge = bottom
+        ? H - 16 - RUNNING_HEIGHT * scale
+        : 16 + RUNNING_HEIGHT * scale;
+      if (frame) {
+        if (bottom) expect(frame.y + frame.height).toBeLessThan(runningEdge);
+        else expect(frame.y).toBeGreaterThan(runningEdge);
       }
       await shot(p, `size-${size}-${corner}-2-panel`);
     });
   }
 }
 
-test("buddy size: changing the setting resizes the buddy live", async ({
+test("player size: changing the setting resizes the player live", async ({
   context,
   serviceWorker,
   signIn,
@@ -78,7 +74,8 @@ test("buddy size: changing the setting resizes the buddy live", async ({
   await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
   await p.waitForTimeout(1000);
 
-  const probe = { x: W - MARGIN - 80, y: H - MARGIN - 85 };
+  const medium = playerBox(W, H);
+  const probe = { x: medium.left - 8, y: medium.top + medium.height / 2 };
   const tag = () =>
     p.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName, {
       px: probe.x,

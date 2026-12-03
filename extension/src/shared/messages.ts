@@ -21,6 +21,7 @@ export type Command =
       endBy?: number;
       justFive?: boolean;
     }
+  | { type: "task/startRecent" }
   | { type: "task/markDone"; taskId: string }
   | { type: "task/reopen"; taskId: string }
   | { type: "task/delete"; taskId: string }
@@ -69,6 +70,7 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "step/toggle",
   "task/park",
   "task/resume",
+  "task/startRecent",
   "task/markDone",
   "task/reopen",
   "task/delete",

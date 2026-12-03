@@ -195,6 +195,9 @@
   height: auto;
   aspect-ratio: 256 / 280;
 }
+.plover-surface-buddy .plover-buddy-large .plover-buddy {
+  width: 64px;
+}
 .plover-buddy-small .plover-buddy {
   width: 72px;
   height: auto;

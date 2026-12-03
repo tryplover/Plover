@@ -23,10 +23,53 @@ function prepareExtensionCopy(): string {
   return dir;
 }
 
-export async function shot(page: Page, name: string): Promise<void> {
+export async function shot(
+  page: Page,
+  name: string,
+  clip?: { x: number; y: number; width: number; height: number },
+): Promise<void> {
   fs.mkdirSync(SCREENS_DIR, { recursive: true });
   await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(SCREENS_DIR, `${name}.png`) });
+  await page.screenshot({ path: path.join(SCREENS_DIR, `${name}.png`), clip });
+}
+
+const PLAYER = {
+  idle: { width: 96, height: 34, face: 17, start: 64 },
+  running: { width: 200, height: 44, face: 22, pause: 138, expand: 178 },
+} as const;
+
+export function playerBox(
+  w: number,
+  h: number,
+  {
+    corner = "bottom-right",
+    mode = "idle",
+    scale = 1,
+  }: {
+    corner?: "bottom-right" | "top-left";
+    mode?: keyof typeof PLAYER;
+    scale?: number;
+  } = {},
+) {
+  const g = PLAYER[mode];
+  const width = g.width * scale;
+  const height = g.height * scale;
+  const left = corner === "bottom-right" ? w - 16 - width : 16;
+  const top = corner === "bottom-right" ? h - 16 - height : 16;
+  const at = (offset: number) => ({
+    x: left + offset * scale,
+    y: top + height / 2,
+  });
+  return {
+    left,
+    top,
+    width,
+    height,
+    face: at(g.face),
+    start: at("start" in g ? g.start : g.face),
+    pause: at("pause" in g ? g.pause : g.face),
+    expand: at("expand" in g ? g.expand : g.face),
+  };
 }
 
 interface Fixtures {

@@ -226,8 +226,12 @@ function Options() {
           />
         </div>
         <div className="field">
-          <span>Buddy size</span>
-          <div className="segmented" role="radiogroup" aria-label="Buddy size">
+          <span>Size on pages</span>
+          <div
+            className="segmented"
+            role="radiogroup"
+            aria-label="Size on pages"
+          >
             {SIZES.map(({ value, label }) => (
               <label key={value} className="segment">
                 <input
