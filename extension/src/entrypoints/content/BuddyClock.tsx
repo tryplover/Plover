@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BuddySnapshot } from "@/features/buddy/buddy-state";
 import { remainingSeconds } from "@/features/timer/machine";
-import { formatClock } from "@/ui/components/TimerControls";
+import { clockLabel } from "@/features/buddy/clock-label";
 
 export function BuddyClock({
   clock,
@@ -24,7 +24,7 @@ export function BuddyClock({
   const label = seconds >= 60 ? String(Math.ceil(seconds / 60)) : `${seconds}s`;
   const isWork = clock.phase === "work";
   const paused = clock.pausedAt !== null;
-  const aria = `${isWork ? "Focus block" : "Break"}, ${formatClock(seconds)} left${paused ? ", paused" : ""}`;
+  const aria = clockLabel(clock.phase, seconds, paused);
 
   return (
     <span
@@ -35,6 +35,7 @@ export function BuddyClock({
       }
       role="timer"
       aria-label={aria}
+      title={aria}
     >
       <span className="plover-clock__bell plover-clock__bell--l" />
       <span className="plover-clock__bell plover-clock__bell--r" />

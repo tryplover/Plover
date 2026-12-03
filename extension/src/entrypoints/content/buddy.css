@@ -93,7 +93,6 @@
   transform: translateX(-50%) rotate(-6deg);
   width: 30px;
   height: 30px;
-  pointer-events: none;
 }
 .plover-clock--break {
   --rim: #e3b55b;

@@ -55,7 +55,7 @@ function Blocked() {
   const step = firstOpenStep(task);
   return (
     <main className="blocked">
-      <Buddy state={deriveBuddyState(local, now)} />
+      <Buddy state="nudging" />
       {site && <p className="blocked-site">{site}</p>}
       <h1>{copy.heading}</h1>
       {copy.countdownTo !== null && (
