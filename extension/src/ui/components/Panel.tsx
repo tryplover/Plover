@@ -219,7 +219,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       )}
       {showSignIn && (
         <>
-          <h2 className="plover-task">Hi, I'm Plover.</h2>
+          <h2 className="plover-task signin-hello">Hi, I'm Plover.</h2>
           <p className="signin-muted">
             Sign in and I'll help you break down tasks, time your focus and
             block distractions.
