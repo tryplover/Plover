@@ -21,6 +21,8 @@ Footguns specific to writing Vitest tests in this repo: mocking pitfalls and Typ
 | e2e `expect(page.locator("plover-buddy")).toBeAttached()` times out on a fresh context, but only sometimes | The worker registers the buddy content script (`syncBuddyScript`) after it starts; a page opened before that never gets the buddy. The `serviceWorker` fixture polls `chrome.scripting.getRegisteredContentScripts({ids:["plover-buddy"]})` before handing off; keep that wait, and do the same for any new dynamically registered script |
 | `prettier --check` fails on a new or edited test file (`pnpm lint` passes) | `pnpm lint` is ESLint only, so formatting is not checked there. Run `pnpm --filter ./extension exec prettier --write <explicit touched files>` before the verification chain; never run prettier on `docs/DESIGN.md` |
 | Playwright `locator.check()` on a toggle times out with "Clicking the checkbox did not change its state" | The toggle is controlled: the worker decides, and it can stay unchecked (e.g. Focus mode waiting on a calendar-conflict offer). Use `.click()` and assert the resulting UI, not the checked state |
+| e2e `page.getByRole(...)` / `locator()` finds nothing inside the on-page buddy or its menu | The buddy's shadow root is `mode: "closed"`, so DOM locators cannot enter it. Read the accessibility tree over CDP (`Accessibility.getFullAXTree`) as `buddy.spec.ts` does |
+| e2e: the buddy menu shows no "Hide on this site" chip on `localhost` / `127.0.0.1` | `normalizeDomain` returns null for IP and single-label hosts, so the per-site chip never renders. Route a dotted host (e.g. `plover-test.example.com` via `context.route`) to test per-site behaviour |
 
 ## Details
 
