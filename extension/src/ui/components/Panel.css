@@ -55,6 +55,21 @@
   scrollbar-width: none;
   position: relative;
 }
+.plover-steps-more-above {
+  mask-image: linear-gradient(to bottom, transparent, #000 24px);
+}
+.plover-steps-more-below {
+  mask-image: linear-gradient(to top, transparent, #000 24px);
+}
+.plover-steps-more-above.plover-steps-more-below {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
 .plover-steps-active > .plover-step {
   flex-shrink: 0;
 }

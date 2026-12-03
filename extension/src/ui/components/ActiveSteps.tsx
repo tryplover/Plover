@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { firstOpenStep } from "@/features/tasks/active-step";
 import { sendCommand } from "@/shared/messages";
@@ -37,23 +37,46 @@ export function ActiveSteps({ task }: { task: Task }) {
   const listRef = useRef<HTMLUListElement>(null);
   const nowRef = useRef<HTMLLIElement>(null);
   const currentId = firstOpenStep(task)?.id;
+  const [edges, setEdges] = useState({ above: false, below: false });
   useEffect(() => {
     const list = listRef.current;
-    const now = nowRef.current;
-    if (!list || !now) return;
-    // Not scrollIntoView: it would also scroll the page around the list.
-    if (now.offsetTop < list.scrollTop) list.scrollTop = now.offsetTop;
-    else if (
-      now.offsetTop + now.offsetHeight >
-      list.scrollTop + list.clientHeight
-    )
-      list.scrollTop = now.offsetTop + now.offsetHeight - list.clientHeight;
-  }, [currentId]);
+    if (!list) return;
+    const update = () =>
+      setEdges({
+        above: list.scrollTop > 1,
+        below: list.scrollTop + list.clientHeight < list.scrollHeight - 1,
+      });
+    const fit = () => {
+      const now = nowRef.current;
+      if (now) {
+        // Not scrollIntoView: it would also scroll the page around the list.
+        const bottom = now.offsetTop + now.offsetHeight;
+        if (now.offsetTop < list.scrollTop) list.scrollTop = now.offsetTop;
+        else if (bottom > list.scrollTop + list.clientHeight)
+          list.scrollTop = Math.min(now.offsetTop, bottom - list.clientHeight);
+      }
+      update();
+    };
+    fit();
+    // The frame and the web font settle after first paint and change the row heights.
+    const ro = new ResizeObserver(fit);
+    ro.observe(list);
+    for (const li of Array.from(list.children)) ro.observe(li);
+    list.addEventListener("scroll", update, { passive: true });
+    return () => {
+      ro.disconnect();
+      list.removeEventListener("scroll", update);
+    };
+  }, [currentId, task.steps.length]);
   if (task.steps.length === 0) return null;
   return (
     <ul
       ref={listRef}
-      className="plover-steps plover-steps-active"
+      className={
+        "plover-steps plover-steps-active" +
+        (edges.above ? " plover-steps-more-above" : "") +
+        (edges.below ? " plover-steps-more-below" : "")
+      }
       onKeyDown={onKeyDown}
     >
       {task.steps.map((s) => {

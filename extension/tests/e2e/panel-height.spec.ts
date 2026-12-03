@@ -124,5 +124,10 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
     await expect(frame.getByRole("button", { name })).toBeInViewport({
       ratio: 1,
     });
+  const list = await frame.locator(".plover-steps-active").boundingBox();
+  const cur = await frame.locator(".plover-step-current").boundingBox();
+  if (!list || !cur) throw new Error("steps not rendered");
+  expect(cur.y).toBeGreaterThanOrEqual(list.y - 1);
+  expect(cur.y + cur.height).toBeLessThanOrEqual(list.y + list.height + 1);
   await shot(p, "panel-height-long-task");
 });
