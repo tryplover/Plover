@@ -39,7 +39,8 @@ export type Command =
   | { type: "blocking/set"; on: boolean }
   | { type: "calendar/connect" }
   | { type: "calendar/disconnect" }
-  | { type: "siteAccess/dismissBanner" };
+  | { type: "siteAccess/dismissBanner" }
+  | { type: "buddy/dragHintSeen" };
 
 export type CommandResult =
   { ok: true; data?: unknown } | { ok: false; error: string };
@@ -83,6 +84,7 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "calendar/connect",
   "calendar/disconnect",
   "siteAccess/dismissBanner",
+  "buddy/dragHintSeen",
 ]);
 
 export function isCommand(msg: unknown): msg is Command {

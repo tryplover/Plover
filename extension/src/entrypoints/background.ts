@@ -7,6 +7,7 @@ import {
 import { getLocal } from "@/shared/storage";
 import { registerAuthHandlers } from "@/features/auth/worker";
 import { registerCalendarHandlers } from "@/features/calendar/worker";
+import { registerBuddyHandlers } from "@/features/buddy/worker";
 import { openWelcome, registerSiteAccess } from "@/features/site-access/worker";
 import { registerBadge } from "@/features/timer/badge";
 import { registerFocusHandlers } from "@/features/focus/worker";
@@ -31,6 +32,7 @@ export default defineBackground(() => {
   registerAuthHandlers();
   registerCalendarHandlers();
   registerSiteAccess();
+  registerBuddyHandlers();
   registerBadge();
 
   onTimerEvent(async (e) => {
