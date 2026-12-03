@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { sendCommand } from "@/shared/messages";
 import { remainingSeconds } from "@/features/timer/machine";
 import type { TimerState } from "@/features/timer/types";
+import { Icon } from "@/ui/components/Icon";
 
 const PHASE_LABEL = {
   idle: "Idle",
@@ -43,7 +44,7 @@ export function TimerControls({
     if (awaitingStart && document.hasFocus()) pauseRef.current?.focus();
   }, [awaitingStart]);
   return (
-    <div className="plover-timer">
+    <div className="plover-timer plover-card">
       <div className="plover-timer-row">
         <div className="plover-timer-clock">
           <p className="plover-clock" aria-live="off">
@@ -70,28 +71,32 @@ export function TimerControls({
         {!awaitingStart && (
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-icon is-outlined"
+            aria-label="Skip"
+            title="Skip"
             onClick={() => void sendCommand({ type: "timer/skip" })}
           >
-            Skip
+            <Icon name="skip" />
           </button>
         )}
+        <button
+          type="button"
+          className="plover-btn-icon is-outlined"
+          aria-label="Stop"
+          title="Stop"
+          onClick={() => void sendCommand({ type: "timer/stop" })}
+        >
+          <Icon name="stop" />
+        </button>
         {canPark && (
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             onClick={() => void sendCommand({ type: "task/park" })}
           >
             Save for later
           </button>
         )}
-        <button
-          type="button"
-          className="plover-btn-text"
-          onClick={() => void sendCommand({ type: "timer/stop" })}
-        >
-          Stop
-        </button>
       </div>
     </div>
   );

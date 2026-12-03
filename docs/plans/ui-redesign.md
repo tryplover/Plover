@@ -253,3 +253,105 @@ each group in `.plover-card` on the page-coloured panel:
 
 **DESIGN §5.2:** add the four rules from "Rules to add to DESIGN §5.2" above
 (sharpen existing bullets where they overlap; do not duplicate).
+
+## Phase C detail: popup structure (PRs 5a–5b, with DESIGN §9.3 inside it)
+
+**Components.**
+
+- `ui/components/NavBar.tsx`: a top bar. Left: view tabs using the tabs pattern
+  already used on the History page (`role="tablist"`/`tab`/`tabpanel`, arrow keys,
+  Home/End, roving tabindex; reuse its logic, do not copy-paste a second version if a
+  small shared helper is cleaner). Selected tab: compact fill (`--color-action-compact-bg/fg`)
+  pill; others plain text buttons with hover fill. Right: `.plover-btn-icon` **History**
+  (opens `task-history.html` as today; shown only when today's condition holds) and
+  **Settings** (`openOptionsPage`). Fits 312 px of content width.
+- `ui/components/Toast.tsx`: a `role="status"` bar pinned to the bottom of the
+  popup/panel content (not `position: fixed` over the page in the content script; it is
+  inside the panel), message + optional `.plover-btn-compact` action (e.g. **Undo**),
+  dismisses after the same time the current undo banners use. Replace the
+  Done/Deleted undo banners in `SavedTasks` with it, keeping timings and the focus
+  moves they do today.
+
+**Popup views** (`surface === "popup"`), view state is local React state, default
+**Now** every time the popup opens; not stored, not in the worker:
+
+- **Now**: eyebrow, site-access banner, buddy (idle), nudge, sign-in, check-in,
+  calendar card, and either the idle "What are you working on?" card (TaskBreakdown)
+  or the running cards (task + steps + Mark task done; timer). The **Focus mode**
+  toggle stays here (it starts a timer), with its conflict offer.
+- **Tasks**: the Your tasks card (SavedTasks), with an `EmptyState` when there are
+  none: buddy, "No saved tasks yet." and a secondary **Add a task** button that
+  switches to Now and focuses the task input.
+- **Blocking**: this is DESIGN §9.3 "Block sites from the popup", built now:
+  **Block sites now** toggle; the blocklist as rows (domain + `.plover-btn-secondary`
+  **Remove**); an add field + **Add** button; a "Block this site" row for the current
+  tab's domain (popup only, via `browser.tabs.query({active:true,currentWindow:true})`
+  under `activeTab`; hide the row when the tab is not http(s) or is already listed);
+  suggestion chips (youtube.com, reddit.com, x.com, instagram.com, tiktok.com,
+  facebook.com) not yet in the list. With an empty list: `EmptyState` "No sites
+  blocked yet." above the add controls. Adding the first site while **Block sites now**
+  is off does not turn it on silently; it shows a secondary **Turn on blocking** button
+  in the card. (This replaces §9.3's "blocking turns on at the first add": an
+  automatic switch is surprising; record the change in DESIGN.)
+  Writes go through the same settings save path the options page uses for
+  `blocklist` (find it; do not add a new worker command unless that path is not
+  available to the popup). Pure helpers with TDD in `features/blocking/domains.ts`:
+  `suggestedSites(blocklist)` and `currentTabDomain(url)` (uses `normalizeDomain`).
+  Make the list UI a shared `ui/components/BlockList.tsx` and use it on the options
+  page too, replacing its blocklist editor (same behaviour there).
+  Leave out §9.3's "Allow" access request for now; note it in DESIGN §9 as remaining.
+- Footer Settings/History icon row from Phase B is removed (now in the top bar).
+
+**In-page panel** (`surface === "buddy"`): no tabs (D3); the top bar shows only the
+History and Settings icons; content is the **Now** view. A small text in the Now view
+when idle is not needed.
+
+**e2e:** update specs that toggle **Block sites now**, read the blocklist hint, or use
+Settings/History links, to click the **Blocking** tab or the icons first. Add one e2e
+for the Blocking view: add a site by typing, add a suggestion, remove one; take shots
+`popup-5-blocking-empty`, `popup-6-blocking-list` and `popup-7-tasks-empty`.
+
+**DESIGN:** move §9.3 into §4.6 (as built, with the "Turn on blocking" change and
+the Allow part left in §9); describe the popup views and top bar in §4 (popup /
+panel text) and §2.1 if it lists what the popup shows; §5.1 lists NavBar, Toast,
+BlockList.
+
+## Phase D detail: timer card and task rows (PRs 6a–6b)
+
+**Timer card (Now view, running and waiting-for-Start states).** Rebuild the
+TimerControls card:
+
+- A progress ring (inline SVG, about 184 px in the popup, 148 px in the 320 px panel)
+  with the remaining time large in the middle (`--font-size-display`, 300–400 weight,
+  `font-variant-numeric: tabular-nums`) and the phase under it ("Focus", "Short
+  break", "Long break") in 14 px. Ring track `--color-border-decorative`; fill sage
+  (`--color-action-brand-bg`) for work and ink (`--color-text-primary`) for breaks;
+  never amber (SPEC: amber is only the beak). Paused: fill at 50% opacity and the phase
+  label reads "Paused". Waiting for Start: empty ring, the full block length shown.
+- Progress comes from a pure, TDD-tested helper `phaseProgress(timer, now)` in
+  `features/timer/` returning 0–1 from the stored end timestamp, phase length and
+  pause state (read the timer state shape; do not add state). The ring re-renders on
+  the existing tick; no CSS transition on the ring under `prefers-reduced-motion`.
+  The ring has `role="progressbar"` with `aria-valuemin/max/now` and an
+  `aria-valuetext` like "12 minutes left of focus"; the time text stays the timer's
+  existing accessible text.
+- Controls under the ring, one row, centred: **Skip** (`.plover-btn-icon.is-outlined`,
+  skip icon) · round play/pause (`.plover-btn-round`, filled icons; "Start" when
+  waiting) · **Stop** (`.plover-btn-icon.is-outlined`, stop icon). **Save for later**
+  is a full-width `.plover-btn-secondary` under the row. Keep all accessible names.
+- The small buddy moves into the card's top-right corner (it carries state). In the
+  320 px panel the card must still pass `panel-height.spec`; shrink the ring before
+  shrinking text.
+
+**Task rows (Tasks view and SavedTasks).** Each saved task is a card row: title
+(16 px/500), "2 of 5 steps" in 14 px secondary, and a thin progress bar under it
+(new `.plover-progress`: 6 px track `--color-border-decorative`, fill sage, radius pill,
+`role="progressbar"` with values and a text alternative). Actions on the right:
+**Resume** (`.plover-btn-compact`) and the ⋯ menu. The bar uses the real done/total
+step count (this is the stashed "per-row progress bar" idea; make it accurate: 0 steps
+→ no bar). Reuse `.plover-progress` on the History "In progress" cards.
+
+**e2e:** keep names; update shots; add `popup-8-timer-paused` (pause, shoot, resume).
+
+**DESIGN:** §4.5 (timer card, ring, paused look), §4.4 (task rows with progress),
+§5.1 (`.plover-progress`).

@@ -356,7 +356,15 @@
   justify-content: space-between;
   margin-top: 12px;
 }
-.pager .plover-btn-text:disabled {
-  opacity: 0.35;
-  cursor: default;
+.pager .plover-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pager .plover-btn-secondary .plover-icon {
+  width: 16px;
+  height: 16px;
+}
+.pager .plover-btn-secondary .plover-icon {
+  transform: rotate(-90deg);
 }

@@ -97,9 +97,9 @@
 .options .domain-list li:last-child {
   border-bottom: none;
 }
-.options .domain-list .plover-btn-text {
+.options .domain-list .plover-btn-secondary {
   height: 36px;
-  padding: 0 4px;
+  padding: 0 14px;
 }
 .options .segmented {
   display: inline-flex;

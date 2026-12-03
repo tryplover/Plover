@@ -1,13 +1,14 @@
 const PATHS = {
   play: "M7 4l12 8-12 8z",
-  pause: "M8 5v14M16 5v14",
+  pause:
+    "M8.5 5h-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM16.5 5h-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z",
   skip: "M5 5l10 7-10 7zM19 5v14",
   stop: "M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
   check: "M5 12.5l4.5 4.5L19 7.5",
   plus: "M12 5v14M5 12h14",
   close: "M6 6l12 12M18 6L6 18",
   settings:
-    "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+    "M9.84 5.03L10.31 2.14L13.69 2.14L14.16 5.03L15.41 5.54L17.77 3.83L20.17 6.23L18.46 8.59L18.97 9.84L21.86 10.31L21.86 13.69L18.97 14.16L18.46 15.41L20.17 17.77L17.77 20.17L15.41 18.46L14.16 18.97L13.69 21.86L10.31 21.86L9.84 18.97L8.59 18.46L6.23 20.17L3.83 17.77L5.54 15.41L5.03 14.16L2.14 13.69L2.14 10.31L5.03 9.84L5.54 8.59L3.83 6.23L6.23 3.83L8.59 5.54zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z",
   history: "M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2",
   "chevron-up": "M6 15l6-6 6 6",
   "chevron-down": "M6 9l6 6 6-6",
@@ -34,7 +35,9 @@ export function Icon({
       className="plover-icon"
       viewBox="0 0 24 24"
       fill={
-        filled && (name === "play" || name === "stop") ? "currentColor" : "none"
+        filled && (name === "play" || name === "stop" || name === "pause")
+          ? "currentColor"
+          : "none"
       }
       stroke="currentColor"
       strokeWidth="2"

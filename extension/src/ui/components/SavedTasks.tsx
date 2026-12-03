@@ -4,6 +4,7 @@ import { savedTaskCaption, sortSavedTasks } from "@/features/tasks/parking";
 import { sendCommand } from "@/shared/messages";
 import type { CalendarEvent, Task } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
+import { Icon } from "@/ui/components/Icon";
 import { formatClock } from "@/ui/components/TimerControls";
 
 const UNDO_MS = 5000;
@@ -121,8 +122,8 @@ export function SavedTasks({
   }
 
   return (
-    <div className="plover-saved">
-      <h2 className="plover-eyebrow">
+    <div className="plover-saved plover-card">
+      <h2 className="plover-card-title">
         Your tasks{open.length > 0 && ` · ${open.length}`}
       </h2>
       {deleted && (
@@ -132,7 +133,7 @@ export function SavedTasks({
           </p>
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             autoFocus
             onClick={undoDelete}
           >
@@ -147,7 +148,7 @@ export function SavedTasks({
           </p>
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             autoFocus
             onClick={undoDone}
           >
@@ -176,7 +177,7 @@ export function SavedTasks({
               <div className="plover-row">
                 <button
                   type="button"
-                  className="plover-btn-text"
+                  className="plover-btn-compact"
                   aria-label={`Resume ${task.title}`}
                   data-focus-target={`resume-${task.id}`}
                   onClick={() => tryResume(task)}
@@ -185,13 +186,13 @@ export function SavedTasks({
                 </button>
                 <button
                   type="button"
-                  className="plover-btn-text"
+                  className="plover-btn-icon"
                   aria-label={`More actions for ${task.title}`}
                   aria-expanded={menuId === task.id}
                   aria-controls={`plover-saved-menu-${task.id}`}
                   onClick={() => setMenuId(menuId === task.id ? null : task.id)}
                 >
-                  ⋯
+                  <Icon name="more" />
                 </button>
               </div>
             </div>
@@ -206,7 +207,7 @@ export function SavedTasks({
               </button>
               <button
                 type="button"
-                className="plover-saved-delete"
+                className="plover-btn-danger"
                 onClick={() => startDelete(task)}
               >
                 Delete

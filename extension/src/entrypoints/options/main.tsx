@@ -211,7 +211,7 @@ function DomainList({
                 else removeRefs.current.delete(d);
               }}
               type="button"
-              className="plover-btn-text"
+              className="plover-btn-secondary"
               aria-label={`Remove ${d}`}
               onClick={() => remove(i)}
             >

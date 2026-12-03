@@ -10,6 +10,7 @@ import { ActiveSteps } from "@/ui/components/ActiveSteps";
 import { CalendarNext, ConflictOffer } from "@/ui/components/CalendarNext";
 import { Buddy } from "@/ui/components/Buddy";
 import { CheckIn } from "@/ui/components/CheckIn";
+import { Icon } from "@/ui/components/Icon";
 import { SavedTasks } from "@/ui/components/SavedTasks";
 import { SiteAccess } from "@/ui/components/SiteAccess";
 import { SignIn } from "@/ui/components/SignIn";
@@ -150,7 +151,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   }
 
   const focusSwitch = (
-    <>
+    <div className="plover-card">
       <label className="plover-toggle">
         Focus mode
         <input
@@ -196,7 +197,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           </button>
         </p>
       )}
-    </>
+    </div>
   );
 
   const showSignIn = local.needsSignIn && idle;
@@ -211,17 +212,19 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     <>
       {nudge && <p className="plover-nudge">{nudge}</p>}
       {local.transient.checkInPending && idle && (
-        <CheckIn
-          task={checkInTask}
-          onAnswered={(message) => announce(message, "task-input")}
-        />
+        <div className="plover-card">
+          <CheckIn
+            task={checkInTask}
+            onAnswered={(message) => announce(message, "task-input")}
+          />
+        </div>
       )}
       {showSignIn && <SignIn />}
       {local.needsSignIn && !idle && (
         <div className="plover-banner">
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             onClick={() => setReauth(!reauth)}
           >
             Sign in again
@@ -259,29 +262,36 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         </div>
       ) : (
         <>
-          {titledTask && <h2 className="plover-task">{titledTask.title}</h2>}
-          {local.transient.checkInPending ? (
-            <CheckIn
-              task={checkInTask}
-              onAnswered={(message) => announce(message, "timer")}
-            />
-          ) : (
-            activeTask && <ActiveSteps task={activeTask} />
-          )}
-          {activeTask && !local.transient.checkInPending && (
-            <button
-              type="button"
-              className="plover-btn-text"
-              onClick={() => {
-                setJustDone({ id: activeTask.id, title: activeTask.title });
-                void sendCommand({
-                  type: "task/markDone",
-                  taskId: activeTask.id,
-                });
-              }}
-            >
-              Mark task done
-            </button>
+          {(titledTask || local.transient.checkInPending) && (
+            <div className="plover-card">
+              {titledTask && (
+                <h2 className="plover-task">{titledTask.title}</h2>
+              )}
+              {local.transient.checkInPending ? (
+                <CheckIn
+                  task={checkInTask}
+                  onAnswered={(message) => announce(message, "timer")}
+                />
+              ) : (
+                activeTask && <ActiveSteps task={activeTask} />
+              )}
+              {activeTask && !local.transient.checkInPending && (
+                <button
+                  type="button"
+                  className="plover-btn-secondary"
+                  onClick={() => {
+                    setJustDone({ id: activeTask.id, title: activeTask.title });
+                    void sendCommand({
+                      type: "task/markDone",
+                      taskId: activeTask.id,
+                    });
+                  }}
+                >
+                  <Icon name="check" />
+                  Mark task done
+                </button>
+              )}
+            </div>
           )}
           <TimerControls
             timer={local.timer}
@@ -322,27 +332,33 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         </div>
       )}
       {body}
-      <button
-        type="button"
-        className="plover-btn-text plover-link"
-        onClick={() => void browser.runtime.openOptionsPage()}
-      >
-        Settings
-      </button>
-      {(local.sessions.length > 0 ||
-        local.tasks.some((t) => t.doneAt !== null)) && (
+      <div className="plover-footer">
         <button
           type="button"
-          className="plover-btn-text plover-link"
-          onClick={() =>
-            void browser.tabs.create({
-              url: browser.runtime.getURL("/task-history.html"),
-            })
-          }
+          className="plover-btn-icon"
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => void browser.runtime.openOptionsPage()}
         >
-          History
+          <Icon name="settings" />
         </button>
-      )}
+        {(local.sessions.length > 0 ||
+          local.tasks.some((t) => t.doneAt !== null)) && (
+          <button
+            type="button"
+            className="plover-btn-icon"
+            aria-label="History"
+            title="History"
+            onClick={() =>
+              void browser.tabs.create({
+                url: browser.runtime.getURL("/task-history.html"),
+              })
+            }
+          >
+            <Icon name="history" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

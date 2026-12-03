@@ -7,6 +7,7 @@ import {
 import { inProgressTasks, vaultSearch } from "@/features/stats/stats";
 import { sendCommand } from "@/shared/messages";
 import type { Session, Task } from "@/shared/types";
+import { Icon } from "@/ui/components/Icon";
 
 const UNDO_MS = 5000;
 
@@ -61,12 +62,13 @@ function TaskCard({
         {task.steps.length > 0 && (
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             aria-expanded={open}
             aria-controls={`history-steps-${task.id}`}
             onClick={() => setOpen(!open)}
           >
-            {`Steps ${open ? "▾" : "▸"}`}
+            Steps
+            <Icon name={open ? "chevron-up" : "chevron-down"} />
           </button>
         )}
         <button
@@ -194,7 +196,7 @@ export function TasksTab({
           <span>Deleted “{deleted.title}”</span>
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             autoFocus
             onClick={undoDelete}
           >
