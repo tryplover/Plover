@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import { firstOpenStep } from "@/features/tasks/active-step";
 import { sendCommand } from "@/shared/messages";
@@ -33,15 +34,34 @@ function onKeyDown(e: KeyboardEvent<HTMLUListElement>) {
 }
 
 export function ActiveSteps({ task }: { task: Task }) {
-  if (task.steps.length === 0) return null;
+  const listRef = useRef<HTMLUListElement>(null);
+  const nowRef = useRef<HTMLLIElement>(null);
   const currentId = firstOpenStep(task)?.id;
+  useEffect(() => {
+    const list = listRef.current;
+    const now = nowRef.current;
+    if (!list || !now) return;
+    // Not scrollIntoView: it would also scroll the page around the list.
+    if (now.offsetTop < list.scrollTop) list.scrollTop = now.offsetTop;
+    else if (
+      now.offsetTop + now.offsetHeight >
+      list.scrollTop + list.clientHeight
+    )
+      list.scrollTop = now.offsetTop + now.offsetHeight - list.clientHeight;
+  }, [currentId]);
+  if (task.steps.length === 0) return null;
   return (
-    <ul className="plover-steps" onKeyDown={onKeyDown}>
+    <ul
+      ref={listRef}
+      className="plover-steps plover-steps-active"
+      onKeyDown={onKeyDown}
+    >
       {task.steps.map((s) => {
         const current = s.id === currentId;
         return (
           <li
             key={s.id}
+            ref={current ? nowRef : undefined}
             className={
               "plover-step" +
               (current ? " plover-step-current" : "") +
