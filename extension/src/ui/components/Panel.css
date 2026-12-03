@@ -4,7 +4,7 @@
   gap: 16px;
   padding: 16px 24px 24px;
   box-sizing: border-box;
-  background: var(--color-bg-surface);
+  background: var(--color-bg-page);
   color: var(--color-text-primary);
 }
 .plover-surface-popup {

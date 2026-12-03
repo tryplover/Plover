@@ -8,7 +8,7 @@
 :root {
   color-scheme: light dark;
   --color-bg-page: light-dark(#f3eee1, #243329);
-  --color-bg-surface: light-dark(#f3eee1, #2f4236);
+  --color-bg-surface: light-dark(#faf6ec, #2f4236);
   --color-bg-quiet: light-dark(#d9cfb4, #243329);
   --color-text-primary: light-dark(#2f4236, #f3eee1);
   --color-text-secondary: light-dark(#2f4236, #d9cfb4);
@@ -24,6 +24,22 @@
   --radius-card: 14px;
   --radius-panel: 20px;
   --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --font-size-caption: 12px;
+  --font-size-label: 14px;
+  --font-size-body: 16px;
+  --font-size-section: 20px;
+  --font-size-heading: 28px;
+  --font-size-display: 40px;
+  --size-control: 44px;
+  --size-icon: 20px;
 }
 
 :root[data-theme="light"] {
