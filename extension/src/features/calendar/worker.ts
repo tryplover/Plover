@@ -119,6 +119,11 @@ export function registerCalendarHandlers(): void {
     return { ok: true };
   });
 
+  registerHandler("calendar/dismissHint", async () => {
+    await setLocal({ calendarHintDismissed: true });
+    return { ok: true };
+  });
+
   onAlarm(REFRESH_ALARM, refreshCalendar, { queued: false });
 
   onAlarm(CALENDAR_HEADSUP_ALARM, async () => {

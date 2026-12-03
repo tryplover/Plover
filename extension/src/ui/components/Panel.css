@@ -377,3 +377,29 @@
   justify-content: flex-end;
   row-gap: 8px;
 }
+
+.plover-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.plover-hint p {
+  margin: 0;
+}
+.plover-hint > .plover-btn-text {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 22px;
+  text-decoration: none;
+}
+.plover-hint p .plover-btn-text {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  calendarHintVisible,
   nextEvent,
   resolveShorten,
   shortenMinutes,
 } from "@/features/calendar/events";
+import { sendCommand } from "@/shared/messages";
 import type { CalendarEvent } from "@/shared/types";
 
 export function CalendarNext({
@@ -22,6 +24,38 @@ export function CalendarNext({
     <p className="plover-chip">
       {next.title} {mins <= 0 ? "now" : `in ${mins} min`}
     </p>
+  );
+}
+
+export function CalendarHint({
+  connected,
+  dismissed,
+}: {
+  connected: boolean;
+  dismissed: boolean;
+}) {
+  if (!calendarHintVisible(connected, dismissed)) return null;
+  return (
+    <div className="plover-hint" role="region" aria-label="Google Calendar">
+      <p>
+        See meetings next to your blocks ·{" "}
+        <button
+          type="button"
+          className="plover-btn-text"
+          onClick={() => void sendCommand({ type: "calendar/connect" })}
+        >
+          Connect Google Calendar
+        </button>
+      </p>
+      <button
+        type="button"
+        className="plover-btn-text"
+        aria-label="Dismiss"
+        onClick={() => void sendCommand({ type: "calendar/dismissHint" })}
+      >
+        ×
+      </button>
+    </div>
   );
 }
 

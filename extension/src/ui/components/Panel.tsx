@@ -7,7 +7,11 @@ import type { TimerPhase } from "@/features/timer/types";
 import { sendCommand } from "@/shared/messages";
 import type { CalendarEvent } from "@/shared/types";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
-import { CalendarNext, ConflictOffer } from "@/ui/components/CalendarNext";
+import {
+  CalendarHint,
+  CalendarNext,
+  ConflictOffer,
+} from "@/ui/components/CalendarNext";
 import { Buddy } from "@/ui/components/Buddy";
 import { CheckIn } from "@/ui/components/CheckIn";
 import { SavedTasks } from "@/ui/components/SavedTasks";
@@ -243,6 +247,10 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             autoFocus={surface === "popup" && !showSignIn}
           />
           {focusSwitch}
+          <CalendarHint
+            connected={local.calendarConnected}
+            dismissed={local.calendarHintDismissed}
+          />
           <SavedTasks
             tasks={local.tasks}
             activeTaskId={local.activeTaskId}
