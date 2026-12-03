@@ -42,6 +42,7 @@ export const DEFAULT_LOCAL: LocalState = {
   calendar: { events: [], fetchedAt: 0 },
   calendarConnected: false,
   siteBannerDismissedUntil: 0,
+  peeks: {},
 };
 
 const SETTINGS_KEY = "settings";

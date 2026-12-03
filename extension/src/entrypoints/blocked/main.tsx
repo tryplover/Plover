@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { browser } from "wxt/browser";
 import { sendCommand } from "@/shared/messages";
 import { remainingSeconds } from "@/features/timer/machine";
 import { formatClock } from "@/ui/components/TimerControls";
@@ -8,11 +9,22 @@ import { Buddy } from "@/ui/components/Buddy";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { applyStoredTheme } from "@/ui/theme";
+import { PeekButton } from "./PeekDialog";
 import "@/ui/base.css";
 import "./blocked.css";
 
 const destination = blockedDestination(location.hash);
 const site = destination ? new URL(destination).hostname : null;
+const canGoBack = history.length > 1;
+
+async function leave(): Promise<void> {
+  if (canGoBack) {
+    history.back();
+    return;
+  }
+  const tab = await browser.tabs.getCurrent();
+  if (tab?.id !== undefined) await browser.tabs.remove(tab.id);
+}
 
 function Blocked() {
   const { local, now, ready } = useExtensionState();
@@ -21,12 +33,16 @@ function Blocked() {
     return (
       <main className="blocked">
         <Buddy state={deriveBuddyState(local, now)} />
-        <h1>Focus is over — you&apos;re free to go.</h1>
-        {destination && site && (
-          <a className="blocked-continue" href={destination}>
-            Continue to {site}
-          </a>
-        )}
+        <section className="plover-card blocked-card">
+          <h1>Focus is over — you&apos;re free to go.</h1>
+          {destination && site && (
+            <div className="blocked-actions">
+              <a className="plover-btn-compact blocked-link" href={destination}>
+                Continue to {site}
+              </a>
+            </div>
+          )}
+        </section>
       </main>
     );
   }
@@ -34,26 +50,42 @@ function Blocked() {
   return (
     <main className="blocked">
       <Buddy state={deriveBuddyState(local, now)} />
-      {site && <p className="blocked-site">{site}</p>}
-      <h1>{copy.heading}</h1>
-      {copy.countdownTo !== null && (
-        <p className="blocked-clock">
-          <span className="blocked-clock-label">Next break in</span>
-          {formatClock(remainingSeconds(local.timer, now))}
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={() =>
-          void sendCommand(
-            copy.action === "endFocus"
-              ? { type: "focus/set", on: false }
-              : { type: "blocking/set", on: false },
-          )
-        }
-      >
-        {copy.action === "endFocus" ? "End focus early" : "Turn blocking off"}
-      </button>
+      <section className="plover-card blocked-card">
+        {site && <p className="blocked-site">{site}</p>}
+        <h1>{copy.heading}</h1>
+        {copy.countdownTo !== null && (
+          <p className="blocked-info">
+            Next break in {formatClock(remainingSeconds(local.timer, now))}
+          </p>
+        )}
+        <div className="blocked-actions">
+          <button
+            type="button"
+            className="plover-btn-compact"
+            onClick={() => void leave()}
+          >
+            {canGoBack ? "Go back" : "Close tab"}
+          </button>
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={() =>
+              void sendCommand(
+                copy.action === "endFocus"
+                  ? { type: "focus/set", on: false }
+                  : { type: "blocking/set", on: false },
+              )
+            }
+          >
+            {copy.action === "endFocus"
+              ? "End focus early"
+              : "Turn blocking off"}
+          </button>
+          {destination && site && (
+            <PeekButton site={site} destination={destination} />
+          )}
+        </div>
+      </section>
     </main>
   );
 }

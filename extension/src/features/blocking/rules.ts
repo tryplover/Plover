@@ -1,4 +1,4 @@
-import { cleanBlocklist } from "@/features/blocking/domains";
+import { withoutPeeked } from "@/features/blocking/peeks";
 import { hasHostAccess } from "@/features/site-access/origins";
 
 export const BLOCKED_PAGE = "/blocked.html";
@@ -25,8 +25,9 @@ export function buildRules(
   blocklist: string[],
   origins: string[],
   blockedPageUrl: string,
+  peeked: readonly string[] = [],
 ): chrome.declarativeNetRequest.Rule[] {
-  return cleanBlocklist(blocklist).map((domain, i) => ({
+  return withoutPeeked(blocklist, peeked).map((domain, i) => ({
     id: i + 1,
     priority: 1,
     action: hasHostAccess(domain, origins)

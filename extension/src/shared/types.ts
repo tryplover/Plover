@@ -96,6 +96,7 @@ export interface LocalState {
   calendar: { events: CalendarEvent[]; fetchedAt: number };
   calendarConnected: boolean;
   siteBannerDismissedUntil: number;
+  peeks: Record<string, number>;
 }
 
 export type BuddyAnimationState =

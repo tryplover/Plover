@@ -53,6 +53,19 @@ describe("buildRules", () => {
     ]);
   });
 
+  it("leaves peeked domains out and numbers the rest from 1", () => {
+    const rules = buildRules(
+      ["youtube.com", "reddit.com", "x.com"],
+      ["<all_urls>"],
+      PAGE,
+      ["youtube.com"],
+    );
+    expect(rules.map((r) => [r.id, r.condition.requestDomains])).toEqual([
+      [1, ["reddit.com"]],
+      [2, ["x.com"]],
+    ]);
+  });
+
   it("returns no rules for an empty blocklist", () => {
     expect(buildRules([], [], PAGE)).toEqual([]);
   });
