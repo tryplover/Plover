@@ -126,7 +126,8 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   const titledTask = local.transient.checkInPending
     ? (checkInTask ?? activeTask)
     : activeTask;
-  const buddy = deriveBuddyState(local, now);
+  const signedOutIdle = local.needsSignIn && idle;
+  const buddy = signedOutIdle ? "working" : deriveBuddyState(local, now);
 
   function toggleFocus() {
     if (!local.focus.on && idle) {
@@ -216,7 +217,16 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           onAnswered={(message) => announce(message, "task-input")}
         />
       )}
-      {showSignIn && <SignIn />}
+      {showSignIn && (
+        <>
+          <h2 className="plover-task">Hi, I'm Plover.</h2>
+          <p className="signin-muted">
+            Sign in and I'll help you break down tasks, time your focus and
+            block distractions.
+          </p>
+          <SignIn />
+        </>
+      )}
       {local.needsSignIn && !idle && (
         <div className="plover-banner">
           <button
@@ -322,27 +332,30 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         </div>
       )}
       {body}
-      <button
-        type="button"
-        className="plover-btn-text plover-link"
-        onClick={() => void browser.runtime.openOptionsPage()}
-      >
-        Settings
-      </button>
-      {(local.sessions.length > 0 ||
-        local.tasks.some((t) => t.doneAt !== null)) && (
+      {!local.needsSignIn && (
         <button
           type="button"
           className="plover-btn-text plover-link"
-          onClick={() =>
-            void browser.tabs.create({
-              url: browser.runtime.getURL("/task-history.html"),
-            })
-          }
+          onClick={() => void browser.runtime.openOptionsPage()}
         >
-          History
+          Settings
         </button>
       )}
+      {!local.needsSignIn &&
+        (local.sessions.length > 0 ||
+          local.tasks.some((t) => t.doneAt !== null)) && (
+          <button
+            type="button"
+            className="plover-btn-text plover-link"
+            onClick={() =>
+              void browser.tabs.create({
+                url: browser.runtime.getURL("/task-history.html"),
+              })
+            }
+          >
+            History
+          </button>
+        )}
     </div>
   );
 }
