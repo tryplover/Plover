@@ -22,10 +22,6 @@
 .plover-card:has(> .plover-toggle) > :not(.plover-toggle) {
   margin-top: var(--space-1);
 }
-.plover-footer {
-  display: flex;
-  gap: var(--space-2);
-}
 .plover-panel .plover-card > .plover-btn-secondary {
   align-self: flex-start;
 }
@@ -194,17 +190,6 @@
   align-self: flex-start;
   margin-top: var(--space-2);
 }
-.plover-empty-hint {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-}
-.plover-empty-hint .plover-btn-text {
-  padding: 0;
-  font: inherit;
-  color: inherit;
-}
 .plover-link {
   align-self: flex-start;
   padding: 0;
@@ -359,4 +344,69 @@
 }
 .plover-surface-buddy .plover-breakdown .plover-heading {
   font-size: 18px;
+}
+
+.plover-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.plover-nav-icons {
+  display: flex;
+  margin-left: auto;
+}
+.plover-tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+.plover-tab {
+  height: 36px;
+  padding: 0 10px;
+  border-color: transparent;
+}
+.plover-tab:hover:not([aria-selected="true"]) {
+  background: color-mix(in srgb, var(--color-border-control) 10%, transparent);
+}
+.plover-tab[aria-selected="true"] {
+  border-color: transparent;
+  background: var(--color-action-compact-bg);
+  color: var(--color-action-compact-fg);
+}
+.plover-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.plover-view[hidden] {
+  display: none;
+}
+.plover-toast {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-decorative);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-surface);
+  box-shadow: 0 8px 24px -8px rgba(36, 51, 41, 0.3);
+}
+.plover-toast-message {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-label);
+  font-weight: 500;
+}
+.plover-toast .plover-btn-compact {
+  flex: none;
 }

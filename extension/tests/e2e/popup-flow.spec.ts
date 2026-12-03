@@ -86,13 +86,13 @@ test("popup: add to list without starting", async ({
   await p.getByRole("button", { name: "Add step" }).click();
   await p.locator('input[aria-label^="Step "]').last().fill("List materials");
   await p.getByRole("button", { name: "Add to list" }).click();
-
-  await expect(p.getByText("Your tasks")).toBeVisible();
-  await expect(p.getByText(title).first()).toBeVisible();
-  await expect(p.getByText("Focus block", { exact: true })).toHaveCount(0);
   await expect(
     p.getByRole("textbox", { name: "What are you working on?" }),
   ).toHaveValue("");
+  await p.getByRole("tab", { name: "Tasks" }).click();
+  await expect(p.getByText("Your tasks")).toBeVisible();
+  await expect(p.getByText(title).first()).toBeVisible();
+  await expect(p.getByText("Focus block", { exact: true })).toHaveCount(0);
 
   const local = await serviceWorker.evaluate(() =>
     chrome.storage.local.get(["tasks", "activeTaskId", "timer"]),
@@ -133,6 +133,7 @@ test("popup: repeated Undo of the same task is announced each time", async ({
   const p = await context.newPage();
   await p.setViewportSize({ width: 420, height: 720 });
   await p.goto(`chrome-extension://${extensionId}/popup.html`);
+  await p.getByRole("tab", { name: "Tasks" }).click();
   await expect(p.getByText("Your tasks")).toBeVisible();
   const status = p.locator(".plover-sr");
   const message = "Restored “Plan the science fair project”.";

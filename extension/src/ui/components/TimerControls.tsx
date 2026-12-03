@@ -26,6 +26,7 @@ export function TimerControls({
   buddy,
   canPark = false,
   autoFocusPause = false,
+  focusStart = true,
   awaitingStart = false,
 }: {
   timer: TimerState;
@@ -33,6 +34,7 @@ export function TimerControls({
   buddy?: ReactNode;
   canPark?: boolean;
   autoFocusPause?: boolean;
+  focusStart?: boolean;
   awaitingStart?: boolean;
 }) {
   const paused = timer.pausedAt !== null;
@@ -41,7 +43,9 @@ export function TimerControls({
     if (autoFocusPause && document.hasFocus()) pauseRef.current?.focus();
   }, [autoFocusPause]);
   useEffect(() => {
-    if (awaitingStart && document.hasFocus()) pauseRef.current?.focus();
+    if (awaitingStart && focusStart && document.hasFocus())
+      pauseRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [awaitingStart]);
   return (
     <div className="plover-timer plover-card">

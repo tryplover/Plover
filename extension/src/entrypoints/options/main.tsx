@@ -1,12 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
-import { siteFromInput } from "@/features/blocking/domains";
 import { ALL_SITES, siteOrigin } from "@/features/site-access/origins";
 import { sendCommand } from "@/shared/messages";
 import { clampInput } from "@/shared/number-input";
 import { updateSettings } from "@/shared/storage";
 import type { BuddySize, Settings, Theme } from "@/shared/types";
+import { BlockList } from "@/ui/components/BlockList";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
@@ -119,111 +119,6 @@ const SIZES: { value: BuddySize; label: string }[] = [
   { value: "large", label: "Large" },
 ];
 
-function DomainList({
-  id,
-  title,
-  items,
-  onChange,
-  onAdd,
-}: {
-  id?: string;
-  title: string;
-  items: string[];
-  onChange: (next: string[]) => void;
-  onAdd?: (domain: string) => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const removeRefs = useRef(new Map<string, HTMLButtonElement>());
-  const focusAfter = useRef<{ domain: string | null } | null>(null);
-
-  useEffect(() => {
-    if (id && location.hash === `#${id}`) {
-      inputRef.current?.scrollIntoView({ block: "center" });
-      inputRef.current?.focus();
-    }
-  }, [id]);
-
-  useEffect(() => {
-    const target = focusAfter.current;
-    if (!target) return;
-    focusAfter.current = null;
-    const next = target.domain ? removeRefs.current.get(target.domain) : null;
-    (next ?? inputRef.current)?.focus();
-  }, [items]);
-
-  function remove(i: number) {
-    const domain = items[i];
-    if (domain === undefined) return;
-    focusAfter.current = { domain: items[i + 1] ?? items[i - 1] ?? null };
-    setAnnouncement(`Removed ${domain}`);
-    onChange(items.filter((x) => x !== domain));
-  }
-
-  function add() {
-    const domain = siteFromInput(draft);
-    if (!domain) {
-      setError("Enter a site like youtube or example.com");
-      return;
-    }
-    setError(null);
-    setDraft("");
-    onAdd?.(domain);
-    if (items.includes(domain)) {
-      setAnnouncement(`${domain} is already on the list`);
-    } else {
-      setAnnouncement(`Added ${domain}`);
-      onChange([...items, domain]);
-    }
-  }
-
-  return (
-    <section>
-      <h2>{title}</h2>
-      <div className="row">
-        <input
-          ref={inputRef}
-          id={id}
-          type="text"
-          value={draft}
-          aria-label={title}
-          placeholder="youtube or example.com"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && add()}
-        />
-        <button type="button" onClick={add}>
-          Add
-        </button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <p className="plover-sr" role="status" aria-live="polite">
-        {announcement}
-      </p>
-      <ul className="domain-list">
-        {items.map((d, i) => (
-          <li key={d}>
-            <span>{d}</span>
-            <button
-              ref={(el) => {
-                if (el) removeRefs.current.set(d, el);
-                else removeRefs.current.delete(d);
-              }}
-              type="button"
-              className="plover-btn-secondary"
-              aria-label={`Remove ${d}`}
-              onClick={() => remove(i)}
-            >
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function Options() {
   const { settings, local, ready } = useExtensionState();
   const allSites = useSiteAccess();
@@ -300,15 +195,18 @@ function Options() {
         </p>
       </section>
 
-      <DomainList
-        id="blocked-sites"
-        title="Blocked sites"
-        items={settings.blocklist}
-        onChange={(blocklist) => save({ blocklist })}
-        onAdd={(d) =>
-          void browser.permissions.request({ origins: [siteOrigin(d)] })
-        }
-      />
+      <section>
+        <h2>Blocked sites</h2>
+        <BlockList
+          id="blocked-sites"
+          inputLabel="Blocked sites"
+          items={settings.blocklist}
+          onChange={(blocklist) => save({ blocklist })}
+          onAdd={(d) =>
+            void browser.permissions.request({ origins: [siteOrigin(d)] })
+          }
+        />
+      </section>
 
       <section>
         <h2>Where Plover appears</h2>
@@ -354,11 +252,14 @@ function Options() {
         </label>
       </section>
 
-      <DomainList
-        title="Sites without the buddy"
-        items={settings.hiddenSites}
-        onChange={(hiddenSites) => save({ hiddenSites })}
-      />
+      <section>
+        <h2>Sites without the buddy</h2>
+        <BlockList
+          inputLabel="Sites without the buddy"
+          items={settings.hiddenSites}
+          onChange={(hiddenSites) => save({ hiddenSites })}
+        />
+      </section>
 
       <section>
         <h2>Google Calendar</h2>

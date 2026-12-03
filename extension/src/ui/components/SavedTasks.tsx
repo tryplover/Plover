@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
 import { savedTaskCaption, sortSavedTasks } from "@/features/tasks/parking";
 import { sendCommand } from "@/shared/messages";
@@ -7,8 +7,6 @@ import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { Icon } from "@/ui/components/Icon";
 import { formatClock } from "@/ui/components/TimerControls";
 
-const UNDO_MS = 5000;
-
 export function SavedTasks({
   tasks,
   activeTaskId,
@@ -16,9 +14,9 @@ export function SavedTasks({
   workMinutes,
   blocksPerLongBreak,
   now,
-  justDone,
-  onJustDoneExpired,
-  onRestored,
+  onMarkDone,
+  onDelete,
+  onResumed,
 }: {
   tasks: Task[];
   activeTaskId: string | null;
@@ -26,69 +24,26 @@ export function SavedTasks({
   workMinutes: number;
   blocksPerLongBreak: number;
   now: number;
-  justDone: { id: string; title: string } | null;
-  onJustDoneExpired: () => void;
-  onRestored: (task: { id: string; title: string }) => void;
+  onMarkDone: (task: Task) => void;
+  onDelete: (task: Task) => void;
+  onResumed: () => void;
 }) {
   const [menuId, setMenuId] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{
     task: Task;
     event: CalendarEvent;
   } | null>(null);
-  const [deleted, setDeleted] = useState<Task | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [finished, setFinished] = useState<{
-    id: string;
-    title: string;
-  } | null>(justDone);
-  const doneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  function armDoneTimer() {
-    if (doneTimer.current) clearTimeout(doneTimer.current);
-    doneTimer.current = setTimeout(() => {
-      doneTimer.current = null;
-      setFinished(null);
-      onJustDoneExpired();
-    }, UNDO_MS);
-  }
-
-  useEffect(() => {
-    if (justDone) armDoneTimer();
-    return () => {
-      if (undoTimer.current) clearTimeout(undoTimer.current);
-      if (doneTimer.current) clearTimeout(doneTimer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const { open } = sortSavedTasks(tasks, activeTaskId);
-  if (open.length === 0 && !deleted && !finished) return null;
-
-  function markDone(task: Task) {
-    setMenuId(null);
-    setFinished({ id: task.id, title: task.title });
-    armDoneTimer();
-    void sendCommand({ type: "task/markDone", taskId: task.id });
-  }
-
-  function undoDone() {
-    if (doneTimer.current) clearTimeout(doneTimer.current);
-    doneTimer.current = null;
-    if (finished) {
-      onRestored(finished);
-      void sendCommand({ type: "task/reopen", taskId: finished.id });
-    }
-    setFinished(null);
-    onJustDoneExpired();
-  }
 
   function resume(task: Task, endBy?: number) {
     setConflict(null);
     setNotice(null);
     void sendCommand({ type: "task/resume", taskId: task.id, endBy }).then(
       (res) => {
-        if (!res.ok) setNotice(res.error);
+        if (res.ok) onResumed();
+        else setNotice(res.error);
       },
     );
   }
@@ -100,62 +55,11 @@ export function SavedTasks({
     else resume(task);
   }
 
-  function startDelete(task: Task) {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    setMenuId(null);
-    setDeleted(task);
-    void sendCommand({ type: "task/delete", taskId: task.id });
-    undoTimer.current = setTimeout(() => {
-      undoTimer.current = null;
-      setDeleted(null);
-    }, UNDO_MS);
-  }
-
-  function undoDelete() {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = null;
-    if (deleted) {
-      onRestored(deleted);
-      void sendCommand({ type: "task/save", task: deleted });
-    }
-    setDeleted(null);
-  }
-
   return (
     <div className="plover-saved plover-card">
       <h2 className="plover-card-title">
         Your tasks{open.length > 0 && ` · ${open.length}`}
       </h2>
-      {deleted && (
-        <div className="plover-saved-row" role="status">
-          <p className="plover-saved-title" title={deleted.title}>
-            Deleted “{deleted.title}”
-          </p>
-          <button
-            type="button"
-            className="plover-btn-secondary"
-            autoFocus
-            onClick={undoDelete}
-          >
-            Undo
-          </button>
-        </div>
-      )}
-      {finished && (
-        <div className="plover-saved-row" role="status">
-          <p className="plover-saved-title" title={finished.title}>
-            Done: “{finished.title}”
-          </p>
-          <button
-            type="button"
-            className="plover-btn-secondary"
-            autoFocus
-            onClick={undoDone}
-          >
-            Undo
-          </button>
-        </div>
-      )}
       {notice && <p className="plover-saved-meta">{notice}</p>}
       {open.map((task) => (
         <div key={task.id} className="plover-saved-task">
@@ -202,13 +106,22 @@ export function SavedTasks({
               id={`plover-saved-menu-${task.id}`}
               className="plover-row plover-saved-menu"
             >
-              <button type="button" onClick={() => markDone(task)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuId(null);
+                  onMarkDone(task);
+                }}
+              >
                 Mark done
               </button>
               <button
                 type="button"
                 className="plover-btn-danger"
-                onClick={() => startDelete(task)}
+                onClick={() => {
+                  setMenuId(null);
+                  onDelete(task);
+                }}
               >
                 Delete
               </button>

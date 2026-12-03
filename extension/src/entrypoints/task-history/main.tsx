@@ -5,6 +5,7 @@ import { summarize, toCsv } from "@/features/stats/stats";
 import { formatDuration } from "@/features/tasks/history";
 import { sendCommand } from "@/shared/messages";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
+import { tabKeyTarget } from "@/ui/tab-keys";
 import { applyStoredTheme } from "@/ui/theme";
 import { StatsTab } from "./stats-tab";
 import { TasksTab } from "./tasks-tab";
@@ -46,25 +47,8 @@ function History() {
   const stamp = new Date(now).toLocaleDateString("en-CA");
 
   function onTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, value: Tab) {
-    const last = TABS.length - 1;
-    const index = TABS.indexOf(value);
-    let next: number;
-    switch (e.key) {
-      case "ArrowLeft":
-        next = index === 0 ? last : index - 1;
-        break;
-      case "ArrowRight":
-        next = index === last ? 0 : index + 1;
-        break;
-      case "Home":
-        next = 0;
-        break;
-      case "End":
-        next = last;
-        break;
-      default:
-        return;
-    }
+    const next = tabKeyTarget(e.key, TABS.indexOf(value), TABS.length);
+    if (next === null) return;
     const target = TABS[next];
     if (!target) return;
     e.preventDefault();

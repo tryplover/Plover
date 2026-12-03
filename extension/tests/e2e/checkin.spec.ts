@@ -128,6 +128,7 @@ test("idle check-in: focus lands on the task box and a later start is not yanked
   ).toBeFocused();
   await expect(p.locator(".plover-sr")).toHaveText("Check-in skipped.");
 
+  await p.getByRole("tab", { name: "Tasks" }).click();
   await p.getByRole("button", { name: "Resume Fix the login bug" }).click();
   await expect(p.getByRole("button", { name: "Pause" })).toBeFocused();
 });

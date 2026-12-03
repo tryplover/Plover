@@ -355,3 +355,110 @@ step count (this is the stashed "per-row progress bar" idea; make it accurate: 0
 
 **DESIGN:** §4.5 (timer card, ring, paused look), §4.4 (task rows with progress),
 §5.1 (`.plover-progress`).
+
+## Phase E detail: in-page mini player (PR 6c)
+
+Replaces the always-visible floating buddy (DESIGN §4.1) with a mini player drawn by
+the content script. The content script still reads nothing from the page and holds
+no state; it renders the `BuddySnapshot` and relays clicks as commands.
+
+**States** (collapsed, in the saved corner, Shadow DOM as today):
+
+- **Idle** (no timer): a pill about 90 × 30 px: the buddy's face (small, 24 px) and
+  **Start**. **Start** sends the same command path the popup uses to start a block
+  on the most recently active open task, or an anonymous block when there is none
+  (reuse the worker path focus mode uses, `resumeTaskNow`, through an existing command
+  if one exposes it; otherwise add the smallest command and document it). Clicking the
+  face opens the in-page panel (Now view) and the hide menu, as clicking the buddy does
+  today.
+- **Running**: a player about 200 × 44 px: face (click = expand), remaining time
+  (tabular, whole minutes; seconds in the last minute, like the clock today), a
+  pause/resume `.plover-btn-icon` (filled icons), and an expand `.plover-btn-icon`
+  (`expand` icon, aria-label "Open Plover"). Work: sage accent; break: ink accent;
+  paused: time at 60% opacity and the pause button shows resume. Skip and stop are not
+  on the collapsed player.
+- **Waiting for Start** (after a break): the time is replaced by **Start next block**.
+- **Nudge, check-in**: the panel expands by itself (Now view shows the check-in or the
+  nudge with the buddy). When the panel was opened automatically and the check-in is
+  answered (or the nudge times out), it collapses again. A panel the user opened stays
+  open.
+
+**Keep from §4.1:** drag to a corner (`nearestCorner`, `settings.buddyCorner`), size
+(Small/Medium/Large scales the player; rename the Settings label to "Size on pages"),
+hide on this site / hide everywhere menu, hidden in fullscreen, panel open/close rules
+(Escape, outside click, `plover/panel-close`, `plover/panel-height`), keyboard (every
+control is a real button with a visible focus ring; drag still suppresses the click).
+The face is the drag handle and the panel toggle; the pause and expand buttons do not
+start a drag.
+
+**Commands from the content script:** if the worker restricts which commands a
+content script may send, add exactly the ones the player needs (pause, resume, start)
+and document the list in DESIGN §2.1/§6. No new snapshot fields unless needed for
+display; if one is needed, it is display-only and documented.
+
+**Tests:** TDD any new pure logic (e.g. `playerMode(snapshot)` → idle | running |
+paused | waiting | break, and the auto-collapse rule) under `extension/tests/features/buddy/`.
+Update `buddy*.spec.ts` and `panel-height.spec.ts`; shots `mini-1-idle`,
+`mini-2-running`, `mini-3-paused`, `mini-4-break`, `mini-5-expanded`.
+
+**DESIGN:** rewrite §4.1 (mini player), §1.3 (Plover is a work buddy; on pages it is a
+mini player with the buddy inside), §2.1 content-script row, §4.10/§4.11 label change.
+
+## Phase F detail: blocked page card and timed peek (PRs 7a–7b)
+
+**Blocked page card (7a).** `entrypoints/blocked`: the buddy (large) above one
+centred `.plover-card` (max 440 px): the site host, the heading from `blockedCopy`,
+the information line ("Next break in mm:ss"), then actions: primary
+**Go back** (`.plover-btn-compact`, full width; `history.back()` when there is history,
+else close this tab with `browser.tabs.getCurrent()` + `tabs.remove`, label
+"Close tab"), then the existing end-focus / turn-off action as `.plover-btn-secondary`,
+then the peek button (7b). Keep `blockedCopy` wording rules (§4.6). Light and dark.
+
+**Timed peek (7b).** Only when the page has a destination host.
+
+- A `.plover-btn-secondary` **Open for a few minutes…** opens a confirm dialog (native
+  `<dialog>` with `showModal`, labelled title "Open <host> for a few minutes?", one line
+  "Plover blocks it again when the time is up.", a stepper − value + (1–15, default 5,
+  `clampInput` style, 44 px square buttons), primary **Open for N min** whose label
+  follows the value, and **Cancel**. Escape closes; focus returns to the trigger.
+- Command `blocking/peek { domain, minutes }`. The worker validates: integer 1–15, the
+  domain is in the blocklist and blocking is on; else it ignores the command. It stores
+  `local.peeks: Record<domain, untilMs>` (new state, `storage.local`), rebuilds the DNR
+  rules without peeked domains, and arms one alarm `peek-end` at the earliest `until`.
+  When it fires (and in reconcile on startup), expired peeks are removed, rules are
+  rebuilt, and open tabs on that domain are redirected to the blocked page the same way
+  as when blocking turns on. Turning blocking off clears `peeks` and the alarm. Pure,
+  TDD-tested helpers in `features/blocking/`: `activePeeks(peeks, now)`,
+  `nextPeekEnd(peeks)`, and the rule builder taking the peeked domains.
+- After the command succeeds, the page navigates to the destination URL.
+- e2e: open the dialog, change the value, shoot `blocked-3-peek-dialog`; confirm and
+  check the site loads (use whatever local test site the blocked spec already uses).
+
+**DESIGN:** §4.6 (card, Go back, peek), §3 (`local.peeks`), §2.1/§2.2 if they list
+alarms, §10 "Blocking strictness" answered (timed peek, no cap), §9.16 progress.
+
+## Phase G detail: Settings page per §9.4 (PR 8)
+
+Build DESIGN §9.4 with the redesign components, then move it to §4.11.
+
+- Layout: page heading, then one `.plover-card` per section with a
+  `.plover-section-label`; rows are label left, control right, min-height 52 px, a
+  `--color-border-decorative` divider between rows. On screens ≥ 900 px a sticky list
+  of section links on the left ("every destination is visible"); below that, a single
+  column.
+- Sections in order: **Focus** (steppers: work 5–90, short break 1–30, long break
+  1–60, blocks per long break as today, nudge 5–60, and the existing
+  **Start the next block automatically** switch with its helper text), **Blocking**
+  (`BlockList` from Phase C), **Where Plover appears** (§4.2 controls and "Size on
+  pages"), **Calendar** (connect/disconnect, plus **Warn me before meetings**: a
+  segmented control 5 min / 10 min / Off stored as `settings.headsUpMinutes`
+  (`storage.sync`, default 5), replacing the fixed 5-minute heads-up lead in the
+  calendar worker), **Appearance**, **Keyboard shortcut** (shows the current shortcut
+  from `browser.commands.getAll()` and a `.plover-btn-secondary` **Change shortcut**
+  that opens `chrome://extensions/shortcuts` with `browser.tabs.create`), **Account**.
+- Steppers keep `clampInput` behaviour; update its caps/minimums to the §9.4 ranges
+  with TDD.
+- Keep the `#blocked-sites` hash behaviour (focus and scroll to Blocking).
+- e2e: settings specs updated; shots `settings-1..n` refreshed, plus one dark shot.
+- DESIGN: move §9.4 into §4.11 as built; §3 types (`headsUpMinutes`); §4.8 heads-up
+  lead.

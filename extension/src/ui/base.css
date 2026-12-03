@@ -290,3 +290,54 @@ label.plover-heading {
   width: var(--size-icon);
   height: var(--size-icon);
 }
+
+button.plover-chip {
+  height: auto;
+  padding: 6px 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+button.plover-chip:hover {
+  background: color-mix(in srgb, var(--color-border-control) 10%, transparent);
+}
+.plover-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plover-blocklist-add {
+  display: flex;
+  gap: var(--space-2);
+}
+.plover-blocklist-add input {
+  flex: 1;
+  min-width: 0;
+}
+.plover-blocklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plover-blocklist li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-control);
+  border-bottom: 1px solid var(--color-border-decorative);
+}
+.plover-blocklist li:last-child {
+  border-bottom: none;
+}
+.plover-blocklist span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plover-blocklist .plover-btn-secondary {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+}

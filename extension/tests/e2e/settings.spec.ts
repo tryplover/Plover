@@ -57,7 +57,7 @@ test("settings: site list names, focus and announcements", async ({
   await expect(input).toBeFocused();
 });
 
-test("empty blocklist hint in the popup links to Settings and goes away", async ({
+test("popup: Blocking view adds by typing and by suggestion, removes, and offers Turn on blocking", async ({
   context,
   extensionId,
   serviceWorker,
@@ -67,32 +67,54 @@ test("empty blocklist hint in the popup links to Settings and goes away", async 
   const popup = await context.newPage();
   await popup.setViewportSize({ width: 420, height: 720 });
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  const hint = popup.getByText("No sites to block yet");
-  await expect(hint).toBeVisible();
-  await expect(hint).toHaveText("No sites to block yet · Add sites");
-  await shot(popup, "settings-3-empty-blocklist-hint");
+  await popup.getByRole("tab", { name: "Tasks" }).click();
+  await expect(popup.getByText("No saved tasks yet.")).toBeVisible();
+  await shot(popup, "popup-7-tasks-empty");
+  await popup.getByRole("button", { name: "Add a task" }).click();
+  await expect(
+    popup.getByRole("textbox", { name: "What are you working on?" }),
+  ).toBeFocused();
 
-  const opened = context.waitForEvent("page");
-  await popup.getByRole("button", { name: "Add sites" }).click();
-  const options = await opened;
-  await expect(options).toHaveURL(/options\.html#blocked-sites$/);
-  const input = options.getByRole("textbox", { name: "Blocked sites" });
-  await expect(input).toBeFocused();
-  await input.fill("youtube.com");
+  await popup.getByRole("tab", { name: "Blocking" }).click();
+  await expect(popup.getByText("No sites blocked yet.")).toBeVisible();
+  await shot(popup, "popup-5-blocking-empty");
+  const blocklist = () =>
+    serviceWorker.evaluate(async () => {
+      const { settings } = await chrome.storage.sync.get("settings");
+      return (settings as { blocklist?: string[] } | undefined)?.blocklist;
+    });
+
+  const input = popup.getByRole("textbox", { name: "Add a site to block" });
+  await input.fill("youtube");
   await input.press("Enter");
   await expect(
-    options.getByRole("button", { name: "Remove youtube.com" }),
+    popup.getByRole("button", { name: "Remove youtube.com" }),
   ).toBeVisible();
+  await expect(
+    popup.getByRole("button", { name: "Turn on blocking" }),
+  ).toBeVisible();
+  await expect(
+    popup.getByRole("button", { name: "Add youtube.com" }),
+  ).toHaveCount(0);
 
-  await expect(hint).toBeHidden();
-  await expect
-    .poll(async () =>
-      serviceWorker.evaluate(async () => {
-        const { settings } = await chrome.storage.sync.get("settings");
-        return (settings as { blocklist?: string[] } | undefined)?.blocklist;
-      }),
-    )
-    .toEqual(["youtube.com"]);
+  await popup.getByRole("button", { name: "Add reddit.com" }).click();
+  await expect(
+    popup.getByRole("button", { name: "Remove reddit.com" }),
+  ).toBeVisible();
+  await expect(input).toBeFocused();
+  await expect.poll(blocklist).toEqual(["youtube.com", "reddit.com"]);
+  await shot(popup, "popup-6-blocking-list");
+
+  await popup.getByRole("button", { name: "Turn on blocking" }).click();
+  await expect(
+    popup.getByRole("checkbox", { name: "Block sites now" }),
+  ).toBeChecked();
+  await expect(
+    popup.getByRole("button", { name: "Turn on blocking" }),
+  ).toHaveCount(0);
+
+  await popup.getByRole("button", { name: "Remove youtube.com" }).click();
+  await expect.poll(blocklist).toEqual(["reddit.com"]);
 });
 
 test("settings: start the next block automatically toggle", async ({
