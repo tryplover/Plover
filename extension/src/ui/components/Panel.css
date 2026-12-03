@@ -388,6 +388,7 @@
 }
 .plover-hint p {
   margin: 0;
+  line-height: 1.6;
 }
 .plover-hint > .plover-btn-text {
   flex: none;
@@ -399,6 +400,8 @@
 }
 .plover-hint p .plover-btn-text {
   display: inline;
+  height: auto;
+  line-height: inherit;
   min-height: 0;
   padding: 0;
   font-size: inherit;
