@@ -74,9 +74,6 @@
   padding: 2px 0;
 }
 .history-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   margin-top: 8px;
 }
 .history-footer {

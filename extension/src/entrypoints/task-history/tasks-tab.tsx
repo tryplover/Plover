@@ -57,7 +57,7 @@ function TaskCard({
           ))}
         </ul>
       )}
-      <div className="history-actions">
+      <div className="history-actions plover-card-actions">
         {task.steps.length > 0 && (
           <button
             type="button"
@@ -71,7 +71,7 @@ function TaskCard({
         )}
         <button
           type="button"
-          className="plover-btn-text"
+          className="plover-btn-secondary"
           aria-label={`Reopen ${task.title}`}
           onClick={onReopen}
         >
@@ -79,7 +79,7 @@ function TaskCard({
         </button>
         <button
           type="button"
-          className="plover-btn-text"
+          className="plover-btn-danger"
           aria-label={`Delete ${task.title}`}
           onClick={onDelete}
         >

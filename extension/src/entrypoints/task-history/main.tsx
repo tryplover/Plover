@@ -127,7 +127,7 @@ function History() {
         )}
       </div>
       <footer className="history-footer">
-        <div className="history-actions">
+        <div className="history-actions plover-card-actions">
           <button
             type="button"
             onClick={() =>
@@ -166,7 +166,7 @@ function History() {
                 />
                 Also clear focus stats
               </label>
-              <div className="history-actions">
+              <div className="history-actions plover-card-actions">
                 <button
                   type="button"
                   className="history-clear"

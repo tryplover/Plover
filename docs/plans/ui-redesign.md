@@ -1,0 +1,255 @@
+# UI redesign: buttons, sections and a visible structure
+
+Roadmap for the redesign that `design/otto-comparison/index.html` points to. It is a
+stack of small PRs. Each PR is green on its own, ships before/after screenshots, and
+updates `docs/DESIGN.md` (§4 for behaviour, §5 for the system) in the same PR.
+Before a phase is dispatched to subagents, expand it into its own detailed plan
+file. Phase 1 is detailed below; later phases are outlines.
+
+## Problem (from the comparison)
+
+The issues are structural. Restyling single screens will not fix them.
+
+1. **No surface contrast.** `--color-bg-page` and `--color-bg-surface` are both
+   `#f3eee1` in light mode, so a card cannot look like a card.
+2. **Too few components.** `ui/base.css` has brand, compact and text buttons, chip,
+   toggle, eyebrow and heading. It has no secondary (outline), icon or danger button,
+   card, tabs/nav, progress bar, empty state, toast or dialog.
+3. **Actions are links.** 36 uses of `.plover-btn-text` in 14 files. In the popup,
+   12 standalone actions are underlined text (Write my own, Add step, Skip, Stop,
+   Save for later, Mark task done, Undo, Add sites, Settings, History, ...). §5.2
+   already says this is wrong.
+4. **No information architecture.** The popup is one scroll that changes with timer
+   state (`Panel.tsx`). Settings and History are links at the bottom. Blocking has no
+   place of its own.
+
+## Base to build on
+
+`design/system/SPEC.proposed.md` already has founder-selected foundations (16 px
+body, 24 px card padding, 8/14/20 radii, clay errors, balanced primary actions) and
+proposes secondary outline buttons, navigation, cards, dialogs and feedback. **Use
+it as the base; do not replace it.** The Otto comparison adds the IA (nav bar), the
+card-per-group rule and the button sweep. Where SPEC and this plan disagree, this
+plan wins and SPEC gets a note.
+
+## Decisions (founder, 2026-12-03)
+
+| #   | Decision | Answer | Affects |
+| --- | -------- | ------ | ------- |
+| D1 | Light-mode card colour (no pure white) | **Cream page, light cards:** page stays `#f3eee1`, cards become `#faf6ec`, with a 1 px sand border. Dark mode is unchanged (`#243329` page / `#2f4236` cards). | Phase 1 |
+| D2 | Popup destinations | **Now · Tasks · Blocking** at the top, a gear for Settings and a History icon that opens the History tab. | Phase 5 |
+| D3 | In-page buddy panel (320 px) | **Now view only**, same cards, no nav bar. Icon buttons open the Settings and History tabs. | Phase 5 |
+| D4 | Timed peek on the blocked page (DESIGN §10 "Blocking strictness") | **Yes, later, own PR:** new command `blocking/peek`, one alarm, §4.6 entry. **Go back** stays the primary button. | Phase 7b |
+| D5 | In-page presence: buddy or mini player | **Mini player first.** On web pages the default is a mini player (time, pause/resume, expand). Expanding it shows the buddy and the **Now** panel. The buddy moves from "always on the page" to "inside the expanded player". | PR 6c; DESIGN §1.3, §4.1 |
+| D6 | Full-tab focus view | **Not now.** Park in §9 as an idea. | — |
+
+## The stack
+
+Each line is one PR, in order. Phases 1–4 change no behaviour and need no
+decisions except D1 (now answered).
+
+| PR  | Title | Scope | DESIGN.md |
+| --- | ----- | ----- | --------- |
+| 1 | Tokens: surface contrast, spacing, type scale | `tokens.css` only + visual check of every surface | §5.1 tokens list |
+| 2 | Components: secondary, icon, danger buttons | `base.css`; no call sites yet, except one proof use | §5.1 components |
+| 3 | Components: card, section header, empty state | `base.css` | §5.1 |
+| 4a | Button sweep: popup and panel | Replace standalone `.plover-btn-text` in `ui/components/*` with the control from the comparison table | §5.2 sharpen "Actions look like actions" |
+| 4b | Button sweep: options, history, welcome | Same, in entrypoints | — |
+| 4c | Cards in the popup | Wrap timer, current task, saved tasks, focus/blocking and calendar each in `.plover-card`; no IA change | §5.2 new rule "One group, one card" |
+| 5a | Components: nav bar, toast | `base.css` + `ui/components/NavBar.tsx`, `Toast.tsx` | §5.1 |
+| 5b | Popup IA: Now · Tasks · Blocking | Split `Panel.tsx` body into three views; nav state is view-local (not worker state); gear and History icons | §4 popup, §2.1 surfaces |
+| 6a | Timer card | Large time, round play/pause, skip/stop as icon buttons, progress ring or bar, buddy beside it carries state | §4.5 |
+| 6c | In-page mini player | Replace the floating buddy with a mini player; expand shows the buddy and the Now panel. Reuse drag/corner, size, hide per site, hide everywhere and fullscreen hiding from §4.1. Needs its own plan first (see "Mini player: open points") | §1.3, §4.1 rewrite |
+| 6b | Tasks view and empty states | Empty state with buddy + one primary action; saved-task rows with progress bar | §4.4 |
+| 7a | Blocked page card | Card, larger buddy, **Go back** as primary, short copy | §4.6 |
+| 7b | Timed peek (if D4 = yes) | `blocking/peek` command, alarm, confirm dialog with stepper | §4.6, §6 if anything new |
+| 8 | Settings per §9.4 | Uses phases 2–5 components; moves §9.4 to §4.11 | §4.11, §9.4 |
+
+Memory rule: one PR at a time. Do not start the next PR until the current one is
+merged or the owner says to stack it.
+
+## More founder answers (2026-12-03)
+
+- **Mini player idle:** a small pill (about 90 × 30 px) with the buddy's face and
+  **Start**. **Start** begins a block; clicking the face expands to the Now panel.
+- **Nudges and check-ins:** the player expands by itself to show the buddy and the
+  question; it collapses again after the answer.
+- **Mini player controls:** collapsed player shows time and pause/resume and an expand
+  control. Skip and stop live only in the expanded view.
+- **Timed peek:** confirm dialog with a stepper, 1–15 min, default 5, no daily cap.
+  An alarm re-blocks the site when the time ends.
+- **Timer card:** a ring around a large time that fills during the block.
+- **Delivery:** the whole stack lands on PR #640 (one PR, one commit per phase), not
+  a stack of PRs. Each phase passes an independent skeptic review before commit.
+
+## Build process (all phases)
+
+1. Orchestrator adds a "Phase X detail" section below.
+2. One implementer subagent builds it. It must not run `git stash`, `checkout`,
+   `reset`, `commit` or `push`; only the orchestrator commits.
+3. A skeptic subagent reviews the uncommitted diff against this plan, DESIGN §2.3,
+   §5.2 and §6, runs `pnpm typecheck && pnpm lint && pnpm test`, `pnpm build &&
+   pnpm e2e`, and looks at the e2e screenshots (light, plus dark where colour
+   changed). It returns PASS or a numbered list of defects.
+4. Fix and re-review until PASS (at most three rounds; then the orchestrator decides).
+5. Orchestrator commits the phase.
+
+## Rules to add to DESIGN §5.2 (with the first UI PR, 4a)
+
+- **One group, one card.** Things that belong together (the timer, the current
+  task, blocking) sit on one card surface that differs from the page. A divider
+  alone is not a section.
+- **Standalone action = button.** Underlined text is only for a link inside a
+  sentence. A row of actions uses buttons: primary (one per card), secondary
+  (outline), icon (with an accessible name), danger.
+- **Every destination is visible.** A surface with more than one view shows its
+  views in a nav bar. Do not hide a destination at the bottom of a scroll.
+- **Empty states teach.** An empty list shows the buddy, one sentence and one
+  primary action, not a bare hint line.
+
+## What not to copy from Otto
+
+Upgrade prompts, the "Peek" as the brightest button, social and footer links, a
+ticking full-tab timer, any brand, art or copy. Site icons in onboarding must be
+bundled (outbound allowlist, DESIGN §6).
+
+---
+
+## Phase 1 detail: tokens (PR 1)
+
+Needs D1. No component or layout change.
+
+**Files**
+
+- `extension/src/ui/tokens.css`
+  - Keep `--color-bg-page: light-dark(#f3eee1, #243329)`.
+  - `--color-bg-surface: light-dark(#faf6ec, #2f4236)` (D1 value).
+  - Add spacing: `--space-1: 4px` … `--space-8: 64px` (4, 8, 12, 16, 24, 32, 48, 64).
+  - Add type scale: `--font-size-caption: 12px`, `--font-size-label: 14px`,
+    `--font-size-body: 16px`, `--font-size-section: 20px`,
+    `--font-size-heading: 28px`, `--font-size-display: 40px`.
+  - Add `--size-control: 44px`, `--size-icon: 20px`.
+- The whole panel is painted `--color-bg-surface` today (`ui/components/Panel.css:7`,
+  `entrypoints/panel/panel.css:4`), so cards inside it could not stand out. Switch the
+  panel container to `--color-bg-page`; cards (phase 3) use `--color-bg-surface`.
+  Existing card-like blocks that already use `--color-bg-surface` (history cards,
+  welcome card, the options list rows) become `#faf6ec` and now stand out on their own.
+- The light card on the cream page is only 1.07:1, by design (Otto's white-on-grey is
+  about the same). Cards therefore always keep the 1 px `--color-border-decorative`
+  border; the colour change alone is not the section boundary.
+- `docs/DESIGN.md` §5.1: list the new tokens.
+
+**Do not** replace existing hard-coded sizes with the new tokens in this PR. New
+code uses them; old code moves over in the PR that touches it.
+
+**Verification**
+
+1. `pnpm typecheck && pnpm lint && pnpm test`.
+2. `pnpm build && pnpm e2e`; compare `.screens/` before and after for the popup,
+   buddy panel, blocked page, options, history and welcome, in light and dark.
+3. Check contrast on the new card colour: ink `#2f4236` on `#faf6ec` is 9.96:1 and
+   clay `#9a453c` is 5.91:1 (pass). Sage `#5e7f6b` on it is 4.12:1, so sage stays for
+   large text and fills only, as SPEC already says.
+4. PR body: before/after screenshots (light and dark) for each surface.
+
+---
+
+## Phase A detail: components (PRs 2 and 3)
+
+No layout change to any screen except the proof uses listed. All new CSS goes in
+`extension/src/ui/base.css`, uses the tokens from Phase 1, and works in light and dark.
+
+**Buttons** (`button` base rule already gives 44 px height, 8 px radius, 1.5 px
+control border, 14 px/500 label):
+
+- `.plover-btn-secondary`: the outline button (transparent fill, control border, ink
+  text). Hover: fill `color-mix(in srgb, var(--color-border-control) 10%, transparent)`.
+- `.plover-btn-danger`: outline in `--color-status-error` (border and text). Hover:
+  fill error at 8%.
+- `.plover-btn-icon`: 44 × 44, no padding, centred icon, transparent fill, no border
+  by default; hover fill as secondary; `.plover-btn-icon.is-outlined` adds the
+  control border. Must always have an `aria-label` (document it in DESIGN §5.1).
+- `.plover-btn-round`: a 56 px circle for the main play/pause (compact colours:
+  `--color-action-compact-bg/fg`).
+- Shared states for all buttons: `:active:not(:disabled)` moves down 1 px;
+  disabled has no hover or press effect; respect `prefers-reduced-motion` for any
+  transition. `.plover-btn-text` stays as is (in-sentence links only).
+
+**Icons**: `extension/src/ui/components/Icon.tsx`, one component
+`<Icon name="..." />` rendering an inline SVG, 20 px, `stroke="currentColor"`,
+stroke-width 2, round caps and joins, `aria-hidden="true"`, no fill. Names: play,
+pause, skip, stop, check, plus, close, settings, history, chevron-up, chevron-down,
+arrow-up, arrow-down, trash, more, expand, collapse, undo. Hand-drawn simple paths;
+no icon library (SPEC).
+
+**Card and sections**:
+
+- `.plover-card`: `--color-bg-surface` fill, 1 px `--color-border-decorative`
+  border, `--radius-card`, padding `--space-4`, flex column, gap `--space-3`.
+- `.plover-card-header`: flex row, title left (`.plover-card-title`: 16 px/500),
+  actions right, gap `--space-2`, wraps on narrow width.
+- `.plover-card-actions`: flex row of buttons, wraps, gap `--space-2`.
+- `.plover-section-label`: 14 px/500 sentence case (replaces new uses of the
+  uppercase eyebrow for section titles; do not change existing eyebrows yet).
+
+**Empty state**: `ui/components/EmptyState.tsx` with props `buddy?: ReactNode`,
+`message: string`, `action?: ReactNode`; centred column, message 16 px, max one
+primary action. CSS `.plover-empty` in base.css.
+
+**Proof uses (only these)**:
+
+- In the History Tasks card (`entrypoints/task-history/tasks-tab.tsx`), the
+  **Reopen** button becomes `.plover-btn-secondary` and **Delete** becomes
+  `.plover-btn-danger`, in one `.plover-card-actions` row; **Steps** disclosure stays.
+
+**Tests**: the repo has no React render-test setup and CLAUDE.md skips TDD for UI
+scaffolding, so add no unit tests and no new dependencies. The e2e history spec must
+still pass (update selectors only if a role or name changed).
+
+**DESIGN**: §5.1 components list gains the new classes, `Icon` and `EmptyState`,
+with the rule that `.plover-btn-icon` needs an accessible name.
+
+## Phase B detail: button sweep and popup cards (PRs 4a–4c)
+
+Use the Phase A components. Keep every accessible name the same unless the plan
+says so (e2e and screen-reader users depend on them). No behaviour change.
+
+**Rule:** after this phase, `.plover-btn-text` is used only for a link inside a
+sentence. Every other use becomes a real button. Mapping:
+
+| Where | Today | Becomes |
+| ----- | ----- | ------- |
+| TaskBreakdown: Write my own | text | `.plover-btn-secondary` beside **Suggest steps** |
+| TaskBreakdown: Add step | text | full-width `.plover-btn-add` (new class: dashed control border, plus icon, left-aligned label) at the end of the step list |
+| TaskBreakdown: Add to list | text | `.plover-btn-secondary` beside **Start** |
+| TaskBreakdown: ↑ ↓ × per step (`plover-icon-btn`) | glyph text | `.plover-btn-icon` with `arrow-up`, `arrow-down`, `close` icons; keep the aria-labels |
+| TimerControls: Skip, Save for later, Stop | text | Skip and Stop: `.plover-btn-icon.is-outlined` with icons and their current names as aria-label (and `title`); Save for later: `.plover-btn-secondary`. Layout redesign waits for Phase D. |
+| Panel: Mark task done | text | `.plover-btn-secondary` with `check` icon |
+| CheckIn: None yet | text | `.plover-btn-secondary` in the same row as the step choices |
+| SavedTasks: Resume, ⋯ menu, Undo/Restore | text | Resume: `.plover-btn-compact`; ⋯: `.plover-btn-icon` with `more` icon (aria-label as today); Undo/Restore: `.plover-btn-secondary` |
+| Panel: Sign in again; SignIn toggles | text | `.plover-btn-secondary` |
+| Panel: Add sites (empty blocklist hint) | text in a hint | keep as an in-sentence link (it is one); Phase C replaces it with an empty state |
+| Panel: Settings, History (bottom) | text links | a footer row of two `.plover-btn-icon` (`settings`, `history` icons, aria-label "Settings" / "History"); Phase C moves them to the top bar |
+| CalendarNext: Start anyway | text | `.plover-btn-secondary` |
+| SiteAccess, AllSitesBanner | text | action → `.plover-btn-secondary`; banner close → `.plover-btn-icon` with `close` icon, aria-label as today |
+| Options: Remove (site rows) | text | `.plover-btn-secondary` (small risk, easy to re-add) |
+| History stats: Previous / Next | text | `.plover-btn-secondary` with chevron icons |
+| History tasks: remaining text buttons (Undo, Steps disclosure) | text | Undo: `.plover-btn-secondary`; Steps disclosure: `.plover-btn-secondary` with chevron-down/up icon showing state |
+| Welcome: Back, Skip, Not now, Or sign in here, Show me again | text | `.plover-btn-secondary` |
+
+Destructive actions (Delete, Clear history) use `.plover-btn-danger`. Inside the round play/pause button, use `<Icon filled>`; also make `pause` support `filled` (two filled rounded bars) so play/pause/stop match, and redraw `settings` as one toothed gear outline path with a small hub (it now reads like a sun). Note: `button:active:not(:disabled)` applies `transform`; any button that needs its own transform must account for it.
+
+**Cards in the popup and in-page panel (4c).** In `Panel.tsx` and its children, wrap
+each group in `.plover-card` on the page-coloured panel:
+
+- Idle: (1) "What are you working on?" + TaskBreakdown; (2) Your tasks (SavedTasks)
+  with its label as `.plover-card-title`; (3) Focus mode + Block sites toggles + the
+  empty-blocklist hint; (4) CalendarNext when it renders something.
+- Running: (1) task title + steps (ActiveSteps/CheckIn) + Mark task done;
+  (2) TimerControls (with the small buddy); (3) the focus toggles card.
+- The eyebrow, buddy, nudge and SignIn stay outside cards. The card gap is
+  `--space-3`. The popup must still fit 360 px wide with no sideways scroll, and the
+  in-page panel 320 px (§5.2 "Fit the frame").
+
+**DESIGN §5.2:** add the four rules from "Rules to add to DESIGN §5.2" above
+(sharpen existing bullets where they overlap; do not duplicate).

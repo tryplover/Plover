@@ -40,6 +40,7 @@
   --font-size-display: 40px;
   --size-control: 44px;
   --size-icon: 20px;
+  --size-round-button: 56px;
 }
 
 :root[data-theme="light"] {
