@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   formatDuration,
   groupDoneByDay,
+  lastWorkedLabel,
   taskStats,
 } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
@@ -10,6 +11,46 @@ import { sendCommand } from "@/shared/messages";
 import type { Session, Task } from "@/shared/types";
 
 const UNDO_MS = 5000;
+
+function StepsList({ task }: { task: Task }) {
+  return (
+    <ul className="history-steps" id={`history-steps-${task.id}`}>
+      {task.steps.map((s) => (
+        <li
+          key={s.id}
+          className={`history-step${s.done ? " history-step-done" : ""}`}
+        >
+          <span className="history-step-mark" aria-hidden="true">
+            {s.done ? "✓" : "○"}
+          </span>
+          <span className="history-step-text">{s.title}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StepsToggle({
+  task,
+  open,
+  onToggle,
+}: {
+  task: Task;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  if (task.steps.length === 0) return null;
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={`history-steps-${task.id}`}
+      onClick={onToggle}
+    >
+      {`Steps ${open ? "▾" : "▸"}`}
+    </button>
+  );
+}
 
 function TaskCard({
   task,
@@ -39,32 +80,9 @@ function TaskCard({
       <p className="history-meta">
         {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} · ${time}`}
       </p>
-      {open && (
-        <ul className="history-steps" id={`history-steps-${task.id}`}>
-          {task.steps.map((s) => (
-            <li
-              key={s.id}
-              className={`history-step${s.done ? " history-step-done" : ""}`}
-            >
-              <span className="history-step-mark" aria-hidden="true">
-                {s.done ? "✓" : "○"}
-              </span>
-              <span className="history-step-text">{s.title}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {open && <StepsList task={task} />}
       <div className="history-actions">
-        {task.steps.length > 0 && (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={`history-steps-${task.id}`}
-            onClick={() => setOpen(!open)}
-          >
-            {`Steps ${open ? "▾" : "▸"}`}
-          </button>
-        )}
+        <StepsToggle task={task} open={open} onToggle={() => setOpen(!open)} />
         <button
           type="button"
           aria-label={`Reopen ${task.title}`}
@@ -89,18 +107,31 @@ function InProgressCard({
   task,
   blocks,
   focusMs,
+  now,
 }: {
   task: Task;
   blocks: number;
   focusMs: number;
+  now: number;
 }) {
+  const [open, setOpen] = useState(false);
   const stepsDone = task.steps.filter((s) => s.done).length;
   return (
     <li className="history-card">
       <p className="history-title">{task.title}</p>
       <p className="history-meta">
-        {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far`}
+        {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far · last worked ${lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now)}`}
       </p>
+      {open && <StepsList task={task} />}
+      {task.steps.length > 0 && (
+        <div className="history-actions">
+          <StepsToggle
+            task={task}
+            open={open}
+            onToggle={() => setOpen(!open)}
+          />
+        </div>
+      )}
     </li>
   );
 }
@@ -219,6 +250,7 @@ export function TasksTab({
                   task={task}
                   blocks={stats.blocks}
                   focusMs={stats.focusMs}
+                  now={now}
                 />
               );
             })}
