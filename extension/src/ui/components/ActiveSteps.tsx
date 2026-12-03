@@ -50,10 +50,13 @@ export function ActiveSteps({ task }: { task: Task }) {
       const now = nowRef.current;
       if (now) {
         // Not scrollIntoView: it would also scroll the page around the list.
-        const bottom = now.offsetTop + now.offsetHeight;
-        if (now.offsetTop < list.scrollTop) list.scrollTop = now.offsetTop;
+        // FADE keeps the row clear of the 24px edge fades.
+        const FADE = 24;
+        const top = now.offsetTop - FADE;
+        const bottom = now.offsetTop + now.offsetHeight + FADE;
+        if (top < list.scrollTop) list.scrollTop = top;
         else if (bottom > list.scrollTop + list.clientHeight)
-          list.scrollTop = Math.min(now.offsetTop, bottom - list.clientHeight);
+          list.scrollTop = Math.min(top, bottom - list.clientHeight);
       }
       update();
     };
