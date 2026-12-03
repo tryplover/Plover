@@ -29,6 +29,7 @@ export function Buddy({
       onClick={onClick}
       role="img"
       aria-label={LABEL[state]}
+      title={LABEL[state]}
     >
       <svg
         viewBox="0 0 256 280"
