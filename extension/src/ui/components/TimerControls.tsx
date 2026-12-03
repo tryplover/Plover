@@ -70,16 +70,14 @@ export function TimerControls({
         {!awaitingStart && (
           <button
             type="button"
-            className="plover-btn-text"
             onClick={() => void sendCommand({ type: "timer/skip" })}
           >
-            Skip
+            {timer.phase === "work" ? "Skip to break" : "Skip break"}
           </button>
         )}
         {canPark && (
           <button
             type="button"
-            className="plover-btn-text"
             onClick={() => void sendCommand({ type: "task/park" })}
           >
             Save for later
@@ -87,10 +85,9 @@ export function TimerControls({
         )}
         <button
           type="button"
-          className="plover-btn-text"
           onClick={() => void sendCommand({ type: "timer/stop" })}
         >
-          Stop
+          End block
         </button>
       </div>
     </div>

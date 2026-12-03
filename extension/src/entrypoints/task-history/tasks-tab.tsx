@@ -58,7 +58,6 @@ function TaskCard({
         {task.steps.length > 0 && (
           <button
             type="button"
-            className="plover-btn-text"
             aria-expanded={open}
             aria-controls={`history-steps-${task.id}`}
             onClick={() => setOpen(!open)}
@@ -68,7 +67,6 @@ function TaskCard({
         )}
         <button
           type="button"
-          className="plover-btn-text"
           aria-label={`Reopen ${task.title}`}
           onClick={onReopen}
         >
@@ -76,7 +74,7 @@ function TaskCard({
         </button>
         <button
           type="button"
-          className="plover-btn-text"
+          className="history-clear"
           aria-label={`Delete ${task.title}`}
           onClick={onDelete}
         >

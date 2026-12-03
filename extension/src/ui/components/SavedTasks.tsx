@@ -176,7 +176,6 @@ export function SavedTasks({
               <div className="plover-row">
                 <button
                   type="button"
-                  className="plover-btn-text"
                   aria-label={`Resume ${task.title}`}
                   data-focus-target={`resume-${task.id}`}
                   onClick={() => tryResume(task)}
@@ -185,7 +184,6 @@ export function SavedTasks({
                 </button>
                 <button
                   type="button"
-                  className="plover-btn-text"
                   aria-label={`More actions for ${task.title}`}
                   aria-expanded={menuId === task.id}
                   aria-controls={`plover-saved-menu-${task.id}`}
