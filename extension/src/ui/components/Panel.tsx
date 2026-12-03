@@ -190,6 +190,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       {(local.focus.on || local.blockingOn) &&
         settings.blocklist.length > 0 && (
           <p className="plover-empty-hint">
+            {blockingSummary(settings.blocklist)} ·{" "}
             <button
               type="button"
               className="plover-btn-text"
@@ -199,7 +200,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
                 })
               }
             >
-              {blockingSummary(settings.blocklist)}
+              Edit sites
             </button>
           </p>
         )}
