@@ -19,7 +19,7 @@ test("blocked page: names the site, then offers to continue", async ({
   await p.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
   await expect(p.getByText("news.example.com", { exact: true })).toBeVisible();
   await expect(p.getByRole("link", { name: /Continue to/ })).toHaveCount(0);
-  await expect(p.getByRole("button", { name: "Go back" })).toBeVisible();
+  await expect(p.getByRole("button", { name: "Back to work" })).toBeVisible();
   await shot(p, "blocked-1-site");
   await serviceWorker.evaluate(() =>
     chrome.storage.local.set({ blockingOn: false }),
@@ -93,7 +93,7 @@ test("blocked page: opens the site for a few minutes", async ({
     .toBe(0);
 });
 
-test("blocked page: Go back skips the site in a tab blocked while open", async ({
+test("blocked page: Back to work skips the site in a tab blocked while open", async ({
   context,
   extensionId,
   serviceWorker,
@@ -126,6 +126,56 @@ test("blocked page: Go back skips the site in a tab blocked while open", async (
     `chrome-extension://${extensionId}/blocked.html#from=tab&${target}`,
   );
   await expect(lone.getByRole("button", { name: "Close tab" })).toBeVisible();
-  await p.getByRole("button", { name: "Go back" }).click();
+  await p.getByRole("button", { name: "Back to work" }).click();
   await expect(p).toHaveURL("https://start.test/");
+});
+
+test("blocked page: shows the task and asks before ending focus", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await serviceWorker.evaluate(() =>
+    chrome.storage.local.set({
+      blockingOn: true,
+      focus: { on: true, startedAt: Date.now() },
+      activeTaskId: "t1",
+      tasks: [
+        {
+          id: "t1",
+          title: "Write the essay",
+          createdAt: Date.now(),
+          doneAt: null,
+          steps: [
+            { id: "a", title: "Outline", done: true },
+            { id: "b", title: "Draft the hook", done: false },
+          ],
+        },
+      ],
+    }),
+  );
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+  await expect(
+    p.getByText("You were on: Write the essay · Draft the hook"),
+  ).toBeVisible();
+  await expect(p.getByRole("button", { name: "Back to work" })).toBeVisible();
+  await p.getByRole("button", { name: "End focus early" }).click();
+  await expect(p.getByRole("button", { name: "Keep going" })).toBeFocused();
+  await shot(p, "blocked-4-confirm");
+  await p.getByRole("button", { name: "Keep going" }).click();
+  await expect(
+    p.getByRole("button", { name: "End focus early" }),
+  ).toBeFocused();
+  const on = () =>
+    serviceWorker.evaluate(async () => {
+      const r = await chrome.storage.local.get("focus");
+      return (r.focus as { on: boolean }).on;
+    });
+  expect(await on()).toBe(true);
+  await p.getByRole("button", { name: "End focus early" }).click();
+  await p.getByRole("button", { name: "End focus", exact: true }).click();
+  await expect.poll(on).toBe(false);
 });

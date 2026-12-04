@@ -242,9 +242,7 @@ export function TasksTab({
         </section>
       )}
       {groups.length === 0 && !deleted && (
-        <p className="history-empty">
-          Nothing finished yet. Tasks you finish show up here.
-        </p>
+        <p className="history-empty">Tasks you finish show up here.</p>
       )}
       {searching && groups.length > 0 && matches.length === 0 && (
         <p className="history-empty">No finished tasks match.</p>

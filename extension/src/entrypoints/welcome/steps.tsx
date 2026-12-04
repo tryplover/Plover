@@ -161,9 +161,6 @@ export function HowStep({ onNext }: { onNext: () => void }) {
   return (
     <>
       <Heading>Here&apos;s how I&apos;ll help</Heading>
-      <p className="welcome-body">
-        We&apos;ll take it one small step at a time, together.
-      </p>
       <ol className="welcome-rows">
         {HOW_IT_WORKS.map((row, i) => (
           <li
@@ -428,7 +425,7 @@ export function PinStep({
           <span aria-hidden="true" className="welcome-tick">
             ✓
           </span>
-          You pinned me. I&apos;m one click away.
+          You pinned me.
         </p>
       ) : (
         <p className="welcome-body">
