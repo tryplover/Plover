@@ -379,10 +379,6 @@ Settings: **Weekly goal**, "Focus on N days a week" (default 4, or Off). A day c
 
 Settings → **Backup**: "Back up to your Google Drive" stores one `plover-backup.json` (tasks, sessions, settings) in the Drive **app data folder** (hidden, only Plover can read it) using the user's own Google token (`drive.appdata` scope via `launchWebAuthFlow`, like Calendar). Daily alarm plus **Back up now**; **Restore** merges by id. Plover's servers never see it, so "no Plover cloud sync" still holds. Host `www.googleapis.com` is already allowed. **Blocked on the owner:** add the `drive.appdata` scope to the Google OAuth consent screen.
 
-### 9.16 UI redesign: buttons, cards and a nav bar
-
-From the Otto comparison (`design/otto-comparison/`), built on `design/system/SPEC.proposed.md`. Light-mode cards become `#faf6ec` on the cream `#f3eee1` page, always with a sand border; new components: secondary, icon and danger buttons, card, empty state, nav bar, toast. Every standalone underlined-text action becomes a button. The popup gets a top nav bar **Now · Tasks · Blocking** with icons for Settings and History; the in-page panel shows **Now** only. Then a new timer card, empty states, and a blocked-page card with **Go back** as the primary action. A timed peek on the blocked page comes later in its own PR (new command and alarm). No full-tab focus view for now. On web pages a **mini player** (time, pause/resume, expand) replaces the always-visible buddy; expanding it shows the buddy and the **Now** panel. When it ships, rewrite §1.3 and §4.1. Stack and decisions: `docs/plans/ui-redesign.md`.
-
 ---
 
 ## 10. Open questions
