@@ -71,7 +71,7 @@ A **public** Chrome Web Store listing (it shows in store search), linked from tr
 | Context | Entry | Does | Never does |
 |---|---|---|---|
 | **Service worker** | `entrypoints/background.ts` | Owns all state. Runs every mutation through one command queue. Alarms, `declarativeNetRequest` rules, content-script registration, network calls. | Hold state in memory that isn't also in storage (MV3 can suspend it any time). |
-| **Content script** | `entrypoints/content/` | Draws the mini player (the buddy's face, time left, play/pause, expand) and its speech bubble; drag to a corner; hide on this site / everywhere; opens the panel iframe. Sends only `task/startRecent`, `timer/pause` and `timer/resume` (the player's buttons), through `sendCommand`. | Read the page, its URL beyond the hostname for "hide on this site", history, or any secret. |
+| **Content script** | `entrypoints/content/` | Draws the mini player (the buddy's face, time left, play/pause, expand) and its speech bubble; drag to a corner; hide on this site / everywhere; opens the panel iframe. Sends only the commands in the allowlist (`task/startRecent`, `timer/pause` and `timer/resume`, the player's buttons), through `sendCommand`. | Read the page, its URL beyond the hostname for "hide on this site", history, or any secret. |
 | **Popup** | `entrypoints/popup/` | The panel (`ui/components/Panel`) with a top bar: **Now · Tasks · Blocking** tabs plus History and Settings icons (§4.14). Works on every page, including those the content script can't reach. | Write state directly. |
 | **In-page panel** | `entrypoints/panel/` | Same `Panel` showing only the **Now** view (no tabs; History and Settings icons in its top bar), in an extension iframe (`panel.html`, `use_dynamic_url`) anchored next to the buddy. Being an extension page, it can read storage. | — |
 | **Options** | `entrypoints/options/` | Settings, in its own tab (`open_in_tab: true`). | — |
@@ -96,6 +96,7 @@ Breaking any of these defeats the design. Reviewers check them on every PR.
 4. **`worker.ts` files and `src/worker/*` are worker-only.** UI and page entrypoints never import them (ESLint `no-restricted-imports`). Pages talk to the worker through `@/shared/messages`.
 5. **Pure logic is separate and tested.** `features/<name>/*.ts` (not `worker.ts`) and `shared/` are pure, take `nowMs` instead of reading the clock, and are TDD'd under the coverage gate.
 6. **Validate at boundaries only:** user input, messages (`isCommand`), Google and server responses, stored data with defaults. Trust internal calls.
+7. **A content script may send only the allowlisted commands.** The worker's `onMessage` listener checks the sender (`commandAllowedFrom` in `worker/sender.ts`): extension pages (popup, options, blocked, the in-page panel) may send any command; a web-page content script may send only `CONTENT_SCRIPT_COMMANDS`. Any other command from a content script gets `{ ok: false }` and is not dispatched. A new content-script action must be added to that list on purpose.
 
 ### 2.4 Code layout
 
@@ -324,7 +325,7 @@ The bar every surface (popup, panel, options, blocked page, history) is held to.
 
 **Outbound hosts (documented allowlist):** the `plover-server` Cloud Run URL (step suggestions), the project's `*.supabase.co` (auth), `accounts.google.com` (OAuth), `www.googleapis.com` (Calendar). Fonts and assets are bundled. A new host is a design change.
 
-**Privacy rules:** the content script reads nothing from the page and sends only `task/startRecent`, `timer/pause` and `timer/resume` (§4.1); no browsing history; no keystroke content (counts only, if ever); no screenshots uploaded anywhere; tasks never leave the device. Privacy policy: https://tryplover.com/privacy.
+**Privacy rules:** the content script reads nothing from the page and sends only the commands in `CONTENT_SCRIPT_COMMANDS` (`task/startRecent`, `timer/pause`, `timer/resume`; §4.1, §2.3 rule 7); no browsing history; no keystroke content (counts only, if ever); no screenshots uploaded anywhere; tasks never leave the device. Privacy policy: https://tryplover.com/privacy.
 
 ---
 
@@ -414,6 +415,7 @@ Settings → **Backup**: "Back up to your Google Drive" stores one `plover-backu
 - **Edge Add-ons listing:** needed, or is the Chrome Web Store enough?
 - **Wrap-up (§9.2):** three moods or a 1–5 scale; show past reflections in the Done section; start the next saved task automatically (proposed: no).
 - **Saved tasks:** restore focus mode on resume (currently no).
+- **Content-script settings writes:** the content script still writes some settings straight to `storage.sync` (corner, hidden sites, hide everywhere). Moving those writes behind commands would let `storage.sync` be locked down as well, the same way commands are now (§2.3 rule 7).
 
 ## 11. History
 
