@@ -178,22 +178,22 @@ export function Buddy({
               </g>
               <g className="plover-buddy__lid-low">
                 <path
-                  d="M67 160.5 L67 138 Q92 126 117 138 L117 160.5 Z"
+                  d="M67 160.5 L67 147 Q92 135 117 147 L117 160.5 Z"
                   fill={CREAM}
                 />
                 <path
-                  d="M70 138 Q92 127 114 138"
+                  d="M70 147 Q92 136 114 147"
                   fill="none"
                   stroke={SAND}
                   strokeWidth={2.5}
                   strokeLinecap="round"
                 />
                 <path
-                  d="M139 160.5 L139 138 Q164 126 189 138 L189 160.5 Z"
+                  d="M139 160.5 L139 147 Q164 135 189 147 L189 160.5 Z"
                   fill={CREAM}
                 />
                 <path
-                  d="M142 138 Q164 127 186 138"
+                  d="M142 147 Q164 136 186 147"
                   fill="none"
                   stroke={SAND}
                   strokeWidth={2.5}
