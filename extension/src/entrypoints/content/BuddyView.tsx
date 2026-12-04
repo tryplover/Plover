@@ -257,7 +257,7 @@ function BuddyView({
         <button
           type="button"
           className="plover-player-face"
-          aria-label="Plover"
+          aria-label="Open Plover"
           aria-expanded={open}
           onClick={onFaceClick}
           onPointerDown={onPointerDown}
@@ -265,7 +265,9 @@ function BuddyView({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
         >
-          <Buddy state={snap.buddyState} />
+          <span className="plover-player-face-clip">
+            <Buddy state={snap.buddyState} />
+          </span>
         </button>
         {mode === "idle" && (
           <button

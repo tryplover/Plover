@@ -330,7 +330,7 @@ button.plover-chip:hover {
   min-width: 0;
 }
 .plover-blocklist {
-  margin: 0;
+  margin: 0 0 var(--space-3);
   padding: 0;
   list-style: none;
 }

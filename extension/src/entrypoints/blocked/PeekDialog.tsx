@@ -38,7 +38,7 @@ export function PeekButton({
       minutes,
     });
     setBusy(false);
-    if (res.ok) location.href = destination;
+    if (res.ok) location.replace(destination);
     else setFailed(true);
   };
 

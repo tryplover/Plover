@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   blockedDestination,
+  redirectedFromTab,
   blockedPageFor,
   buildRules,
 } from "@/features/blocking/rules";
@@ -106,5 +107,16 @@ describe("blocked page destination", () => {
     expect(blockedDestination("#javascript:alert(1)")).toBeNull();
     expect(blockedDestination("#chrome://settings")).toBeNull();
     expect(blockedDestination("")).toBeNull();
+  });
+
+  it("marks a tab that Plover redirected while it was open", () => {
+    const page = blockedPageFor(PAGE, "https://x.com/a?b=1", true);
+    expect(page).toBe(`${PAGE}#from=tab&https://x.com/a?b=1`);
+    const hash = page.slice(PAGE.length);
+    expect(blockedDestination(hash)).toBe("https://x.com/a?b=1");
+    expect(redirectedFromTab(hash)).toBe(true);
+    expect(redirectedFromTab("#https://x.com/a?b=1")).toBe(false);
+    expect(redirectedFromTab("#from=tab&javascript:alert(1)")).toBe(true);
+    expect(blockedDestination("#from=tab&javascript:alert(1)")).toBeNull();
   });
 });

@@ -77,6 +77,27 @@ export function BlockList({
   return (
     <>
       {items.length === 0 && emptyState}
+      {items.length > 0 && (
+        <ul className="plover-blocklist">
+          {items.map((d, i) => (
+            <li key={d}>
+              <span>{d}</span>
+              <button
+                ref={(el) => {
+                  if (el) removeRefs.current.set(d, el);
+                  else removeRefs.current.delete(d);
+                }}
+                type="button"
+                className="plover-btn-secondary"
+                aria-label={`Remove ${d}`}
+                onClick={() => remove(i)}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="plover-row plover-blocklist-add">
         <input
           ref={inputRef}
@@ -122,27 +143,6 @@ export function BlockList({
       <p className="plover-sr" role="status" aria-live="polite">
         {announcement}
       </p>
-      {items.length > 0 && (
-        <ul className="plover-blocklist">
-          {items.map((d, i) => (
-            <li key={d}>
-              <span>{d}</span>
-              <button
-                ref={(el) => {
-                  if (el) removeRefs.current.set(d, el);
-                  else removeRefs.current.delete(d);
-                }}
-                type="button"
-                className="plover-btn-secondary"
-                aria-label={`Remove ${d}`}
-                onClick={() => remove(i)}
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </>
   );
 }

@@ -92,3 +92,40 @@ test("blocked page: opens the site for a few minutes", async ({
     )
     .toBe(0);
 });
+
+test("blocked page: Go back skips the site in a tab blocked while open", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await context.route(
+    /^https:\/\/(start\.test|news\.example\.com)\//,
+    (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Page</title><h1>A page</h1>",
+      }),
+  );
+  const p = await context.newPage();
+  await p.goto("https://start.test/");
+  await p.goto(target);
+  const opened = context.waitForEvent("page");
+  await serviceWorker.evaluate((url) => chrome.tabs.create({ url }), target);
+  const lone = await opened;
+  await lone.waitForURL(target);
+  await serviceWorker.evaluate(async () => {
+    await chrome.storage.local.set({
+      blockingOn: true,
+      focus: { on: false, startedAt: null },
+    });
+    await chrome.storage.sync.set({ settings: { blocklist: ["example.com"] } });
+  });
+  await expect(p).toHaveURL(
+    `chrome-extension://${extensionId}/blocked.html#from=tab&${target}`,
+  );
+  await expect(lone.getByRole("button", { name: "Close tab" })).toBeVisible();
+  await p.getByRole("button", { name: "Go back" }).click();
+  await expect(p).toHaveURL("https://start.test/");
+});

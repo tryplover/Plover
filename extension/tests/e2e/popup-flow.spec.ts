@@ -47,7 +47,9 @@ test("popup: start, pause, skip, mark done, undo", async ({
   await p.getByRole("button", { name: "Skip" }).click();
 
   await p.getByRole("button", { name: "Mark task done" }).click();
-  await expect(p.getByText(`Done: “${title}”`)).toBeVisible();
+  await expect(
+    p.locator(".plover-toast").getByText(`Done: “${title}”`),
+  ).toBeVisible();
   await expect(p.getByRole("button", { name: "Undo" }).first()).toBeVisible();
   await shot(p, "popup-4-done");
 

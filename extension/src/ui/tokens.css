@@ -17,6 +17,7 @@
   --color-action-compact-bg: light-dark(#2f4236, #f3eee1);
   --color-action-compact-fg: light-dark(#f3eee1, #2f4236);
   --color-action-brand-bg: #5e7f6b;
+  --color-progress-fill: light-dark(#55745f, #a8c9b3);
   --color-text-on-brand: #f3eee1;
   --color-status-error: light-dark(#9a453c, #e7b6ae);
   --color-focus: light-dark(#2f4236, #f3eee1);

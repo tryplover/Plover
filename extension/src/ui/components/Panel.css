@@ -143,14 +143,14 @@
   stroke: var(--color-border-decorative);
 }
 .plover-ring-fill {
-  stroke: var(--color-action-brand-bg);
+  stroke: var(--color-progress-fill);
   stroke-linecap: round;
 }
 .plover-ring-fill.is-break {
   stroke: var(--color-text-primary);
 }
 .plover-ring-fill.is-paused {
-  opacity: 0.5;
+  stroke-linecap: butt;
 }
 @media (prefers-reduced-motion: no-preference) {
   .plover-ring-fill {
@@ -419,7 +419,7 @@
   gap: var(--space-1);
 }
 .plover-tab {
-  height: 36px;
+  height: var(--size-control);
   padding: 0 10px;
   border-color: transparent;
 }

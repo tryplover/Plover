@@ -114,7 +114,7 @@ describe("blocking/peek", () => {
     expect(blockedDomains()).toEqual(["example.com"]);
     expect(tabsUpdate).toHaveBeenCalledTimes(1);
     expect(tabsUpdate).toHaveBeenCalledWith(3, {
-      url: "chrome-extension://test-extension-id/blocked.html#https://news.example.com/a",
+      url: "chrome-extension://test-extension-id/blocked.html#from=tab&https://news.example.com/a",
     });
     expect((await fakeBrowser.alarms.get(PEEK_ALARM))?.scheduledTime).toBe(
       T0 + 10 * MIN,

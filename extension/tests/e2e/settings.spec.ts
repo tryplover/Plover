@@ -100,7 +100,7 @@ test("settings: site list names, focus and announcements", async ({
   await expect(input).toBeFocused();
 });
 
-test("popup: Blocking view adds by typing and by suggestion, removes, and offers Turn on blocking", async ({
+test("popup: Blocking view adds by typing and by suggestion, removes, and leaves the switch for the user", async ({
   context,
   extensionId,
   serviceWorker,
@@ -133,9 +133,11 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and offers
   await expect(
     popup.getByRole("button", { name: "Remove youtube.com" }),
   ).toBeVisible();
+  const blockNow = popup.getByRole("checkbox", { name: "Block sites now" });
+  await expect(blockNow).not.toBeChecked();
   await expect(
     popup.getByRole("button", { name: "Turn on blocking" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     popup.getByRole("button", { name: "Add youtube.com" }),
   ).toHaveCount(0);
@@ -148,13 +150,9 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and offers
   await expect.poll(blocklist).toEqual(["youtube.com", "reddit.com"]);
   await shot(popup, "popup-6-blocking-list");
 
-  await popup.getByRole("button", { name: "Turn on blocking" }).click();
-  await expect(
-    popup.getByRole("checkbox", { name: "Block sites now" }),
-  ).toBeChecked();
-  await expect(
-    popup.getByRole("button", { name: "Turn on blocking" }),
-  ).toHaveCount(0);
+  await expect(blockNow).not.toBeChecked();
+  await blockNow.click();
+  await expect(blockNow).toBeChecked();
 
   await popup.getByRole("button", { name: "Remove youtube.com" }).click();
   await expect.poll(blocklist).toEqual(["reddit.com"]);

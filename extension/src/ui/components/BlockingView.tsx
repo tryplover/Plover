@@ -17,7 +17,6 @@ export function BlockingView({
   focusOn: boolean;
 }) {
   const [tabUrl, setTabUrl] = useState<string | undefined>();
-  const [offerTurnOn, setOfferTurnOn] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -31,12 +30,6 @@ export function BlockingView({
       alive = false;
     };
   }, []);
-
-  function save(next: string[]) {
-    if (blocklist.length === 0 && next.length > 0 && !blockingOn && !focusOn)
-      setOfferTurnOn(true);
-    void updateSettings({ blocklist: next });
-  }
 
   return (
     <div className="plover-card">
@@ -57,22 +50,10 @@ export function BlockingView({
           />
         </label>
       )}
-      {offerTurnOn && !blockingOn && !focusOn && (
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          onClick={() => {
-            setOfferTurnOn(false);
-            void sendCommand({ type: "blocking/set", on: true });
-          }}
-        >
-          Turn on blocking
-        </button>
-      )}
       <BlockList
         inputLabel="Add a site to block"
         items={blocklist}
-        onChange={save}
+        onChange={(next) => void updateSettings({ blocklist: next })}
         suggestions={suggestedSites(blocklist)}
         currentSite={currentTabDomain(tabUrl, blocklist)}
         emptyState={

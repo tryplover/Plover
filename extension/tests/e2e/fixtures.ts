@@ -34,8 +34,8 @@ export async function shot(
 }
 
 const PLAYER = {
-  idle: { width: 96, height: 34, face: 17, start: 64 },
-  running: { width: 200, height: 44, face: 22, pause: 138, expand: 178 },
+  idle: { width: 100, height: 34, face: 17, start: 68 },
+  running: { width: 204, height: 44, face: 22, pause: 138, expand: 182 },
 } as const;
 
 export function playerBox(

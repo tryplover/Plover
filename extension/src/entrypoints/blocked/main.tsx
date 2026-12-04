@@ -4,7 +4,10 @@ import { sendCommand } from "@/shared/messages";
 import { remainingSeconds } from "@/features/timer/machine";
 import { formatClock } from "@/ui/components/TimerControls";
 import { blockedCopy } from "@/features/blocking/blocked-copy";
-import { blockedDestination } from "@/features/blocking/rules";
+import {
+  blockedDestination,
+  redirectedFromTab,
+} from "@/features/blocking/rules";
 import { Buddy } from "@/ui/components/Buddy";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
@@ -15,11 +18,13 @@ import "./blocked.css";
 
 const destination = blockedDestination(location.hash);
 const site = destination ? new URL(destination).hostname : null;
-const canGoBack = history.length > 1;
+// A tab Plover redirected still has the blocked site one entry back.
+const backSteps = redirectedFromTab(location.hash) ? 2 : 1;
+const canGoBack = history.length > backSteps;
 
 async function leave(): Promise<void> {
   if (canGoBack) {
-    history.back();
+    history.go(-backSteps);
     return;
   }
   const tab = await browser.tabs.getCurrent();

@@ -73,13 +73,13 @@
 .plover-player {
   --player-ink: light-dark(#2f4236, #f3eee1);
   --player-on-ink: light-dark(#f3eee1, #2f4236);
-  --player-accent: #5e7f6b;
-  --player-on-accent: #f3eee1;
+  --player-accent: light-dark(#5e7f6b, #a8c9b3);
+  --player-on-accent: light-dark(#f3eee1, #2f4236);
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 4px;
-  width: 200px;
+  width: 204px;
   height: 44px;
   padding: 3px;
   border: 1px solid light-dark(#d9cfb4, rgba(217, 207, 180, 0.35));
@@ -98,11 +98,13 @@
   --player-on-accent: var(--player-on-ink);
 }
 .plover-player.is-idle {
-  width: 96px;
+  gap: 8px;
+  width: 100px;
   height: 34px;
   padding: 2px;
 }
 .plover-player button {
+  position: relative;
   box-sizing: border-box;
   margin: 0;
   border: none;
@@ -113,21 +115,51 @@
   outline: 2px solid var(--player-ink);
   outline-offset: 0;
 }
-.plover-player-face {
+/* 44 px hit areas around the smaller visible controls. */
+.plover-player-start::before,
+.plover-player-btn::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+.plover-player .plover-player-face {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  margin: -4px;
   padding: 0;
-  overflow: hidden;
   border-radius: 999px;
-  background: light-dark(#d9cfb4, #243329);
+  background: transparent;
   color: inherit;
   touch-action: none;
 }
 .is-idle .plover-player-face {
+  margin: -8px;
+}
+.plover-player .plover-player-face:focus-visible {
+  outline: none;
+}
+.plover-player-face-clip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: light-dark(#d9cfb4, #243329);
+}
+.plover-player-face:focus-visible .plover-player-face-clip {
+  outline: 2px solid var(--player-ink);
+}
+.is-idle .plover-player-face-clip {
   width: 28px;
   height: 28px;
 }
@@ -182,6 +214,9 @@
 }
 .is-paused .plover-player-time {
   opacity: 0.6;
+}
+.plover-player-btn + .plover-player-btn {
+  margin-left: 4px;
 }
 .plover-player-btn {
   display: flex;

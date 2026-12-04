@@ -77,7 +77,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   const announcement = note || timerAnnouncement;
   const activeView: PanelView = surface === "popup" ? view : "now";
 
-  function announce(message: string, target: string) {
+  function say(message: string) {
     if (noteTimer.current) clearTimeout(noteTimer.current);
     if (message === note) {
       setNote("");
@@ -85,6 +85,10 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     } else {
       setNote(message);
     }
+  }
+
+  function announce(message: string, target: string) {
+    say(message);
     requestFocus(target);
   }
 
@@ -156,6 +160,14 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
 
   function showToast(message: string, undo: NonNullable<typeof toast>["undo"]) {
     setToast({ id: ++toastSeq.current, message, undo });
+    say(message);
+  }
+
+  function dismissToast(hadFocus: boolean) {
+    setToast(null);
+    if (!hadFocus) return;
+    if (activeView === "now") requestFocus(idle ? "task-input" : "timer");
+    else document.getElementById(`plover-tab-${activeView}`)?.focus();
   }
 
   function undoToast({ kind, task }: NonNullable<typeof toast>["undo"]) {
@@ -247,6 +259,30 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     local.focus.on,
     local.transient.awaitingStart,
   );
+  const taskCard = (titledTask || local.transient.checkInPending) && (
+    <div className="plover-card">
+      {titledTask && <h2 className="plover-task">{titledTask.title}</h2>}
+      {local.transient.checkInPending ? (
+        <CheckIn
+          task={checkInTask}
+          onAnswered={(message) => announce(message, "timer")}
+        />
+      ) : (
+        activeTask && <ActiveSteps task={activeTask} />
+      )}
+      {activeTask && !local.transient.checkInPending && (
+        <button
+          type="button"
+          className="plover-btn-secondary"
+          onClick={() => markDone(activeTask)}
+        >
+          <Icon name="check" />
+          Mark task done
+        </button>
+      )}
+    </div>
+  );
+
   const nowView = (
     <>
       {surface === "popup" && <p className="plover-eyebrow">{eyebrow}</p>}
@@ -297,9 +333,10 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         </div>
       ) : (
         <>
+          {local.transient.checkInPending && taskCard}
           <TimerControls
             timer={local.timer}
-            config={settings}
+            timing={local}
             now={now}
             canPark={activeTask !== undefined}
             autoFocusPause={justStarted && arrived}
@@ -311,31 +348,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
               </div>
             }
           />
-          {(titledTask || local.transient.checkInPending) && (
-            <div className="plover-card">
-              {titledTask && (
-                <h2 className="plover-task">{titledTask.title}</h2>
-              )}
-              {local.transient.checkInPending ? (
-                <CheckIn
-                  task={checkInTask}
-                  onAnswered={(message) => announce(message, "timer")}
-                />
-              ) : (
-                activeTask && <ActiveSteps task={activeTask} />
-              )}
-              {activeTask && !local.transient.checkInPending && (
-                <button
-                  type="button"
-                  className="plover-btn-secondary"
-                  onClick={() => markDone(activeTask)}
-                >
-                  <Icon name="check" />
-                  Mark task done
-                </button>
-              )}
-            </div>
-          )}
+          {!local.transient.checkInPending && taskCard}
           {focusSwitch}
         </>
       )}
@@ -429,7 +442,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           message={toast.message}
           actionLabel="Undo"
           onAction={() => undoToast(toast.undo)}
-          onDismiss={() => setToast(null)}
+          onDismiss={dismissToast}
         />
       )}
     </div>

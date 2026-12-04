@@ -38,7 +38,7 @@ for (const [size, scale] of Object.entries(SCALES)) {
           py: y,
         });
       expect(await hit(box.face.x, box.face.y)).toBe("PLOVER-BUDDY");
-      expect(await hit(box.face.x, bottom ? edge - 6 : edge + 6)).not.toBe(
+      expect(await hit(box.face.x, bottom ? edge - 10 : edge + 10)).not.toBe(
         "PLOVER-BUDDY",
       );
       await shot(p, `size-${size}-${corner}-1`);

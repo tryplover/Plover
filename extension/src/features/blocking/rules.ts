@@ -5,12 +5,27 @@ export const BLOCKED_PAGE = "/blocked.html";
 
 const ANY_HTTP_URL = "^https?://.*$";
 
-export function blockedPageFor(blockedPageUrl: string, url: string): string {
-  return `${blockedPageUrl}#${url}`;
+const FROM_TAB = "from=tab&";
+
+export function blockedPageFor(
+  blockedPageUrl: string,
+  url: string,
+  fromTab = false,
+): string {
+  return `${blockedPageUrl}#${fromTab ? FROM_TAB : ""}${url}`;
+}
+
+function hashBody(hash: string): string {
+  return hash.startsWith("#") ? hash.slice(1) : hash;
+}
+
+export function redirectedFromTab(hash: string): boolean {
+  return hashBody(hash).startsWith(FROM_TAB);
 }
 
 export function blockedDestination(hash: string): string | null {
-  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  const body = hashBody(hash);
+  const raw = body.startsWith(FROM_TAB) ? body.slice(FROM_TAB.length) : body;
   try {
     const url = new URL(raw);
     return url.protocol === "http:" || url.protocol === "https:"

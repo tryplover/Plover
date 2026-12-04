@@ -289,10 +289,10 @@ each group in `.plover-card` on the page-coloured panel:
   under `activeTab`; hide the row when the tab is not http(s) or is already listed);
   suggestion chips (youtube.com, reddit.com, x.com, instagram.com, tiktok.com,
   facebook.com) not yet in the list. With an empty list: `EmptyState` "No sites
-  blocked yet." above the add controls. Adding the first site while **Block sites now**
-  is off does not turn it on silently; it shows a secondary **Turn on blocking** button
-  in the card. (This replaces §9.3's "blocking turns on at the first add": an
-  automatic switch is surprising; record the change in DESIGN.)
+  blocked yet." above the add controls. Adding sites never turns blocking on: the
+  **Block sites now** switch stays off until the user turns it on (no extra button).
+  (This replaces §9.3's "blocking turns on at the first add": an automatic switch is
+  surprising; record the change in DESIGN.)
   Writes go through the same settings save path the options page uses for
   `blocklist` (find it; do not add a new worker command unless that path is not
   available to the popup). Pure helpers with TDD in `features/blocking/domains.ts`:
@@ -311,7 +311,7 @@ Settings/History links, to click the **Blocking** tab or the icons first. Add on
 for the Blocking view: add a site by typing, add a suggestion, remove one; take shots
 `popup-5-blocking-empty`, `popup-6-blocking-list` and `popup-7-tasks-empty`.
 
-**DESIGN:** move §9.3 into §4.6 (as built, with the "Turn on blocking" change and
+**DESIGN:** move §9.3 into §4.6 (as built, with the switch-stays-off change and
 the Allow part left in §9); describe the popup views and top bar in §4 (popup /
 panel text) and §2.1 if it lists what the popup shows; §5.1 lists NavBar, Toast,
 BlockList.

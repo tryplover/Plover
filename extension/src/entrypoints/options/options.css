@@ -46,10 +46,13 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
 }
+.options .plover-section-label,
+.options .settings-subhead {
+  font-size: var(--font-size-body);
+  font-weight: 500;
+}
 .options .settings-subhead {
   margin: var(--space-2) 0 0;
-  font-size: var(--font-size-label);
-  font-weight: 500;
 }
 .options .settings-card .plover-btn-secondary {
   flex: none;
@@ -93,8 +96,8 @@
   gap: 4px;
 }
 .options .stepper button {
-  width: 32px;
-  height: 32px;
+  width: var(--size-control);
+  height: var(--size-control);
   padding: 0;
   border: 1.5px solid var(--color-border-control);
   border-radius: var(--radius-pill);
@@ -154,12 +157,16 @@
   border-left: 1.5px solid var(--color-border-control);
 }
 .options .segment:has(input:checked) {
-  background: light-dark(var(--color-bg-quiet), var(--color-bg-surface));
+  background: var(--color-action-compact-bg);
+  color: var(--color-action-compact-fg);
   font-weight: 700;
 }
 .options .segment:has(input:focus-visible) {
   outline: 2px solid var(--color-focus);
   outline-offset: -4px;
+}
+.options .segment:has(input:checked:focus-visible) {
+  outline-color: var(--color-action-compact-fg);
 }
 .options .segment input {
   position: absolute;

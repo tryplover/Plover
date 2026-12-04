@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { sendCommand } from "@/shared/messages";
 import { remainingSeconds } from "@/features/timer/machine";
-import { phaseProgress } from "@/features/timer/progress";
-import type { TimerConfig, TimerState } from "@/features/timer/types";
+import { phaseProgress, type PhaseTiming } from "@/features/timer/progress";
+import type { TimerState } from "@/features/timer/types";
 import { Icon } from "@/ui/components/Icon";
 
 const PHASE_LABEL = {
@@ -28,6 +28,14 @@ export function formatClock(totalSeconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+const DASH = 0.018;
+const GAP = 0.012;
+
+function pausedDashes(progress: number): string {
+  const n = Math.max(1, Math.round(progress / (DASH + GAP)));
+  return `${Array.from({ length: n }, () => `${DASH} ${GAP}`).join(" ")} 0 1`;
+}
+
 function ringText(
   timer: TimerState,
   now: number,
@@ -42,7 +50,7 @@ function ringText(
 
 export function TimerControls({
   timer,
-  config,
+  timing,
   now,
   buddy,
   canPark = false,
@@ -51,7 +59,7 @@ export function TimerControls({
   awaitingStart = false,
 }: {
   timer: TimerState;
-  config: TimerConfig;
+  timing: PhaseTiming;
   now: number;
   buddy?: ReactNode;
   canPark?: boolean;
@@ -69,7 +77,7 @@ export function TimerControls({
       pauseRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [awaitingStart]);
-  const progress = awaitingStart ? 0 : phaseProgress(timer, config, now);
+  const progress = awaitingStart ? 0 : phaseProgress(timer, timing, now);
   const seconds = remainingSeconds(timer, now);
   const isBreak = timer.phase === "shortBreak" || timer.phase === "longBreak";
   const phaseLabel = awaitingStart
@@ -94,13 +102,14 @@ export function TimerControls({
           <circle className="plover-ring-track" cx="50" cy="50" r="45" />
           {progress > 0 && (
             <circle
+              key={paused ? "paused" : "running"}
               className={`plover-ring-fill${isBreak ? " is-break" : ""}${paused ? " is-paused" : ""}`}
               cx="50"
               cy="50"
               r="45"
               pathLength={1}
-              strokeDasharray={1}
-              strokeDashoffset={1 - progress}
+              strokeDasharray={paused ? pausedDashes(progress) : 1}
+              strokeDashoffset={paused ? 0 : 1 - progress}
             />
           )}
         </svg>
