@@ -109,7 +109,7 @@ test("settings: start the next block automatically toggle", async ({
   });
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await expect(
-    p.getByText("Off: Plover waits for you after each break."),
+    p.getByText("Plover waits for you after each break."),
   ).toBeVisible();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
