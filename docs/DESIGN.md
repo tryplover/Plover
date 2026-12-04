@@ -406,6 +406,10 @@ Settings: **Weekly goal**, "Focus on N days a week" (default 4, or Off). A day c
 
 Settings → **Backup**: "Back up to your Google Drive" stores one `plover-backup.json` (tasks, sessions, settings) in the Drive **app data folder** (hidden, only Plover can read it) using the user's own Google token (`drive.appdata` scope via `launchWebAuthFlow`, like Calendar). Daily alarm plus **Back up now**; **Restore** merges by id. Plover's servers never see it, so "no Plover cloud sync" still holds. Host `www.googleapis.com` is already allowed. **Blocked on the owner:** add the `drive.appdata` scope to the Google OAuth consent screen.
 
+### 9.16 Full-tab focus view (idea, not designed)
+
+From the Otto comparison (`design/otto-comparison/`, section 9): a page in its own tab that shows the running timer large, for people who want the timer on screen while they work. Parked on 2026-12-03 (redesign decision D6: not now). The popup's timer card and the mini player on web pages already show the timer, so before designing it, find out whether users ask for it. Open points: what it shows besides the timer (current step, the buddy), whether it opens from the popup or the mini player, and whether it needs a new entrypoint.
+
 ---
 
 ## 10. Open questions
