@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { blockingSummary } from "@/features/blocking/summary";
 import { browser } from "wxt/browser";
 import { conflictDuring } from "@/features/calendar/events";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
@@ -157,8 +158,14 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           type="checkbox"
           checked={local.focus.on}
           onChange={toggleFocus}
+          aria-describedby={local.focus.on ? undefined : "plover-focus-help"}
         />
       </label>
+      {!local.focus.on && (
+        <p id="plover-focus-help" className="plover-empty-hint">
+          Runs the timer, blocks your sites and keeps me quiet.
+        </p>
+      )}
       {focusConflict && (
         <ConflictOffer
           event={focusConflict}
@@ -180,6 +187,23 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           />
         </label>
       )}
+      {(local.focus.on || local.blockingOn) &&
+        settings.blocklist.length > 0 && (
+          <p className="plover-empty-hint">
+            {blockingSummary(settings.blocklist)} ·{" "}
+            <button
+              type="button"
+              className="plover-btn-text"
+              onClick={() =>
+                void browser.tabs.create({
+                  url: browser.runtime.getURL("/options.html#blocked-sites"),
+                })
+              }
+            >
+              Edit sites
+            </button>
+          </p>
+        )}
       {settings.blocklist.length === 0 && (
         <p className="plover-empty-hint">
           No sites to block yet ·{" "}
