@@ -47,7 +47,7 @@ export function SiteAccess({
   return (
     <button
       type="button"
-      className="plover-btn-text plover-link"
+      className="plover-btn-secondary plover-link"
       onClick={requestSite}
     >
       Show Plover on this site

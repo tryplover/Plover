@@ -15,7 +15,13 @@ import {
   stopAndPark,
 } from "@/features/timer/worker";
 import type { CalendarEvent } from "@/shared/types";
-import { DEFAULT_LOCAL, getLocal, setLocal } from "@/shared/storage";
+import {
+  DEFAULT_LOCAL,
+  getLocal,
+  getSettings,
+  isSettingsChange,
+  setLocal,
+} from "@/shared/storage";
 import { onAlarm } from "@/worker/alarms";
 import { registerHandler } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
@@ -23,7 +29,6 @@ import { enqueue } from "@/worker/queue";
 export const CALENDAR_HEADSUP_ALARM = "calendar-headsup";
 const REFRESH_ALARM = "calendar-refresh";
 const REFRESH_MINUTES = 15;
-const HEADSUP_LEAD_MS = 5 * 60_000;
 
 async function clearConnection(): Promise<void> {
   await browser.alarms.clear(REFRESH_ALARM);
@@ -50,11 +55,13 @@ async function headsUpWanted(): Promise<boolean> {
 export async function scheduleHeadsUp(): Promise<void> {
   await browser.alarms.clear(CALENDAR_HEADSUP_ALARM);
   if (!(await headsUpWanted())) return;
+  const { headsUpMinutes } = await getSettings();
+  if (headsUpMinutes <= 0) return;
   const calendar = await getLocal("calendar");
   const now = Date.now();
   const next = nextUpcoming(calendar.events, now);
   if (!next) return;
-  const when = next.start - HEADSUP_LEAD_MS;
+  const when = next.start - headsUpMinutes * 60_000;
   if (when <= now) return;
   await browser.alarms.create(CALENDAR_HEADSUP_ALARM, { when });
 }
@@ -127,7 +134,11 @@ export function registerCalendarHandlers(): void {
     const now = Date.now();
     const next = nextUpcoming(calendar.events, now);
     if (!next) return;
-    await showNudge(`${next.title} starts in 5 min`, now);
+    const { headsUpMinutes } = await getSettings();
+    await showNudge(`${next.title} starts in ${headsUpMinutes} min`, now);
+  });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (isSettingsChange(changes, area)) void enqueue(scheduleHeadsUp);
   });
   onTimerEvent(async (e) => {
     if (e.type === "stopped" || e.type === "resumed") return scheduleHeadsUp();

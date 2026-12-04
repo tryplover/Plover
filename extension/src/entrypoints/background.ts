@@ -10,6 +10,7 @@ import { registerCalendarHandlers } from "@/features/calendar/worker";
 import { openWelcome, registerSiteAccess } from "@/features/site-access/worker";
 import { registerBadge } from "@/features/timer/badge";
 import { registerFocusHandlers } from "@/features/focus/worker";
+import { registerBlockingHandlers } from "@/features/blocking/worker";
 import { dispatch } from "@/worker/controller";
 import { registerStatePort } from "@/worker/state-port";
 import { registerTaskHandlers } from "@/features/tasks/worker";
@@ -28,6 +29,7 @@ export default defineBackground(() => {
   registerTimerHandlers();
   registerTaskHandlers();
   registerFocusHandlers();
+  registerBlockingHandlers();
   registerAuthHandlers();
   registerCalendarHandlers();
   registerSiteAccess();

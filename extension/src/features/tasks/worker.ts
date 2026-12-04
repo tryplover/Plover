@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
 import { DecomposeError, suggestSteps } from "@/features/tasks/decompose";
-import { resumePlan } from "@/features/tasks/parking";
+import { resumePlan, sortSavedTasks } from "@/features/tasks/parking";
 import { startTimerNow, stopAndPark } from "@/features/timer/worker";
 import { getLocal, getSettings, setLocal, timerConfig } from "@/shared/storage";
 import { registerHandler } from "@/worker/controller";
@@ -32,6 +32,18 @@ export async function resumeTaskNow(
     plan.blocksCompleted,
     justFive,
   );
+}
+
+export async function startRecentNow(endBy?: number): Promise<void> {
+  if ((await getLocal("timer")).phase !== "idle") return;
+  const [tasks, activeTaskId] = await Promise.all([
+    getLocal("tasks"),
+    getLocal("activeTaskId"),
+  ]);
+  const recent =
+    activeTaskId === null ? sortSavedTasks(tasks, null).open[0] : undefined;
+  if (recent) await resumeTaskNow(recent.id, endBy);
+  else await startTimerNow(endBy);
 }
 
 export function registerTaskHandlers(): void {
@@ -134,6 +146,11 @@ export function registerTaskHandlers(): void {
       return { ok: false, error: "Task not found" };
     }
     await resumeTaskNow(taskId, endBy, justFive);
+    return { ok: true };
+  });
+
+  registerHandler("task/startRecent", async () => {
+    await startRecentNow();
     return { ok: true };
   });
 

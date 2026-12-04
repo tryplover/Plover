@@ -124,7 +124,11 @@ export function SiteAccessStep({ onNext }: { onNext: () => void }) {
           >
             Put me on your pages
           </button>
-          <button type="button" className="plover-btn-text" onClick={onNext}>
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={onNext}
+          >
             Not now
           </button>
           {declined && (
@@ -229,7 +233,11 @@ export function CalendarStep({
           </button>
           {needsSignIn && <p className="welcome-note">Sign in first.</p>}
           {error && <p role="alert">{error}</p>}
-          <button type="button" className="plover-btn-text" onClick={onNext}>
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={onNext}
+          >
             Skip
           </button>
         </>
@@ -461,7 +469,7 @@ export function PinStep({
       {!pinned && (
         <button
           type="button"
-          className="plover-btn-text"
+          className="plover-btn-secondary"
           onClick={() => setRun((n) => n + 1)}
         >
           Show me again
