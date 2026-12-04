@@ -150,7 +150,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   }
 
   const focusSwitch = (
-    <>
+    <div className="plover-switches">
       <label className="plover-toggle">
         Focus mode
         <input
@@ -196,7 +196,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           </button>
         </p>
       )}
-    </>
+    </div>
   );
 
   const showSignIn = local.needsSignIn && idle;
@@ -242,6 +242,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             now={now}
             autoFocus={surface === "popup" && !showSignIn}
           />
+          {focusSwitch}
           <SavedTasks
             tasks={local.tasks}
             activeTaskId={local.activeTaskId}
@@ -255,7 +256,6 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
               announce(`Restored “${task.title}”.`, `resume-${task.id}`)
             }
           />
-          {focusSwitch}
         </div>
       ) : (
         <>
@@ -311,37 +311,45 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       <div className="plover-sr" role="status" aria-live="polite">
         {announcement}
       </div>
-      <p className="plover-eyebrow">{eyebrow}</p>
+      <div className="plover-head">
+        <p className="plover-eyebrow">{eyebrow}</p>
+        <div className="plover-row plover-head-actions">
+          <button
+            type="button"
+            onClick={() => void browser.runtime.openOptionsPage()}
+          >
+            Settings
+          </button>
+          {(local.sessions.length > 0 ||
+            local.tasks.some((t) => t.doneAt !== null)) && (
+            <button
+              type="button"
+              onClick={() =>
+                void browser.tabs.create({
+                  url: browser.runtime.getURL("/task-history.html"),
+                })
+              }
+            >
+              History
+            </button>
+          )}
+        </div>
+      </div>
       {surface === "popup" && (
         <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
       )}
       {surface === "popup" && idle && (
-        <div className="plover-buddy-large">
+        <div
+          className={
+            local.tasks.some((t) => t.doneAt === null)
+              ? "plover-buddy-large plover-buddy-compact"
+              : "plover-buddy-large"
+          }
+        >
           <Buddy state={buddy} />
         </div>
       )}
       {body}
-      <div className="plover-row">
-        <button
-          type="button"
-          onClick={() => void browser.runtime.openOptionsPage()}
-        >
-          Settings
-        </button>
-        {(local.sessions.length > 0 ||
-          local.tasks.some((t) => t.doneAt !== null)) && (
-          <button
-            type="button"
-            onClick={() =>
-              void browser.tabs.create({
-                url: browser.runtime.getURL("/task-history.html"),
-              })
-            }
-          >
-            History
-          </button>
-        )}
-      </div>
     </div>
   );
 }
