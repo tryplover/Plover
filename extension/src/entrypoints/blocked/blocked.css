@@ -42,3 +42,21 @@
   font-weight: 500;
   text-underline-position: from-font;
 }
+.blocked-task {
+  margin: 0;
+  max-width: 560px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.blocked-confirm p {
+  margin: 0 0 12px;
+}
+.blocked-confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.blocked .plover-saved-delete {
+  color: var(--color-status-error);
+  border-color: color-mix(in srgb, var(--color-status-error) 45%, transparent);
+}
