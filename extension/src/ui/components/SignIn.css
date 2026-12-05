@@ -23,6 +23,9 @@
   font-size: 14px;
   text-align: center;
 }
+.signin-hello {
+  text-align: center;
+}
 .signin-toggle {
   align-self: center;
 }

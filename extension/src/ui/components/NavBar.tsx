@@ -18,11 +18,13 @@ export function NavBar({
   onView,
   label,
   showHistory,
+  showSettings,
 }: {
   view?: PanelView;
   onView?: (view: PanelView) => void;
   label?: string;
   showHistory: boolean;
+  showSettings: boolean;
 }) {
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, value: PanelView) {
     const next = tabKeyTarget(
@@ -76,15 +78,17 @@ export function NavBar({
             <Icon name="history" />
           </button>
         )}
-        <button
-          type="button"
-          className="plover-btn-icon"
-          aria-label="Settings"
-          title="Settings"
-          onClick={() => void browser.runtime.openOptionsPage()}
-        >
-          <Icon name="settings" />
-        </button>
+        {showSettings && (
+          <button
+            type="button"
+            className="plover-btn-icon"
+            aria-label="Settings"
+            title="Settings"
+            onClick={() => void browser.runtime.openOptionsPage()}
+          >
+            <Icon name="settings" />
+          </button>
+        )}
       </div>
     </nav>
   );
