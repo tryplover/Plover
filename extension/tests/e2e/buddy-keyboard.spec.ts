@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, playerBox, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 async function tabToBuddy(p: Page): Promise<void> {
@@ -53,8 +53,7 @@ test("buddy: a mouse click toggles once and a drag never opens", async ({
   await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
   await p.waitForTimeout(1000);
   const panel = p.locator('iframe[src*="panel.html"]');
-  const x = 1100 - 16 - 32;
-  const y = 800 - 16 - 35;
+  const { x, y } = playerBox(1100, 800).face;
 
   await p.mouse.click(x, y);
   await expect(panel).toBeVisible();
@@ -70,6 +69,7 @@ test("buddy: a mouse click toggles once and a drag never opens", async ({
   await p.waitForTimeout(500);
   await expect(panel).toBeHidden();
 
-  await p.mouse.click(16 + 32, 16 + 35);
+  const topLeft = playerBox(1100, 800, { corner: "top-left" }).face;
+  await p.mouse.click(topLeft.x, topLeft.y);
   await expect(panel).toBeVisible();
 });

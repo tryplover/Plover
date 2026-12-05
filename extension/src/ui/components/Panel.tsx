@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { blockingSummary } from "@/features/blocking/summary";
-import { browser } from "wxt/browser";
 import { conflictDuring } from "@/features/calendar/events";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
+import { sortSavedTasks } from "@/features/tasks/parking";
 import type { TimerPhase } from "@/features/timer/types";
 import { sendCommand } from "@/shared/messages";
-import type { CalendarEvent } from "@/shared/types";
+import type { CalendarEvent, Task } from "@/shared/types";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
+import { BlockingView } from "@/ui/components/BlockingView";
 import { CalendarNext, ConflictOffer } from "@/ui/components/CalendarNext";
 import { Buddy } from "@/ui/components/Buddy";
 import { CheckIn } from "@/ui/components/CheckIn";
+import { EmptyState } from "@/ui/components/EmptyState";
+import { Icon } from "@/ui/components/Icon";
+import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
 import { SavedTasks } from "@/ui/components/SavedTasks";
 import { SiteAccess } from "@/ui/components/SiteAccess";
 import { SignIn } from "@/ui/components/SignIn";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
 import { TimerControls } from "@/ui/components/TimerControls";
+import { Toast } from "@/ui/components/Toast";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useTimerAnnouncement } from "@/ui/hooks/useTimerAnnouncement";
 import "./Panel.css";
@@ -39,10 +43,13 @@ function eyebrowFor(
 export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   const { local, settings, now, ready } = useExtensionState();
   const [reauth, setReauth] = useState(false);
-  const [justDone, setJustDone] = useState<{
-    id: string;
-    title: string;
+  const [view, setView] = useState<PanelView>("now");
+  const [toast, setToast] = useState<{
+    id: number;
+    message: string;
+    undo: { kind: "done" | "deleted"; task: Task };
   } | null>(null);
+  const toastSeq = useRef(0);
   const [focusConflict, setFocusConflict] = useState<CalendarEvent | null>(
     null,
   );
@@ -68,8 +75,9 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     setNote("");
   }
   const announcement = note || timerAnnouncement;
+  const activeView: PanelView = surface === "popup" ? view : "now";
 
-  function announce(message: string, target: string) {
+  function say(message: string) {
     if (noteTimer.current) clearTimeout(noteTimer.current);
     if (message === note) {
       setNote("");
@@ -77,6 +85,14 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     } else {
       setNote(message);
     }
+  }
+
+  function announce(message: string, target: string) {
+    say(message);
+    requestFocus(target);
+  }
+
+  function requestFocus(target: string) {
     focusTarget.current = { name: target, tasks: local.tasks, timerKey };
     setFocusTick((n) => n + 1);
   }
@@ -106,9 +122,16 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     } else if (target.tasks !== local.tasks || target.timerKey !== timerKey) {
       focusTarget.current = null;
     }
-  }, [focusTick, local.tasks, timerKey]);
+  }, [focusTick, local.tasks, timerKey, activeView]);
 
   const idle = local.timer.phase === "idle";
+  const arrivalKey = `${idle}:${local.transient.awaitingStart}`;
+  const [prevArrival, setPrevArrival] = useState(arrivalKey);
+  const [arrived, setArrived] = useState(true);
+  if (prevArrival !== arrivalKey) {
+    setPrevArrival(arrivalKey);
+    setArrived(true);
+  }
   const [prevIdle, setPrevIdle] = useState<boolean | null>(null);
   const [justStarted, setJustStarted] = useState(false);
   if (ready && prevIdle !== idle) {
@@ -128,6 +151,45 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     ? (checkInTask ?? activeTask)
     : activeTask;
   const buddy = deriveBuddyState(local, now);
+  const { open: openTasks } = sortSavedTasks(local.tasks, local.activeTaskId);
+
+  function selectView(next: PanelView) {
+    setArrived(false);
+    setView(next);
+  }
+
+  function showToast(message: string, undo: NonNullable<typeof toast>["undo"]) {
+    setToast({ id: ++toastSeq.current, message, undo });
+    say(message);
+  }
+
+  function dismissToast(hadFocus: boolean) {
+    setToast(null);
+    if (!hadFocus) return;
+    if (activeView === "now") requestFocus(idle ? "task-input" : "timer");
+    else document.getElementById(`plover-tab-${activeView}`)?.focus();
+  }
+
+  function undoToast({ kind, task }: NonNullable<typeof toast>["undo"]) {
+    setToast(null);
+    setView("tasks");
+    announce(`Restored “${task.title}”.`, `resume-${task.id}`);
+    void sendCommand(
+      kind === "done"
+        ? { type: "task/reopen", taskId: task.id }
+        : { type: "task/save", task },
+    );
+  }
+
+  function markDone(task: Task) {
+    showToast(`Done: “${task.title}”`, { kind: "done", task });
+    void sendCommand({ type: "task/markDone", taskId: task.id });
+  }
+
+  function deleteTask(task: Task) {
+    showToast(`Deleted “${task.title}”`, { kind: "deleted", task });
+    void sendCommand({ type: "task/delete", taskId: task.id });
+  }
 
   function toggleFocus() {
     if (!local.focus.on && idle) {
@@ -151,7 +213,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   }
 
   const focusSwitch = (
-    <div className="plover-switches">
+    <div className="plover-card">
       <label className="plover-toggle">
         Focus mode
         <input
@@ -162,7 +224,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         />
       </label>
       {!local.focus.on && (
-        <p id="plover-focus-help" className="plover-empty-hint">
+        <p id="plover-focus-help" className="plover-saved-meta">
           Runs the timer, blocks your sites and keeps me quiet.
         </p>
       )}
@@ -175,51 +237,23 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           onAnyway={() => startFocus()}
         />
       )}
-      {!local.focus.on && (
-        <label className="plover-toggle">
-          Block sites now
-          <input
-            type="checkbox"
-            checked={local.blockingOn}
-            onChange={() =>
-              void sendCommand({ type: "blocking/set", on: !local.blockingOn })
-            }
-          />
-        </label>
-      )}
-      {(local.focus.on || local.blockingOn) &&
+      {surface === "buddy" &&
+        !local.focus.on &&
         settings.blocklist.length > 0 && (
-          <p className="plover-empty-hint">
-            {blockingSummary(settings.blocklist)} ·{" "}
-            <button
-              type="button"
-              className="plover-btn-text"
-              onClick={() =>
-                void browser.tabs.create({
-                  url: browser.runtime.getURL("/options.html#blocked-sites"),
+          <label className="plover-toggle">
+            Block sites now
+            <input
+              type="checkbox"
+              checked={local.blockingOn}
+              onChange={() =>
+                void sendCommand({
+                  type: "blocking/set",
+                  on: !local.blockingOn,
                 })
               }
-            >
-              Edit sites
-            </button>
-          </p>
+            />
+          </label>
         )}
-      {settings.blocklist.length === 0 && (
-        <p className="plover-empty-hint">
-          No sites to block yet ·{" "}
-          <button
-            type="button"
-            className="plover-btn-text"
-            onClick={() =>
-              void browser.tabs.create({
-                url: browser.runtime.getURL("/options.html#blocked-sites"),
-              })
-            }
-          >
-            Add sites
-          </button>
-        </p>
-      )}
     </div>
   );
 
@@ -231,21 +265,56 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     local.focus.on,
     local.transient.awaitingStart,
   );
-  const body = (
-    <>
-      {nudge && <p className="plover-nudge">{nudge}</p>}
-      {local.transient.checkInPending && idle && (
+  const taskCard = (titledTask || local.transient.checkInPending) && (
+    <div className="plover-card">
+      {titledTask && <h2 className="plover-task">{titledTask.title}</h2>}
+      {local.transient.checkInPending ? (
         <CheckIn
           task={checkInTask}
-          onAnswered={(message) => announce(message, "task-input")}
+          onAnswered={(message) => announce(message, "timer")}
         />
+      ) : (
+        activeTask && <ActiveSteps task={activeTask} />
+      )}
+      {activeTask && !local.transient.checkInPending && (
+        <button
+          type="button"
+          className="plover-btn-secondary"
+          onClick={() => markDone(activeTask)}
+        >
+          <Icon name="check" />
+          Mark task done
+        </button>
+      )}
+    </div>
+  );
+
+  const nowView = (
+    <>
+      {surface === "popup" && <p className="plover-eyebrow">{eyebrow}</p>}
+      {surface === "popup" && (
+        <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
+      )}
+      {idle && (
+        <div className="plover-buddy-large">
+          <Buddy state={buddy} />
+        </div>
+      )}
+      {nudge && <p className="plover-nudge">{nudge}</p>}
+      {local.transient.checkInPending && idle && (
+        <div className="plover-card">
+          <CheckIn
+            task={checkInTask}
+            onAnswered={(message) => announce(message, "task-input")}
+          />
+        </div>
       )}
       {showSignIn && <SignIn />}
       {local.needsSignIn && !idle && (
         <div className="plover-banner">
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             onClick={() => setReauth(!reauth)}
           >
             Sign in again
@@ -267,64 +336,83 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             autoFocus={surface === "popup" && !showSignIn}
           />
           {focusSwitch}
-          <SavedTasks
-            tasks={local.tasks}
-            activeTaskId={local.activeTaskId}
-            events={local.calendar.events}
-            workMinutes={settings.workMinutes}
-            blocksPerLongBreak={settings.blocksPerLongBreak}
-            now={now}
-            justDone={justDone}
-            onJustDoneExpired={() => setJustDone(null)}
-            onRestored={(task) =>
-              announce(`Restored “${task.title}”.`, `resume-${task.id}`)
-            }
-          />
         </div>
       ) : (
         <>
-          {titledTask && <h2 className="plover-task">{titledTask.title}</h2>}
-          {local.transient.checkInPending ? (
-            <CheckIn
-              task={checkInTask}
-              onAnswered={(message) => announce(message, "timer")}
-            />
-          ) : (
-            activeTask && <ActiveSteps task={activeTask} />
-          )}
-          {activeTask && !local.transient.checkInPending && (
-            <button
-              type="button"
-              onClick={() => {
-                setJustDone({ id: activeTask.id, title: activeTask.title });
-                void sendCommand({
-                  type: "task/markDone",
-                  taskId: activeTask.id,
-                });
-              }}
-            >
-              Mark task done
-            </button>
-          )}
+          {local.transient.checkInPending && taskCard}
           <TimerControls
             timer={local.timer}
+            timing={local}
             now={now}
             canPark={activeTask !== undefined}
-            autoFocusPause={justStarted}
+            autoFocusPause={justStarted && arrived}
+            focusStart={arrived}
             awaitingStart={local.transient.awaitingStart}
             buddy={
-              surface === "popup" ? (
-                <div className="plover-buddy-small">
-                  <Buddy state={buddy} />
-                </div>
-              ) : undefined
+              <div className="plover-buddy-small">
+                <Buddy state={buddy} />
+              </div>
             }
           />
+          {!local.transient.checkInPending && taskCard}
           {focusSwitch}
         </>
       )}
     </>
   );
+
+  const tasksView =
+    openTasks.length === 0 ? (
+      <div className="plover-card">
+        <EmptyState
+          buddy={
+            <div className="plover-buddy-small">
+              <Buddy state="idle" />
+            </div>
+          }
+          message="No saved tasks yet."
+          action={
+            idle ? (
+              <button
+                type="button"
+                className="plover-btn-secondary"
+                onClick={() => {
+                  setView("now");
+                  requestFocus("task-input");
+                }}
+              >
+                Add a task
+              </button>
+            ) : undefined
+          }
+        />
+      </div>
+    ) : (
+      <SavedTasks
+        tasks={local.tasks}
+        activeTaskId={local.activeTaskId}
+        events={local.calendar.events}
+        workMinutes={settings.workMinutes}
+        blocksPerLongBreak={settings.blocksPerLongBreak}
+        now={now}
+        onMarkDone={markDone}
+        onDelete={deleteTask}
+        onResumed={() => setView("now")}
+      />
+    );
+
+  const content =
+    activeView === "now" ? (
+      nowView
+    ) : activeView === "tasks" ? (
+      tasksView
+    ) : (
+      <BlockingView
+        blocklist={settings.blocklist}
+        blockingOn={local.blockingOn}
+        focusOn={local.focus.on}
+      />
+    );
 
   return (
     <div
@@ -335,45 +423,34 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       <div className="plover-sr" role="status" aria-live="polite">
         {announcement}
       </div>
-      <div className="plover-head">
-        <p className="plover-eyebrow">{eyebrow}</p>
-        <div className="plover-row plover-head-actions">
-          <button
-            type="button"
-            onClick={() => void browser.runtime.openOptionsPage()}
-          >
-            Settings
-          </button>
-          {(local.sessions.length > 0 ||
-            local.tasks.some((t) => t.doneAt !== null)) && (
-            <button
-              type="button"
-              onClick={() =>
-                void browser.tabs.create({
-                  url: browser.runtime.getURL("/task-history.html"),
-                })
-              }
-            >
-              History
-            </button>
-          )}
-        </div>
+      <NavBar
+        view={surface === "popup" ? activeView : undefined}
+        onView={selectView}
+        label={eyebrow}
+        showHistory={
+          local.sessions.length > 0 ||
+          local.tasks.some((t) => t.doneAt !== null)
+        }
+      />
+      <div
+        className="plover-view"
+        id={VIEW_PANEL_ID}
+        role={surface === "popup" ? "tabpanel" : undefined}
+        aria-labelledby={
+          surface === "popup" ? `plover-tab-${activeView}` : undefined
+        }
+      >
+        {content}
       </div>
-      {surface === "popup" && (
-        <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
+      {toast && (
+        <Toast
+          key={toast.id}
+          message={toast.message}
+          actionLabel="Undo"
+          onAction={() => undoToast(toast.undo)}
+          onDismiss={dismissToast}
+        />
       )}
-      {surface === "popup" && idle && (
-        <div
-          className={
-            local.tasks.some((t) => t.doneAt === null)
-              ? "plover-buddy-large plover-buddy-compact"
-              : "plover-buddy-large"
-          }
-        >
-          <Buddy state={buddy} />
-        </div>
-      )}
-      {body}
     </div>
   );
 }

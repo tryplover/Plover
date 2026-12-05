@@ -34,7 +34,7 @@ test.describe("after a break", () => {
     await expect(p.getByText(READY)).toBeVisible({ timeout: 10_000 });
     const start = p.getByRole("button", { name: "Start" });
     await expect(start).toBeVisible();
-    await expect(p.getByRole("button", { name: /^Skip/ })).toHaveCount(0);
+    await expect(p.getByRole("button", { name: "Skip" })).toHaveCount(0);
     await expect(p.getByText("25:00")).toBeVisible();
     await p.waitForTimeout(2200);
     await expect(p.getByText("25:00")).toBeVisible();
@@ -56,7 +56,9 @@ test.describe("after a break", () => {
     const p = await context.newPage();
     await p.setViewportSize({ width: 380, height: 600 });
     await p.goto(`chrome-extension://${extensionId}/popup.html`);
-    await expect(p.getByText("Focus block", { exact: true })).toBeVisible({
+    await expect(
+      p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
+    ).toBeVisible({
       timeout: 10_000,
     });
     await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();

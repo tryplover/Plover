@@ -8,6 +8,8 @@ import { plural } from "@/features/tasks/parking";
 import { inProgressTasks, vaultSearch } from "@/features/stats/stats";
 import { sendCommand } from "@/shared/messages";
 import type { Session, Task } from "@/shared/types";
+import { Icon } from "@/ui/components/Icon";
+import { Progress } from "@/ui/components/Progress";
 
 const UNDO_MS = 5000;
 
@@ -54,19 +56,22 @@ function TaskCard({
           ))}
         </ul>
       )}
-      <div className="history-actions">
+      <div className="history-actions plover-card-actions">
         {task.steps.length > 0 && (
           <button
             type="button"
+            className="plover-btn-secondary"
             aria-expanded={open}
             aria-controls={`history-steps-${task.id}`}
             onClick={() => setOpen(!open)}
           >
-            {`Steps ${open ? "▾" : "▸"}`}
+            Steps
+            <Icon name={open ? "chevron-up" : "chevron-down"} />
           </button>
         )}
         <button
           type="button"
+          className="plover-btn-secondary"
           aria-label={`Reopen ${task.title}`}
           onClick={onReopen}
         >
@@ -74,7 +79,7 @@ function TaskCard({
         </button>
         <button
           type="button"
-          className="history-clear"
+          className="plover-btn-danger"
           aria-label={`Delete ${task.title}`}
           onClick={onDelete}
         >
@@ -101,6 +106,14 @@ function InProgressCard({
       <p className="history-meta">
         {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far`}
       </p>
+      {task.steps.length > 0 && (
+        <Progress
+          value={stepsDone}
+          max={task.steps.length}
+          label={`Progress on ${task.title}`}
+          valueText={`${stepsDone} of ${task.steps.length} steps done`}
+        />
+      )}
     </li>
   );
 }
@@ -189,7 +202,7 @@ export function TasksTab({
           <span>Deleted “{deleted.title}”</span>
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             autoFocus
             onClick={undoDelete}
           >
@@ -226,9 +239,7 @@ export function TasksTab({
         </section>
       )}
       {groups.length === 0 && !deleted && (
-        <p className="history-empty">
-          Nothing finished yet. Tasks you finish show up here.
-        </p>
+        <p className="history-empty">Tasks you finish show up here.</p>
       )}
       {searching && groups.length > 0 && matches.length === 0 && (
         <p className="history-empty">No finished tasks match.</p>

@@ -1,6 +1,6 @@
 import { expect, shot, test } from "./fixtures";
 
-test("check-in replaces the step list and keeps the timer controls above the fold", async ({
+test("check-in replaces the step list and sits above the timer", async ({
   context,
   extensionId,
   signIn,
@@ -61,11 +61,14 @@ test("check-in replaces the step list and keeps the timer controls above the fol
     p.getByRole("heading", { name: "Fix the login bug" }),
   ).toBeVisible();
 
-  const pause = p.getByRole("button", { name: "Pause" });
-  const box = await pause.boundingBox();
-  if (!box) throw new Error("no bounding box");
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(600);
+  const checkIn = await p
+    .getByRole("heading", { name: "Which step did you finish?" })
+    .boundingBox();
+  const pause = await p.getByRole("button", { name: "Pause" }).boundingBox();
+  if (!checkIn || !pause) throw new Error("no bounding box");
+  expect(checkIn.y).toBeGreaterThanOrEqual(0);
+  expect(checkIn.y + checkIn.height).toBeLessThanOrEqual(600);
+  expect(checkIn.y).toBeLessThan(pause.y);
   await shot(p, "checkin-single-list");
 
   await p.getByRole("button", { name: "Reproduce it" }).focus();
@@ -128,6 +131,7 @@ test("idle check-in: focus lands on the task box and a later start is not yanked
   ).toBeFocused();
   await expect(p.locator(".plover-sr")).toHaveText("Check-in skipped.");
 
+  await p.getByRole("tab", { name: "Tasks" }).click();
   await p.getByRole("button", { name: "Resume Fix the login bug" }).click();
   await expect(p.getByRole("button", { name: "Pause" })).toBeFocused();
 });
