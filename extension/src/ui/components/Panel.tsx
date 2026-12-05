@@ -220,8 +220,14 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           type="checkbox"
           checked={local.focus.on}
           onChange={toggleFocus}
+          aria-describedby={local.focus.on ? undefined : "plover-focus-help"}
         />
       </label>
+      {!local.focus.on && (
+        <p id="plover-focus-help" className="plover-saved-meta">
+          Runs the timer, blocks your sites and keeps me quiet.
+        </p>
+      )}
       {focusConflict && (
         <ConflictOffer
           event={focusConflict}
