@@ -357,3 +357,58 @@ describe("task handlers", () => {
     expect((await getLocal("tasks"))[0]?.lastActiveAt).toBe(5);
   });
 });
+
+describe("task/startRecent", () => {
+  const open = (
+    id: string,
+    lastActiveAt: number,
+    remainingMs?: number,
+  ): Task => ({
+    ...task,
+    id,
+    title: id,
+    lastActiveAt,
+    parked:
+      remainingMs === undefined
+        ? null
+        : { remainingMs, blocksCompleted: 1, parkedAt: T0 },
+  });
+
+  it("picks up the most recently active open task and its parked time", async () => {
+    await setLocal({
+      tasks: [
+        open("old", T0 - 5 * MIN, 20 * MIN),
+        open("recent", T0 - MIN, 7 * MIN),
+      ],
+    });
+    expect((await dispatch({ type: "task/startRecent" })).ok).toBe(true);
+    expect(await getLocal("activeTaskId")).toBe("recent");
+    const timer = await getLocal("timer");
+    expect(timer.phase).toBe("work");
+    expect(timer.phaseEndsAt).toBe(T0 + 7 * MIN);
+    expect(timer.blocksCompleted).toBe(1);
+  });
+
+  it("keeps the active task when one is set", async () => {
+    await setLocal({
+      tasks: [open("active", T0 - 9 * MIN), open("recent", T0 - MIN)],
+      activeTaskId: "active",
+    });
+    await dispatch({ type: "task/startRecent" });
+    expect(await getLocal("activeTaskId")).toBe("active");
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
+  });
+
+  it("starts an anonymous block when no task is open", async () => {
+    await setLocal({ tasks: [{ ...task, doneAt: T0 }] });
+    await dispatch({ type: "task/startRecent" });
+    expect(await getLocal("activeTaskId")).toBeNull();
+    expect((await getLocal("timer")).phase).toBe("work");
+  });
+
+  it("leaves a running block alone", async () => {
+    await run(task);
+    await dispatch({ type: "task/startRecent" });
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
+  });
+});

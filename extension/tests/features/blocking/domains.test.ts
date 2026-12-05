@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentTabDomain,
   isBlockedUrl,
   normalizeDomain,
   siteFromInput,
+  suggestedSites,
 } from "@/features/blocking/domains";
 
 describe("normalizeDomain", () => {
@@ -71,4 +73,62 @@ describe("siteFromInput", () => {
       expect(siteFromInput(input)).toBeNull();
     },
   );
+});
+
+describe("suggestedSites", () => {
+  it("returns the starter list when nothing is blocked", () => {
+    expect(suggestedSites([])).toEqual([
+      "youtube.com",
+      "reddit.com",
+      "x.com",
+      "instagram.com",
+      "tiktok.com",
+      "facebook.com",
+    ]);
+  });
+
+  it("leaves out sites already listed, in any spelling", () => {
+    expect(suggestedSites(["https://www.YouTube.com/", "x.com"])).toEqual([
+      "reddit.com",
+      "instagram.com",
+      "tiktok.com",
+      "facebook.com",
+    ]);
+  });
+
+  it("leaves out a site covered by a listed parent domain", () => {
+    expect(suggestedSites(["www.instagram.com"])).not.toContain(
+      "instagram.com",
+    );
+  });
+});
+
+describe("currentTabDomain", () => {
+  it.each([
+    ["https://www.reddit.com/r/all", "reddit.com"],
+    ["http://news.ycombinator.com/item?id=1", "news.ycombinator.com"],
+  ])("%s -> %s", (url, expected) => {
+    expect(currentTabDomain(url, [])).toBe(expected);
+  });
+
+  it.each([
+    "chrome://extensions",
+    "chrome-extension://abc/popup.html",
+    "about:blank",
+    "https://localhost:3000/",
+    "https://192.168.0.1/",
+    "garbage",
+    undefined,
+  ])("is null for %s", (url) => {
+    expect(currentTabDomain(url, [])).toBeNull();
+  });
+
+  it("is null when the site is already blocked", () => {
+    expect(
+      currentTabDomain("https://music.youtube.com/", ["youtube.com"]),
+    ).toBe(null);
+    expect(
+      currentTabDomain("https://youtube.com/", ["youtube.com"]),
+    ).toBeNull();
+  });
 });

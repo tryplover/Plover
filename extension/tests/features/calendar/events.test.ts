@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   breakRunsInto,
+  calendarHintVisible,
   conflictDuring,
   nextEvent,
   nextUpcoming,
@@ -208,5 +209,13 @@ describe("breakRunsInto", () => {
   it("excludes events starting at or after the break end, or already running", () => {
     expect(breakRunsInto([ev("e", T0 + 5 * MIN)], T0, T0 + 5 * MIN)).toBeNull();
     expect(breakRunsInto([ev("r", T0 - MIN)], T0, T0 + 5 * MIN)).toBeNull();
+  });
+});
+
+describe("calendarHintVisible", () => {
+  it("shows only while not connected and not dismissed", () => {
+    expect(calendarHintVisible(false, false)).toBe(true);
+    expect(calendarHintVisible(true, false)).toBe(false);
+    expect(calendarHintVisible(false, true)).toBe(false);
   });
 });

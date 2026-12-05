@@ -10,6 +10,7 @@ export const GATED_COMMANDS: Command["type"][] = [
   "task/decompose",
   "task/save",
   "task/resume",
+  "task/startRecent",
   "task/markDone",
   "task/reopen",
   "task/delete",
