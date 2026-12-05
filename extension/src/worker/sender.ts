@@ -1,6 +1,7 @@
 import type { Command } from "@/shared/messages";
 
 export const CONTENT_SCRIPT_COMMANDS: readonly Command["type"][] = [
+  "buddy/dragHintSeen",
   "task/startRecent",
   "timer/pause",
   "timer/resume",

@@ -62,6 +62,7 @@ describe("commandAllowedFrom", () => {
 
   it("lets a content script send each allowed command", () => {
     expect(CONTENT_SCRIPT_COMMANDS).toEqual([
+      "buddy/dragHintSeen",
       "task/startRecent",
       "timer/pause",
       "timer/resume",

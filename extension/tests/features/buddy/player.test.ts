@@ -15,6 +15,7 @@ function snap(over: Partial<BuddySnapshot> = {}): BuddySnapshot {
     nudgeText: null,
     checkInPending: false,
     awaitingStart: false,
+    dragHintSeen: true,
     clock: null,
     ...over,
   };

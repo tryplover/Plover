@@ -45,6 +45,7 @@ export const DEFAULT_LOCAL: LocalState = {
   siteBannerDismissedUntil: 0,
   peeks: {},
   calendarHintDismissed: false,
+  dragHintSeen: false,
 };
 
 const SETTINGS_KEY = "settings";

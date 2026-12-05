@@ -1,6 +1,11 @@
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NUDGE_VISIBLE_MS, showNudge } from "@/features/buddy/worker";
+import {
+  NUDGE_VISIBLE_MS,
+  registerBuddyHandlers,
+  showNudge,
+} from "@/features/buddy/worker";
+import { dispatch } from "@/worker/controller";
 import { DEFAULT_LOCAL, getLocal, setLocal } from "@/shared/storage";
 
 const T0 = 1_700_000_000_000;
@@ -44,5 +49,17 @@ describe("showNudge", () => {
     expect((await getLocal("transient")).nudgeUntil).toBe(
       T0 + NUDGE_VISIBLE_MS,
     );
+  });
+});
+
+describe("buddy/dragHintSeen", () => {
+  it("stores the flag, even when signed out", async () => {
+    fakeBrowser.reset();
+    registerBuddyHandlers();
+    expect(await getLocal("dragHintSeen")).toBe(false);
+    expect(await dispatch({ type: "buddy/dragHintSeen" })).toEqual({
+      ok: true,
+    });
+    expect(await getLocal("dragHintSeen")).toBe(true);
   });
 });

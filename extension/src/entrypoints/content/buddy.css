@@ -29,6 +29,29 @@
   height: 28px;
   padding: 0;
 }
+.plover-drag-hint {
+  box-sizing: border-box;
+  align-self: center;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-style: italic;
+  line-height: 28px;
+  white-space: nowrap;
+  background: light-dark(#fffdf9, #2f4236);
+  color: light-dark(#2d2a26, #f3eee1);
+  font:
+    13px system-ui,
+    sans-serif;
+}
+.plover-buddy-menu button.plover-primary {
+  border-color: transparent;
+  background: light-dark(#2f4236, #f3eee1);
+  color: light-dark(#fffdf9, #2f4236);
+}
+.plover-buddy-menu button.plover-primary:hover {
+  background: light-dark(#3a5143, #fffdf9);
+}
 .plover-buddy-menu button {
   box-sizing: border-box;
   height: 28px;

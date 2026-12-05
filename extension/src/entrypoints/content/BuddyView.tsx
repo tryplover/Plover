@@ -15,7 +15,11 @@ import {
   type PanelState,
 } from "@/features/buddy/player";
 import { PLAYER_SCALE } from "@/features/buddy/size";
-import { isBuddyVisible, nearestCorner } from "@/features/buddy/visibility";
+import {
+  isBuddyVisible,
+  nearestCorner,
+  showDragHint,
+} from "@/features/buddy/visibility";
 import { sendCommand } from "@/shared/messages";
 import { updateSettings } from "@/shared/storage";
 import type { BuddyCorner, Settings } from "@/shared/types";
@@ -87,6 +91,7 @@ function BuddyView({
   const suppressClick = useRef(false);
   const attention = useRef<boolean | null>(null);
   const open = panelState.open;
+  const [hintShown, setHintShown] = useState(false);
   const corner = settings.buddyCorner;
   const size = settings.buddySize;
 
@@ -104,6 +109,17 @@ function BuddyView({
     else panel.hide();
   }, [open, drag, corner, size, panel]);
   useEffect(() => () => panel.hide(), [panel]);
+
+  const seen = snap?.dragHintSeen ?? true;
+  const hint = showDragHint(open, seen, hintShown);
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    setHintShown(open && !seen);
+  }
+  useEffect(() => {
+    if (open && !seen) void sendCommand({ type: "buddy/dragHintSeen" });
+  }, [open, seen]);
 
   useEffect(() => {
     if (!open) return;
@@ -216,27 +232,31 @@ function BuddyView({
       style={style}
     >
       {open && !drag && (
-        <div
-          className={`plover-row plover-buddy-menu ${below ? "plover-below" : ""}`}
-        >
-          {host && (
+        <div className={`plover-buddy-menu ${below ? "plover-below" : ""}`}>
+          <div className="plover-row">
+            {hint && (
+              <p className="plover-drag-hint">Drag me if I'm in the way</p>
+            )}
+            {host && (
+              <button
+                type="button"
+                className="plover-primary"
+                onClick={() =>
+                  void updateSettings({
+                    hiddenSites: [...new Set([...settings.hiddenSites, host])],
+                  })
+                }
+              >
+                Hide on this site
+              </button>
+            )}
             <button
               type="button"
-              onClick={() =>
-                void updateSettings({
-                  hiddenSites: [...new Set([...settings.hiddenSites, host])],
-                })
-              }
+              onClick={() => void updateSettings({ hideEverywhere: true })}
             >
-              Hide on this site
+              Hide everywhere
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => void updateSettings({ hideEverywhere: true })}
-          >
-            Hide everywhere
-          </button>
+          </div>
         </div>
       )}
       {!open && !drag && bubble && (

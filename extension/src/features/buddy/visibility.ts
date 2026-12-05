@@ -21,3 +21,11 @@ export function nearestCorner(
   const horizontal = x < w / 2 ? "left" : "right";
   return `${vertical}-${horizontal}`;
 }
+
+export function showDragHint(
+  open: boolean,
+  seen: boolean,
+  shownThisOpen: boolean,
+): boolean {
+  return open && (!seen || shownThisOpen);
+}

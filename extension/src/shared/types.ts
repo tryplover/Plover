@@ -99,6 +99,7 @@ export interface LocalState {
   siteBannerDismissedUntil: number;
   peeks: Record<string, number>;
   calendarHintDismissed: boolean;
+  dragHintSeen: boolean;
 }
 
 export type BuddyAnimationState =

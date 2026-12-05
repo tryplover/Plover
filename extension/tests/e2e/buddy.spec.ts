@@ -79,3 +79,60 @@ test("buddy: Escape and a click outside close the panel", async ({
   await p.keyboard.press("Escape");
   await expect(panel).toBeHidden();
 });
+
+test("buddy: menu leads with Hide on this site; the drag hint shows once", async ({
+  context,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 1100, height: 800 });
+  await p.route("http://plover-test.example.com/", (r) =>
+    r.fulfill({
+      contentType: "text/html",
+      body: "<!doctype html><title>Test page</title><h1>Plover test page</h1>",
+    }),
+  );
+  await p.goto("http://plover-test.example.com/");
+  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await p.waitForTimeout(1000);
+  const buddy = FACE;
+  const cdp = await context.newCDPSession(p);
+  // The shadow root is closed, so read the accessibility tree instead.
+  const names = async (role: string, prefix: string) =>
+    [
+      ...new Set(
+        (
+          (await cdp.send("Accessibility.getFullAXTree")) as {
+            nodes: { role?: { value?: string }; name?: { value?: string } }[];
+          }
+        ).nodes
+          .filter((n) => n.role?.value === role)
+          .map((n) => n.name?.value ?? ""),
+      ),
+    ].filter((n) => n.startsWith(prefix));
+  const stored = () =>
+    serviceWorker.evaluate(
+      async () => (await chrome.storage.local.get("dragHintSeen")).dragHintSeen,
+    );
+
+  await p.mouse.click(buddy.x, buddy.y);
+  await expect(p.locator('iframe[src*="panel.html"]')).toBeVisible();
+  await expect
+    .poll(() => names("button", "Hide "))
+    .toEqual(["Hide on this site", "Hide everywhere"]);
+  await expect
+    .poll(() => names("StaticText", "Drag me"))
+    .toEqual(["Drag me if I'm in the way"]);
+  await expect.poll(stored).toBe(true);
+  await shot(p, "buddy-4-menu-hint");
+
+  await p.keyboard.press("Escape");
+  await p.mouse.click(buddy.x, buddy.y);
+  await expect(p.locator('iframe[src*="panel.html"]')).toBeVisible();
+  await expect
+    .poll(() => names("button", "Hide "))
+    .toEqual(["Hide on this site", "Hide everywhere"]);
+  expect(await names("StaticText", "Drag me")).toEqual([]);
+});
