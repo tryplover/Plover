@@ -34,6 +34,10 @@ beforeEach(async () => {
       installed = arg.addRules;
     },
   };
+  Object.assign(fakeBrowser.runtime, {
+    getManifest: () => ({ version: "1.2.3" }),
+    setUninstallURL: () => Promise.resolve(),
+  });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(T0);
   fetchMock.mockReset();

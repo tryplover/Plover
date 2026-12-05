@@ -25,6 +25,7 @@ const permissions = {
   onRemoved: { addListener: vi.fn() },
 };
 const tabsQuery = vi.fn();
+const setUninstallURL = vi.fn();
 const updateDynamicRules = vi.fn();
 const getDynamicRules = vi.fn();
 
@@ -36,10 +37,16 @@ beforeEach(() => {
     permissions.onAdded.addListener,
     permissions.onRemoved.addListener,
     tabsQuery,
+    setUninstallURL,
     updateDynamicRules,
     getDynamicRules,
   ])
     fn.mockReset();
+  setUninstallURL.mockResolvedValue(undefined);
+  Object.assign(fakeBrowser.runtime, {
+    getManifest: () => ({ version: "1.2.3" }),
+    setUninstallURL,
+  });
   scripting.getRegisteredContentScripts.mockResolvedValue([]);
   scripting.executeScript.mockResolvedValue([]);
   permissions.getAll.mockResolvedValue({ origins: [] });
@@ -73,6 +80,9 @@ describe("syncBuddyScript", () => {
   it("registers the buddy script for all sites", async () => {
     permissions.getAll.mockResolvedValue({ origins: ["<all_urls>"] });
     await syncBuddyScript();
+    expect(setUninstallURL).toHaveBeenCalledWith(
+      "https://tryplover.com/bye?v=1.2.3&site=all",
+    );
     expect(scripting.registerContentScripts).toHaveBeenCalledWith([
       expect.objectContaining({
         id: "plover-buddy",

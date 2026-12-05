@@ -6,7 +6,22 @@ import {
   hasHostAccess,
   originForUrl,
   siteOrigin,
+  uninstallUrl,
 } from "@/features/site-access/origins";
+
+describe("uninstallUrl", () => {
+  it("sends only the version and how far the buddy reached", () => {
+    expect(uninstallUrl("1.2.3", ["<all_urls>"])).toBe(
+      "https://tryplover.com/bye?v=1.2.3&site=all",
+    );
+    expect(uninstallUrl("1.2.3", ["*://x.com/*"])).toBe(
+      "https://tryplover.com/bye?v=1.2.3&site=some",
+    );
+    expect(uninstallUrl("1.2.3", ["*://*.youtube.com/*"])).toBe(
+      "https://tryplover.com/bye?v=1.2.3&site=none",
+    );
+  });
+});
 
 describe("buddyMatches", () => {
   it("collapses everything to all_urls when all sites are granted", () => {

@@ -1,6 +1,10 @@
 import { browser } from "wxt/browser";
 import type { ScriptPublicPath } from "wxt/utils/inject-script";
-import { DISMISS_MS, buddyMatches } from "@/features/site-access/origins";
+import {
+  DISMISS_MS,
+  buddyMatches,
+  uninstallUrl,
+} from "@/features/site-access/origins";
 import { reapplyBlocking } from "@/features/blocking/worker";
 import { getLocal, setLocal } from "@/shared/storage";
 import { registerHandler } from "@/worker/controller";
@@ -11,6 +15,9 @@ const BUDDY_SCRIPT_FILE = "content-scripts/content.js";
 
 export async function syncBuddyScript(): Promise<void> {
   const { origins = [] } = await browser.permissions.getAll();
+  await browser.runtime.setUninstallURL(
+    uninstallUrl(browser.runtime.getManifest().version, origins),
+  );
   const matches = buddyMatches(origins);
   const existing = await browser.scripting.getRegisteredContentScripts({
     ids: [BUDDY_SCRIPT_ID],

@@ -71,7 +71,7 @@ A **public** Chrome Web Store listing (it shows in store search), linked from tr
 | Context | Entry | Does | Never does |
 |---|---|---|---|
 | **Service worker** | `entrypoints/background.ts` | Owns all state. Runs every mutation through one command queue. Alarms, `declarativeNetRequest` rules, content-script registration, network calls. | Hold state in memory that isn't also in storage (MV3 can suspend it any time). |
-| **Content script** | `entrypoints/content/` | Draws the mini player (the buddy's face, time left, play/pause, expand) and its speech bubble; drag to a corner; hide on this site / everywhere; opens the panel iframe. Sends only the commands in the allowlist (`task/startRecent`, `timer/pause` and `timer/resume`, the player's buttons), through `sendCommand`. | Read the page, its URL beyond the hostname for "hide on this site", history, or any secret. |
+| **Content script** | `entrypoints/content/` | Draws the mini player (the buddy's face, time left, play/pause, expand) and its speech bubble; drag to a corner; hide on this site / everywhere; opens the panel iframe. Sends only the commands in the allowlist (`task/startRecent`, `timer/pause` and `timer/resume` from the player's buttons, and `buddy/dragHintSeen`), through `sendCommand`. | Read the page, its URL beyond the hostname for "hide on this site", history, or any secret. |
 | **Popup** | `entrypoints/popup/` | The panel (`ui/components/Panel`) with a top bar: **Now · Tasks · Blocking** tabs plus History and Settings icons (§4.14). Works on every page, including those the content script can't reach. | Write state directly. |
 | **In-page panel** | `entrypoints/panel/` | Same `Panel` showing only the **Now** view (no tabs; History and Settings icons in its top bar), in an extension iframe (`panel.html`, `use_dynamic_url`) anchored next to the buddy. Being an extension page, it can read storage. | — |
 | **Options** | `entrypoints/options/` | Settings, in its own tab (`open_in_tab: true`). | — |
@@ -331,7 +331,9 @@ The bar every surface (popup, panel, options, blocked page, history) is held to.
 
 **Outbound hosts (documented allowlist):** the `plover-server` Cloud Run URL (step suggestions), the project's `*.supabase.co` (auth), `accounts.google.com` (OAuth), `www.googleapis.com` (Calendar). Fonts and assets are bundled. A new host is a design change.
 
-**Privacy rules:** the content script reads nothing from the page and sends only the commands in `CONTENT_SCRIPT_COMMANDS` (`task/startRecent`, `timer/pause`, `timer/resume`; §4.1, §2.3 rule 7); no browsing history; no keystroke content (counts only, if ever); no screenshots uploaded anywhere; tasks never leave the device. Privacy policy: https://tryplover.com/privacy.
+**Uninstall survey:** `syncBuddyScript` (install, startup and every permission change) calls `runtime.setUninstallURL` with `https://tryplover.com/bye?v=<version>&site=all|some|none` (`uninstallUrl`, `features/site-access/origins.ts`), so Chrome opens a one-question "what made you leave?" page on the website after removal. The two coarse flags (version, and whether the buddy had all sites, some or none) are all it carries: no task data, no identity. It's a page Chrome opens, not a request Plover makes, so the allowlist above is unchanged. The website owns the page (#620).
+
+**Privacy rules:** the content script reads nothing from the page and sends only the commands in `CONTENT_SCRIPT_COMMANDS` (`buddy/dragHintSeen`, `task/startRecent`, `timer/pause`, `timer/resume`; §4.1, §2.3 rule 7); no browsing history; no keystroke content (counts only, if ever); no screenshots uploaded anywhere; tasks never leave the device. Privacy policy: https://tryplover.com/privacy.
 
 ---
 
