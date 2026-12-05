@@ -1,6 +1,6 @@
-import { expect, shot, test } from "./fixtures";
+import { expect, playerBox, shot, test } from "./fixtures";
 
-const BUDDY = { x: 1280 - 16 - 32, y: 720 - 16 - 35 };
+const BUDDY = playerBox(1280, 720, { mode: "running" }).face;
 
 test("panel grows to show the timer controls of a running block", async ({
   context,
@@ -62,10 +62,73 @@ test("panel is shorter than its default when the content is short", async ({
   await p.goto(testPage);
   await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
   await p.waitForTimeout(1000);
-  await p.mouse.click(1280 - 16 - 32, 1200 - 16 - 35);
+  const face = playerBox(1280, 1200).face;
+  await p.mouse.click(face.x, face.y);
   const iframe = p.locator('iframe[src*="panel.html"]');
   await expect(iframe).toBeVisible();
   await expect
     .poll(async () => (await iframe.boundingBox())?.height ?? 480)
     .toBeLessThan(480);
+});
+
+test("a long task scrolls its steps so the timer and Pause stay in the frame", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  const now = Date.now();
+  await seed({
+    tasks: [
+      {
+        id: "t1",
+        title:
+          "Resume the thesis chapter: fix every build error and get the review ready",
+        steps: Array.from({ length: 7 }, (_, i) => ({
+          id: `s${i}`,
+          title: `Step ${i + 1}: reproduce the failing chapter build on a clean checkout of the thesis repo`,
+          done: false,
+        })),
+        createdAt: now - 60_000,
+        doneAt: null,
+        parked: null,
+        lastActiveAt: now - 60_000,
+      },
+    ],
+    activeTaskId: "t1",
+    timer: {
+      phase: "work",
+      phaseEndsAt: now + 25 * 60_000,
+      blocksCompleted: 0,
+      pausedAt: null,
+    },
+    phaseStartedAt: now,
+    cycleId: "c1",
+  });
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(testPage);
+  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await p.waitForTimeout(1000);
+  await p.mouse.click(1280 - 16 - 32, 800 - 16 - 35);
+  const iframe = p.locator('iframe[src*="panel.html"]');
+  await expect(iframe).toBeVisible();
+  const frame = iframe.contentFrame();
+  const pause = frame.getByRole("button", { name: "Pause" });
+  await expect(pause).toBeVisible();
+  await expect(pause).toBeInViewport({ ratio: 1 });
+  await expect(frame.getByText(/^\d\d:\d\d$/).first()).toBeInViewport({
+    ratio: 1,
+  });
+  for (const name of ["Skip", "Save for later", "Stop"])
+    await expect(frame.getByRole("button", { name })).toBeInViewport({
+      ratio: 1,
+    });
+  const list = await frame.locator(".plover-steps-active").boundingBox();
+  const cur = await frame.locator(".plover-step-current").boundingBox();
+  if (!list || !cur) throw new Error("steps not rendered");
+  expect(cur.y).toBeGreaterThanOrEqual(list.y - 1);
+  expect(cur.y + cur.height).toBeLessThanOrEqual(list.y + list.height + 1);
+  await shot(p, "panel-height-long-task");
 });

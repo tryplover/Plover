@@ -11,10 +11,11 @@ export { STATE_PORT };
 async function snapshotAt(
   now: number,
 ): Promise<{ snap: BuddySnapshot; expiresIn: number | null }> {
-  const [timer, focus, transient] = await Promise.all([
+  const [timer, focus, transient, dragHintSeen] = await Promise.all([
     getLocal("timer"),
     getLocal("focus"),
     getLocal("transient"),
+    getLocal("dragHintSeen"),
   ]);
   const windows = [transient.nudgeUntil, transient.celebrateUntil].filter(
     (t) => t > now,
@@ -25,6 +26,7 @@ async function snapshotAt(
       nudgeText: transient.nudgeUntil > now ? transient.nudgeText : null,
       checkInPending: transient.checkInPending,
       awaitingStart: transient.awaitingStart,
+      dragHintSeen,
       clock:
         timer.phase === "idle" || transient.awaitingStart
           ? null

@@ -161,7 +161,7 @@ function Welcome() {
         {step > 0 && (
           <button
             type="button"
-            className="plover-btn-text welcome-back"
+            className="plover-btn-secondary welcome-back"
             onClick={back}
           >
             Back

@@ -20,8 +20,14 @@ test("history: seeded tasks, steps, clear confirm", async ({
   await expect(inProgress).toBeVisible();
   await expect(inProgress.getByText("Plan next week")).toBeVisible();
   await expect(
-    inProgress.getByText("0 of 1 steps · 2 blocks · 1 h 4 m so far"),
+    inProgress.getByText(
+      "0 of 1 step · 2 blocks · 1 h 4 m so far · last worked today",
+    ),
   ).toBeVisible();
+  await inProgress.getByRole("button", { name: /Steps/ }).click();
+  await expect(inProgress.getByText("List deadlines")).toBeVisible();
+  await inProgress.getByRole("button", { name: /Steps/ }).click();
+  await expect(inProgress.getByText("List deadlines")).toHaveCount(0);
   await shot(p, "history-1-list");
 
   await p.getByRole("textbox", { name: "Search tasks" }).fill("plan next");

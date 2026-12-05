@@ -149,7 +149,7 @@ describe("savedTaskCaption", () => {
   });
 
   it("shows only steps when nothing is parked", () => {
-    expect(savedTaskCaption(task(null), 4)).toBe("1 of 2 steps");
+    expect(savedTaskCaption(task(null), 4, 0)).toBe("1 of 2 steps");
   });
 
   it("adds the block position when parked", () => {
@@ -157,8 +157,22 @@ describe("savedTaskCaption", () => {
       savedTaskCaption(
         task({ remainingMs: 1000, blocksCompleted: 1, parkedAt: 0 }),
         4,
+        0,
       ),
     ).toBe("1 of 2 steps · Block 2 of 4");
+  });
+
+  it("says when a parked task was last worked, except today", () => {
+    const now = new Date(2026, 10, 8, 12).getTime();
+    const parked = { remainingMs: 1000, blocksCompleted: 1, parkedAt: 0 };
+    const at = (d: number) => ({
+      ...task(parked),
+      lastActiveAt: new Date(2026, 10, 8 - d, 9).getTime(),
+    });
+    expect(savedTaskCaption(at(0), 4, now)).toBe("1 of 2 steps · Block 2 of 4");
+    expect(savedTaskCaption(at(1), 4, now)).toBe(
+      "1 of 2 steps · Block 2 of 4 · parked yesterday",
+    );
   });
 
   it("wraps the block position at the long-break cycle", () => {
@@ -166,6 +180,7 @@ describe("savedTaskCaption", () => {
       savedTaskCaption(
         task({ remainingMs: 1000, blocksCompleted: 5, parkedAt: 0 }),
         4,
+        0,
       ),
     ).toBe("1 of 2 steps · Block 2 of 4");
   });
