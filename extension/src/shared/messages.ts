@@ -41,6 +41,7 @@ export type Command =
   | { type: "blocking/peek"; domain: string; minutes: number }
   | { type: "calendar/connect" }
   | { type: "calendar/disconnect" }
+  | { type: "calendar/dismissHint" }
   | { type: "siteAccess/dismissBanner" };
 
 export type CommandResult =
@@ -86,6 +87,7 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "blocking/peek",
   "calendar/connect",
   "calendar/disconnect",
+  "calendar/dismissHint",
   "siteAccess/dismissBanner",
 ]);
 

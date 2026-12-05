@@ -241,6 +241,16 @@ describe("calendar/disconnect", () => {
   });
 });
 
+describe("calendar/dismissHint", () => {
+  it("remembers the dismissal", async () => {
+    expect(await getLocal("calendarHintDismissed")).toBe(false);
+    expect(await dispatch({ type: "calendar/dismissHint" })).toEqual({
+      ok: true,
+    });
+    expect(await getLocal("calendarHintDismissed")).toBe(true);
+  });
+});
+
 describe("heads-up", () => {
   async function connectWithEvent(startOffset: number, allDay = false) {
     launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));

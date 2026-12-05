@@ -44,6 +44,7 @@ export const DEFAULT_LOCAL: LocalState = {
   calendarConnected: false,
   siteBannerDismissedUntil: 0,
   peeks: {},
+  calendarHintDismissed: false,
 };
 
 const SETTINGS_KEY = "settings";
