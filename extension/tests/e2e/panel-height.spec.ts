@@ -54,9 +54,11 @@ test("panel grows to show the timer controls of a running block", async ({
 test("panel is shorter than its default when the content is short", async ({
   context,
   signIn,
+  seed,
   testPage,
 }) => {
   await signIn();
+  await seed({ calendarHintDismissed: true });
   const p = await context.newPage();
   await p.setViewportSize({ width: 1280, height: 1200 });
   await p.goto(testPage);
