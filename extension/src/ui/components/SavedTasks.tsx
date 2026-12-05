@@ -72,7 +72,7 @@ export function SavedTasks({
                   {task.title}
                 </p>
                 <p className="plover-saved-meta">
-                  {savedTaskCaption(task, blocksPerLongBreak)}
+                  {savedTaskCaption(task, blocksPerLongBreak, now)}
                 </p>
                 {task.steps.length > 0 && (
                   <Progress
