@@ -1,6 +1,6 @@
-import { expect, shot, test } from "./fixtures";
+import { expect, playerBox, shot, test } from "./fixtures";
 
-const BUDDY = { x: 1280 - 16 - 32, y: 720 - 16 - 35 };
+const BUDDY = playerBox(1280, 720, { mode: "running" }).face;
 
 test("panel grows to show the timer controls of a running block", async ({
   context,
@@ -62,7 +62,8 @@ test("panel is shorter than its default when the content is short", async ({
   await p.goto(testPage);
   await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
   await p.waitForTimeout(1000);
-  await p.mouse.click(1280 - 16 - 32, 1200 - 16 - 35);
+  const face = playerBox(1280, 1200).face;
+  await p.mouse.click(face.x, face.y);
   const iframe = p.locator('iframe[src*="panel.html"]');
   await expect(iframe).toBeVisible();
   await expect
@@ -120,7 +121,7 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
   await expect(frame.getByText(/^\d\d:\d\d$/).first()).toBeInViewport({
     ratio: 1,
   });
-  for (const name of ["Skip to break", "Save for later", "End block"])
+  for (const name of ["Skip", "Save for later", "Stop"])
     await expect(frame.getByRole("button", { name })).toBeInViewport({
       ratio: 1,
     });

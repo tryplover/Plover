@@ -44,3 +44,29 @@ export function cleanBlocklist(blocklist: string[]): string[] {
     return d ? [d] : [];
   });
 }
+
+const STARTER_SITES = [
+  "youtube.com",
+  "reddit.com",
+  "x.com",
+  "instagram.com",
+  "tiktok.com",
+  "facebook.com",
+];
+
+export function suggestedSites(blocklist: string[]): string[] {
+  const listed = cleanBlocklist(blocklist);
+  return STARTER_SITES.filter(
+    (site) => !listed.some((d) => hostMatchesDomain(site, d)),
+  );
+}
+
+export function currentTabDomain(
+  url: string | undefined,
+  blocklist: string[],
+): string | null {
+  const host = url ? httpHostname(url) : null;
+  const domain = host ? normalizeDomain(host) : null;
+  if (!domain || isBlockedUrl(`https://${domain}/`, blocklist)) return null;
+  return domain;
+}

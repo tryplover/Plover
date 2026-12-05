@@ -55,7 +55,7 @@ export function SignIn() {
       </p>
       <button
         type="button"
-        className="plover-btn-text signin-toggle"
+        className="plover-btn-secondary signin-toggle"
         aria-expanded={open}
         aria-controls="signin-fallback"
         onClick={() => setOpen(!open)}
@@ -97,7 +97,7 @@ export function SignIn() {
           </form>
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             disabled={busy}
             onClick={() => setMode(mode === "signIn" ? "signUp" : "signIn")}
           >

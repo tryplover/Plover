@@ -45,6 +45,22 @@ function dayLabel(dayMs: number, now: number): string {
   });
 }
 
+export function lastWorkedLabel(ts: number, now: number): string {
+  const days = Math.round((dayStart(now) - dayStart(ts)) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  const date = new Date(ts);
+  if (days <= 6)
+    return date.toLocaleDateString(undefined, { weekday: "short" });
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(date.getFullYear() !== new Date(now).getFullYear() && {
+      year: "numeric",
+    }),
+  });
+}
+
 export function groupDoneByDay(
   tasks: Task[],
   now: number,

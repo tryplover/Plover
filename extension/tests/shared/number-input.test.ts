@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampInput } from "@/shared/number-input";
+import { clampInput, SETTING_RANGES } from "@/shared/number-input";
 
 describe("clampInput", () => {
   it("keeps a value in range", () => {
@@ -15,5 +15,23 @@ describe("clampInput", () => {
   it("caps at the maximum and drops decimals", () => {
     expect(clampInput("500", 1, 90)).toBe(90);
     expect(clampInput("7.9", 1, 90)).toBe(7);
+  });
+});
+
+describe("SETTING_RANGES", () => {
+  it("holds the settings page ranges", () => {
+    expect(SETTING_RANGES).toEqual({
+      workMinutes: { min: 5, max: 90 },
+      shortBreakMinutes: { min: 1, max: 30 },
+      longBreakMinutes: { min: 1, max: 60 },
+      blocksPerLongBreak: { min: 1, max: 10 },
+      focusNudgeMinutes: { min: 5, max: 60 },
+    });
+  });
+  it("lifts a too-small work block to 5 and caps a nudge at 60", () => {
+    const { workMinutes: w, focusNudgeMinutes: n } = SETTING_RANGES;
+    expect(clampInput("1", w.min, w.max)).toBe(5);
+    expect(clampInput("", w.min, w.max)).toBe(5);
+    expect(clampInput("99", n.min, n.max)).toBe(60);
   });
 });

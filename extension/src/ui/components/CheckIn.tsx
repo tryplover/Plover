@@ -45,6 +45,7 @@ export function CheckIn({
       ))}
       <button
         type="button"
+        className="plover-btn-secondary plover-checkin-none"
         onClick={() => {
           onAnswered("Check-in skipped.");
           void sendCommand({ type: "checkin/answer", stepId: null });
