@@ -43,6 +43,7 @@ describe("buildSnapshot", () => {
       nudgeText: null,
       checkInPending: false,
       awaitingStart: false,
+      dragHintSeen: false,
       clock: null,
     });
     const json = JSON.stringify(snap);
@@ -65,6 +66,7 @@ describe("buildSnapshot", () => {
       nudgeText: null,
       checkInPending: false,
       awaitingStart: true,
+      dragHintSeen: false,
       clock: null,
     });
   });
@@ -82,6 +84,7 @@ describe("buildSnapshot", () => {
       nudgeText: "Still on it?",
       checkInPending: false,
       awaitingStart: false,
+      dragHintSeen: false,
       clock: null,
     });
     vi.setSystemTime(1_000_500);
@@ -115,6 +118,7 @@ describe("buildSnapshot", () => {
       nudgeText: null,
       checkInPending: true,
       awaitingStart: false,
+      dragHintSeen: false,
       clock: null,
     });
   });
@@ -156,6 +160,7 @@ describe("registerStatePort", () => {
       nudgeText: null,
       checkInPending: true,
       awaitingStart: false,
+      dragHintSeen: false,
       clock: null,
     });
   });
@@ -182,6 +187,7 @@ describe("registerStatePort", () => {
           nudgeText: null,
           checkInPending: false,
           awaitingStart: false,
+          dragHintSeen: false,
           clock: null,
         }),
       { timeout: 2000 },

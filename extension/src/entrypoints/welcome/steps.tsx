@@ -124,7 +124,11 @@ export function SiteAccessStep({ onNext }: { onNext: () => void }) {
           >
             Put me on your pages
           </button>
-          <button type="button" className="plover-btn-text" onClick={onNext}>
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={onNext}
+          >
             Not now
           </button>
           {declined && (
@@ -157,9 +161,6 @@ export function HowStep({ onNext }: { onNext: () => void }) {
   return (
     <>
       <Heading>Here&apos;s how I&apos;ll help</Heading>
-      <p className="welcome-body">
-        We&apos;ll take it one small step at a time, together.
-      </p>
       <ol className="welcome-rows">
         {HOW_IT_WORKS.map((row, i) => (
           <li
@@ -232,7 +233,11 @@ export function CalendarStep({
           </button>
           {needsSignIn && <p className="welcome-note">Sign in first.</p>}
           {error && <p role="alert">{error}</p>}
-          <button type="button" className="plover-btn-text" onClick={onNext}>
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={onNext}
+          >
             Skip
           </button>
         </>
@@ -420,7 +425,7 @@ export function PinStep({
           <span aria-hidden="true" className="welcome-tick">
             ✓
           </span>
-          You pinned me. I&apos;m one click away.
+          You pinned me.
         </p>
       ) : (
         <p className="welcome-body">
@@ -464,7 +469,7 @@ export function PinStep({
       {!pinned && (
         <button
           type="button"
-          className="plover-btn-text"
+          className="plover-btn-secondary"
           onClick={() => setRun((n) => n + 1)}
         >
           Show me again

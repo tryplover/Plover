@@ -1,13 +1,16 @@
 import type { BuddySize } from "@/shared/types";
 
-export const BUDDY_DIMENSIONS: Record<
-  BuddySize,
-  { width: number; height: number }
-> = {
-  small: { width: 48, height: 53 },
-  medium: { width: 64, height: 70 },
-  large: { width: 88, height: 96 },
+export const PLAYER_HEIGHT = 44;
+
+export const PLAYER_SCALE: Record<BuddySize, number> = {
+  small: 0.85,
+  medium: 1,
+  large: 1.25,
 };
+
+export function playerHeight(size: BuddySize): number {
+  return Math.round(PLAYER_HEIGHT * PLAYER_SCALE[size]);
+}
 
 export function panelOffset(
   size: BuddySize,
@@ -15,5 +18,5 @@ export function panelOffset(
   gap: number,
   menuHeight: number,
 ): number {
-  return margin + BUDDY_DIMENSIONS[size].height + gap + menuHeight + gap;
+  return margin + playerHeight(size) + gap + menuHeight + gap;
 }

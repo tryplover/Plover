@@ -8,6 +8,7 @@ export interface BuddySnapshot {
   nudgeText: string | null;
   checkInPending: boolean;
   awaitingStart: boolean;
+  dragHintSeen: boolean;
   clock: {
     phase: TimerPhase;
     phaseEndsAt: number;

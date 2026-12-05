@@ -15,6 +15,7 @@ import {
   type StatsRange,
 } from "@/features/stats/stats";
 import type { Session, Task } from "@/shared/types";
+import { Icon } from "@/ui/components/Icon";
 
 const PAGE_SIZE = 10;
 const MIN_CHART_SCALE_MS = 30 * 60_000;
@@ -298,22 +299,24 @@ export function StatsTab({
           <nav className="pager" aria-label="Cycles pages">
             <button
               type="button"
-              className="plover-btn-text"
+              className="plover-btn-secondary"
               disabled={pageOf.page === 1}
               onClick={() => goTo(pageOf.page - 1)}
             >
-              ← Previous
+              <Icon name="chevron-up" />
+              Previous
             </button>
             <span className="history-meta" aria-live="polite">
               {`Page ${pageOf.page} of ${pageOf.pages}`}
             </span>
             <button
               type="button"
-              className="plover-btn-text"
+              className="plover-btn-secondary"
               disabled={pageOf.page === pageOf.pages}
               onClick={() => goTo(pageOf.page + 1)}
             >
-              Next →
+              Next
+              <Icon name="chevron-down" />
             </button>
           </nav>
         )}

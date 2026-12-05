@@ -7,20 +7,32 @@ import {
   isPanelHeightMessage,
   shouldCloseOnPointer,
 } from "@/features/buddy/panel-dismiss";
-import { BUDDY_DIMENSIONS } from "@/features/buddy/size";
-import { isBuddyVisible, nearestCorner } from "@/features/buddy/visibility";
+import {
+  followAttention,
+  needsAttention,
+  playerMode,
+  togglePanel,
+  type PanelState,
+} from "@/features/buddy/player";
+import { PLAYER_SCALE } from "@/features/buddy/size";
+import {
+  isBuddyVisible,
+  nearestCorner,
+  showDragHint,
+} from "@/features/buddy/visibility";
+import { sendCommand } from "@/shared/messages";
 import { updateSettings } from "@/shared/storage";
 import type { BuddyCorner, Settings } from "@/shared/types";
 import { Buddy } from "@/ui/components/Buddy";
+import { Icon } from "@/ui/components/Icon";
 import { useBuddySnapshot } from "@/ui/hooks/useBuddySnapshot";
-import { BuddyClock } from "./BuddyClock";
+import { PlayerTime } from "./PlayerTime";
 import { MARGIN } from "./layout";
 import type { PanelFrame } from "./panel-frame";
 import { useSyncedSettings } from "./use-synced-settings";
 
 const DRAG_THRESHOLD = 4;
 const CHECKIN_TEXT = "Which step did you finish?";
-const READY_TEXT = "Ready for the next block?";
 
 function cornerStyle(corner: BuddyCorner): CSSProperties {
   return {
@@ -63,13 +75,34 @@ function BuddyView({
   hostEl: HTMLElement;
 }) {
   const snap = useBuddySnapshot();
-  const [open, setOpen] = useState(false);
+  const [panelState, setPanelState] = useState<PanelState>({
+    open: false,
+    auto: false,
+  });
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
-  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const start = useRef<{
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+    moved: boolean;
+  } | null>(null);
+  const playerRef = useRef<HTMLDivElement>(null);
   const suppressClick = useRef(false);
+  const attention = useRef<boolean | null>(null);
+  const open = panelState.open;
+  const [hintShown, setHintShown] = useState(false);
   const corner = settings.buddyCorner;
   const size = settings.buddySize;
-  const dims = BUDDY_DIMENSIONS[size];
+
+  const attentionNow = snap ? needsAttention(snap) : null;
+  useEffect(() => {
+    if (attentionNow === null) return;
+    const was = attention.current;
+    attention.current = attentionNow;
+    if (was === null) return;
+    setPanelState((p) => followAttention(p, was, attentionNow));
+  }, [attentionNow]);
 
   useEffect(() => {
     if (open && !drag) panel.show(corner, size);
@@ -77,9 +110,20 @@ function BuddyView({
   }, [open, drag, corner, size, panel]);
   useEffect(() => () => panel.hide(), [panel]);
 
+  const seen = snap?.dragHintSeen ?? true;
+  const hint = showDragHint(open, seen, hintShown);
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    setHintShown(open && !seen);
+  }
+  useEffect(() => {
+    if (open && !seen) void sendCommand({ type: "buddy/dragHintSeen" });
+  }, [open, seen]);
+
   useEffect(() => {
     if (!open) return;
-    const close = () => setOpen(false);
+    const close = () => setPanelState({ open: false, auto: false });
     const onKey = (e: KeyboardEvent) => {
       if (isCloseKey(e.key)) close();
     };
@@ -105,11 +149,22 @@ function BuddyView({
 
   if (!snap) return null;
 
+  function toggle() {
+    setPanelState(togglePanel);
+  }
+
   function onPointerDown(e: PointerEvent) {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     suppressClick.current = false;
-    start.current = { x: e.clientX, y: e.clientY, moved: false };
+    const box = playerRef.current?.getBoundingClientRect();
+    start.current = {
+      x: e.clientX,
+      y: e.clientY,
+      dx: box ? e.clientX - box.left : 0,
+      dy: box ? e.clientY - box.top : 0,
+      moved: false,
+    };
   }
 
   function onPointerMove(e: PointerEvent) {
@@ -121,10 +176,7 @@ function BuddyView({
     )
       return;
     s.moved = true;
-    setDrag({
-      x: e.clientX - dims.width / 2,
-      y: e.clientY - dims.height / 2,
-    });
+    setDrag({ x: e.clientX - s.dx, y: e.clientY - s.dy });
   }
 
   function onPointerUp(e: PointerEvent) {
@@ -145,11 +197,11 @@ function BuddyView({
     }
   }
 
-  function onClick(e: MouseEvent) {
+  function onFaceClick(e: MouseEvent) {
     const afterDrag = suppressClick.current;
     suppressClick.current = false;
     if (afterDrag && e.detail !== 0) return;
-    setOpen((o) => !o);
+    toggle();
   }
 
   function onPointerCancel() {
@@ -157,16 +209,21 @@ function BuddyView({
     setDrag(null);
   }
 
+  function startBlock() {
+    void sendCommand({ type: "task/startRecent" }).then((r) => {
+      if (!r.ok) setPanelState({ open: true, auto: false });
+    });
+  }
+
   const host = normalizeDomain(location.hostname);
   const style: CSSProperties = drag
     ? { left: drag.x, top: drag.y }
     : cornerStyle(corner);
   const below = corner.startsWith("top");
-  const bubble = snap.checkInPending
-    ? CHECKIN_TEXT
-    : snap.awaitingStart
-      ? READY_TEXT
-      : snap.nudgeText;
+  const bubble = snap.checkInPending ? CHECKIN_TEXT : snap.nudgeText;
+  const mode = playerMode(snap);
+  const accent =
+    snap.clock && snap.clock.phase !== "work" ? "is-break" : "is-work";
 
   return (
     <div
@@ -175,62 +232,112 @@ function BuddyView({
       style={style}
     >
       {open && !drag && (
-        <div
-          className={`plover-row plover-buddy-menu ${below ? "plover-below" : ""}`}
-        >
-          {host && (
+        <div className={`plover-buddy-menu ${below ? "plover-below" : ""}`}>
+          <div className="plover-row">
+            {hint && (
+              <p className="plover-drag-hint">Drag me if I'm in the way</p>
+            )}
+            {host && (
+              <button
+                type="button"
+                className="plover-primary"
+                onClick={() =>
+                  void updateSettings({
+                    hiddenSites: [...new Set([...settings.hiddenSites, host])],
+                  })
+                }
+              >
+                Hide on this site
+              </button>
+            )}
             <button
               type="button"
-              onClick={() =>
-                void updateSettings({
-                  hiddenSites: [...new Set([...settings.hiddenSites, host])],
-                })
-              }
+              onClick={() => void updateSettings({ hideEverywhere: true })}
             >
-              Hide on this site
+              Hide everywhere
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => void updateSettings({ hideEverywhere: true })}
-          >
-            Hide everywhere
-          </button>
+          </div>
         </div>
       )}
       {!open && !drag && bubble && (
         <button
           type="button"
           className={`plover-bubble ${below ? "plover-below" : ""}`}
-          onClick={() => setOpen(true)}
+          onClick={() => setPanelState({ open: true, auto: false })}
         >
           {bubble}
         </button>
       )}
-      <button
-        type="button"
-        className="plover-buddy-button"
-        aria-label="Plover"
-        aria-expanded={open}
-        onClick={onClick}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
+      <div
+        ref={playerRef}
+        className={`plover-player is-${mode} ${accent}`}
+        data-mode={mode}
+        style={{ zoom: PLAYER_SCALE[size] }}
       >
-        <div
-          className="plover-buddy-figure"
-          style={
-            {
-              "--plover-buddy-w": `${dims.width}px`,
-              "--plover-buddy-h": `${dims.height}px`,
-            } as CSSProperties
-          }
+        <button
+          type="button"
+          className="plover-player-face"
+          aria-label="Open Plover"
+          aria-expanded={open}
+          onClick={onFaceClick}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
         >
-          <Buddy state={snap.buddyState} />
-          {snap.clock && !drag && <BuddyClock clock={snap.clock} />}
-        </div>
-      </button>
+          <span className="plover-player-face-clip">
+            <Buddy state={snap.buddyState} />
+          </span>
+        </button>
+        {mode === "idle" && (
+          <button
+            type="button"
+            className="plover-player-start"
+            onClick={startBlock}
+          >
+            Start
+          </button>
+        )}
+        {mode === "waiting" && (
+          <button
+            type="button"
+            className="plover-player-start"
+            onClick={() => void sendCommand({ type: "timer/resume" })}
+          >
+            Start next block
+          </button>
+        )}
+        {snap.clock && mode !== "waiting" && (
+          <>
+            <PlayerTime clock={snap.clock} />
+            <button
+              type="button"
+              className="plover-player-btn is-filled"
+              aria-label={mode === "paused" ? "Resume" : "Pause"}
+              title={mode === "paused" ? "Resume" : "Pause"}
+              onClick={() =>
+                void sendCommand({
+                  type: mode === "paused" ? "timer/resume" : "timer/pause",
+                })
+              }
+            >
+              <Icon name={mode === "paused" ? "play" : "pause"} filled />
+            </button>
+          </>
+        )}
+        {mode !== "idle" && (
+          <button
+            type="button"
+            className="plover-player-btn"
+            aria-label={open ? "Close Plover" : "Open Plover"}
+            aria-expanded={open}
+            title={open ? "Close Plover" : "Open Plover"}
+            onClick={toggle}
+          >
+            <Icon name={open ? "collapse" : "expand"} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
