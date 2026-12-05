@@ -19,9 +19,11 @@ export function CalendarNext({
   if (!next) return null;
   const mins = Math.ceil((next.start - now) / 60_000);
   return (
-    <p className="plover-chip">
-      {next.title} {mins <= 0 ? "now" : `in ${mins} min`}
-    </p>
+    <div className="plover-card">
+      <p className="plover-chip">
+        {next.title} {mins <= 0 ? "now" : `in ${mins} min`}
+      </p>
+    </div>
   );
 }
 
@@ -76,7 +78,11 @@ export function ConflictOffer({
             Shorten to {minutes} min
           </button>
         )}
-        <button type="button" className="plover-btn-text" onClick={onAnyway}>
+        <button
+          type="button"
+          className="plover-btn-secondary"
+          onClick={onAnyway}
+        >
           Start anyway
         </button>
       </div>

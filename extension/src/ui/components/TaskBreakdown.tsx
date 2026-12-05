@@ -6,6 +6,7 @@ import { insertStepAfter } from "@/features/tasks/draft-steps";
 import { sendCommand } from "@/shared/messages";
 import type { CalendarEvent, Task } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
+import { Icon } from "@/ui/components/Icon";
 
 interface DraftStep {
   key: string;
@@ -188,7 +189,7 @@ export function TaskBreakdown({
   }
 
   return (
-    <div className="plover-breakdown">
+    <div className="plover-breakdown plover-card">
       <label htmlFor="plover-task-title" className="plover-heading">
         What are you working on?
       </label>
@@ -213,7 +214,7 @@ export function TaskBreakdown({
             </button>
             <button
               type="button"
-              className="plover-btn-text"
+              className="plover-btn-secondary"
               disabled={busy || !title.trim()}
               onClick={writeOwn}
             >
@@ -240,44 +241,45 @@ export function TaskBreakdown({
                 />
                 <button
                   type="button"
-                  className="plover-btn-text plover-icon-btn"
+                  className="plover-btn-icon"
                   aria-label={`Move step ${i + 1} up`}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                 >
-                  ↑
+                  <Icon name="arrow-up" />
                 </button>
                 <button
                   type="button"
-                  className="plover-btn-text plover-icon-btn"
+                  className="plover-btn-icon"
                   aria-label={`Move step ${i + 1} down`}
                   disabled={i === steps.length - 1}
                   onClick={() => move(i, 1)}
                 >
-                  ↓
+                  <Icon name="arrow-down" />
                 </button>
                 <button
                   type="button"
-                  className="plover-btn-text plover-icon-btn"
+                  className="plover-btn-icon"
                   aria-label={`Delete step ${i + 1}: ${s.title.trim() || "empty"}`}
                   onClick={() => setSteps(steps.filter((_, idx) => idx !== i))}
                 >
-                  ×
+                  <Icon name="close" />
                 </button>
               </li>
             ))}
           </ul>
+          <button
+            type="button"
+            className="plover-btn-add"
+            onClick={() => addStepAfter(steps.length - 1)}
+          >
+            <Icon name="plus" />
+            Add step
+          </button>
           <div className="plover-row">
             <button
               type="button"
-              className="plover-btn-text"
-              onClick={() => addStepAfter(steps.length - 1)}
-            >
-              Add step
-            </button>
-            <button
-              type="button"
-              className="plover-btn-text"
+              className="plover-btn-secondary"
               disabled={busy || !title.trim()}
               onClick={() => void addToList()}
             >

@@ -9,6 +9,8 @@ import { plural } from "@/features/tasks/parking";
 import { inProgressTasks, vaultSearch } from "@/features/stats/stats";
 import { sendCommand } from "@/shared/messages";
 import type { Session, Task } from "@/shared/types";
+import { Icon } from "@/ui/components/Icon";
+import { Progress } from "@/ui/components/Progress";
 
 const UNDO_MS = 5000;
 
@@ -43,11 +45,13 @@ function StepsToggle({
   return (
     <button
       type="button"
+      className="plover-btn-secondary"
       aria-expanded={open}
       aria-controls={`history-steps-${task.id}`}
       onClick={onToggle}
     >
-      {`Steps ${open ? "▾" : "▸"}`}
+      Steps
+      <Icon name={open ? "chevron-up" : "chevron-down"} />
     </button>
   );
 }
@@ -81,10 +85,11 @@ function TaskCard({
         {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} · ${time}`}
       </p>
       {open && <StepsList task={task} />}
-      <div className="history-actions">
+      <div className="history-actions plover-card-actions">
         <StepsToggle task={task} open={open} onToggle={() => setOpen(!open)} />
         <button
           type="button"
+          className="plover-btn-secondary"
           aria-label={`Reopen ${task.title}`}
           onClick={onReopen}
         >
@@ -92,7 +97,7 @@ function TaskCard({
         </button>
         <button
           type="button"
-          className="history-clear"
+          className="plover-btn-danger"
           aria-label={`Delete ${task.title}`}
           onClick={onDelete}
         >
@@ -122,9 +127,17 @@ function InProgressCard({
       <p className="history-meta">
         {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far · last worked ${lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now)}`}
       </p>
+      {task.steps.length > 0 && (
+        <Progress
+          value={stepsDone}
+          max={task.steps.length}
+          label={`Progress on ${task.title}`}
+          valueText={`${stepsDone} of ${task.steps.length} steps done`}
+        />
+      )}
       {open && <StepsList task={task} />}
       {task.steps.length > 0 && (
-        <div className="history-actions">
+        <div className="history-actions plover-card-actions">
           <StepsToggle
             task={task}
             open={open}
@@ -220,7 +233,7 @@ export function TasksTab({
           <span>Deleted “{deleted.title}”</span>
           <button
             type="button"
-            className="plover-btn-text"
+            className="plover-btn-secondary"
             autoFocus
             onClick={undoDelete}
           >
@@ -258,9 +271,7 @@ export function TasksTab({
         </section>
       )}
       {groups.length === 0 && !deleted && (
-        <p className="history-empty">
-          Nothing finished yet. Tasks you finish show up here.
-        </p>
+        <p className="history-empty">Tasks you finish show up here.</p>
       )}
       {searching && groups.length > 0 && matches.length === 0 && (
         <p className="history-empty">No finished tasks match.</p>
