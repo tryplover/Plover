@@ -21,6 +21,7 @@ export type Command =
       endBy?: number;
       justFive?: boolean;
     }
+  | { type: "task/startRecent" }
   | { type: "task/markDone"; taskId: string }
   | { type: "task/reopen"; taskId: string }
   | { type: "task/delete"; taskId: string }
@@ -37,8 +38,10 @@ export type Command =
   | { type: "auth/handoff"; tokenHash: string }
   | { type: "focus/set"; on: boolean; endBy?: number }
   | { type: "blocking/set"; on: boolean }
+  | { type: "blocking/peek"; domain: string; minutes: number }
   | { type: "calendar/connect" }
   | { type: "calendar/disconnect" }
+  | { type: "calendar/dismissHint" }
   | { type: "siteAccess/dismissBanner" }
   | { type: "buddy/dragHintSeen" };
 
@@ -70,6 +73,7 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "step/toggle",
   "task/park",
   "task/resume",
+  "task/startRecent",
   "task/markDone",
   "task/reopen",
   "task/delete",
@@ -81,8 +85,10 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "auth/handoff",
   "focus/set",
   "blocking/set",
+  "blocking/peek",
   "calendar/connect",
   "calendar/disconnect",
+  "calendar/dismissHint",
   "siteAccess/dismissBanner",
   "buddy/dragHintSeen",
 ]);

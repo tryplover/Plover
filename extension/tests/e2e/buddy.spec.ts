@@ -1,4 +1,6 @@
-import { expect, shot, test } from "./fixtures";
+import { expect, playerBox, shot, test } from "./fixtures";
+
+const FACE = playerBox(1100, 800).face;
 
 test("buddy: draws on a page and opens the panel", async ({
   context,
@@ -12,7 +14,7 @@ test("buddy: draws on a page and opens the panel", async ({
   await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
   await p.waitForTimeout(1000);
   await shot(p, "buddy-1-page");
-  await p.mouse.click(1100 - 16 - 32, 800 - 16 - 35);
+  await p.mouse.click(FACE.x, FACE.y);
   await expect(p.locator('iframe[src*="panel.html"]')).toBeVisible();
   await shot(p, "buddy-2-panel");
 });
@@ -35,8 +37,7 @@ test("buddy: stays above a page's fixed elements", async ({
     document.body.append(cover);
   });
   await p.waitForTimeout(500);
-  const x = 1100 - 16 - 32;
-  const y = 800 - 16 - 35;
+  const { x, y } = FACE;
   expect(
     await p.evaluate(
       ({ px, py }) => document.elementFromPoint(px, py)?.tagName,
@@ -60,7 +61,7 @@ test("buddy: Escape and a click outside close the panel", async ({
   await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
   await p.waitForTimeout(1000);
   const panel = p.locator('iframe[src*="panel.html"]');
-  const buddy = { x: 1100 - 16 - 32, y: 800 - 16 - 35 };
+  const buddy = FACE;
 
   await p.mouse.click(buddy.x, buddy.y);
   await expect(panel).toBeVisible();
@@ -96,7 +97,7 @@ test("buddy: menu leads with Hide on this site; the drag hint shows once", async
   await p.goto("http://plover-test.example.com/");
   await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
   await p.waitForTimeout(1000);
-  const buddy = { x: 1100 - 16 - 32, y: 800 - 16 - 35 };
+  const buddy = FACE;
   const cdp = await context.newCDPSession(p);
   // The shadow root is closed, so read the accessibility tree instead.
   const names = async (role: string, prefix: string) =>

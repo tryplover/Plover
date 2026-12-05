@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   blockedDestination,
+  redirectedFromTab,
   blockedPageFor,
   buildRules,
 } from "@/features/blocking/rules";
@@ -53,6 +54,19 @@ describe("buildRules", () => {
     ]);
   });
 
+  it("leaves peeked domains out and numbers the rest from 1", () => {
+    const rules = buildRules(
+      ["youtube.com", "reddit.com", "x.com"],
+      ["<all_urls>"],
+      PAGE,
+      ["youtube.com"],
+    );
+    expect(rules.map((r) => [r.id, r.condition.requestDomains])).toEqual([
+      [1, ["reddit.com"]],
+      [2, ["x.com"]],
+    ]);
+  });
+
   it("returns no rules for an empty blocklist", () => {
     expect(buildRules([], [], PAGE)).toEqual([]);
   });
@@ -93,5 +107,16 @@ describe("blocked page destination", () => {
     expect(blockedDestination("#javascript:alert(1)")).toBeNull();
     expect(blockedDestination("#chrome://settings")).toBeNull();
     expect(blockedDestination("")).toBeNull();
+  });
+
+  it("marks a tab that Plover redirected while it was open", () => {
+    const page = blockedPageFor(PAGE, "https://x.com/a?b=1", true);
+    expect(page).toBe(`${PAGE}#from=tab&https://x.com/a?b=1`);
+    const hash = page.slice(PAGE.length);
+    expect(blockedDestination(hash)).toBe("https://x.com/a?b=1");
+    expect(redirectedFromTab(hash)).toBe(true);
+    expect(redirectedFromTab("#https://x.com/a?b=1")).toBe(false);
+    expect(redirectedFromTab("#from=tab&javascript:alert(1)")).toBe(true);
+    expect(blockedDestination("#from=tab&javascript:alert(1)")).toBeNull();
   });
 });

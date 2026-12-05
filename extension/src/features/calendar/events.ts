@@ -102,3 +102,10 @@ export function resolveShorten(
   const endBy = shortenTarget(event, nowMs);
   return endBy === null ? { tooClose: true } : { endBy };
 }
+
+export function calendarHintVisible(
+  connected: boolean,
+  dismissed: boolean,
+): boolean {
+  return !connected && !dismissed;
+}

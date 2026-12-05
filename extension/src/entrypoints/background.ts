@@ -11,7 +11,9 @@ import { registerBuddyHandlers } from "@/features/buddy/worker";
 import { openWelcome, registerSiteAccess } from "@/features/site-access/worker";
 import { registerBadge } from "@/features/timer/badge";
 import { registerFocusHandlers } from "@/features/focus/worker";
+import { registerBlockingHandlers } from "@/features/blocking/worker";
 import { dispatch } from "@/worker/controller";
+import { commandAllowedFrom } from "@/worker/sender";
 import { registerStatePort } from "@/worker/state-port";
 import { registerTaskHandlers } from "@/features/tasks/worker";
 import { reconcile } from "@/worker/reconcile";
@@ -29,6 +31,7 @@ export default defineBackground(() => {
   registerTimerHandlers();
   registerTaskHandlers();
   registerFocusHandlers();
+  registerBlockingHandlers();
   registerAuthHandlers();
   registerCalendarHandlers();
   registerSiteAccess();
@@ -46,8 +49,19 @@ export default defineBackground(() => {
     if (reason === "install") void openWelcome();
   });
 
-  browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!isCommand(message)) return false;
+    if (
+      !commandAllowedFrom(
+        message,
+        sender,
+        browser.runtime.id,
+        browser.runtime.getURL("/"),
+      )
+    ) {
+      sendResponse({ ok: false, error: "Not allowed from this page" });
+      return true;
+    }
     void dispatch(message).then(sendResponse);
     return true;
   });
