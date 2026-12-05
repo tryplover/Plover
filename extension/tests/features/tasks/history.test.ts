@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDuration,
   groupDoneByDay,
+  lastWorkedLabel,
   taskStats,
 } from "@/features/tasks/history";
 import type { Session, Task } from "@/shared/types";
@@ -68,6 +69,37 @@ describe("formatDuration", () => {
     expect(formatDuration(65 * MIN)).toBe("1 h 5 m");
     expect(formatDuration(120 * MIN)).toBe("2 h 0 m");
     expect(formatDuration(30_000)).toBe("0 m");
+  });
+});
+
+describe("lastWorkedLabel", () => {
+  const now = new Date(2026, 10, 8, 12).getTime();
+  const at = (d: number, h = 9) => new Date(2026, 10, 8 - d, h).getTime();
+  const short = (ms: number, o: Intl.DateTimeFormatOptions) =>
+    new Date(ms).toLocaleDateString(undefined, o);
+
+  it("says today and yesterday by calendar day", () => {
+    expect(lastWorkedLabel(at(0, 0), now)).toBe("today");
+    expect(lastWorkedLabel(at(1, 23), now)).toBe("yesterday");
+  });
+
+  it("uses the weekday within 6 days", () => {
+    expect(lastWorkedLabel(at(2), now)).toBe(
+      short(at(2), { weekday: "short" }),
+    );
+    expect(lastWorkedLabel(at(6), now)).toBe(
+      short(at(6), { weekday: "short" }),
+    );
+  });
+
+  it("uses a short date after that, with the year when it differs", () => {
+    expect(lastWorkedLabel(at(7), now)).toBe(
+      short(at(7), { month: "short", day: "numeric" }),
+    );
+    const old = new Date(2025, 11, 1).getTime();
+    expect(lastWorkedLabel(old, now)).toBe(
+      short(old, { month: "short", day: "numeric", year: "numeric" }),
+    );
   });
 });
 

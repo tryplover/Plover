@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otto vs Plover UI</title>
+<style>
+@font-face { font-family: "Lexend"; src: url("../brand/fonts/lexend.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #f3eee1; --card: #fbf8f0; --ink: #2f4236; --muted: #5d6b60; --line: #d9cfb4;
+  --brand: #5e7f6b; --otto: #4f8ff7; --otto-soft: #e6efff; --plover-soft: #e6ece5;
+  --take: #2f6b47; --take-bg: #e3efe5; --skip: #9a453c; --skip-bg: #f5e4e1; --adapt: #8a6a1f; --adapt-bg: #f6edd5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d2921; --card: #26352b; --ink: #f3eee1; --muted: #c4c9bd; --line: #3c5143;
+    --brand: #9cc0a8; --otto: #8db5ff; --otto-soft: #233552; --plover-soft: #2f4236;
+    --take: #a9d8b6; --take-bg: #233a2b; --skip: #e7b6ae; --skip-bg: #3d2724; --adapt: #e8cf8f; --adapt-bg: #3b3220;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1d2921; --card: #26352b; --ink: #f3eee1; --muted: #c4c9bd; --line: #3c5143;
+  --brand: #9cc0a8; --otto: #8db5ff; --otto-soft: #233552; --plover-soft: #2f4236;
+  --take: #a9d8b6; --take-bg: #233a2b; --skip: #e7b6ae; --skip-bg: #3d2724; --adapt: #e8cf8f; --adapt-bg: #3b3220;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Lexend", system-ui, sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 40px 16px 80px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; font-weight: 600; }
+h2 { font-size: 22px; margin: 56px 0 6px; font-weight: 600; padding-top: 16px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+p { margin: 0 0 12px; }
+.lede { color: var(--muted); max-width: 760px; }
+.meta { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 8px; }
+nav.toc a { font-size: 13px; color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: var(--card); padding: 5px 12px; border-radius: 999px; }
+nav.toc a:hover { border-color: var(--brand); }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 20px; }
+.summary div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.summary b { display: block; margin-bottom: 4px; }
+.summary span { font-size: 13px; color: var(--muted); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+@media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+.side { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; }
+.side .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; margin-bottom: 10px; }
+.side.otto .tag { background: var(--otto-soft); color: var(--otto); }
+.side.plover .tag { background: var(--plover-soft); color: var(--brand); }
+.shots { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
+.shots figure { margin: 0; flex: 0 0 auto; }
+.shots img { display: block; height: 340px; width: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.shots.wide img { height: auto; width: 100%; max-width: 100%; }
+.shots.wide figure { flex: 1 1 auto; }
+.shots.short img { height: 230px; }
+figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; max-width: 320px; }
+ul.notes { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+ul.notes li { margin-bottom: 4px; }
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 6px; }
+.verdict div { border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.verdict b { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.v-take { background: var(--take-bg); } .v-take b { color: var(--take); }
+.v-adapt { background: var(--adapt-bg); } .v-adapt b { color: var(--adapt); }
+.v-skip { background: var(--skip-bg); } .v-skip b { color: var(--skip); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; background: var(--card); border-radius: 14px; overflow: hidden; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; margin-top: 12px; }
+.tablewrap table { margin: 0; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+code { font-size: 13px; background: var(--plover-soft); padding: 1px 6px; border-radius: 6px; }
+.diagram { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; }
+.diagram text { font-family: "Lexend", system-ui, sans-serif; }
+.d-box { fill: var(--bg); stroke: var(--line); }
+.d-link { fill: none; stroke: var(--muted); stroke-dasharray: 4 3; }
+.d-btn { fill: var(--brand); }
+.d-otto { fill: var(--otto-soft); stroke: var(--otto); }
+.d-plover { fill: var(--plover-soft); stroke: var(--brand); }
+.d-t { fill: var(--ink); font-size: 12px; }
+.d-s { fill: var(--muted); font-size: 11px; }
+.d-h { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.d-w { fill: #fff; font-size: 12px; }
+.d-u { fill: var(--brand); font-size: 12px; text-decoration: underline; }
+.d-arrow { stroke: var(--muted); fill: none; marker-end: url(#arr); }
+ol.steps li { margin-bottom: 8px; }
+.note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 12px; margin: 12px 0; }
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">Internal · design research · not for release</div>
+<h1>Otto vs Plover: what we can learn about structure and controls</h1>
+<p class="lede">This page compares the Otto extension (v2.0.16, from a screen recording of the full install and use flow) with the current Plover build. The goal is to find why Otto feels more intuitive, and to turn that into inputs for a Plover redesign. It is not a plan to copy Otto.</p>
+<p class="meta">Recorded 2026-12-03. Plover screens are from the e2e suite on <code>main</code> at <code>34d6046</code> (light theme, 420&nbsp;px popup). Otto screens are crops of the recording.</p>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#summary">Summary</a><a href="#structure">Structure</a><a href="#buttons">Buttons</a><a href="#timer">Timer</a><a href="#tasks">Tasks and empty states</a><a href="#character">Character</a><a href="#onboarding">Onboarding</a><a href="#stats">Stats</a><a href="#inpage">On the page</a><a href="#fullscreen">Full-tab timer</a><a href="#blocked">Blocked page</a><a href="#root">Root causes</a><a href="#avoid">Do not copy</a><a href="#next">Next steps</a>
+</nav>
+
+<h2 id="summary">Summary</h2>
+<p>The difference is mostly not colour or illustration. It is <b>structure</b> and <b>control hierarchy</b>. Otto divides the popup into destinations and cards, and every action is a shaped button. Plover puts everything in one cream column and makes most actions underlined text.</p>
+<div class="summary">
+  <div><b>1. Navigation you can see</b><span>Otto: an icon bar (Home, Focus, Block, Settings) and segmented sub-tabs. Plover: one long scroll, with Settings as a text link at the bottom.</span></div>
+  <div><b>2. Actions are buttons</b><span>Otto: round play/pause, full-width pill buttons, outlined secondary buttons. Plover: 10+ actions are underlined text (Skip, Stop, Save for later, Mark task done, Add step…).</span></div>
+  <div><b>3. Sections are cards</b><span>Otto: white cards and rows with dividers on a tinted page. Plover: page and surface tokens are the same colour (<code>#f3eee1</code>), so nothing can look like a card.</span></div>
+  <div><b>4. The buddy shows state</b><span>Otto: the character peeks, cooks during a break, sits for vacation, looks confused in empty states. Plover: the bird changes only its eyes.</span></div>
+  <div><b>5. Setup is direct</b><span>Otto: pick sites from an icon grid during onboarding. Plover: type a domain in a text field in Settings.</span></div>
+</div>
+
+<h2 id="structure">1. Structure: one column vs destinations</h2>
+<p>The diagram shows how each popup is organised. Plover stacks nine blocks in one scroll. Otto puts a fixed nav bar at the top, and each destination has its own short screen.</p>
+<div class="diagram">
+<svg viewBox="0 0 960 430" role="img" aria-labelledby="dg-t">
+  <title id="dg-t">Plover popup is a single stack of nine blocks; Otto popup is a nav bar with four destinations, each with sub-tabs</title>
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="fill: var(--muted)"/></marker></defs>
+  <text x="20" y="24" class="d-h">Plover popup today</text>
+  <text x="20" y="42" class="d-s">One scroll · same background for everything</text>
+  <rect x="20" y="54" width="300" height="364" rx="14" class="d-plover"/>
+  <g>
+    <rect x="36" y="66" width="268" height="26" rx="6" class="d-box"/><text x="46" y="83" class="d-t">Eyebrow + buddy</text>
+    <rect x="36" y="98" width="268" height="26" rx="6" class="d-box"/><text x="46" y="115" class="d-t">"What are you working on?" input</text>
+    <rect x="36" y="130" width="268" height="26" rx="6" class="d-box"/><text x="46" y="147" class="d-t">Steps editor</text>
+    <rect x="36" y="162" width="90" height="26" rx="6" class="d-btn"/><text x="48" y="179" class="d-w">Start</text>
+    <text x="140" y="179" class="d-u">Add step</text><text x="210" y="179" class="d-u">Add to list</text>
+    <rect x="36" y="194" width="268" height="26" rx="6" class="d-box"/><text x="46" y="211" class="d-t">Your tasks</text>
+    <rect x="36" y="226" width="268" height="26" rx="6" class="d-box"/><text x="46" y="243" class="d-t">Timer + Pause</text><text x="160" y="243" class="d-u">Skip  Save  Stop</text>
+    <rect x="36" y="258" width="268" height="26" rx="6" class="d-box"/><text x="46" y="275" class="d-t">Focus mode toggle</text>
+    <rect x="36" y="290" width="268" height="26" rx="6" class="d-box"/><text x="46" y="307" class="d-t">Block sites now toggle</text>
+    <rect x="36" y="322" width="268" height="26" rx="6" class="d-box"/><text x="46" y="339" class="d-t">"No sites to block yet ·</text><text x="208" y="339" class="d-u">Add sites</text>
+    <text x="46" y="372" class="d-u">Settings</text><text x="110" y="372" class="d-u">History</text>
+    <text x="46" y="400" class="d-s">Underlined = text link. Only Start/Pause are filled.</text>
+  </g>
+
+  <text x="380" y="24" class="d-h">Otto popup</text>
+  <text x="380" y="42" class="d-s">Fixed nav · cards on a tinted page · sub-tabs per destination</text>
+  <rect x="380" y="54" width="560" height="364" rx="14" class="d-otto"/>
+  <rect x="396" y="66" width="528" height="34" rx="8" class="d-box"/>
+  <text x="408" y="88" class="d-t">Buy</text>
+  <g class="d-t">
+    <rect x="640" y="72" width="62" height="22" rx="11" class="d-otto"/><text x="652" y="88">Home</text>
+    <text x="716" y="88">Focus</text><text x="776" y="88">Block</text><text x="836" y="88">Settings</text>
+  </g>
+  <path d="M671 100 V128" class="d-arrow"/><path d="M736 100 V226 H698" class="d-arrow"/><path d="M793 100 V294 H698" class="d-arrow"/><path d="M860 100 V362 H698" class="d-arrow"/>
+  <rect x="396" y="128" width="300" height="60" rx="8" class="d-box"/>
+  <text x="408" y="148" class="d-t">Home: [ Timer | Tasks ] segmented tabs</text>
+  <text x="408" y="166" class="d-s">Timer card · task row · one primary button</text>
+  <text x="408" y="181" class="d-s">Footer rows: What's new · Feedback</text>
+  <rect x="396" y="196" width="300" height="60" rx="8" class="d-box"/>
+  <text x="408" y="216" class="d-t">Focus: Vacation mode</text>
+  <text x="408" y="234" class="d-s">− 2 days + stepper · one big pink button</text>
+  <rect x="396" y="264" width="300" height="60" rx="8" class="d-box"/>
+  <text x="408" y="284" class="d-t">Block: [ Blocklist | Schedule | Workflows ]</text>
+  <text x="408" y="302" class="d-s">Each tab: intro line · primary button · list or empty state</text>
+  <rect x="396" y="332" width="300" height="60" rx="8" class="d-box"/>
+  <text x="408" y="352" class="d-t">Settings</text>
+  <text x="408" y="370" class="d-s">Opens its own page (Overview / Work Insights)</text>
+  <text x="712" y="392" class="d-s">Each screen is short; nothing below the fold.</text>
+  <text x="712" y="408" class="d-s">Current place = dot under the icon.</text>
+</svg>
+</div>
+<div class="verdict">
+  <div class="v-take"><b>Take</b>A persistent top bar with 3–4 destinations (for example: Now, Tasks, Block, History) and a visible "you are here" marker. Segmented sub-tabs inside a destination.</div>
+  <div class="v-adapt"><b>Adapt</b>Otto's nav is icon-only. Our §5.2 says a control's purpose must be obvious: use icon + short label, or a tooltip and <code>aria-label</code> at minimum.</div>
+  <div class="v-skip"><b>Do not copy</b>Moving Focus mode away from the timer. For Plover, focus mode is one switch on the current task (§4.7), so it stays on the "Now" screen.</div>
+</div>
+
+<h2 id="buttons">2. Actions: buttons vs underlined text</h2>
+<div class="pair">
+  <div class="side otto"><span class="tag">Otto</span>
+    <div class="shots"><figure><img src="img/otto-popup-task.jpg" alt="Otto popup with a task set: round blue play button, task row, Buy Otto Pro button"><figcaption>Round play button next to the times. Task is a row with an icon and a 0/3 count.</figcaption></figure>
+    <figure><img src="img/otto-popup-running.jpg" alt="Otto popup while running: large pause circle, 14:59 with a progress bar, full-width Stop timer button"><figcaption>Running: big pause circle, progress bar, full-width "Stop timer".</figcaption></figure></div>
+  </div>
+  <div class="side plover"><span class="tag">Plover</span>
+    <div class="shots"><figure><img src="img/plover-popup-1-steps.jpg" alt="Plover popup with steps: Add step and Add to list are underlined text, Start is a filled button"><figcaption>"Add step" and "Add to list" are underlined text next to a filled "Start".</figcaption></figure>
+    <figure><img src="img/plover-popup-2-running.jpg" alt="Plover popup while running: Pause filled, Skip, Save for later and Stop are underlined text"><figcaption>Running: one filled "Pause", then three text links. "Mark task done" is text too.</figcaption></figure></div>
+  </div>
+</div>
+<p>Otto uses three clear levels: a <b>filled</b> button for the one main action, an <b>outlined pill</b> for the second action ("Maybe later", "Edit Websites"), and a <b>round icon button</b> for play/pause/add. Text links appear only for "SKIP" in onboarding and in footers. Plover uses <code>.plover-btn-text</code> (underlined) for most actions, which our own §5.2 says to keep for in-sentence links.</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>Plover action today</th><th>Where</th><th>Looks like</th><th>Suggested control</th></tr></thead>
+  <tbody>
+    <tr><td>Write my own</td><td>Idle</td><td>Underlined text</td><td>Outlined secondary button beside "Suggest steps"</td></tr>
+    <tr><td>Add step</td><td>Steps editor</td><td>Underlined text</td><td>Full-width dashed "+ Add step" row at the end of the list</td></tr>
+    <tr><td>Add to list</td><td>Steps editor</td><td>Underlined text</td><td>Outlined secondary button beside "Start"</td></tr>
+    <tr><td>↑ ↓ × on each step</td><td>Steps editor</td><td>Tiny glyphs</td><td>Icon buttons (24&nbsp;px+ hit area) or a drag handle + ⋯ menu</td></tr>
+    <tr><td>Skip · Save for later · Stop</td><td>Running</td><td>Underlined text</td><td>Round icon buttons around the main play/pause (skip, stop) + "Save for later" as an outlined button</td></tr>
+    <tr><td>Mark task done</td><td>Running</td><td>Underlined text, centred</td><td>Checkmark button in the task card header</td></tr>
+    <tr><td>None yet</td><td>Check-in</td><td>Underlined text</td><td>Outlined button, same row as the step choices</td></tr>
+    <tr><td>Undo</td><td>Done / Deleted banner</td><td>Underlined text</td><td>Toast/snackbar with a compact button</td></tr>
+    <tr><td>Add sites</td><td>Under toggles</td><td>Inline link</td><td>Block destination with a primary "Add sites" button and an empty state</td></tr>
+    <tr><td>Settings · History</td><td>Bottom of popup</td><td>Underlined text</td><td>Nav bar items</td></tr>
+  </tbody>
+</table></div>
+<div class="verdict">
+  <div class="v-take"><b>Take</b>A strict three-level button system: primary (filled), secondary (outlined pill), icon (round). One primary per screen.</div>
+  <div class="v-adapt"><b>Adapt</b>Otto mixes pink and blue for the same kind of button. Give each colour one meaning (brand = primary action, error = destructive), as §5.2 already says.</div>
+</div>
+
+<h2 id="timer">3. The timer as one card</h2>
+<div class="pair">
+  <div class="side otto"><span class="tag">Otto</span>
+    <div class="shots"><figure><img src="img/otto-popup-idle.jpg" alt="Otto idle: WORK 25:00 and BREAK 05:00 side by side with a round play button"><figcaption>Idle: WORK and BREAK lengths side by side, labelled, with play on the same line. You see the plan before you start.</figcaption></figure>
+    <figure><img src="img/otto-popup-running.jpg" alt="Otto running state"><figcaption>Running: current task in a card on top, then time, a progress bar and "UNTIL WORK".</figcaption></figure></div>
+  </div>
+  <div class="side plover"><span class="tag">Plover</span>
+    <div class="shots"><figure><img src="img/plover-popup-2-running.jpg" alt="Plover running timer"><figcaption>Big time and a small "Focus block" label. No progress bar. The bird and the time share one row.</figcaption></figure>
+    <figure><img src="img/plover-checkin-single-list.jpg" alt="Plover check-in during a break"><figcaption>Check-in during a break: the question, the steps and "None yet" all sit at the same level as the timer.</figcaption></figure></div>
+  </div>
+</div>
+<ul class="notes">
+  <li>Otto always says what comes next ("UNTIL WORK"). Plover says what is happening now ("Short break").</li>
+  <li>Otto's progress bar gives a sense of time without reading digits. Plover has a clock on the in-page buddy, but not in the popup.</li>
+  <li>Otto shows the work/break lengths when idle, so users can see (and later change) the plan. Plover hides them in Settings.</li>
+</ul>
+<div class="verdict">
+  <div class="v-take"><b>Take</b>A timer card: phase label + "until …" text, large time, progress bar, controls in one row.</div>
+  <div class="v-adapt"><b>Adapt</b>Show the 25 / 5 lengths on the idle screen as tappable chips that open the stepper, instead of sending users to Settings.</div>
+</div>
+
+<h2 id="tasks">4. Tasks and empty states</h2>
+<div class="pair">
+  <div class="side otto"><span class="tag">Otto</span>
+    <div class="shots"><figure><img src="img/otto-popup-tasks.jpg" alt="Otto tasks tab: input row with a pink plus, time estimate slider, All Tasks row with play, empty state with confused character"><figcaption>Tasks tab: input row with a round "+", a time estimate, "All Tasks" summary row with play, and a mascot empty state.</figcaption></figure></div>
+  </div>
+  <div class="side plover"><span class="tag">Plover</span>
+    <div class="shots"><figure><img src="img/plover-popup-4-done.jpg" alt="Plover idle with Done banner and Undo"><figcaption>Idle: input, "Suggest steps" + text link, then "Your tasks" with an inline Done/Undo line. Toggles follow below.</figcaption></figure></div>
+  </div>
+</div>
+<ul class="notes">
+  <li>Otto separates "make a task" from "run the timer" with the Timer | Tasks tabs. Plover puts the editor, the list and the toggles in one view.</li>
+  <li>Otto's empty states use the character and one line of text ("There are no tasks yet…", "I don't see any workflows here."). Plover uses a one-line text hint ("No sites to block yet · Add sites").</li>
+</ul>
+<div class="verdict">
+  <div class="v-take"><b>Take</b>An empty-state pattern: buddy pose + one sentence + one primary button. Use it for no tasks, no blocked sites, no history.</div>
+  <div class="v-adapt"><b>Adapt</b>Keep our step breakdown (our differentiator). Put it in the Tasks destination; the Now screen shows only the current step.</div>
+</div>
+
+<h2 id="character">5. The character carries state</h2>
+<div class="pair">
+  <div class="side otto"><span class="tag">Otto</span>
+    <div class="shots short"><figure><img src="img/otto-popup-running.jpg" alt="Otto character holding a frying pan during a break"><figcaption>Break: cooking.</figcaption></figure>
+    <figure><img src="img/otto-popup-vacation.jpg" alt="Otto character sitting during vacation mode"><figcaption>Vacation: sitting.</figcaption></figure>
+    <figure><img src="img/otto-popup-tasks.jpg" alt="Otto character confused in an empty state"><figcaption>Empty: confused.</figcaption></figure></div>
+  </div>
+  <div class="side plover"><span class="tag">Plover</span>
+    <div class="shots short"><figure><img src="img/plover-popup-4-done.jpg" alt="Plover bird celebrating"><figcaption>Celebrating: sparkles.</figcaption></figure>
+    <figure><img src="img/plover-popup-1-steps.jpg" alt="Plover bird idle"><figcaption>Idle: eyes closed.</figcaption></figure>
+    <figure><img src="img/plover-blocked-1-site.jpg" alt="Plover blocked page"><figcaption>Blocked page: small bird, much empty space.</figcaption></figure></div>
+  </div>
+</div>
+<p class="note">Character art is designed separately (see the buddy character design memory and <code>design/mascot-concepts/</code>). This section is input for that work, not a request for new art in the redesign.</p>
+<div class="verdict">
+  <div class="v-take"><b>Take</b>One clear pose per state (work, break, waiting, empty, celebrating), readable at a glance. Our <code>deriveBuddyState</code> already has the states.</div>
+</div>
+
+<h2 id="onboarding">6. Onboarding sets things up</h2>
+<div class="pair">
+  <div class="side otto"><span class="tag">Otto</span>
+    <div class="shots"><figure><img src="img/otto-onboard-welcome.jpg" alt="Otto welcome card: Let's start button and SKIP"><figcaption>Welcome: one card, one big button, "Skip".</figcaption></figure>
+    <figure><img src="img/otto-onboard-schedule.jpg" alt="Otto schedule a block: grid of site icons to pick"><figcaption>"Let's schedule a block": tap site icons. Counter "1 website added" and "Edit Websites".</figcaption></figure>
+    <figure><img src="img/otto-onboard-allset.jpg" alt="Otto all set: pin reminder"><figcaption>Done: pin reminder and a privacy line.</figcaption></figure></div>
+  </div>
+  <div class="side plover"><span class="tag">Plover</span>
+    <div class="shots"><figure><img src="img/plover-settings-1-work-block.jpg" alt="Plover settings page with timer steppers and blocked sites text field"><figcaption>Blocked sites are added later, in Settings, by typing a domain. Our six-step welcome does not set up blocking.</figcaption></figure></div>
+  </div>
+</div>
+<div class="verdict">
+  <div class="v-take"><b>Take</b>A "pick sites to block" step with a grid of common sites (tap to toggle) plus "add your own". The user leaves onboarding with blocking ready.</div>
+  <div class="v-adapt"><b>Adapt</b>Site icons must be bundled (our outbound allowlist has no favicon service, §6). Using brand logos may need a check; letter tiles or generic icons are safe.</div>
+  <div class="v-skip"><b>Do not copy</b>The Pro upsell step and the "Buy" link in the popup. We have no paid tier.</div>
+</div>
+
+<h2 id="stats">7. Stats</h2>
+<div class="pair">
+  <div class="side otto"><span class="tag">Otto</span>
+    <div class="shots wide"><figure><img src="img/otto-dashboard.jpg" alt="Otto analytics: four large coloured tiles for focus, break, tasks, distractions, then a Today chart; popup shows Block tab with Workflows"><figcaption>Four big tiles, one colour per metric, very large numbers. "Today" summary sentence and a Focus | Distraction chart switch.</figcaption></figure></div>
+  </div>
+  <div class="side plover"><span class="tag">Plover</span>
+    <div class="shots wide"><figure><img src="img/plover-history-4-by-task.jpg" alt="Plover history stats tab: small outlined tiles, 7-day chart, By task list"><figcaption>Four small outlined tiles with small numbers, all one colour. More data (by task, cycles) than Otto, but less hierarchy.</figcaption></figure></div>
+  </div>
+</div>
+<div class="verdict">
+  <div class="v-take"><b>Take</b>Bigger numbers and a plain-language sentence at the top ("In the last 24 hours, you focused for 1 h 27 m").</div>
+  <div class="v-adapt"><b>Adapt</b>Per-metric colour, but in our sage/cream palette with tints, not saturated pink/orange. Keep our richer by-task and cycle views below the fold.</div>
+</div>
+
+<h2 id="inpage">8. On the web page: buddy vs mini player</h2>
+<div class="pair">
+  <div class="side otto"><span class="tag">Otto</span>
+    <div class="shots short"><figure><img src="img/otto-mini-player.jpg" alt="Otto floating mini player: logo, pause button, task name, 14 min, progress bar, collapse icon"><figcaption>A floating mini player: pause, task name, minutes left, progress bar, collapse. You control the timer without opening anything.</figcaption></figure></div>
+  </div>
+  <div class="side plover"><span class="tag">Plover</span>
+    <div class="shots short"><figure><img src="img/plover-buddy-2-panel.jpg" alt="Plover buddy in the corner with the full in-page panel open"><figcaption>The buddy opens the full panel (same content as the popup) plus "Hide everywhere".</figcaption></figure></div>
+  </div>
+</div>
+<div class="verdict">
+  <div class="v-adapt"><b>Adapt</b>A middle state between "buddy only" and "full panel": the buddy with a small attached bar (time, progress, play/pause). The content script still only draws and relays clicks (§2.3), so this fits the architecture.</div>
+</div>
+
+<h2 id="fullscreen">9. Full-tab timer</h2>
+<div class="side otto"><span class="tag">Otto</span>
+  <div class="shots wide"><figure><img src="img/otto-fullscreen-timer.jpg" alt="Otto web timer: full-screen painted landscape, large 25:00 top right, controls bottom left"><figcaption>A full-tab focus view: painted scene, large clock, controls in the corners, settings and wallpaper icons.</figcaption></figure></div>
+</div>
+<div class="verdict">
+  <div class="v-adapt"><b>Scope question</b>Not in DESIGN §1.5 today. A calm full-tab "focus view" (big time, current step, the buddy) could be a new-tab or extension page. Decide before the redesign plan.</div>
+</div>
+
+<h2 id="blocked">10. The blocked page</h2>
+<div class="pair">
+  <div class="side otto"><span class="tag">Otto</span>
+    <div class="shots wide"><figure><img src="img/otto-blocked.jpg" alt="Otto blocked page: painted grass scene with the character in the middle, a card at the top with 'Wait!', one line of copy, a pink 'I want to take a Peek' button, a divider and a 'View advanced block settings' row; round back button top left"><figcaption>A card with a headline, one line in the character's voice, one big button, a divider, then a secondary row with a gear icon. Round back button top left. The character sits in the scene.</figcaption></figure></div>
+    <div class="shots short" style="margin-top:10px"><figure><img src="img/otto-blocked-peek.jpg" alt="Otto peek dialog: round close button, sitting character, 'Are you sure you want to take a Peek?', a DURATION stepper with large minus and plus buttons showing 1 min, and a pink 'Yes, I want to wander' button"><figcaption>"Peek" asks again, in a dialog. The stepper is a labelled group (DURATION) with two large square − / + buttons. The confirm button says what happens.</figcaption></figure></div>
+  </div>
+  <div class="side plover"><span class="tag">Plover</span>
+    <div class="shots wide"><figure><img src="img/plover-blocked-1-site.jpg" alt="Plover blocked page: small bird, host name, 'Blocked until you turn blocking off', one outlined button"><figcaption>Small bird, the host, one heading and one outlined button. Nothing is in a card. The only way forward is to turn all blocking off.</figcaption></figure></div>
+  </div>
+</div>
+<ul class="notes">
+  <li><b>Two levels of exit.</b> Otto gives a safe exit (back arrow) and a controlled exit (Peek, with a time limit and a second "are you sure"). Plover gives one exit, and it is the biggest one: blocking off for every site.</li>
+  <li><b>Friction with a time limit.</b> A peek ends by itself, so the user does not have to remember to turn blocking on again.</li>
+  <li><b>Card + divider.</b> The primary action and the secondary "settings" row are in one card, split by a rule. This is the same sectioning pattern as the popup.</li>
+  <li><b>Stepper.</b> Otto's − / + are 44&nbsp;px square buttons in a labelled box. Our Settings steppers are small circles beside the label.</li>
+  <li><b>Voice.</b> "Wait!" and "Can't let you wander into the Garden of Distractions" make the block feel like the buddy, not like an error page. Our copy is correct but flat.</li>
+</ul>
+<div class="verdict">
+  <div class="v-take"><b>Take</b>The page as a card on a calm background, with the buddy larger. A clear "Go back" as the main action. The stepper style (labelled box, large − / +) for Settings too.</div>
+  <div class="v-adapt"><b>Adapt</b>A short timed pass ("Let me in for 1 min") behind a confirm dialog, for this site only. This is new behaviour (a timed per-site rule exception, a new command, a new alarm), so it needs a DESIGN §4.6 entry before we build it. Keep it secondary.</div>
+  <div class="v-skip"><b>Do not copy</b>Making "Peek" the biggest, brightest button. On a blocked page, the main button must be the one that keeps the user on task. Also skip the Upgrade button and the footer of links.</div>
+</div>
+
+<h2 id="root">Root causes in our design system</h2>
+<p>These are the reasons our UI cannot look sectioned or "buttonized" today, even if a screen tries to.</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>Cause</th><th>Evidence</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td>Page and surface are the same colour</td><td><code>--color-bg-page</code> and <code>--color-bg-surface</code> are both <code>#f3eee1</code> in light mode (<code>ui/tokens.css</code>)</td><td>No card can stand out from the page. Sections can be separated only by spacing.</td></tr>
+    <tr><td>Too few control types</td><td><code>ui/base.css</code> has brand, compact, text button, chip, toggle. No secondary/outlined button, icon button, segmented tab, nav bar, list row, card, progress bar, empty state, toast.</td><td>Screens fall back to <code>.plover-btn-text</code> for anything that is not the main action.</td></tr>
+    <tr><td>Text button is the default secondary</td><td>10+ uses in the popup alone (table in section 2)</td><td>Actions read as links or body text. Users "can't tell what's a button".</td></tr>
+    <tr><td>Toggles have low contrast when off</td><td>Off track is pale sage on cream</td><td>Focus mode and Block sites now look disabled, not off.</td></tr>
+    <tr><td>No information architecture</td><td>The popup is one view; Settings and History are links</td><td>Every feature competes for the same column; the popup gets long.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="avoid">What not to copy</h2>
+<ul class="notes">
+  <li>Paywall and "Buy" entry points, Pro upsell in onboarding, version number in the popup footer.</li>
+  <li>The saturated blue/pink/orange palette and heavy painted scenes. Our brand is "quiet company" (sage and cream, <code>design/README.md</code>).</li>
+  <li>Icon-only navigation without labels.</li>
+  <li>"Total Distractions" style tracking that needs browsing data. We never record visited sites (§4.6, §6).</li>
+  <li>Any Otto art, character or layout one-to-one. Use the patterns, not the look.</li>
+</ul>
+
+<h2 id="next">Next steps for the redesign plan</h2>
+<ol class="steps">
+  <li><b>Decide the information architecture.</b> Proposal: a top bar with Now · Tasks · Block · History (Settings as a gear). Draw it as a wireframe first.</li>
+  <li><b>Add foundation tokens.</b> A page colour that differs from the card colour (light and dark), a stronger off-state for toggles.</li>
+  <li><b>Add the missing components</b> to <code>design/system</code> and then <code>ui/base.css</code>: secondary button, icon button, nav bar, segmented tabs, card, list row, progress bar, empty state, toast.</li>
+  <li><b>Redesign screen by screen</b> with the new parts: Now (timer card), Tasks (editor + list), Block (list + empty state + picker), onboarding (site picker step), History (bigger tiles).</li>
+  <li><b>Fold the lessons into DESIGN §5.2</b> in the first UI PR: one primary button per screen, no standalone text-link actions, cards for sections, an empty-state pattern, visible navigation.</li>
+</ol>
+<p class="note">Open questions: (1) Is a mini player on the page wanted, or should the buddy stay minimal? (2) Is a full-tab focus view in scope? (3) Do we want a timed "peek" on the blocked page? (4) Does the redesign start from the existing <code>design/system/SPEC.proposed.md</code> or replace it?</p>
+</main>
+</body>
+</html>

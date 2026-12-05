@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { BuddyAnimationState } from "@/shared/types";
 import "./Buddy.css";
 
@@ -11,10 +12,13 @@ const LABEL: Record<BuddyAnimationState, string> = {
 };
 
 const CREAM = "#F3EEE1";
+const BELLY = "#FAF6EC";
 const INK = "#2F4236";
 const SAND = "#D9CFB4";
 const AMBER = "#E3B55B";
+const WHITE = "#FFFFFF";
 const EDGE = { stroke: INK, strokeOpacity: 0.28, strokeWidth: 3 } as const;
+const EYE_EDGE = { stroke: SAND, strokeWidth: 2.5 } as const;
 
 export function Buddy({
   state,
@@ -23,6 +27,7 @@ export function Buddy({
   state: BuddyAnimationState;
   onClick?: () => void;
 }) {
+  const clipId = "plover-belly-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   return (
     <div
       className={"plover-buddy plover-buddy--" + state}
@@ -38,14 +43,19 @@ export function Buddy({
         aria-hidden="true"
         focusable="false"
       >
+        <defs>
+          <clipPath id={clipId}>
+            <path d="M128 42.5 C188 42.5 227.5 93 227.5 150 C227.5 210 185 243.5 128 243.5 C71 243.5 28.5 210 28.5 150 C28.5 93 68 42.5 128 42.5Z" />
+          </clipPath>
+        </defs>
         <ellipse
           className="plover-buddy__shadow"
           cx="128"
-          cy="256"
+          cy="262"
           rx="70"
           ry="9"
           fill={SAND}
-          opacity={0.75}
+          opacity={0.55}
         />
         <g className="plover-buddy__extras">
           <g className="plover-buddy__x-z">
@@ -80,105 +90,118 @@ export function Buddy({
           <g className="plover-buddy__wings" fill={SAND}>
             <g className="plover-buddy__wing plover-buddy__wl">
               <ellipse
-                cx="25"
+                cx="27.1"
                 cy="176"
-                rx="18"
-                ry="35"
-                transform="rotate(22 25 176)"
+                rx="15.3"
+                ry="29.8"
+                transform="rotate(22 27.1 176)"
                 {...EDGE}
               />
             </g>
             <g className="plover-buddy__wing plover-buddy__wr">
               <ellipse
-                cx="231"
+                cx="228.9"
                 cy="176"
-                rx="18"
-                ry="35"
-                transform="rotate(-22 231 176)"
+                rx="15.3"
+                ry="29.8"
+                transform="rotate(-22 228.9 176)"
                 {...EDGE}
               />
             </g>
           </g>
           <g className="plover-buddy__headg">
-            <circle
-              cx="128"
-              cy="142"
-              r="100"
+            <path
+              d="M128 40 C190 40 230 92 230 150 C230 212 186 246 128 246 C70 246 26 212 26 150 C26 92 66 40 128 40Z"
               fill={CREAM}
               stroke={SAND}
               strokeWidth={5}
             />
+            <g clipPath={`url(#${clipId})`}>
+              <ellipse cx="128" cy="232" rx="78" ry="56" fill={BELLY} />
+            </g>
             <g className="plover-buddy__face">
-              <g className="plover-buddy__e-pill">
-                <rect
-                  x="91.5"
-                  y="111"
-                  width="13"
-                  height="23"
-                  rx="6.5"
-                  fill={INK}
-                />
-                <rect
-                  x="151.5"
-                  y="111"
-                  width="13"
-                  height="23"
-                  rx="6.5"
-                  fill={INK}
-                />
-              </g>
-              <g className="plover-buddy__e-arc">
+              <g className="plover-buddy__brows">
                 <path
-                  d="M87 120 Q98 132 109 120"
+                  className="plover-buddy__brow-l"
+                  d="M80 107.5 Q92 102.5 104 106.5"
                   fill="none"
-                  stroke={INK}
+                  stroke={SAND}
                   strokeWidth={7}
                   strokeLinecap="round"
                 />
                 <path
-                  d="M147 120 Q158 132 169 120"
+                  className="plover-buddy__brow-r"
+                  d="M176 107.5 Q164 102.5 152 106.5"
                   fill="none"
-                  stroke={INK}
+                  stroke={SAND}
                   strokeWidth={7}
                   strokeLinecap="round"
                 />
               </g>
-              <g className="plover-buddy__e-happy">
+              <g className="plover-buddy__eyes">
+                <ellipse
+                  cx="92"
+                  cy="132"
+                  rx="21"
+                  ry="24.5"
+                  fill={WHITE}
+                  {...EYE_EDGE}
+                />
+                <g className="plover-buddy__pupil">
+                  <circle cx="92" cy="133" r="9.5" fill={INK} />
+                  <circle cx="95.325" cy="129.675" r="2.9" fill={WHITE} />
+                </g>
+                <ellipse
+                  cx="164"
+                  cy="132"
+                  rx="21"
+                  ry="24.5"
+                  fill={WHITE}
+                  {...EYE_EDGE}
+                />
+                <g className="plover-buddy__pupil">
+                  <circle cx="164" cy="133" r="9.5" fill={INK} />
+                  <circle cx="167.325" cy="129.675" r="2.9" fill={WHITE} />
+                </g>
+              </g>
+              <g className="plover-buddy__lid-up">
                 <path
-                  d="M87 128 Q98 115 109 128"
-                  fill="none"
-                  stroke={INK}
-                  strokeWidth={7}
-                  strokeLinecap="round"
+                  d="M68 134 A24 27.5 0 0 1 116 134 Z"
+                  fill={CREAM}
+                  {...EYE_EDGE}
                 />
                 <path
-                  d="M147 128 Q158 115 169 128"
-                  fill="none"
-                  stroke={INK}
-                  strokeWidth={7}
-                  strokeLinecap="round"
+                  d="M140 134 A24 27.5 0 0 1 188 134 Z"
+                  fill={CREAM}
+                  {...EYE_EDGE}
                 />
               </g>
-              <g className="plover-buddy__e-sleepy">
-                <rect
-                  x="91.5"
-                  y="121"
-                  width="13"
-                  height="10"
-                  rx="5"
-                  fill={INK}
+              <g className="plover-buddy__lid-low">
+                <path
+                  d="M67 160.5 L67 147 Q92 135 117 147 L117 160.5 Z"
+                  fill={CREAM}
                 />
-                <rect
-                  x="151.5"
-                  y="121"
-                  width="13"
-                  height="10"
-                  rx="5"
-                  fill={INK}
+                <path
+                  d="M70 147 Q92 136 114 147"
+                  fill="none"
+                  stroke={SAND}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M139 160.5 L139 147 Q164 135 189 147 L189 160.5 Z"
+                  fill={CREAM}
+                />
+                <path
+                  d="M142 147 Q164 136 186 147"
+                  fill="none"
+                  stroke={SAND}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
                 />
               </g>
               <path
-                d="M113 146 H143 L128 168 Z"
+                d="M116 152 H140 L128 170 Z"
                 fill={AMBER}
                 stroke={AMBER}
                 strokeWidth={8}

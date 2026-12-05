@@ -56,7 +56,9 @@ test.describe("after a break", () => {
     const p = await context.newPage();
     await p.setViewportSize({ width: 380, height: 600 });
     await p.goto(`chrome-extension://${extensionId}/popup.html`);
-    await expect(p.getByText("Focus block", { exact: true })).toBeVisible({
+    await expect(
+      p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
+    ).toBeVisible({
       timeout: 10_000,
     });
     await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();

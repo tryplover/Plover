@@ -184,6 +184,9 @@ the design.
   popup/options/panel/blocked/content entrypoints must never import them
   (ESLint `no-restricted-imports` enforces it). Pages talk to the worker via
   `@/shared/messages`.
+- **A content script may send only the commands in `CONTENT_SCRIPT_COMMANDS`**
+  (`worker/sender.ts`). The worker refuses any other command from a web page;
+  extension pages may send any command. Add a content-script action to that list on purpose.
 
 ## Hard constraints
 

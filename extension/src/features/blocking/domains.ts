@@ -32,6 +32,12 @@ export function siteFromInput(input: string): string | null {
   return normalizeDomain(word);
 }
 
+export function droppedPath(input: string): boolean {
+  const rest = input.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+  const i = rest.search(/[/?#]/);
+  return i >= 0 && rest.slice(i) !== "/";
+}
+
 export function isBlockedUrl(url: string, blocklist: string[]): boolean {
   const host = httpHostname(url);
   if (!host) return false;
@@ -43,4 +49,30 @@ export function cleanBlocklist(blocklist: string[]): string[] {
     const d = normalizeDomain(entry);
     return d ? [d] : [];
   });
+}
+
+const STARTER_SITES = [
+  "youtube.com",
+  "reddit.com",
+  "x.com",
+  "instagram.com",
+  "tiktok.com",
+  "facebook.com",
+];
+
+export function suggestedSites(blocklist: string[]): string[] {
+  const listed = cleanBlocklist(blocklist);
+  return STARTER_SITES.filter(
+    (site) => !listed.some((d) => hostMatchesDomain(site, d)),
+  );
+}
+
+export function currentTabDomain(
+  url: string | undefined,
+  blocklist: string[],
+): string | null {
+  const host = url ? httpHostname(url) : null;
+  const domain = host ? normalizeDomain(host) : null;
+  if (!domain || isBlockedUrl(`https://${domain}/`, blocklist)) return null;
+  return domain;
 }

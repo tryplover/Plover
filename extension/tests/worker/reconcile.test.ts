@@ -4,7 +4,7 @@ import { registerCalendarHandlers } from "@/features/calendar/worker";
 import { registerFocusHandlers } from "@/features/focus/worker";
 import { reconcile } from "@/worker/reconcile";
 import { registerTimerHandlers } from "@/features/timer/worker";
-import { setLocal } from "@/shared/storage";
+import { getLocal, setLocal, updateSettings } from "@/shared/storage";
 
 const MIN = 60_000;
 const T0 = 1_700_000_000_000;
@@ -16,6 +16,7 @@ const scripting = {
   unregisterContentScripts: vi.fn(),
 };
 const getAllPermissions = vi.fn();
+let installed: { id: number; condition: { requestDomains?: string[] } }[] = [];
 
 beforeEach(async () => {
   fakeBrowser.reset();
@@ -26,6 +27,13 @@ beforeEach(async () => {
   const fb = fakeBrowser as unknown as Record<string, unknown>;
   fb.scripting = scripting;
   fb.permissions = { getAll: getAllPermissions };
+  installed = [];
+  fb.declarativeNetRequest = {
+    getDynamicRules: async () => installed,
+    updateDynamicRules: async (arg: { addRules: typeof installed }) => {
+      installed = arg.addRules;
+    },
+  };
   Object.assign(fakeBrowser.runtime, {
     getManifest: () => ({ version: "1.2.3" }),
     setUninstallURL: () => Promise.resolve(),
@@ -108,5 +116,21 @@ describe("reconcile", () => {
     expect(scripting.registerContentScripts).toHaveBeenCalledWith([
       expect.objectContaining({ id: "plover-buddy", matches: ["<all_urls>"] }),
     ]);
+  });
+
+  it("drops expired peeks, re-blocks their sites and re-arms peek-end", async () => {
+    await updateSettings({ blocklist: ["youtube.com", "reddit.com"] });
+    await setLocal({
+      blockingOn: true,
+      peeks: { "youtube.com": T0 - MIN, "reddit.com": T0 + 4 * MIN },
+    });
+    await reconcile();
+    expect(await getLocal("peeks")).toEqual({ "reddit.com": T0 + 4 * MIN });
+    expect(installed.flatMap((r) => r.condition.requestDomains)).toEqual([
+      "youtube.com",
+    ]);
+    expect((await fakeBrowser.alarms.get("peek-end"))?.scheduledTime).toBe(
+      T0 + 4 * MIN,
+    );
   });
 });
