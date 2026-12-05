@@ -143,15 +143,11 @@
   color: var(--color-text-on-brand);
   font-size: 14px;
 }
-.welcome-step .plover-btn-text {
+.welcome-step .plover-btn-secondary {
   align-self: flex-start;
-  padding: 0;
 }
 .welcome-back {
   margin-top: 16px;
-  padding: 0;
-  height: 44px;
-  font-size: 14px;
 }
 
 .welcome-browser {

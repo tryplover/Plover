@@ -13,6 +13,7 @@ export interface Settings {
   longBreakMinutes: number;
   blocksPerLongBreak: number;
   focusNudgeMinutes: number;
+  headsUpMinutes: number;
   blocklist: string[];
   buddyCorner: BuddyCorner;
   buddySize: BuddySize;
@@ -96,6 +97,7 @@ export interface LocalState {
   calendar: { events: CalendarEvent[]; fetchedAt: number };
   calendarConnected: boolean;
   siteBannerDismissedUntil: number;
+  peeks: Record<string, number>;
   calendarHintDismissed: boolean;
 }
 

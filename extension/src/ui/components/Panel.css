@@ -1,10 +1,10 @@
 .plover-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-3);
   padding: 16px 24px 24px;
   box-sizing: border-box;
-  background: var(--color-bg-surface);
+  background: var(--color-bg-page);
   color: var(--color-text-primary);
 }
 .plover-surface-popup {
@@ -14,9 +14,19 @@
 .plover-idle:not([hidden]) {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-3);
+}
+.plover-card:has(> .plover-toggle) {
+  gap: 0;
+}
+.plover-card:has(> .plover-toggle) > :not(.plover-toggle) {
+  margin-top: var(--space-1);
+}
+.plover-panel .plover-card > .plover-btn-secondary {
+  align-self: flex-start;
 }
 .plover-surface-buddy {
+  padding: 12px;
   border: 1px solid var(--color-border-decorative);
   border-radius: var(--radius-panel);
   box-shadow: 0 16px 40px -12px rgba(36, 51, 41, 0.18);
@@ -28,7 +38,7 @@
 .plover-breakdown {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-3);
 }
 .plover-breakdown form {
   display: flex;
@@ -86,12 +96,10 @@
   letter-spacing: 1.44px;
   text-transform: uppercase;
 }
-.plover-icon-btn {
+.plover-task-row .plover-btn-icon {
   flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  text-decoration: none;
+  width: 36px;
+  height: 36px;
 }
 .plover-task {
   font-size: 20px;
@@ -99,32 +107,84 @@
   line-height: 1.35;
 }
 .plover-timer {
+  position: relative;
+  align-items: center;
+  gap: var(--space-4);
+}
+.plover-surface-popup .plover-timer {
+  --ring-size: 184px;
+}
+.plover-surface-buddy .plover-timer {
+  --ring-size: 148px;
+  gap: var(--space-3);
+}
+.plover-timer > .plover-buddy-small {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+.plover-timer > .plover-buddy-small .plover-buddy {
+  width: 52px;
+}
+.plover-ring {
+  position: relative;
+  width: var(--ring-size);
+  height: var(--ring-size);
+}
+.plover-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 6;
+}
+.plover-ring-track {
+  stroke: var(--color-border-decorative);
+}
+.plover-ring-fill {
+  stroke: var(--color-progress-fill);
+  stroke-linecap: round;
+}
+.plover-ring-fill.is-break {
+  stroke: var(--color-text-primary);
+}
+.plover-ring-fill.is-paused {
+  stroke-linecap: butt;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plover-ring-fill {
+    transition: stroke-dashoffset 1s linear;
+  }
+}
+.plover-ring-text {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-4);
+  text-align: center;
 }
-.plover-timer-row {
+.plover-timer-controls {
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
+  gap: var(--space-4);
 }
-.plover-timer .plover-row {
-  justify-content: space-between;
-  gap: 8px;
-}
-.plover-timer-clock {
-  flex: 1;
+.plover-panel .plover-card.plover-timer > .plover-btn-secondary {
+  align-self: stretch;
 }
 .plover-clock {
-  font-size: 40px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.8px;
+  font-size: var(--font-size-display);
+  font-weight: 400;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 .plover-phase {
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--font-size-label);
+  line-height: 1.4;
 }
 .plover-buddy-large {
   display: flex;
@@ -135,26 +195,8 @@
   height: auto;
   aspect-ratio: 256 / 280;
 }
-.plover-buddy-compact .plover-buddy {
-  width: 72px;
-}
-.plover-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.plover-head-actions {
-  gap: 8px;
-}
-.plover-head-actions button {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 13px;
-}
-.plover-switches {
-  display: flex;
-  flex-direction: column;
+.plover-surface-buddy .plover-buddy-large .plover-buddy {
+  width: 64px;
 }
 .plover-buddy-small .plover-buddy {
   width: 72px;
@@ -197,16 +239,9 @@
 .plover-checkin-step:hover {
   background: var(--color-bg-quiet);
 }
-.plover-empty-hint {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-}
-.plover-empty-hint .plover-btn-text {
-  padding: 0;
-  font: inherit;
-  color: inherit;
+.plover-checkin-none {
+  align-self: flex-start;
+  margin-top: var(--space-2);
 }
 .plover-link {
   align-self: flex-start;
@@ -237,18 +272,11 @@
   line-height: 1.6;
 }
 .plover-saved {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid
-    color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  gap: var(--space-2);
   container-type: inline-size;
 }
-.plover-saved .plover-eyebrow {
-  margin-bottom: 4px;
-}
 .plover-saved-task {
+  border: 1px solid var(--color-border-decorative);
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
 }
@@ -272,10 +300,14 @@
   background: var(--color-bg-quiet);
 }
 .plover-saved-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
   min-width: 0;
 }
 .plover-saved-title {
+  font-size: var(--font-size-body);
   font-weight: 500;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -286,7 +318,7 @@
   overflow-wrap: anywhere;
 }
 .plover-saved-meta {
-  font-size: 12px;
+  font-size: var(--font-size-label);
   line-height: 1.5;
 }
 .plover-saved-side {
@@ -310,10 +342,6 @@
   height: 36px;
   padding: 0 14px;
   font-size: 13px;
-}
-.plover-saved-delete {
-  color: var(--color-status-error);
-  border-color: color-mix(in srgb, var(--color-status-error) 45%, transparent);
 }
 @container (max-width: 340px) {
   .plover-saved-row {
@@ -353,29 +381,92 @@
   position: absolute;
   top: 4px;
   right: 4px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  font-size: 22px;
-  text-decoration: none;
 }
 
 .plover-breakdown .plover-row button {
   white-space: nowrap;
 }
-.plover-surface-buddy .plover-breakdown .plover-row button {
+.plover-breakdown .plover-row button {
   padding: 0 14px;
 }
-.plover-breakdown .plover-row .plover-btn-text {
-  padding: 0 8px;
+.plover-surface-buddy .plover-breakdown .plover-row button {
+  padding: 0 12px;
 }
-.plover-surface-buddy .plover-breakdown .plover-row .plover-btn-text {
-  padding: 0 6px;
+.plover-breakdown .plover-row {
+  gap: 8px;
 }
 .plover-breakdown .plover-row:has(> .plover-btn-brand) {
   flex-wrap: wrap;
   justify-content: flex-end;
   row-gap: 8px;
+}
+.plover-surface-buddy .plover-breakdown .plover-heading {
+  font-size: 18px;
+}
+
+.plover-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.plover-nav-icons {
+  display: flex;
+  margin-left: auto;
+}
+.plover-tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+.plover-tab {
+  height: var(--size-control);
+  padding: 0 10px;
+  border-color: transparent;
+}
+.plover-tab:hover:not([aria-selected="true"]) {
+  background: color-mix(in srgb, var(--color-border-control) 10%, transparent);
+}
+.plover-tab[aria-selected="true"] {
+  border-color: transparent;
+  background: var(--color-action-compact-bg);
+  color: var(--color-action-compact-fg);
+}
+.plover-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.plover-view[hidden] {
+  display: none;
+}
+.plover-toast {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-decorative);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-surface);
+  box-shadow: 0 8px 24px -8px rgba(36, 51, 41, 0.3);
+}
+.plover-toast-message {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-label);
+  font-weight: 500;
+}
+.plover-toast .plover-btn-compact {
+  flex: none;
 }
 
 .plover-hint {

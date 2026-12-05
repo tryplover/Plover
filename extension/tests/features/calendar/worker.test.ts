@@ -9,7 +9,7 @@ import { dispatch } from "@/worker/controller";
 import { registerFocusHandlers } from "@/features/focus/worker";
 import { registerTimerHandlers } from "@/features/timer/worker";
 import { registerCalendarHandlers } from "@/features/calendar/worker";
-import { getLocal, setLocal } from "@/shared/storage";
+import { getLocal, setLocal, updateSettings } from "@/shared/storage";
 
 const MIN = 60_000;
 const T0 = 1_700_000_000_000;
@@ -278,6 +278,41 @@ describe("heads-up", () => {
     const t = await getLocal("transient");
     expect(t.nudgeText).toBe("Stand-up starts in 5 min");
     expect(t.nudgeUntil).toBe(T0 + 16 * MIN);
+  });
+
+  it("uses the heads-up lead from settings", async () => {
+    await updateSettings({ headsUpMinutes: 10 });
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await connectWithEvent(20 * MIN);
+    const alarm = await fakeBrowser.alarms.get("calendar-headsup");
+    expect(alarm?.scheduledTime).toBe(T0 + 10 * MIN);
+    vi.setSystemTime(T0 + 10 * MIN);
+    await fireAlarm("calendar-headsup");
+    expect((await getLocal("transient")).nudgeText).toBe(
+      "Stand-up starts in 10 min",
+    );
+  });
+
+  it("schedules no heads-up when the lead is off", async () => {
+    await updateSettings({ headsUpMinutes: 0 });
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await connectWithEvent(20 * MIN);
+    expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined();
+  });
+
+  it("reschedules the heads-up when the lead changes", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await connectWithEvent(20 * MIN);
+    await updateSettings({ headsUpMinutes: 10 });
+    await vi.waitFor(async () =>
+      expect(
+        (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+      ).toBe(T0 + 10 * MIN),
+    );
+    await updateSettings({ headsUpMinutes: 0 });
+    await vi.waitFor(async () =>
+      expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined(),
+    );
   });
 
   it("targets the next upcoming event, not one already in progress", async () => {

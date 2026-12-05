@@ -9,10 +9,8 @@
   overflow: visible;
 }
 
-.plover-buddy__e-arc,
-.plover-buddy__e-happy,
-.plover-buddy__e-pill,
-.plover-buddy__e-sleepy,
+.plover-buddy__lid-up,
+.plover-buddy__lid-low,
 .plover-buddy__extras > g {
   opacity: 0;
   transition: opacity 0.4s;
@@ -21,30 +19,48 @@
 .plover-buddy__headg,
 .plover-buddy__face,
 .plover-buddy__wing,
-.plover-buddy__e-pill {
+.plover-buddy__brows,
+.plover-buddy__brow-l,
+.plover-buddy__brow-r,
+.plover-buddy__eyes,
+.plover-buddy__pupil {
   transform-box: view-box;
 }
 .plover-buddy__body {
   transform-origin: 128px 250px;
 }
 .plover-buddy__headg {
-  transform-origin: 128px 142px;
+  transform-origin: 128px 143px;
   transition: transform 0.8s ease;
 }
 .plover-buddy__face {
   transition: transform 0.8s ease;
 }
-.plover-buddy__e-pill {
-  transform-origin: 128px 122px;
+.plover-buddy__brows {
+  transition: transform 0.4s ease;
+}
+.plover-buddy__brow-l {
+  transform-origin: 104px 107px;
+  transition: transform 0.4s ease;
+}
+.plover-buddy__brow-r {
+  transform-origin: 152px 107px;
+  transition: transform 0.4s ease;
+}
+.plover-buddy__eyes {
+  transform-origin: 128px 132px;
+}
+.plover-buddy__pupil {
+  transition: transform 0.4s ease;
 }
 .plover-buddy__wing {
   transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .plover-buddy__wl {
-  transform-origin: 36px 144px;
+  transform-origin: 38px 149px;
 }
 .plover-buddy__wr {
-  transform-origin: 220px 144px;
+  transform-origin: 218px 149px;
 }
 
 .plover-buddy--idle .plover-buddy__body,
@@ -59,12 +75,7 @@
   }
 }
 
-.plover-buddy--idle .plover-buddy__e-arc {
-  opacity: 1;
-}
-
-.plover-buddy--working .plover-buddy__e-pill {
-  opacity: 1;
+.plover-buddy--working .plover-buddy__eyes {
   animation: plover-buddy-blink 5s infinite;
 }
 .plover-buddy--working .plover-buddy__face {
@@ -92,8 +103,13 @@
   }
 }
 
-.plover-buddy--focus .plover-buddy__e-arc {
-  opacity: 1;
+.plover-buddy--working .plover-buddy__brows,
+.plover-buddy--focus .plover-buddy__brows {
+  transform: translateY(-1px);
+}
+.plover-buddy--working .plover-buddy__pupil,
+.plover-buddy--focus .plover-buddy__pupil {
+  transform: translateX(2px);
 }
 .plover-buddy--focus .plover-buddy__body {
   animation: none;
@@ -103,7 +119,16 @@
   transform: translateY(8px);
 }
 
-.plover-buddy--break .plover-buddy__e-sleepy {
+.plover-buddy--break .plover-buddy__brows {
+  transform: translateY(6px);
+}
+.plover-buddy--break .plover-buddy__brow-l {
+  transform: rotate(-6deg);
+}
+.plover-buddy--break .plover-buddy__brow-r {
+  transform: rotate(6deg);
+}
+.plover-buddy--break .plover-buddy__lid-up {
   opacity: 1;
 }
 .plover-buddy--break .plover-buddy__headg {
@@ -128,8 +153,8 @@
   }
 }
 
-.plover-buddy--nudging .plover-buddy__e-pill {
-  opacity: 1;
+.plover-buddy--nudging .plover-buddy__brows {
+  transform: translateY(-8px);
 }
 .plover-buddy--nudging .plover-buddy__x-dots {
   opacity: 1;
@@ -153,7 +178,10 @@
   }
 }
 
-.plover-buddy--celebrating .plover-buddy__e-happy {
+.plover-buddy--celebrating .plover-buddy__brows {
+  transform: translateY(-8px);
+}
+.plover-buddy--celebrating .plover-buddy__lid-low {
   opacity: 1;
 }
 .plover-buddy--celebrating .plover-buddy__x-spark {

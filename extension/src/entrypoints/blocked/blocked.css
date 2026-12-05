@@ -1,44 +1,139 @@
 .blocked {
+  box-sizing: border-box;
   min-height: 100vh;
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: var(--space-5);
   text-align: center;
 }
+.blocked > .plover-buddy {
+  --plover-buddy-w: 128px;
+  --plover-buddy-h: 140px;
+  cursor: default;
+}
+.blocked-card {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-5);
+}
 .blocked h1 {
-  font-size: 20px;
+  font-size: var(--font-size-section);
   font-weight: 500;
   line-height: 1.35;
   margin: 0;
 }
-.blocked-clock {
-  font-size: 40px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.8px;
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.blocked-clock-label {
-  display: block;
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0;
-  opacity: 0.7;
-}
-
 .blocked-site {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-label);
   font-weight: 500;
-  opacity: 0.7;
+  color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
-.blocked-continue {
-  color: var(--color-text-primary);
+.blocked-info {
+  margin: 0;
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.blocked-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.blocked-actions > * {
+  width: 100%;
+}
+.blocked-link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-control);
+  padding: 0 20px;
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-label);
   font-weight: 500;
-  text-underline-position: from-font;
+  text-decoration: none;
+}
+.blocked-peek {
+  border-color: var(--color-border-decorative);
+  font-weight: 400;
+}
+
+.blocked-dialog {
+  width: min(400px, calc(100vw - 2 * var(--space-5)));
+  padding: var(--space-5);
+  color: var(--color-text-primary);
+  text-align: center;
+}
+.blocked-dialog:not([open]) {
+  display: none;
+}
+.blocked-dialog::backdrop {
+  background: light-dark(rgb(36 51 41 / 0.45), rgb(0 0 0 / 0.55));
+}
+.blocked-dialog h2 {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.blocked-dialog p {
+  margin: 0;
+  font-size: var(--font-size-label);
+}
+.blocked-dialog-label {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+.blocked-dialog-error {
+  color: var(--color-status-error);
+}
+.blocked-stepper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+}
+.blocked-stepper button {
+  font-size: 18px;
+}
+.blocked-stepper input {
+  box-sizing: border-box;
+  width: 64px;
+  height: var(--size-control);
+  padding: 0;
+  border: 1.5px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.blocked-task {
+  margin: 0;
+  font-size: var(--font-size-label);
+  overflow-wrap: anywhere;
+}
+.blocked-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.blocked-confirm p {
+  margin: 0;
+  font-size: var(--font-size-label);
+}
+.blocked-confirm-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.blocked-confirm-actions > button {
+  flex: 1;
 }
