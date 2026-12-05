@@ -471,21 +471,6 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           onDismiss={dismissToast}
         />
       )}
-      {!local.needsSignIn &&
-        (local.sessions.length > 0 ||
-          local.tasks.some((t) => t.doneAt !== null)) && (
-          <button
-            type="button"
-            className="plover-btn-text plover-link"
-            onClick={() =>
-              void browser.tabs.create({
-                url: browser.runtime.getURL("/task-history.html"),
-              })
-            }
-          >
-            History
-          </button>
-        )}
     </div>
   );
 }
