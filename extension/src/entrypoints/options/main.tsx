@@ -274,6 +274,7 @@ function Options() {
           <BlockList
             id="blocked-sites"
             inputLabel="Blocked sites"
+            hint="Blocks the site and its subdomains."
             items={settings.blocklist}
             onChange={(blocklist) => save({ blocklist })}
             onAdd={(d) =>

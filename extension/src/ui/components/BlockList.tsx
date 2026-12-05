@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { siteFromInput } from "@/features/blocking/domains";
+import { droppedPath, siteFromInput } from "@/features/blocking/domains";
 import { Icon } from "@/ui/components/Icon";
 
 export function BlockList({
@@ -12,6 +12,7 @@ export function BlockList({
   suggestions = [],
   currentSite = null,
   emptyState,
+  hint,
 }: {
   id?: string;
   inputLabel: string;
@@ -21,10 +22,13 @@ export function BlockList({
   suggestions?: string[];
   currentSite?: string | null;
   emptyState?: ReactNode;
+  hint?: string;
 }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [notice, setNotice] = useState(false);
+  const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const removeRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusAfter = useRef<{ domain: string | null } | null>(null);
@@ -48,17 +52,24 @@ export function BlockList({
     const domain = items[i];
     if (domain === undefined) return;
     focusAfter.current = { domain: items[i + 1] ?? items[i - 1] ?? null };
+    setNotice(false);
     setAnnouncement(`Removed ${domain}`);
     onChange(items.filter((x) => x !== domain));
   }
 
-  function addDomain(domain: string) {
+  function addDomain(domain: string, wholeSite = false) {
     onAdd?.(domain);
+    setNotice(false);
     if (items.includes(domain)) {
       setAnnouncement(`${domain} is already on the list`);
     } else {
       focusAfter.current = { domain: null };
-      setAnnouncement(`Added ${domain}`);
+      setNotice(wholeSite);
+      setAnnouncement(
+        wholeSite
+          ? `Added ${domain}: the whole site (Plover blocks by domain, not by page)`
+          : `Added ${domain}`,
+      );
       onChange([...items, domain]);
     }
   }
@@ -71,7 +82,7 @@ export function BlockList({
     }
     setError(null);
     setDraft("");
-    addDomain(domain);
+    addDomain(domain, droppedPath(draft));
   }
 
   return (
@@ -105,6 +116,7 @@ export function BlockList({
           type="text"
           value={draft}
           aria-label={inputLabel}
+          aria-describedby={hint ? hintId : undefined}
           placeholder="e.g. youtube.com"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addDraft()}
@@ -113,6 +125,11 @@ export function BlockList({
           Add
         </button>
       </div>
+      {hint && (
+        <p className="plover-blocklist-hint" id={hintId}>
+          {hint}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {currentSite && (
         <button
@@ -140,7 +157,11 @@ export function BlockList({
           ))}
         </ul>
       )}
-      <p className="plover-sr" role="status" aria-live="polite">
+      <p
+        className={notice ? "plover-blocklist-hint" : "plover-sr"}
+        role="status"
+        aria-live="polite"
+      >
         {announcement}
       </p>
     </>

@@ -52,6 +52,7 @@ export function BlockingView({
       )}
       <BlockList
         inputLabel="Add a site to block"
+        hint="Blocks the site and its subdomains."
         items={blocklist}
         onChange={(next) => void updateSettings({ blocklist: next })}
         suggestions={suggestedSites(blocklist)}

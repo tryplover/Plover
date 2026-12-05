@@ -329,6 +329,11 @@ button.plover-chip:hover {
   flex: 1;
   min-width: 0;
 }
+.plover-blocklist-hint {
+  margin: var(--space-1) 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
 .plover-blocklist {
   margin: 0 0 var(--space-3);
   padding: 0;

@@ -210,7 +210,7 @@ Every task is kept, with its steps and its place in the timer.
 
 ### 4.6 Site blocking
 
-- A blocklist of domains in settings. The input is forgiving (`siteFromInput`): "youtube" → youtube.com, `yt`/`fb`/`ig`/`insta`/`x` shorthands, full URLs → their domain.
+- A blocklist of domains in settings. The input is forgiving (`siteFromInput`): "youtube" → youtube.com, `yt`/`fb`/`ig`/`insta`/`x` shorthands, full URLs → their domain. Blocking is per domain (subdomains included, no page-level blocking): the `BlockList` field (Settings and the popup's Blocking view) says "Blocks the site and its subdomains.", and when a path, query or hash is dropped the status says "Added github.com: the whole site (Plover blocks by domain, not by page)" (`droppedPath`, #607).
 - While blocking is on (during focus mode, or turned on by hand), `declarativeNetRequest` dynamic rules (`features/blocking/rules.ts`) block those domains. It turns off when the session ends.
 - **Redirect vs plain block:** a redirect to the calm blocked page needs host access to the site; without it the rule is a plain block (Chrome's error page). Adding a site in Settings requests access for that domain so it gets the blocked page. That grant doesn't put the buddy on the site (the buddy ignores subdomain-wildcard origins).
 - The redirect carries the requested URL in the blocked page's hash (`blocked.html#<url>`, DNR `regexSubstitution`; open tabs get the same when blocking turns on) so the page can name the site and offer to continue after focus ends (#525). The page shows the site's host above the heading while it's blocked and, once blocking is off, a **Continue to <host>** link to the original URL. `blockedDestination` only accepts http(s). The URL stays in that tab; nothing is stored.

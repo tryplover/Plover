@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  droppedPath,
   currentTabDomain,
   isBlockedUrl,
   normalizeDomain,
@@ -73,6 +74,22 @@ describe("siteFromInput", () => {
       expect(siteFromInput(input)).toBeNull();
     },
   );
+});
+
+describe("droppedPath", () => {
+  it.each([
+    ["github.com/tryplover/issues?q=1", true],
+    ["https://www.youtube.com/watch?v=1", true],
+    ["example.com?x=1", true],
+    ["example.com#top", true],
+    ["https://example.com/a", true],
+    ["github.com", false],
+    ["github.com/", false],
+    ["https://github.com/", false],
+    ["youtube", false],
+  ])("%s -> %s", (input, expected) => {
+    expect(droppedPath(input)).toBe(expected);
+  });
 });
 
 describe("suggestedSites", () => {
