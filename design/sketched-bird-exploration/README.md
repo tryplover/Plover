@@ -1,5 +1,7 @@
 # Sketched bird exploration (December 2026)
 
+> **Picking this up? Read [HANDOFF.md](HANDOFF.md) first.**
+
 The buddy art in `extension/src/ui/components/Buddy.tsx` felt "very generic and very AI". This folder holds the
 exploration for a replacement: **a cute, hand-sketched bird**, inspired by two Pinterest references (a pair of
 round pastel birds drawn in brown marker, and a loose pencil sketch of a small bird in flight).
@@ -41,7 +43,7 @@ critiques became the next round's brief. The briefs the designer agents worked f
 | Round body | `za_xieyi_v4` (xieyi painting), `zb_inkpuff_v7` (ink-wash sparrow), `zc_inkpencil_v5` (pencil plus ink wash), `zd_pencil_v6` (round pencil), `rb_paper_v4`, `rd_minimal_v6`, `re_print_v5`, `rf_plover_v6` | Every direction as a round ball. **The owner picked `zd_pencil_v6`.** |
 | Refining the pick | `zd_pencil_v9`, `ze_pencilvar_a/b/c`, `zd_pencil_v10`, `zd_pencil_v10t` | v9 polish. Variations: (a) tuft, (b) plover hint, (c) cosy eye. v10 = v9 + the cosy eye + a fixed celebrating pill and icon. v10t adds the tuft, which the reviewers advised against. |
 | Wing fix | `zd_pencil_v11t` (with tuft), `zd_pencil_v11` | The owner felt the folded wing looked cut off at the end. It now sits fully inside the ball, with a closed, rounded, scalloped back end ([before/after](renders/zd_pencil_v11t_wing_before_after.png)). Options tried: `zd_pencil_v11t_a/b/c`. |
-| Pencil-stroke styles | `zf_stroke_soft6b_v1`, `zf_stroke_fine_v1`, `zf_stroke_colour_v1`, `zf_stroke_scribble_v1` | The same v10t bird (geometry unchanged) in four mark-making styles: soft 6B, fine 0.3mm with hatching, coloured pencil, and a loose looping scribble ([side by side](renders/zf_stroke_compare.png)). All share `src/zf_stroke_base.cjs`. They still have the v10t wing, so the v11 wing fix should be applied to whichever style is picked. |
+| Pencil-stroke styles | `zf_stroke_soft6b_v1`, `zf_stroke_fine_v1`, `zf_stroke_colour_v1`, `zf_stroke_scribble_v1` | The same v10t bird (geometry unchanged) in four mark-making styles: soft 6B, fine 0.3mm with hatching, coloured pencil, and a loose looping scribble ([side by side](renders/zf_stroke_compare.png)). All share `src/zf_stroke_base.cjs`. The `_v1` files have the v10t wing; the `_v2` files (on `src/zf_stroke_base_v2.cjs`) carry the v11 wing fix ([side by side](renders/zf_stroke_compare_v2.png)). |
 
 ## Open items on `zd_pencil_v10` (from the last review)
 
