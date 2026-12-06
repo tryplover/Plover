@@ -41,6 +41,14 @@ PloverIPadBridge --hub http://127.0.0.1:47821 --device-id ipad-air-5 --interval 
 - DeviceActivity won't schedule anything under 15 minutes. Shorter sessions end through the hub's timer.
 - Builds with no signing get no App Group container, so `SharedAppGroupStore` falls back to suite UserDefaults.
   Extensions only share state on a signed device build with the group entitlement.
+- Signed device builds need an Apple ID in Xcode (Settings → Accounts) on the Mac that builds. The App Store
+  Connect API key isn't enough: `xcodebuild -allowProvisioningUpdates -authenticationKey*` fails with "Authentication
+  failed: bearer token", and the public API can't turn on Family Controls or attach `group.com.jeffguo.plover` to an
+  App ID. Without the account you can only sideload a build re-signed without those two entitlements.
+- On iOS the hub URL defaults to `http://MacBook-Pro-2.local:47821`, so an iPad on the same Wi-Fi (not on Tailscale)
+  finds the hub. The first request waits on the iOS Local Network prompt; until it's allowed the app sits in DNS.
+- `PloverIPadBridge` waits forever on the Camera prompt when run from a shell with no GUI app behind it. Run it from
+  Terminal once and allow Camera there.
 - On macOS the store uses Application Support, not the group container. Opening a group container without
   the entitlement brings up a privacy prompt on macOS 15.
 - `URLSession.bytes(for:).lines` skips blank lines, so the SSE reader handles each `data:` line as its own event.

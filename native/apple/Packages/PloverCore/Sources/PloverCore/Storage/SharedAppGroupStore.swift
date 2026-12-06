@@ -7,7 +7,7 @@ public struct HubConfig: Codable, Equatable, Sendable {
     public var deviceName: String?
 
     #if os(iOS)
-    public static let defaultURL = "http://100.97.174.73:47821"
+    public static let defaultURL = "http://MacBook-Pro-2.local:47821"
     #else
     public static let defaultURL = "http://127.0.0.1:47821"
     #endif

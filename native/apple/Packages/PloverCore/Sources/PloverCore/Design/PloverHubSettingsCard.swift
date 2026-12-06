@@ -7,7 +7,8 @@ public struct PloverHubSettingsCard: View {
     @State private var token = ""
 
     static let presets = [
-        ("MacBook Pro", "http://100.97.174.73:47821"),
+        ("MacBook Pro", "http://MacBook-Pro-2.local:47821"),
+        ("MacBook Pro (Tailscale)", "http://100.97.174.73:47821"),
         ("Local Mac", "http://100.100.242.111:47821"),
         ("localhost", "http://127.0.0.1:47821"),
     ]
