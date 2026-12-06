@@ -1,0 +1,35 @@
+set -e
+export OUT="$(cygpath -m "$1")/shots"
+cp Buddy.orig src/ui/components/Buddy.tsx
+trap 'cp Buddy.orig src/ui/components/Buddy.tsx; cp View.orig src/entrypoints/content/BuddyView.tsx; cp css.orig src/entrypoints/content/buddy.css' EXIT
+for st in solid; do
+ if [ $st != current ]; then
+  cp "$1/front/art-$st.ts" src/ui/components/art.ts
+  cat > src/ui/components/Buddy.tsx <<'X'
+import type { BuddyAnimationState } from "@/shared/types";
+import { bird, face as faces } from "./art";
+import "./Buddy.css";
+export function Buddy({ state, face, onClick }: { state: BuddyAnimationState; face?: boolean; onClick?: () => void }) {
+  return (
+    <div className={"plover-buddy" + (face ? " is-face" : "")} onClick={onClick} role="img" aria-label={"Plover is " + state}>
+      <img src={(face ? faces : bird)[state]} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", pointerEvents: "none" }} />
+    </div>
+  );
+}
+X
+  sed 's#<Buddy state={snap.buddyState} />#<Buddy face state={snap.buddyState} />#' View.orig > src/entrypoints/content/BuddyView.tsx
+  (cat css.orig; echo '.plover-player .plover-player-face .plover-buddy.is-face{width:100%;height:100%;margin:0}') > src/entrypoints/content/buddy.css
+ fi
+ cp BuddyCss.orig src/ui/components/Buddy.css
+ if [ $st != current ]; then cat >> src/ui/components/Buddy.css <<'X'
+.plover-buddy-large { margin-bottom: -28px; position: relative; z-index: 2; }
+.plover-buddy-large .plover-buddy.plover-buddy { width: 150px; margin: -18px 0 0; }
+.plover-timer.plover-card { margin-top: 34px; }
+.plover-timer.plover-card > .plover-buddy-small { top: -66px; right: 12px; }
+.plover-timer > .plover-buddy-small .plover-buddy.plover-buddy { width: 70px; }
+.blocked > .plover-buddy.plover-buddy { --plover-buddy-w: 160px; --plover-buddy-h: 175px; margin-bottom: -40px; z-index: 2; }
+X
+ fi
+ pnpm build 2>&1 | tail -3
+ STYLE=$st pnpm exec playwright test zz-mock --reporter=line 2>&1 | tail -25
+done

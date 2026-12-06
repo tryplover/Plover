@@ -1,0 +1,3 @@
+const {V,svg}=require('./bird.cjs');const fs=require('fs');
+const N={dome:'1 · Dome',ruff:'2 · Ruff',shy:'3 · Shy',ball:'4 · One ball',plover:'5 · Little plover',peek:'6 · Peek'};
+fs.writeFileSync('b.html',`<meta charset=utf-8><style>body{margin:0;background:#f3eee1;font-family:Segoe UI;color:#2f4236}#x{padding:24px;display:inline-grid;grid-template-columns:repeat(3,300px);gap:16px}figure{margin:0;background:#faf6ec;border-radius:16px;padding:18px;text-align:center}b{font-size:20px}</style><div id=x>${Object.keys(N).map(k=>`<figure>${svg(V[k],264)}<br><b>${N[k]}</b></figure>`).join('')}</div>`);

@@ -1,0 +1,5 @@
+const {chromium}=require('@playwright/test'),fs=require('fs');const S=process.argv[2]+'/shots';
+const im=(f,w)=>`<img src="file:///${S}/solid/${f}.png" style="width:${w}px;border-radius:12px;border:1px solid #bbb;display:block">`;
+(async()=>{const b=await chromium.launch({executablePath:process.env.PW_CHROMIUM_PATH});const p=await b.newPage({deviceScaleFactor:1.5,viewport:{width:1600,height:600}});
+fs.writeFileSync(S+'/b.html',`<meta charset=utf-8><style>body{margin:0;background:#e6e4de}#x{padding:20px;display:inline-grid;gap:14px}.r{display:flex;gap:12px}</style><div id=x>${['light','dark'].map(t=>`<div class=r>${im(t+'-popup-idle',250)}${im(t+'-popup-working',250)}${im(t+'-blocked',526)}<div style="display:grid;gap:6px;align-content:space-between">${['idle','working','focus','break','nudging','celebrating'].map(m=>im(t+'-pill-'+m,218)).join('')}</div></div>`).join('')}</div>`);
+await p.goto('file:///'+S+'/b.html');await p.locator('#x').screenshot({path:`${S}/solid-ui.png`});await b.close()})()
