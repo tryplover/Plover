@@ -14,10 +14,11 @@ soft brown line** (the `LOOK` object in `src/pose.cjs` and `src/pose-wings.cjs`)
 [`mochi-moods.png`](renders/mochi-moods.png). This replaces the earlier pencil-bird pick in
 `design/sketched-bird-exploration/`.
 
-**Still open: the raised wing for nudging and celebrating.** The owner is choosing between **W4 Flap** and
-**W1 Mitten**, and wants to see them animated first; W7/W8 (Hand up) is ruled out. See
-[`mochi-wings-anim.mp4`](renders/mochi-wings-anim.mp4) (also `.gif`), drawn by `src/animate.cjs`, and the stills in
-[`mochi-wings-top.png`](renders/mochi-wings-top.png).
+**Raised wing: W1 Mitten** (chosen 2026-12-06 after the animation, over W4 Flap; W7/W8 ruled out). Nudging waves one
+small round wing in front of the body; celebrating pumps both mittens with a hop. It is now in `src/pose.cjs`
+(`MOODS.nudging` and `MOODS.celebrating`), and `pose.cjs` now carries the wing shapes from `pose-wings.cjs`. See the
+redrawn [`mochi-moods.png`](renders/mochi-moods.png), and the motion in
+[`mochi-wings-anim.mp4`](renders/mochi-wings-anim.mp4) (bottom row, also `.gif`, drawn by `src/animate.cjs`).
 
 The style explorations (rubber hose, mid-century, etc.) were not chosen; the plain Mochi line stays.
 

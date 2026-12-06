@@ -1,4 +1,4 @@
-// Mochi with pose controls. Every part is its own SVG group so CSS can animate it later:
+// Mochi with pose controls (the chosen design; W1 Mitten wings for nudging and celebrating). Every part is its own SVG group so CSS can animate it later:
 // .shadow, .mochi > .feet(.foot-l,.foot-r) .sway > .wing-l .wing-r .body .head(.cap .head-line .cheeks .eyes .beak) .marks
 const {L,INK,BR,line,cat,ring,poly,taper,bump}=require('./mochi.cjs');
 
@@ -10,8 +10,19 @@ const C={cream:'#FAF6EC',sand:'#D9CFB4',amber:'#E3B55B',blush:'#EBC7B4',sage:'#5
 
 // pose defaults; wl/wr are wing angles in degrees: + lifts the wing outward, - tucks it over the tummy.
 // From 60 up the wing opens into its raised shape (natural angle 120).
+// A wing may also be an object {shape,a,layer,dx,dy,k}: shape from SHAPES (or 'leaf'/'fan'), a = angle from hanging down,
+// layer 'back' (behind body), 'mid' (over body, under head) or 'front' (over head), dx/dy move the shoulder, k scales.
 const POSE={wl:0,wr:0,tilt:0,hdy:0,sx:1,sy:1,lean:0,hop:0,sit:0,foot:null,eyes:'open',look:[0,0],beak:'closed',blush:1,marks:[],pencil:false};
 const R=a=>a*Math.PI/180;
+const SHAPES={
+ mitten:[[-6,-2],[-9.5,6],[-10.5,14],[-9,21],[-4,25.5],[2,25.5],[6.5,21],[7.5,13],[6.5,5],[4.5,-2]],
+ scallop:[[-6,-2],[-10.5,6],[-12.5,15],[-13,23],[-11,30],[-6.5,29.5],[-3.5,34],[1,31.5],[4.5,34.5],[8,29],[9.5,20],[8.5,10],[6,2],[4,-2]],
+ scallop_in:[[[-6.5,29.5],[-6,25]],[[1,31.5],[1,27]]],
+ arm:[[-5,-2],[-8.5,8],[-9,18],[-7.5,27],[-3.5,32.5],[2,33.5],[6,29.5],[7,20],[6.5,10],[5,-2]],
+ hand:[[-5,-2],[-8.5,10],[-9,22],[-8,32],[-5,40],[0,44.5],[6,45],[9,41.5],[6.5,39.5],[3,38.5],[4.5,30],[6,18],[5.5,6],[4,-2]],
+ raise:[[4,6],[-8,8.5],[-20,6],[-27,-1],[-30,-12],[-30.5,-24],[-34,-31],[-35,-41],[-30.5,-48],[-22.5,-48],[-18,-41],[-18.5,-31],[-17,-24],[-16,-14],[-11,-6.5],[-2,-4.5],[4,-3]],
+ tip:[[-5,-1],[-8.5,7],[-8,15],[-3,24],[1,27],[3.5,18],[5,8],[4,-1]],
+};
 let uid=0;
 
 // opts.dark: shadow and default mark colour for dark pages; opts.halo: a light edge round the bird only
@@ -38,7 +49,12 @@ function mochi(pose={},look=LOOK,{w:W=400,vb='0 0 200 200',bg='',dark=false,halo
   const inner=raised?plume.map(p=>open(cat(m(p),false),2)).join(''):'';
   const px=100+(sp[0]-100)*P.sx*s,py=167+(sp[1]-167)*P.sy,rot=(raised?a-120:a)*s;
   return{raised,svg:g(`wing wing-${s>0?'l':'r'}`,F(sh,C.sand)+inner+shut(sh,brush?4.8:0,s>0?'wingL':'wingR'),`translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${rot})`)}};
- const wl=wing(P.wl,1),wr=wing(P.wr,-1);
+ const wing2=(W,s)=>{const m=p=>p.map(([x,y])=>[x*s,y]),k=W.k||1,base=W.shape==='leaf'?leaf:W.shape==='fan'?spread:cat(SHAPES[W.shape].map(([x,y])=>[x*k*kx,y*k*ky]),true),sh=m(base);
+  const px=100+(sp[0]+(W.dx||0)-100)*P.sx*s,py=167+(sp[1]+(W.dy||0)-167)*P.sy,rot=(W.shape==='fan'?W.a-120:W.a)*s;
+  const inner=(W.shape==='fan'?plume.map(p=>open(cat(m(p),false),2)):(SHAPES[W.shape+'_in']||[]).map(p=>open(cat(m(p.map(([x,y])=>[x*k*kx,y*k*ky])),false),2.2))).join('');
+  return{layer:W.layer||'mid',svg:g(`wing wing-${s>0?'l':'r'}`,F(sh,C.sand)+inner+shut(sh,brush?4.8:0,s>0?'wingL':'wingR'),`translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${rot})`)}};
+ const pick=(v,s)=>{if(typeof v==='object')return wing2(v,s);const r=wing(v,s);return{layer:r.raised?'back':'mid',svg:r.svg}};
+ const wl=pick(P.wl,1),wr=pick(P.wr,-1),lay=n=>[wl,wr].filter(w=>w.layer===n).map(w=>w.svg).join('');
 
  // head
  const hd=ring(100,hy,rx,ry,t=>1+ck*bump(t,28,32)+ck*bump(t,152,32));
@@ -69,7 +85,7 @@ function mochi(pose={},look=LOOK,{w:W=400,vb='0 0 200 200',bg='',dark=false,halo
  const pencil=P.pencil?g('pencil',`<g transform="rotate(-20 98 146)" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"><path d="M74 142.5H112L121 146L112 149.5H74Z" fill="${C.cream}"/><path d="M74 142.5H112V149.5H74Z" fill="${C.sage}"/><path d="M119 145.2L121 146L119 146.8Z" fill="${col}"/></g>`):'';
 
  const marks=g('marks',P.marks.map(mark).join(''));
- let sway=(wl.raised?wl.svg:'')+(wr.raised?wr.svg:'')+g('body',body,scale)+(P.sit?g('feet',toes(86)+toes(114)):'')+pencil+(wl.raised?'':wl.svg)+(wr.raised?'':wr.svg)+head;
+ let sway=lay('back')+g('body',body,scale)+(P.sit?g('feet',toes(86)+toes(114)):'')+pencil+lay('mid')+head+lay('front');
  sway=g('sway',sway,`translate(0 ${P.sit}) rotate(${P.lean} 100 181)`);
  const shadow=`<ellipse class="shadow" cx="100" cy="${182+P.sit*0}" rx="${(40-P.hop*.9).toFixed(1)}" ry="4" fill="${dark?'#000':C.sand}" opacity="${dark?.35:P.hop||P.sit?.7:.45}"/>`;
  const hf=halo?`<filter id="${id}h" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="d"/><feFlood flood-color="${halo}"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`:'';
@@ -117,7 +133,8 @@ const MOODS={
  working:{tilt:-6,hdy:3,wl:-48,wr:6,lean:2,look:[-2,3],pencil:true},
  focus:{tilt:3,sx:1.05,sy:.93,wl:-6,wr:-2,eyes:'half',look:[1,2.5],hdy:2,lean:-1},
  break:{tilt:-9,sit:10,sx:1.07,sy:.9,wl:-8,wr:-5,eyes:'closed',lean:1.5,marks:[['zz',140,40,1.1]]},
- nudging:{tilt:-8,wr:124,wl:2,look:[-1,-2],beak:'open',lean:-2,foot:'l',marks:[['bang',44,42,1.1,-12],['arc',176,70,1,30,C.sage]]},
- celebrating:{tilt:6,hop:12,sx:.96,sy:1.05,wl:138,wr:122,eyes:'happy',beak:'open',marks:[['spark',30,34,1,0,C.sage],['spark',168,26,.8,0,C.sage],['spark',184,66,.55,0,C.sage]]},
+ // nudging and celebrating use the W1 Mitten wing, chosen by the owner on 2026-12-06
+ nudging:{tilt:-8,wl:2,wr:{shape:'mitten',a:140,layer:'front',dx:-6,dy:5},look:[-1,-2],beak:'open',lean:-2,foot:'l',marks:[['bang',44,42,1.1,-12],['arc',158,92,1,30,C.sage]]},
+ celebrating:{tilt:6,hop:12,sx:.96,sy:1.05,wl:{shape:'mitten',a:122,layer:'mid',dx:-4,dy:4},wr:{shape:'mitten',a:104,layer:'mid',dx:-4,dy:6},eyes:'happy',beak:'open',marks:[['spark',30,34,1,0,C.sage],['spark',168,26,.8,0,C.sage],['spark',184,66,.55,0,C.sage]]},
 };
-module.exports={face,FACE,mochi,img,b64,LOOK,POSE,MOODS,C,L,INK,BR};
+module.exports={SHAPES,face,FACE,mochi,img,b64,LOOK,POSE,MOODS,C,L,INK,BR};
