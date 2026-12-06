@@ -1,0 +1,171 @@
+name: Plover
+options:
+  bundleIdPrefix: com.jeffguo
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: G9A9RKQAH4
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  PloverCore:
+    path: Packages/PloverCore
+
+targetTemplates:
+  ScreenTimeExtension:
+    type: app-extension
+    platform: iOS
+    dependencies:
+      - package: PloverCore
+    entitlements:
+      path: iOS/${target_name}/${target_name}.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.jeffguo.plover]
+
+targets:
+  PloveriOS:
+    type: application
+    platform: iOS
+    sources: [iOS/PloveriOS, iOS/Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeffguo.plover
+        PRODUCT_NAME: Plover
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: iOS/PloveriOS/Info.plist
+      properties:
+        CFBundleDisplayName: Plover
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio, fetch]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true # prototype: plain http to the hub over Tailscale (100.x)
+        NSLocalNetworkUsageDescription: Plover talks to your Plover sync hub on your network to keep focus in sync across devices.
+    entitlements:
+      path: iOS/PloveriOS/PloveriOS.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.jeffguo.plover]
+    dependencies:
+      - package: PloverCore
+      - target: PloverShieldConfig
+      - target: PloverShieldAction
+      - target: PloverDeviceActivityMonitor
+      - target: PloverBroadcastUpload
+
+  PloverShieldConfig:
+    templates: [ScreenTimeExtension]
+    sources: [iOS/PloverShieldConfig, iOS/Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeffguo.plover.shield-config
+    info:
+      path: iOS/PloverShieldConfig/Info.plist
+      properties:
+        CFBundleDisplayName: Plover Shield
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+
+  PloverShieldAction:
+    templates: [ScreenTimeExtension]
+    sources: [iOS/PloverShieldAction, iOS/Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeffguo.plover.shield-action
+    info:
+      path: iOS/PloverShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: Plover Shield Action
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
+
+  PloverDeviceActivityMonitor:
+    templates: [ScreenTimeExtension]
+    sources: [iOS/PloverDeviceActivityMonitor, iOS/Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeffguo.plover.device-activity
+    info:
+      path: iOS/PloverDeviceActivityMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: Plover Activity Monitor
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).DeviceActivityMonitorExtension
+
+  PloverBroadcastUpload:
+    type: app-extension
+    platform: iOS
+    sources: [iOS/PloverBroadcastUpload]
+    dependencies:
+      - package: PloverCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeffguo.plover.broadcast
+    info:
+      path: iOS/PloverBroadcastUpload/Info.plist
+      properties:
+        CFBundleDisplayName: Plover Screen Context
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    entitlements:
+      path: iOS/PloverBroadcastUpload/PloverBroadcastUpload.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jeffguo.plover]
+
+  PloverMac:
+    type: application
+    platform: macOS
+    sources: [macOS/PloverMac]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeffguo.plover.mac
+        PRODUCT_NAME: Plover
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: macOS/PloverMac/Info.plist
+      properties:
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true
+        NSCameraUsageDescription: Plover reads a USB-connected iPad's screen (one frame every few seconds) to share focus context.
+        NSAppleEventsUsageDescription: Plover checks the active browser tab's address to block distracting sites during focus.
+        NSScreenCaptureUsageDescription: Plover reads on-screen text on this Mac to share focus context with your devices.
+    entitlements:
+      path: macOS/PloverMac/PloverMac.entitlements
+      properties:
+        com.apple.security.automation.apple-events: true
+        com.apple.security.device.camera: true
+    dependencies:
+      - package: PloverCore
+
+  PloverIPadBridge:
+    type: tool
+    platform: macOS
+    sources: [macOS/PloverIPadBridge]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeffguo.plover.ipad-bridge
+    dependencies:
+      - package: PloverCore
