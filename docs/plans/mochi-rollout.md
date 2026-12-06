@@ -30,6 +30,8 @@ Each topic has: what exists, what Mochi changes, the options, a suggestion, and 
 
 ### 1. Logo
 
+**Decided 2026-12-06:** Mochi peeks from the corner, both eyes open, with the brown brush line (`design/mochi-bird-exploration/renders/logo-chosen.png`). The notes below are the earlier options.
+
 - **Exists:** the "calm side peek" symbol: a cream bird head with a closed ◡ eye and a left-pointing beak, peeking from the bottom-right of a sage rounded square. It sits beside a Nunito 700 "plover" wordmark (`design/logo-concepts/final/`, `wordmark-draft/`). The 16 px favicon was never finished.
 - **What Mochi changes:** the logo bird is no longer the product's bird. Mochi faces forward, has two open eyes, a sand cap, a brown line and cheeks.
 - **Options:**
@@ -109,7 +111,7 @@ Each PR stays green on its own (`pnpm typecheck && pnpm lint && pnpm test`) and 
    - Add the new face disc, mood tint and badge in `entrypoints/content/BuddyView.tsx`.
    - The content script stays draw-only (§2.3), and nothing new crosses the state port.
    - Update §4.1.
-5. **Icons.** Hand-tune the 16 px PNG and draw 32, 48 and 128 px from the L2 face (logo decision). Replace `extension/public/icon/*`.
+5. **Icons.** Hand-tune the 16 px PNG and draw 32, 48 and 128 px from the chosen logo (topic 1). Replace `extension/public/icon/*`.
 6. **Store listing.** New screenshots and copy (`docs/launch/store-listing.md`).
 
 Default implementation agents to Haiku. Use Sonnet or Opus for PR 2 (baking with unique ids) and PR 3 (motion).
@@ -125,7 +127,7 @@ Default implementation agents to Haiku. Use Sonnet or Opus for PR 2 (baking with
 
 ## Questions for the owner
 
-1. Logo: L1 (Mochi peeks), L2 (Mochi face) or L3 (Mochi standing)? Brown line in the logo, or none?
+1. Logo: **answered**, see topic 1.
 2. Website: what needs to change beyond the bird? W1, W2 or W3?
 3. Design system: add brown and pink as illustration-only colours? Yes or no.
 4. Buttons and UI: U1 (keep) or U2 (small hand-drawn accents)?

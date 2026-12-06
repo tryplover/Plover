@@ -22,11 +22,13 @@ redrawn [`mochi-moods.png`](renders/mochi-moods.png), and the motion in
 
 The style explorations (rubber hose, mid-century, etc.) were not chosen; the plain Mochi line stays.
 
-## Open now: the logo (2026-12-06)
+## Logo: B, deeper in the corner (chosen 2026-12-06)
 
-The owner looked at the six logo options and **has not chosen yet**. Keep all of them. See
-[logo-options](renders/logo-options.png) and [logo-sizes](renders/logo-sizes.png); the SVGs and scripts are in `logo/`.
-Claude's suggestion: L2 flat with the F1 favicon. Extension icons do not change until the owner chooses. The other open
+Mochi peeks from the bottom-right corner of the sage square, both eyes open, large, with the same brown brush line as the
+character. See [logo-chosen](renders/logo-chosen.png); files `logo/plover-mochi-*.svg`, drawn by `logo/peek.cjs`. How the
+owner got there: [logo-options](renders/logo-options.png), [logo-peek](renders/logo-peek.png),
+[logo-peek-eyes](renders/logo-peek-eyes.png). The extension icons are not changed yet (rollout PR 5). **Open:** on cream pages the corner
+vanishes, so B may need a thin edge ([logo-edge](renders/logo-edge.png)); the owner has not answered. The other open
 questions are at the end of `docs/plans/mochi-rollout.md`.
 
 ## History: before the decision (2026-12-06)
