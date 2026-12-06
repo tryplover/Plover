@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tryplover.com/schemas/focus-sync-state.v1.json",
-  "title": "Plover FocusSyncState v1",
+  "title": "Plover FocusSyncState v1 (Focus + Screen Context + Continuity)",
   "type": "object",
   "required": [
     "version",
@@ -37,6 +37,59 @@
     "peeks": {
       "type": "object",
       "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "clipboard": {
+      "type": ["object", "null"],
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "enum": ["text", "url"] },
+        "text": { "type": "string" },
+        "url": { "type": ["string", "null"] },
+        "hash": { "type": "string" },
+        "sourceDeviceId": { "type": "string" },
+        "sourceDeviceName": { "type": "string" },
+        "createdAt": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["id", "kind", "text", "hash", "sourceDeviceId", "sourceDeviceName", "createdAt"]
+    },
+    "recentClips": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "drops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "filename", "mimeType", "sizeBytes", "sha256", "sourceDeviceId", "sourceDeviceName", "downloadPath", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "filename": { "type": "string" },
+          "mimeType": { "type": "string" },
+          "sizeBytes": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string" },
+          "sourceDeviceId": { "type": "string" },
+          "sourceDeviceName": { "type": "string" },
+          "targetDeviceId": { "type": ["string", "null"] },
+          "downloadPath": { "type": "string" },
+          "createdAt": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "url", "sourceDeviceId", "sourceDeviceName", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "url": { "type": "string" },
+          "title": { "type": ["string", "null"] },
+          "sourceDeviceId": { "type": "string" },
+          "sourceDeviceName": { "type": "string" },
+          "targetDeviceId": { "type": ["string", "null"] },
+          "createdAt": { "type": "integer", "minimum": 0 }
+        }
+      }
     },
     "devices": {
       "type": "object",

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const DEFAULT_DOMAINS = [
   "youtube.com",
@@ -16,6 +17,8 @@ const DEFAULT_DOMAINS = [
 
 const DEFAULT_ALLOWLIST = [
   "com.tryplover.plover",
+  "com.jeffguo.plover",
+  "com.jeffguo.plover.mac",
   "com.apple.dt.Xcode",
   "com.microsoft.VSCode",
   "com.apple.Terminal",
@@ -27,7 +30,11 @@ const DEFAULT_ALLOWLIST = [
 
 const WS_MAGIC_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const DEVICE_STALE_MS = 45_000;
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_CLIPS = 20;
+const MAX_DROPS = 30;
+const MAX_HANDOFFS = 20;
 
 export function normalizeDomain(raw) {
   if (typeof raw !== "string") return null;
@@ -49,6 +56,27 @@ export function normalizeDomain(raw) {
   return value;
 }
 
+export function extractUrl(text) {
+  if (typeof text !== "string") return null;
+  const trimmed = text.trim();
+  if (/^https?:\/\/\S+$/i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.toString();
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function sanitizeFilename(raw) {
+  const base = path.basename(String(raw || "file.bin")).replace(/[^\w.\- ()+]/g, "_");
+  return base.slice(0, 180) || "file.bin";
+}
+
 export function createInitialState(now = Date.now()) {
   return {
     version: 1,
@@ -64,6 +92,10 @@ export function createInitialState(now = Date.now()) {
     blockedDomains: [...DEFAULT_DOMAINS],
     allowlistedApps: [...DEFAULT_ALLOWLIST],
     peeks: {},
+    clipboard: null,
+    recentClips: [],
+    drops: [],
+    handoffs: [],
     devices: {},
   };
 }
@@ -130,7 +162,7 @@ function renderDashboardHtml(tokenRequired) {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Plover Cross-Device Focus Hub</title>
+<title>Plover Cross-Device Hub &amp; Continuity</title>
 <style>
   :root {
     --bg: #f3eee1; --surface: #faf6ec; --ink: #2f4236; --sand: #d9cfb4;
@@ -144,20 +176,23 @@ function renderDashboardHtml(tokenRequired) {
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); padding: 24px; }
-  .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .wrap { max-width: 1020px; margin: 0 auto; display: grid; gap: 16px; }
   .card { background: var(--surface); border: 1px solid var(--sand); border-radius: 14px; padding: 20px; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-  .btn { cursor: pointer; border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; border: 1px solid var(--sand); background: transparent; color: var(--ink); min-height: 44px; }
+  .btn { cursor: pointer; border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; border: 1px solid var(--sand); background: transparent; color: var(--ink); min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
   .btn-brand { background: #5e7f6b; color: #f3eee1; border-color: #5e7f6b; }
   .btn-danger { border-color: var(--danger); color: var(--danger); }
   .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--sand); }
   .pill.on { background: #5e7f6b; color: #f3eee1; border-color: #5e7f6b; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
   .devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-  .dev { border: 1px solid var(--sand); border-radius: 12px; padding: 14px; display: grid; gap: 6px; }
+  .dev, .item { border: 1px solid var(--sand); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; }
+  .dropzone { border: 2px dashed var(--sand); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; }
+  .dropzone.over { border-color: #5e7f6b; background: rgba(94,127,107,0.1); }
   .muted { opacity: 0.72; font-size: 13px; }
-  input, select { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--sand); background: var(--bg); color: var(--ink); font-size: 14px; min-height: 44px; }
+  input, select, textarea { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--sand); background: var(--bg); color: var(--ink); font-size: 14px; min-height: 44px; font-family: inherit; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-  img.thumb { width: 100%; border-radius: 8px; border: 1px solid var(--sand); margin-top: 6px; }
+  .list { display: grid; gap: 8px; margin-top: 12px; max-height: 280px; overflow: auto; }
 </style>
 </head>
 <body>
@@ -165,7 +200,7 @@ function renderDashboardHtml(tokenRequired) {
   <div class="card">
     <div class="row">
       <div>
-        <div class="muted">PLOVER CROSS-DEVICE HUB</div>
+        <div class="muted">PLOVER CROSS-DEVICE HUB · FOCUS + CONTINUITY</div>
         <h1 style="margin:4px 0 0;font-size:24px" id="statusTitle">Connecting…</h1>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
@@ -190,6 +225,35 @@ function renderDashboardHtml(tokenRequired) {
     </div>
     ${tokenRequired ? '<div style="margin-top:12px"><input id="tokenInput" placeholder="Bearer token" style="width:260px" /></div>' : ""}
   </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <strong>Universal Clipboard &amp; Link Handoff</strong>
+        <span class="muted">Mac ↔ Windows ↔ iPad ↔ iPhone</span>
+      </div>
+      <div class="row">
+        <input id="clipInput" placeholder="Paste text or link to sync everywhere…" style="flex:1;min-width:180px" />
+        <button class="btn btn-brand" id="sendClipBtn">Sync Clip</button>
+        <button class="btn" id="handoffBtn">Open Link</button>
+      </div>
+      <div class="list" id="clipsList"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <strong>Plover Drop (Cross-OS AirDrop)</strong>
+        <span class="muted">Up to 50 MB</span>
+      </div>
+      <div class="dropzone" id="dropzone">
+        <div>Drop any file here or <u>click to pick</u></div>
+        <div class="muted" style="margin-top:4px">Instantly available on Mac, Windows, iPad &amp; iPhone</div>
+        <input type="file" id="fileInput" style="display:none" multiple />
+      </div>
+      <div class="list" id="dropsList"></div>
+    </div>
+  </div>
+
   <div class="card">
     <div class="row" style="margin-bottom:12px">
       <strong>Connected Devices &amp; Live Screen Context</strong>
@@ -204,11 +268,16 @@ function renderDashboardHtml(tokenRequired) {
     const t = document.getElementById("tokenInput")?.value?.trim();
     return t ? { Authorization: "Bearer " + t } : {};
   };
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
   function fmtLeft(endsAt) {
     if (!endsAt) return "Idle";
     const s = Math.max(0, Math.floor((endsAt - Date.now()) / 1000));
-    const m = Math.floor(s / 60), r = s % 60;
-    return m + ":" + String(r).padStart(2, "0");
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function fmtSize(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1048576).toFixed(1) + " MB";
   }
   function render() {
     if (!state) return;
@@ -221,49 +290,84 @@ function renderDashboardHtml(tokenRequired) {
     document.getElementById("timerPill").textContent = state.focusActive ? fmtLeft(state.endsAt) : "Idle";
     document.getElementById("stopBtn").style.display = state.focusActive ? "" : "none";
     document.getElementById("revLabel").textContent = "rev " + state.revision;
+
+    const clips = state.recentClips || [];
+    document.getElementById("clipsList").innerHTML = clips.length
+      ? clips.map(c =>
+          '<div class="item"><div class="row"><span class="pill">' + esc(c.kind) + ' · ' + esc(c.sourceDeviceName) + '</span>' +
+          '<div style="display:flex;gap:6px">' +
+          '<button class="btn" style="min-height:32px;padding:4px 10px" onclick="copyText(' + JSON.stringify(c.text) + ')">Copy</button>' +
+          (c.url ? '<a class="btn btn-brand" style="min-height:32px;padding:4px 10px" target="_blank" href="' + esc(c.url) + '">Open</a>' : '') +
+          '</div></div><div class="mono" style="word-break:break-all">' + esc(c.text.slice(0, 220)) + '</div></div>'
+        ).join("")
+      : '<div class="muted">Copy anything on Mac, Windows, or iPad to see it here.</div>';
+
+    const drops = state.drops || [];
+    document.getElementById("dropsList").innerHTML = drops.length
+      ? drops.map(f =>
+          '<div class="item"><div class="row"><div><strong>' + esc(f.filename) + '</strong><div class="muted">' + fmtSize(f.sizeBytes) + ' · from ' + esc(f.sourceDeviceName) + '</div></div>' +
+          '<a class="btn btn-brand" style="min-height:34px;padding:6px 12px" href="' + esc(f.downloadPath) + '" download="' + esc(f.filename) + '">Download</a></div></div>'
+        ).join("")
+      : '<div class="muted">No files dropped yet.</div>';
+
     const grid = document.getElementById("devicesGrid");
     const list = Object.values(state.devices || {});
-    if (!list.length) {
-      grid.innerHTML = '<div class="muted">No devices reporting yet. Open Plover on macOS, iPad, iPhone, or Windows.</div>';
-      return;
-    }
-    grid.innerHTML = list.map(d => {
-      const ctx = d.screenContext;
-      const ctxLine = ctx ? [ctx.app, ctx.title, ctx.summary || ctx.ocrSnippet].filter(Boolean).join(" · ") : "No screen context yet";
-      return '<div class="dev">' +
-        '<div class="row"><strong>' + d.name + '</strong><span class="pill ' + (d.shieldActive ? 'on' : '') + '">' + d.platform + (d.shieldActive ? ' · SHIELD' : '') + '</span></div>' +
-        '<div class="muted">' + (d.online ? 'Online' : 'Stale') + ' · ' + (d.blockingCapability || 'ready') + '</div>' +
-        '<div style="font-size:13px">' + ctxLine.replace(/</g, "&lt;") + '</div>' +
-        (ctx?.source ? '<div class="muted mono">source: ' + ctx.source + '</div>' : '') +
-      '</div>';
-    }).join("");
+    grid.innerHTML = list.length
+      ? list.map(d => {
+          const ctx = d.screenContext;
+          const ctxLine = ctx ? [ctx.app, ctx.title, ctx.summary || ctx.ocrSnippet].filter(Boolean).join(" · ") : "No screen context yet";
+          return '<div class="dev"><div class="row"><strong>' + esc(d.name) + '</strong><span class="pill ' + (d.shieldActive ? 'on' : '') + '">' + esc(d.platform) + (d.shieldActive ? ' · SHIELD' : '') + '</span></div>' +
+            '<div class="muted">' + (d.online ? 'Online' : 'Stale') + ' · ' + esc(d.blockingCapability || 'ready') + '</div>' +
+            '<div style="font-size:13px">' + esc(ctxLine) + '</div>' +
+            (ctx?.source ? '<div class="muted mono">source: ' + esc(ctx.source) + '</div>' : '') + '</div>';
+        }).join("")
+      : '<div class="muted">No devices reporting yet. Open Plover on macOS, iPad, iPhone, or Windows.</div>';
   }
+  window.copyText = (t) => navigator.clipboard?.writeText(t);
   async function patch(body) {
-    const res = await fetch("/v1/state", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify(body),
-    });
+    const res = await fetch("/v1/state", { method: "PATCH", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify(body) });
     if (res.ok) { state = await res.json(); render(); }
   }
   document.getElementById("startBtn").onclick = () => {
     const mins = Number(document.getElementById("minsSelect").value || 25);
     const now = Date.now();
-    patch({
-      updatedBy: "web-dashboard",
-      focusActive: true,
-      blockingMode: document.getElementById("modeSelect").value,
-      startedAt: now,
-      endsAt: now + mins * 60_000,
-      taskTitle: document.getElementById("taskInput").value.trim() || "Deep work session",
-    });
+    patch({ updatedBy: "web-dashboard", focusActive: true, blockingMode: document.getElementById("modeSelect").value, startedAt: now, endsAt: now + mins * 60_000, taskTitle: document.getElementById("taskInput").value.trim() || "Deep work session" });
   };
-  document.getElementById("stopBtn").onclick = () => patch({
-    updatedBy: "web-dashboard",
-    focusActive: false,
-    startedAt: null,
-    endsAt: null,
-  });
+  document.getElementById("stopBtn").onclick = () => patch({ updatedBy: "web-dashboard", focusActive: false, startedAt: null, endsAt: null });
+  document.getElementById("sendClipBtn").onclick = async () => {
+    const text = document.getElementById("clipInput").value.trim();
+    if (!text) return;
+    await fetch("/v1/clipboard", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ text, sourceDeviceId: "web-dashboard", sourceDeviceName: "Web Dashboard" }) });
+    document.getElementById("clipInput").value = "";
+  };
+  document.getElementById("handoffBtn").onclick = async () => {
+    const url = document.getElementById("clipInput").value.trim();
+    if (!url) return;
+    await fetch("/v1/handoff", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ url, sourceDeviceId: "web-dashboard", sourceDeviceName: "Web Dashboard" }) });
+    document.getElementById("clipInput").value = "";
+  };
+  async function uploadFiles(files) {
+    for (const file of files) {
+      await fetch("/v1/files", {
+        method: "POST",
+        headers: {
+          "Content-Type": file.type || "application/octet-stream",
+          "X-Plover-Filename": encodeURIComponent(file.name),
+          "X-Plover-Sender-Id": "web-dashboard",
+          "X-Plover-Sender-Name": "Web Dashboard",
+          ...authHeaders(),
+        },
+        body: file,
+      });
+    }
+  }
+  const dz = document.getElementById("dropzone");
+  const fi = document.getElementById("fileInput");
+  dz.onclick = () => fi.click();
+  fi.onchange = () => { if (fi.files?.length) uploadFiles(fi.files); fi.value = ""; };
+  dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); };
+  dz.ondragleave = () => dz.classList.remove("over");
+  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); if (e.dataTransfer?.files?.length) uploadFiles(e.dataTransfer.files); };
   function connect() {
     fetch("/v1/state", { headers: authHeaders() }).then(r => r.json()).then(s => { state = s; render(); });
     const es = new EventSource("/v1/events");
@@ -284,6 +388,10 @@ export function createSyncHub(options = {}) {
     options.stateFile ??
     process.env.PLOVER_SYNC_STATE_FILE ??
     path.join(os.homedir(), ".plover", "sync-state.json");
+  const dropsDir =
+    options.dropsDir ??
+    process.env.PLOVER_DROPS_DIR ??
+    path.join(os.homedir(), ".plover", "drops");
   const nowFn = options.now ?? (() => Date.now());
 
   let state = createInitialState(nowFn());
@@ -326,10 +434,9 @@ export function createSyncHub(options = {}) {
     return { ...state, devices };
   }
 
-  function broadcastState() {
-    const snap = snapshotWithPresence();
-    const payload = JSON.stringify(snap);
-    const sseChunk = `event: state\ndata: ${payload}\n\n`;
+  function broadcastEvent(eventName, data) {
+    const payload = JSON.stringify(data);
+    const sseChunk = `event: ${eventName}\ndata: ${payload}\n\n`;
     for (const res of sseClients) {
       try {
         res.write(sseChunk);
@@ -337,7 +444,7 @@ export function createSyncHub(options = {}) {
         sseClients.delete(res);
       }
     }
-    const wsPayload = Buffer.from(JSON.stringify({ type: "state", data: snap }), "utf8");
+    const wsPayload = Buffer.from(JSON.stringify({ type: eventName, data }), "utf8");
     const frame = encodeWsFrame(0x1, wsPayload);
     for (const socket of wsClients) {
       try {
@@ -346,6 +453,10 @@ export function createSyncHub(options = {}) {
         wsClients.delete(socket);
       }
     }
+  }
+
+  function broadcastState() {
+    broadcastEvent("state", snapshotWithPresence());
   }
 
   function reconcileExpiries() {
@@ -434,6 +545,95 @@ export function createSyncHub(options = {}) {
     return snapshotWithPresence();
   }
 
+  function pushClipboard(body) {
+    const now = nowFn();
+    const text = typeof body.text === "string" ? body.text : "";
+    if (!text.trim()) throw new Error("Empty clipboard text");
+    if (text.length > 256_000) throw new Error("Clipboard text too large");
+    const hash = crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+    if (state.clipboard && state.clipboard.hash === hash) {
+      return state.clipboard;
+    }
+    const url = extractUrl(text);
+    const clip = {
+      id: crypto.randomUUID(),
+      kind: url ? "url" : "text",
+      text,
+      url,
+      hash,
+      sourceDeviceId: typeof body.sourceDeviceId === "string" ? body.sourceDeviceId : "unknown",
+      sourceDeviceName: typeof body.sourceDeviceName === "string" ? body.sourceDeviceName : "Device",
+      createdAt: now,
+    };
+    state.clipboard = clip;
+    state.recentClips = [clip, ...state.recentClips.filter((c) => c.hash !== hash)].slice(0, MAX_CLIPS);
+    state.updatedAt = now;
+    state.revision += 1;
+    persistState();
+    broadcastEvent("clipboard", clip);
+    broadcastState();
+    return clip;
+  }
+
+  function pushHandoff(body) {
+    const now = nowFn();
+    const url = extractUrl(body.url);
+    if (!url) throw new Error("Invalid http(s) URL");
+    const handoff = {
+      id: crypto.randomUUID(),
+      url,
+      title: typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 200) : null,
+      sourceDeviceId: typeof body.sourceDeviceId === "string" ? body.sourceDeviceId : "unknown",
+      sourceDeviceName: typeof body.sourceDeviceName === "string" ? body.sourceDeviceName : "Device",
+      targetDeviceId: typeof body.targetDeviceId === "string" && body.targetDeviceId.trim() ? body.targetDeviceId.trim() : null,
+      createdAt: now,
+    };
+    state.handoffs = [handoff, ...state.handoffs].slice(0, MAX_HANDOFFS);
+    state.updatedAt = now;
+    state.revision += 1;
+    persistState();
+    broadcastEvent("handoff", handoff);
+    broadcastState();
+    return handoff;
+  }
+
+  function saveDrop(buffer, meta) {
+    const now = nowFn();
+    if (!buffer.length) throw new Error("Empty file");
+    const id = crypto.randomUUID();
+    const filename = sanitizeFilename(meta.filename);
+    const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
+    const dir = path.join(dropsDir, id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, filename), buffer);
+
+    const drop = {
+      id,
+      filename,
+      mimeType: meta.mimeType || "application/octet-stream",
+      sizeBytes: buffer.length,
+      sha256,
+      sourceDeviceId: meta.sourceDeviceId || "unknown",
+      sourceDeviceName: meta.sourceDeviceName || "Device",
+      targetDeviceId: meta.targetDeviceId || null,
+      downloadPath: `/v1/files/${id}`,
+      createdAt: now,
+    };
+    state.drops = [drop, ...state.drops];
+    while (state.drops.length > MAX_DROPS) {
+      const evicted = state.drops.pop();
+      if (evicted) {
+        fs.rmSync(path.join(dropsDir, evicted.id), { recursive: true, force: true });
+      }
+    }
+    state.updatedAt = now;
+    state.revision += 1;
+    persistState();
+    broadcastEvent("file", drop);
+    broadcastState();
+    return drop;
+  }
+
   function upsertDevice(deviceId, body) {
     const now = nowFn();
     const prev = state.devices[deviceId] ?? {
@@ -510,37 +710,41 @@ export function createSyncHub(options = {}) {
     return false;
   }
 
-  function readJsonBody(req) {
+  function readRawBody(req, limitBytes) {
     return new Promise((resolve, reject) => {
       const chunks = [];
       let total = 0;
       req.on("data", (chunk) => {
         total += chunk.length;
-        if (total > MAX_BODY_BYTES) {
+        if (total > limitBytes) {
           reject(new Error("Payload too large"));
           req.destroy();
           return;
         }
         chunks.push(chunk);
       });
-      req.on("end", () => {
-        if (!chunks.length) return resolve({});
-        try {
-          resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-        } catch {
-          reject(new Error("Invalid JSON"));
-        }
-      });
+      req.on("end", () => resolve(Buffer.concat(chunks)));
       req.on("error", reject);
     });
+  }
+
+  async function readJsonBody(req) {
+    const buf = await readRawBody(req, MAX_JSON_BYTES);
+    if (!buf.length) return {};
+    try {
+      return JSON.parse(buf.toString("utf8"));
+    } catch {
+      throw new Error("Invalid JSON");
+    }
   }
 
   function sendJson(res, status, data) {
     res.writeHead(status, {
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+      "Access-Control-Allow-Headers":
+        "Content-Type, Authorization, X-Plover-Filename, X-Plover-Sender-Id, X-Plover-Sender-Name, X-Plover-Target-Id",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     });
     res.end(JSON.stringify(data));
   }
@@ -550,8 +754,9 @@ export function createSyncHub(options = {}) {
     if (req.method === "OPTIONS") {
       res.writeHead(204, {
         "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-        "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+        "Access-Control-Allow-Headers":
+          "Content-Type, Authorization, X-Plover-Filename, X-Plover-Sender-Id, X-Plover-Sender-Name, X-Plover-Target-Id",
+        "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
       });
       res.end();
       return;
@@ -570,6 +775,8 @@ export function createSyncHub(options = {}) {
         revision: state.revision,
         clients: sseClients.size + wsClients.size,
         devices: Object.keys(state.devices).length,
+        drops: state.drops.length,
+        clips: state.recentClips.length,
       });
       return;
     }
@@ -589,12 +796,92 @@ export function createSyncHub(options = {}) {
     if (req.method === "PATCH" && url.pathname === "/v1/state") {
       try {
         const patch = await readJsonBody(req);
-        const updated = applyPatch(patch);
-        sendJson(res, 200, updated);
+        sendJson(res, 200, applyPatch(patch));
       } catch (err) {
         sendJson(res, 400, { error: err.message });
       }
       return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/v1/clipboard") {
+      try {
+        const body = await readJsonBody(req);
+        const clip = pushClipboard(body);
+        sendJson(res, 200, { ok: true, clipboard: clip });
+      } catch (err) {
+        sendJson(res, 400, { error: err.message });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/v1/handoff") {
+      try {
+        const body = await readJsonBody(req);
+        const handoff = pushHandoff(body);
+        sendJson(res, 200, { ok: true, handoff });
+      } catch (err) {
+        sendJson(res, 400, { error: err.message });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/v1/files") {
+      try {
+        const raw = await readRawBody(req, MAX_FILE_BYTES);
+        const rawName = req.headers["x-plover-filename"] || url.searchParams.get("filename") || "file.bin";
+        let decodedName = String(rawName);
+        try {
+          decodedName = decodeURIComponent(decodedName);
+        } catch {
+          // keep raw
+        }
+        const drop = saveDrop(raw, {
+          filename: decodedName,
+          mimeType: req.headers["content-type"] || "application/octet-stream",
+          sourceDeviceId: req.headers["x-plover-sender-id"] || url.searchParams.get("senderId") || "unknown",
+          sourceDeviceName: req.headers["x-plover-sender-name"] || url.searchParams.get("senderName") || "Device",
+          targetDeviceId: req.headers["x-plover-target-id"] || url.searchParams.get("targetId") || null,
+        });
+        sendJson(res, 200, { ok: true, drop });
+      } catch (err) {
+        sendJson(res, 400, { error: err.message });
+      }
+      return;
+    }
+
+    const fileMatch = url.pathname.match(/^\/v1\/files\/([^/]+)$/);
+    if (fileMatch) {
+      const id = decodeURIComponent(fileMatch[1]);
+      const drop = state.drops.find((d) => d.id === id);
+      if (!drop) {
+        sendJson(res, 404, { error: "File not found" });
+        return;
+      }
+      const filePath = path.join(dropsDir, drop.id, drop.filename);
+      if (req.method === "GET") {
+        if (!fs.existsSync(filePath)) {
+          sendJson(res, 404, { error: "File missing on disk" });
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": drop.mimeType || "application/octet-stream",
+          "Content-Disposition": `attachment; filename="${drop.filename.replace(/"/g, "")}"`,
+          "Content-Length": String(drop.sizeBytes),
+          "Access-Control-Allow-Origin": "*",
+        });
+        fs.createReadStream(filePath).pipe(res);
+        return;
+      }
+      if (req.method === "DELETE") {
+        state.drops = state.drops.filter((d) => d.id !== id);
+        fs.rmSync(path.join(dropsDir, id), { recursive: true, force: true });
+        state.revision += 1;
+        state.updatedAt = nowFn();
+        persistState();
+        broadcastState();
+        sendJson(res, 200, { ok: true });
+        return;
+      }
     }
 
     if (req.method === "GET" && url.pathname === "/v1/events") {
@@ -691,6 +978,10 @@ export function createSyncHub(options = {}) {
               socket.write(encodeWsFrame(0x1, Buffer.from(JSON.stringify({ type: "pong" }))));
             } else if (msg.type === "patch" && msg.data) {
               applyPatch(msg.data);
+            } else if (msg.type === "clipboard" && msg.data) {
+              pushClipboard(msg.data);
+            } else if (msg.type === "handoff" && msg.data) {
+              pushHandoff(msg.data);
             } else if (msg.type === "heartbeat" && msg.deviceId && msg.data) {
               upsertDevice(msg.deviceId, msg.data);
             }
@@ -719,6 +1010,9 @@ export function createSyncHub(options = {}) {
   return {
     server,
     applyPatch,
+    pushClipboard,
+    pushHandoff,
+    saveDrop,
     reconcileExpiries,
     getState: snapshotWithPresence,
     async start() {
@@ -737,7 +1031,7 @@ export function createSyncHub(options = {}) {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const hub = createSyncHub();
   hub.start().then(({ host, port }) => {
     console.log(`[plover-sync-hub] listening on http://${host}:${port}`);

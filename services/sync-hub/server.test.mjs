@@ -5,19 +5,29 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { createSyncHub, normalizeDomain } from "./server.mjs";
+import { createSyncHub, extractUrl, normalizeDomain } from "./server.mjs";
 
-test("normalizeDomain handles shorthands, URLs, and invalid input", () => {
+test("normalizeDomain and extractUrl", () => {
   assert.equal(normalizeDomain("yt"), "youtube.com");
   assert.equal(normalizeDomain("https://www.Reddit.com/r/swift?a=1"), "reddit.com");
   assert.equal(normalizeDomain("twitter"), "twitter.com");
   assert.equal(normalizeDomain("   "), null);
+  assert.equal(extractUrl("https://arxiv.org/abs/2501.00001"), "https://arxiv.org/abs/2501.00001");
+  assert.equal(extractUrl("just plain notes"), null);
 });
 
 test("REST state patch, expiry reconciliation, and device heartbeats", async () => {
   let now = 1_700_000_000_000;
-  const tmpFile = path.join(os.tmpdir(), `plover-sync-test-${Date.now()}.json`);
-  const hub = createSyncHub({ host: "127.0.0.1", port: 0, token: "secret-123", stateFile: tmpFile, now: () => now });
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "plover-sync-test-"));
+  const tmpFile = path.join(tmpDir, "state.json");
+  const hub = createSyncHub({
+    host: "127.0.0.1",
+    port: 0,
+    token: "secret-123",
+    stateFile: tmpFile,
+    dropsDir: path.join(tmpDir, "drops"),
+    now: () => now,
+  });
   const { port } = await hub.start();
   const base = `http://127.0.0.1:${port}`;
 
@@ -74,7 +84,74 @@ test("REST state patch, expiry reconciliation, and device heartbeats", async () 
     assert.equal(afterExpiry.devices["ipad-air-5"].online, false);
   } finally {
     await hub.stop();
-    fs.rmSync(tmpFile, { force: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("Continuity: Universal Clipboard, Link Handoff, and Plover Drop file transfer", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "plover-continuity-"));
+  const hub = createSyncHub({
+    host: "127.0.0.1",
+    port: 0,
+    stateFile: path.join(tmpDir, "state.json"),
+    dropsDir: path.join(tmpDir, "drops"),
+  });
+  const { port } = await hub.start();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const clipRes = await fetch(`${base}/v1/clipboard`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: "https://tryplover.com/notes",
+        sourceDeviceId: "macbook-pro",
+        sourceDeviceName: "MacBook Pro",
+      }),
+    }).then((r) => r.json());
+    assert.equal(clipRes.ok, true);
+    assert.equal(clipRes.clipboard.kind, "url");
+    assert.equal(clipRes.clipboard.url, "https://tryplover.com/notes");
+
+    const handoffRes = await fetch(`${base}/v1/handoff`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: "https://arxiv.org/pdf/2501.00001.pdf",
+        title: "Lecture Paper",
+        sourceDeviceId: "ipad-air-5",
+        sourceDeviceName: "iPad Air",
+        targetDeviceId: "dell-windows",
+      }),
+    }).then((r) => r.json());
+    assert.equal(handoffRes.ok, true);
+    assert.equal(handoffRes.handoff.targetDeviceId, "dell-windows");
+
+    const fileContent = Buffer.from("Hello from iPad to Windows via Plover Drop!");
+    const uploadRes = await fetch(`${base}/v1/files`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain",
+        "X-Plover-Filename": encodeURIComponent("lecture notes.txt"),
+        "X-Plover-Sender-Id": "ipad-air-5",
+        "X-Plover-Sender-Name": "iPad Air",
+      },
+      body: fileContent,
+    }).then((r) => r.json());
+    assert.equal(uploadRes.ok, true);
+    assert.equal(uploadRes.drop.filename, "lecture notes.txt");
+    assert.equal(uploadRes.drop.sizeBytes, fileContent.length);
+
+    const downloaded = await fetch(`${base}${uploadRes.drop.downloadPath}`).then((r) => r.text());
+    assert.equal(downloaded, "Hello from iPad to Windows via Plover Drop!");
+
+    const del = await fetch(`${base}${uploadRes.drop.downloadPath}`, { method: "DELETE" }).then((r) => r.json());
+    assert.equal(del.ok, true);
+    const missing = await fetch(`${base}${uploadRes.drop.downloadPath}`);
+    assert.equal(missing.status, 404);
+  } finally {
+    await hub.stop();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
