@@ -21,6 +21,20 @@
   --color-text-on-brand: #f3eee1;
   --color-status-error: light-dark(#9a453c, #e7b6ae);
   --color-focus: light-dark(#2f4236, #f3eee1);
+  /* Illustration only (the Mochi buddy): never for UI, text or icons, like the beak amber. */
+  --color-illustration-line: #6b5a3e;
+  --color-illustration-fill: #faf6ec;
+  --color-illustration-wing: #d9cfb4;
+  --color-illustration-blush: #ebc7b4;
+  --color-illustration-beak: #e3b55b;
+  --color-illustration-halo: light-dark(transparent, #f3eee1);
+  /* Mini player face disc, one tint per buddy mood (same in both themes: the disc sits under the face). */
+  --color-mood-idle: #e9e1ca;
+  --color-mood-working: #dce7dd;
+  --color-mood-focus: #c8d8cc;
+  --color-mood-break: #dde0da;
+  --color-mood-nudging: #f1dcd4;
+  --color-mood-celebrating: #efe2bf;
   --radius-control: 8px;
   --radius-card: 14px;
   --radius-panel: 20px;

@@ -7,6 +7,8 @@ This is a proposal for founder review, not an implemented app theme. Open `revie
 - Quiet company; calm coaching without guilt or urgency.
 - Sage #5E7F6B, cream #F3EEE1, ink #2F4236 and sand #D9CFB4. No pure white or black.
 - Amber #E3B55B appears only on the bird's beak.
+- Mochi illustration colours (added 2026-12-06): soft brown line #6B5A3E and cheek #EBC7B4, plus the bird's cream #FAF6EC and sand wings. Illustration only, like the beak amber: never in UI, text or icons. A thin cream #F3EEE1 edge keeps the bird visible on dark pages.
+- Mini player mood discs (added 2026-12-06): idle #E9E1CA, working #DCE7DD, focus #C8D8CC, break #DDE0DA, nudging #F1DCD4, celebrating #EFE2BF, each with a symbol badge so mood never relies on colour alone.
 - Lowercase plover: Nunito 700 for the wordmark; Lexend for all other text.
 - Whole-bird thinking loader and ordinary check for completion; standalone eye is parked.
 - Accepted starting points: outlined lockups and deep-ink #243329 dark backgrounds with ink cards. Both can be refined.

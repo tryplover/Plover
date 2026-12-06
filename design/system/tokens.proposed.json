@@ -8,6 +8,24 @@
                                  "sand":  "#D9CFB4",
                                  "beakOnly":  "#E3B55B"
                              },
+                   "illustration":  {
+                                        "note":  "Mochi buddy only; never UI, text or icons (added 2026-12-06)",
+                                        "line":  "#6B5A3E",
+                                        "fill":  "#FAF6EC",
+                                        "wing":  "#D9CFB4",
+                                        "blush":  "#EBC7B4",
+                                        "beak":  "#E3B55B",
+                                        "darkHalo":  "#F3EEE1"
+                                    },
+                   "moodDisc":  {
+                                    "note":  "mini player face disc per mood, always with a symbol badge (added 2026-12-06)",
+                                    "idle":  "#E9E1CA",
+                                    "working":  "#DCE7DD",
+                                    "focus":  "#C8D8CC",
+                                    "break":  "#DDE0DA",
+                                    "nudging":  "#F1DCD4",
+                                    "celebrating":  "#EFE2BF"
+                                },
                    "font":  {
                                 "wordmark":  "Nunito",
                                 "wordmarkWeight":  700,
