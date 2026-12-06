@@ -20,9 +20,16 @@ Footguns specific to running pnpm in this repo's workspace (`extension/` package
 | `pnpm install` warns `Ignored build scripts`; `esbuild` binary not built                                                             | Add package to `onlyBuiltDependencies` in `pnpm-workspace.yaml`                                                                                                                                                                      |
 | `pnpm <anything>` → `Error when performing the request to https://registry.npmjs.org/pnpm/-/pnpm-10.26.0.tgz`, `ConnectTimeoutError` | Use global pnpm directly, not the corepack shim: `export PATH=~/Library/pnpm:$PATH` then `pnpm install`                                                                                                                              |
 | `pnpm test` (root) fails with `ERR_PNPM_UNEXPECTED_STORE`                                                                            | A non-corepack `pnpm` (e.g. Homebrew's, earlier on `$PATH`) shadows the pinned `packageManager` version; run `export PATH=~/Library/pnpm:$PATH` first so the correct pnpm (matching `packageManager` in root `package.json`) is used |
+| `bash setup.sh` → `EPERM: operation not permitted, mkdir 'D:'` (Windows) | `corepack enable` fails when Node is installed at a drive root. If `pnpm --version` is already the pinned version, skip it and run `pnpm install --frozen-lockfile` |
 | `vitest: not found` / `ERR_MODULE_NOT_FOUND` from `pnpm --filter ./extension exec vitest`, or `git commit` failing with `Command "lint-staged" not found` (husky pre-commit), in a fresh `git worktree` | Worktrees don't share `node_modules`; run `pnpm install` from the worktree root first (the WXT `postinstall` runs `wxt prepare`, about a minute) |
 
 ## Details
+
+### `setup.sh` fails at `corepack enable` on Windows
+
+**Symptom:** `EPERM: operation not permitted, mkdir 'D:'`, and `set -e` stops the script before the install.
+**Root cause:** `corepack enable` creates its shim folder next to `corepack`. With Node at `D:\`, that folder is the drive root.
+**Fix:** check `pnpm --version` against `packageManager`, then run `pnpm install --frozen-lockfile`.
 
 ### Filters must be path-based, not by name
 

@@ -1,6 +1,6 @@
 # Handoff: the Mochi bird
 
-Start here. Branch `design/mochi-bird`, local only (not pushed, no PR), built on PR #647's branch because the pencil
+Start here. Branch `design/mochi-bird` (pushed), built on PR #647's branch because the pencil
 scripts use `../sketched-bird-exploration/src`. This is design exploration: nothing here is in the extension.
 
 The main checkout hides `design/` (sparse checkout). Use a separate worktree and run
@@ -22,7 +22,16 @@ redrawn [`mochi-moods.png`](renders/mochi-moods.png), and the motion in
 
 The style explorations (rubber hose, mid-century, etc.) were not chosen; the plain Mochi line stays.
 
-## Where it stopped (2026-12-06)
+## Open now: the logo (2026-12-06)
+
+The owner looked at the six logo options and **has not chosen yet**. Keep all of them. See
+[logo-options](renders/logo-options.png) and [logo-sizes](renders/logo-sizes.png); the SVGs and scripts are in `logo/`.
+Claude's suggestion: L2 flat with the F1 favicon. Extension icons do not change until the owner chooses. The other open
+questions are at the end of `docs/plans/mochi-rollout.md`.
+
+## History: before the decision (2026-12-06)
+
+The sections below are older than the decision above. Where they say a choice is open, the decision above wins.
 
 The owner is choosing a new front-facing buddy, starting from their notebook sketch (`src/sketch.png`). The current bird
 is **Mochi**: a wide head with soft cheeks, sand cap and wings, plain dark eyes with no shine, amber beak, and solid lines
