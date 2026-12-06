@@ -1,0 +1,2 @@
+const m = require('./r5_plover.cjs').make({ mask: true, name: 'R5 Masked plover: poses + mood-cued glyph', idea: 'R4-A with one continuous sandy back, pose-driven moods (working leans into a step, focus hunkers, break stands on one leg, nudging hops and looks up, celebrating jumps with both wings) and a 30px glyph whose mood is shown by a shape cue as well as colour: progress arc (working), orange ring with ! badge (nudging), z (break), star (celebrating), lowered head on green (focus).' });
+module.exports = m;

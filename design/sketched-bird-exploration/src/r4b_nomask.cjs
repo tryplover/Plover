@@ -1,0 +1,1 @@
+module.exports = require('./r4_plover_study.cjs').make({ mask: false, name: 'R4-B Plover study, no mask', idea: 'Same anatomy and line as R4-A without the eye mask or forehead bar: plain dark eye on a white face.' });

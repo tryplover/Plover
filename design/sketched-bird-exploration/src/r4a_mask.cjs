@@ -1,0 +1,1 @@
+module.exports = require('./r4_plover_study.cjs').make({ mask: true, name: 'R4-A Plover study, with eye mask', idea: 'Big round head on a horizontal body, short orange beak with a black tip, orange legs. Black eye mask and forehead bar, dark band high under the chin. Hand-inked line: heavier on the shadow side, a gap and overshoot at the forehead, fills offset from the line.' });

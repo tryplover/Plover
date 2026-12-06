@@ -10,6 +10,7 @@ The starting brand direction is **quiet company**: sage and cream, a calm side-p
 - [HTML preview](logo-concepts/wordmark-draft/index.html) — open locally in a browser.
 - [Edge-motif study](brand/renders/edge-motif-study.png): landing-page, app and message-card layouts, pending review.
 - [Design handoff](HANDOFF.md) — locked decisions and remaining work.
+- [Sketched bird exploration](sketched-bird-exploration/README.md): December 2026 search for a hand-drawn buddy to replace the current art; current pick is the round graphite-pencil bird (`zd_pencil_v10`).
 - [Dark-mode comparison](brand/renders/dark-mode-compare.png): option A accepted as the starting treatment: deep-ink pages with ink cards.
 - [Brand direction board](brand/renders/brand-direction.png) — palette, light/dark treatments, voice and motifs.
 
