@@ -27,8 +27,8 @@ The style explorations (rubber hose, mid-century, etc.) were not chosen; the pla
 Mochi peeks from the bottom-right corner of the sage square, both eyes open, large, with the same brown brush line as the
 character. See [logo-chosen](renders/logo-chosen.png); files `logo/plover-mochi-*.svg`, drawn by `logo/peek.cjs`. How the
 owner got there: [logo-options](renders/logo-options.png), [logo-peek](renders/logo-peek.png),
-[logo-peek-eyes](renders/logo-peek-eyes.png). The extension icons are not changed yet (rollout PR 5). **Open:** on cream pages the corner
-vanishes, so B may need a thin edge ([logo-edge](renders/logo-edge.png)); the owner has not answered. The other open
+[logo-peek-eyes](renders/logo-peek-eyes.png). The extension icons are not changed yet (rollout PR 5). No edge: the owner saw that the corner
+vanishes on cream pages ([logo-edge](renders/logo-edge.png)) and kept plain B. The other open
 questions are at the end of `docs/plans/mochi-rollout.md`.
 
 ## History: before the decision (2026-12-06)
