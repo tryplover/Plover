@@ -67,16 +67,26 @@ public struct PloverButtonStyle: ButtonStyle {
     public init(_ kind: Kind = .brand) { self.kind = kind }
 
     public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 15, weight: .semibold))
-            .padding(.horizontal, 16)
-            .frame(minHeight: PloverTokens.controlSize)
-            .foregroundStyle(kind == .brand ? PloverTokens.onBrand : kind == .danger ? PloverTokens.danger : PloverTokens.ink)
-            .background(kind == .brand ? PloverTokens.sage : .clear, in: RoundedRectangle(cornerRadius: PloverTokens.radiusControl))
-            .overlay(RoundedRectangle(cornerRadius: PloverTokens.radiusControl)
-                .stroke(kind == .danger ? PloverTokens.danger : kind == .brand ? PloverTokens.sage : PloverTokens.border))
-            .opacity(configuration.isPressed ? 0.75 : 1)
-            .contentShape(Rectangle())
+        BodyView(configuration: configuration, kind: kind)
+    }
+
+    private struct BodyView: View {
+        @Environment(\.isEnabled) private var isEnabled
+        let configuration: Configuration
+        let kind: Kind
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 15, weight: .semibold))
+                .padding(.horizontal, 16)
+                .frame(minHeight: PloverTokens.controlSize)
+                .foregroundStyle(kind == .brand ? PloverTokens.onBrand : kind == .danger ? PloverTokens.danger : PloverTokens.ink)
+                .background(kind == .brand ? PloverTokens.sage : .clear, in: RoundedRectangle(cornerRadius: PloverTokens.radiusControl))
+                .overlay(RoundedRectangle(cornerRadius: PloverTokens.radiusControl)
+                    .stroke(kind == .danger ? PloverTokens.danger : kind == .brand ? PloverTokens.sage : PloverTokens.border))
+                .opacity(!isEnabled ? 0.42 : configuration.isPressed ? 0.75 : 1)
+                .contentShape(Rectangle())
+        }
     }
 }
 

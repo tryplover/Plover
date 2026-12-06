@@ -41,9 +41,30 @@ Task {
         print("No iOS screen capture device found. Plug in the iPad, unlock it and tap Trust.")
         exit(1)
     }
-    guard await AVCaptureDevice.requestAccess(for: .video) else {
+    let authStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    if authStatus == .denied || authStatus == .restricted {
         print("Camera access denied for this terminal (System Settings → Privacy & Security → Camera).")
         exit(1)
+    }
+    if authStatus == .notDetermined {
+        let granted: Bool? = await withTaskGroup(of: Bool?.self) { group in
+            group.addTask { await AVCaptureDevice.requestAccess(for: .video) }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(15))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        guard granted == true else {
+            if granted == nil {
+                print("Timed out waiting for macOS Camera permission prompt. Run interactively in Terminal and allow Camera access.")
+            } else {
+                print("Camera access denied for this terminal (System Settings → Privacy & Security → Camera).")
+            }
+            exit(1)
+        }
     }
     let hub = HubConfig(
         url: options["--hub"] ?? "http://127.0.0.1:47821", token: options["--token"],
