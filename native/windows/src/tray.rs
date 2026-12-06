@@ -19,6 +19,12 @@ pub struct MenuModel {
     pub status: String,
     pub focus_active: bool,
     pub mode_all: bool,
+    /// Universal Clipboard on.
+    pub clipboard_sync: bool,
+    /// "Copy Last Remote Clip" label detail (sender), if there is a clip.
+    pub last_clip_from: Option<String>,
+    /// "Open Last Handoff Link" label detail (title/host), if any.
+    pub last_handoff: Option<String>,
 }
 
 fn icon_for(state: BuddyState) -> HICON {
@@ -87,6 +93,18 @@ impl Tray {
         }
     }
 
+    /// Windows notification balloon (`NIF_INFO`).
+    pub fn balloon(&mut self, title: &str, body: &str) {
+        let mut nid = self.data("Plover");
+        nid.uFlags = NIF_INFO;
+        nid.dwInfoFlags = NIIF_INFO;
+        copy_tip(&mut nid.szInfoTitle, title);
+        copy_tip(&mut nid.szInfo, body);
+        unsafe {
+            let _ = Shell_NotifyIconW(NIM_MODIFY, &nid);
+        }
+    }
+
     pub fn is_added(&self) -> bool {
         self.added
     }
@@ -123,6 +141,22 @@ pub fn show_menu(owner: isize, m: &MenuModel) -> usize {
             add(MF_STRING, CMD_START_ALL, "Start focus — Block all apps (25 min)");
             add(MF_STRING, CMD_START_BLOCKLIST, "Start focus — Blocklist only (25 min)");
         }
+        add(MF_SEPARATOR, 0, "");
+        let grey = |on: bool| if on { MF_STRING } else { MF_STRING | MF_GRAYED };
+        match &m.last_clip_from {
+            Some(from) => add(MF_STRING, CMD_COPY_LAST_CLIP, &format!("Copy Last Remote Clip (from {from})")),
+            None => add(grey(false), CMD_COPY_LAST_CLIP, "Copy Last Remote Clip"),
+        }
+        match &m.last_handoff {
+            Some(what) => add(MF_STRING, CMD_OPEN_HANDOFF, &format!("Open Last Handoff Link ({what})")),
+            None => add(grey(false), CMD_OPEN_HANDOFF, "Open Last Handoff Link"),
+        }
+        add(MF_STRING, CMD_OPEN_DROPS, "Open Plover Drop Folder");
+        add(
+            if m.clipboard_sync { MF_STRING | MF_CHECKED } else { MF_STRING },
+            CMD_TOGGLE_CLIPBOARD,
+            "Toggle Universal Clipboard",
+        );
         add(MF_SEPARATOR, 0, "");
         add(MF_STRING, CMD_OPEN_HUB, "Open Hub dashboard");
         add(MF_SEPARATOR, 0, "");

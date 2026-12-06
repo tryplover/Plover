@@ -2,10 +2,16 @@
 
 pub mod blocker;
 pub mod buddy;
+pub mod clipboard;
+pub mod continuity;
 pub mod context;
+pub mod drops;
 pub mod gfx;
+pub mod handoff;
+pub mod hash;
 pub mod hosts;
 pub mod http;
+pub mod protocol;
 pub mod state;
 pub mod suspend;
 pub mod sync;

@@ -23,6 +23,23 @@ because the hub speaks plain HTTP on the tailnet).
 | Tray | `src/tray.rs` | Buddy icon. Menu: start focus (Block all / Blocklist, 25 min), switch mode, end focus, open hub dashboard, quit (quit always clears hosts and resumes processes). Survives an Explorer restart. Hotkey **Ctrl+Alt+P** toggles a 25-min Block-all focus. |
 | Screen context | `src/context.rs` | Background thread: process, title, and the browser URL host via UI Automation (Chrome/Edge/Brave/Firefox address bar), falling back to a domain parsed from the title. Published as `screenContext` with `source: "win32-uia"`. Optional GDI frame grab (`--capture`) that can POST to an `/api/infer-screen` endpoint. |
 
+## Plover Continuity
+
+Makes the PC part of the same ecosystem as the Mac, iPad and iPhone, through the
+hub's continuity endpoints (`POST /v1/clipboard`, `POST /v1/handoff`,
+`POST /v1/files`, `GET /v1/files/:id`, SSE `clipboard` / `handoff` / `file`).
+Older hubs without these fields still work: everything is optional on the wire.
+
+| Feature | Module | How |
+|---|---|---|
+| Wire types | `src/protocol.rs` | `ClipboardItem`, `FileDrop`, `LinkHandoff`, `HubEvent` (typed SSE: `State`, `Clipboard`, `File`, `Handoff`; unknown events skipped). `FocusSyncState` gains optional `clipboard`, `recentClips`, `handoffs`, `drops`. |
+| Universal Clipboard | `src/clipboard.rs` | `AddClipboardFormatListener` on the controller window (`WM_CLIPBOARDUPDATE`), sequence-number poll if that fails. Copy on Windows → `POST /v1/clipboard`; a clip from another device → written as `CF_UNICODETEXT`, so **Ctrl+V just works**. Loop suppression: SHA-256 of the last synced text (line endings normalised) + never applying clips whose `sourceDeviceId` is ours, so a remote clip never bounces back. Skips blank text, anything over 256 KB, unknown kinds, and password-manager copies (`ExcludeClipboardContentFromMonitorProcessing`). On by default; `--no-clipboard-sync` or the tray toggle turns it off. Clips older than daemon start aren't pasted over your clipboard. |
+| Plover Drop | `src/drops.rs` | **Drag files from Explorer onto the buddy** (`DragAcceptFiles` + `WM_DROPFILES`; UIPI filter opened so it also works when Plover runs elevated) → `POST /v1/files`. Incoming drops (to us or to everyone, not our own) are downloaded to `%USERPROFILE%\Downloads\Plover Drop` (`--drops-dir`), SHA-256 verified, written atomically, never overwriting (`name (1).ext`), once per drop id (ledger survives restarts), with a tray balloon "Plover Drop: <file> from <sender>". The sender's filename is reduced to one plain component: no `..`, separators, drive letters, ADS colons or reserved device names. Missed drops are caught up from `state.drops` (last 24 h). |
+| Link Handoff | `src/handoff.rs` | Incoming handoff → tray balloon; with `--auto-open-handoff` (or tray "Open Last Handoff Link") it opens via `ShellExecuteW`, **only** after strict validation: `http://` / `https://` with a real host, no whitespace/quotes/backslashes/control characters. `file:`, `javascript:`, `ms-settings:`, `cmd.exe`, `C:\…` and UNC paths are refused. |
+| Engine | `src/continuity.rs` | Routes hub events, dedups by id, runs transfers on worker threads; desktop effects go through a `ContinuitySink` (GUI: posted to the UI thread; tests: in-memory). |
+
+Tray additions: **Copy Last Remote Clip**, **Open Plover Drop Folder**, **Open Last Handoff Link**, **Toggle Universal Clipboard**.
+
 ## Run it
 
 ```powershell
@@ -48,6 +65,10 @@ Hub URL: `--hub` > `$env:PLOVER_SYNC_HUB` > `http://100.97.174.73:47821`. Token:
 | `--no-hosts` / `--hosts-file PATH` | Turn the hosts layer off / point it at another file (tests). |
 | `--status-file PATH` | Write live status JSON (focus, link, shield, hosts domains, suspended PIDs). |
 | `--run-for SECONDS` | Exit cleanly after N seconds (tests). |
+| `--send-file PATH` (repeatable) `[--target ID]` | Plover Drop a file to your other devices, print the drop JSON, exit. |
+| `--send-clip TEXT` | Put text on every device's clipboard and exit. |
+| `--handoff URL [--title T] [--target ID]` | Hand an http(s) link to your other devices (validated first) and exit. |
+| `--no-clipboard-sync` / `--auto-open-handoff` / `--drops-dir DIR` | Continuity options for the daemon. |
 
 The hosts layer needs an elevated process. Without it everything else still
 works and the device reports `blockingCapability: "win32-shield+hosts-needs-admin"`.
@@ -85,6 +106,8 @@ cargo test            # needs node on PATH for tests/hub_e2e.rs (skips otherwise
 | `tests/hosts.rs` | Idempotent add/update/remove on temp files, CRLF/LF preservation, injection rejected, backup, Drop cleanup during a panic, stale-block recovery, not-elevated → skipped, Enforcer cleanup; asserts the real system hosts file is byte-identical before/after. |
 | `tests/suspend.rs` | Real `ping` child: suspended → output stops; guard Drop → output resumes; emergency resume; journal recovery after a simulated hard kill; refuses self/system PIDs. |
 | `tests/sync_mock.rs` | In-process mock hub: SSE stream drop → fallback poll → reconnect → Live; remote change via SSE; PATCH; heartbeat body; offline toggle flushed when the hub appears. |
+| `tests/continuity.rs` | SHA-256 vectors, clipboard loop suppression (incoming clip not re-pushed, local change pushed, own/duplicate/stale/empty/oversized/unknown skipped), filename sanitisation (`../`, `\`, colons, reserved names, `CS341 Lecture 4.pdf` kept), drop receiver (hash mismatch rejected, ledger, no overwrite), handoff URL validation, old/new hub state JSON, typed SSE events. |
+| `tests/continuity_e2e.rs` | In-process mock hub with the continuity endpoints: the built binary's `--send-file` (byte-exact upload, headers), `--send-clip`, `--handoff` (invalid links never sent); the engine over live SSE: incoming files auto-downloaded byte-exact to a temp drops dir, traversal names contained, targeted/own drops ignored, no duplicates on snapshot replay; clipboard round trip without loops and with the toggle; handoff opens only validated web links, notify-only by default, old items not replayed. |
 | `tests/hub_e2e.rs` | Real `node services/sync-hub/server.mjs` (with a token): client auth/GET/PATCH/heartbeat/SSE, and the built `plover-windows.exe` (headless and GUI) connecting, heartbeating as `windows`, arming on `focusActive: true` (temp hosts file gets the block), clearing on `false`, and removing the block on exit while focus is still on. |
 
 `tests/support/start-hub.mjs` imports `createSyncHub` directly because

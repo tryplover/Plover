@@ -8,11 +8,14 @@ use crate::buddy::{self, BuddyState};
 use crate::gfx::*;
 use crate::win::*;
 use std::cell::RefCell;
+use std::path::PathBuf;
+use std::sync::Mutex;
 use std::time::Instant;
 use windows::core::w;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -32,6 +35,43 @@ struct Pill {
 
 thread_local! {
     static PILL: RefCell<Option<Pill>> = const { RefCell::new(None) };
+}
+
+/// Files dropped on the buddy, waiting for the controller to upload them.
+static DROPPED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// Takes the paths queued by `WM_DROPFILES`.
+pub fn take_dropped() -> Vec<PathBuf> {
+    std::mem::take(&mut *DROPPED.lock().unwrap())
+}
+
+const WM_COPYGLOBALDATA: u32 = 0x0049;
+
+/// Lets Explorer drop files on the buddy (Plover Drop). Plover often runs
+/// elevated for the hosts layer, and UIPI would otherwise silently block
+/// drag-and-drop from the non-elevated shell.
+fn accept_drops(hwnd: HWND) {
+    unsafe {
+        for m in [WM_DROPFILES, WM_COPYDATA, WM_COPYGLOBALDATA] {
+            let _ = ChangeWindowMessageFilterEx(hwnd, m, MSGFLT_ALLOW, None);
+        }
+        DragAcceptFiles(hwnd, true);
+    }
+}
+
+fn dropped_paths(hdrop: HDROP) -> Vec<PathBuf> {
+    unsafe {
+        let n = DragQueryFileW(hdrop, u32::MAX, None);
+        let mut out = Vec::new();
+        for i in 0..n {
+            let len = DragQueryFileW(hdrop, i, None) as usize;
+            let mut buf = vec![0u16; len + 1];
+            let got = DragQueryFileW(hdrop, i, Some(&mut buf)) as usize;
+            out.push(PathBuf::from(String::from_utf16_lossy(&buf[..got])));
+        }
+        DragFinish(hdrop);
+        out
+    }
 }
 
 const BASE_W: f32 = 196.0;
@@ -82,6 +122,7 @@ pub fn create(controller: isize) -> Option<isize> {
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         SetTimer(Some(hwnd), 1, 100, None);
     }
+    accept_drops(hwnd);
     render();
     Some(hwnd.0 as isize)
 }
@@ -250,6 +291,15 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
         WM_RBUTTONUP => {
             let controller = PILL.with(|p| p.borrow().as_ref().map(|x| x.controller).unwrap_or(0));
             post_cmd(controller, CMD_BUDDY_MENU);
+            LRESULT(0)
+        }
+        WM_DROPFILES => {
+            let files: Vec<PathBuf> = dropped_paths(HDROP(wp.0 as *mut _)).into_iter().filter(|p| p.is_file()).collect();
+            if !files.is_empty() {
+                DROPPED.lock().unwrap().extend(files);
+                let controller = PILL.with(|p| p.borrow().as_ref().map(|x| x.controller).unwrap_or(0));
+                post_cmd(controller, CMD_SEND_DROPPED);
+            }
             LRESULT(0)
         }
         WM_DPICHANGED => {

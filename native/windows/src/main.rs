@@ -8,7 +8,7 @@ use plover_windows::blocker::{decide, Target};
 use plover_windows::hosts::{self, HostsManager, HostsOutcome};
 use plover_windows::state::{now_ms, FocusSyncState};
 use plover_windows::sync::{patches, SyncClient, SyncWorker};
-use plover_windows::{context, safety, suspend};
+use plover_windows::{context, drops, handoff, safety, suspend};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -37,6 +37,17 @@ OPTIONS:
   --no-flush-dns           don't run ipconfig /flushdns after hosts edits
   --status-file <path>     write live enforcement status JSON here
   --run-for <seconds>      exit cleanly after N seconds (testing)
+
+PLOVER CONTINUITY:
+  --no-clipboard-sync      turn off Universal Clipboard (on by default)
+  --auto-open-handoff      open incoming handoff links in the browser automatically
+  --drops-dir <dir>        save incoming Plover Drop files here
+                           (default %USERPROFILE%\\Downloads\\Plover Drop)
+  --send-file <path>       upload a file to your other devices and exit (repeatable)
+  --send-clip <text>       put text on every device's clipboard and exit
+  --handoff <url>          hand an http(s) link to your other devices and exit
+  --title <text>           title for --handoff
+  --target <device-id>     only send --send-file / --handoff to this device
   -h, --help               this help
 ";
 
@@ -60,6 +71,14 @@ struct Args {
     flush_dns: bool,
     status_file: Option<PathBuf>,
     run_for: Option<u64>,
+    clipboard_sync: bool,
+    auto_open_handoff: bool,
+    drops_dir: Option<PathBuf>,
+    send_files: Vec<PathBuf>,
+    send_clip: Option<String>,
+    handoff: Option<String>,
+    title: Option<String>,
+    target: Option<String>,
 }
 
 fn parse() -> Result<Args, String> {
@@ -83,6 +102,14 @@ fn parse() -> Result<Args, String> {
         flush_dns: true,
         status_file: None,
         run_for: None,
+        clipboard_sync: true,
+        auto_open_handoff: false,
+        drops_dir: None,
+        send_files: Vec::new(),
+        send_clip: None,
+        handoff: None,
+        title: None,
+        target: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -107,6 +134,14 @@ fn parse() -> Result<Args, String> {
             "--no-flush-dns" => a.flush_dns = false,
             "--status-file" => a.status_file = Some(val("--status-file")?.into()),
             "--run-for" => a.run_for = Some(val("--run-for")?.parse().map_err(|_| "--run-for <seconds>")?),
+            "--no-clipboard-sync" => a.clipboard_sync = false,
+            "--auto-open-handoff" => a.auto_open_handoff = true,
+            "--drops-dir" => a.drops_dir = Some(val("--drops-dir")?.into()),
+            "--send-file" => a.send_files.push(val("--send-file")?.into()),
+            "--send-clip" => a.send_clip = Some(val("--send-clip")?),
+            "--handoff" => a.handoff = Some(val("--handoff")?),
+            "--title" => a.title = Some(val("--title")?),
+            "--target" => a.target = Some(val("--target")?),
             "-h" | "--help" => {
                 print!("{HELP}");
                 std::process::exit(0);
@@ -159,6 +194,10 @@ fn main() {
     if args.self_test {
         std::process::exit(self_test(&client));
     }
+    let device_name = format!("{} (Windows)", computer_name());
+    if !args.send_files.is_empty() || args.send_clip.is_some() || args.handoff.is_some() {
+        std::process::exit(continuity_cli(&args, &client, &device_id, &device_name));
+    }
     if args.end_focus {
         let w = SyncWorker::new(client.clone(), device_id.clone(), || {});
         let ok = w.patch_blocking(patches::end_focus(&format!("windows:{device_id}")));
@@ -169,7 +208,7 @@ fn main() {
     let hosts_path = if args.no_hosts { None } else { Some(args.hosts_file.clone().unwrap_or_else(hosts::system_hosts_path)) };
     let code = app::run(AppConfig {
         client,
-        device_name: format!("{} (Windows)", computer_name()),
+        device_name,
         device_id,
         hosts_path,
         flush_dns: args.flush_dns && args.hosts_file.is_none(),
@@ -179,8 +218,55 @@ fn main() {
         focus_all_minutes: args.focus_all,
         task: args.task,
         run_for: args.run_for.map(Duration::from_secs),
+        clipboard_sync: args.clipboard_sync,
+        auto_open_handoff: args.auto_open_handoff,
+        drops_dir: args.drops_dir.unwrap_or_else(drops::default_drops_dir),
     });
     std::process::exit(code);
+}
+
+/// `--send-file` / `--send-clip` / `--handoff`: one-shot, prints JSON results.
+fn continuity_cli(args: &Args, client: &SyncClient, device_id: &str, device_name: &str) -> i32 {
+    let mut fails = 0;
+    let target = args.target.as_deref();
+    for path in &args.send_files {
+        match client.upload_file(path, device_id, device_name, target) {
+            Ok(d) => println!("{}", serde_json::json!({ "sent": path.display().to_string(), "drop": d })),
+            Err(e) => {
+                eprintln!("send-file {}: {e}", path.display());
+                fails += 1;
+            }
+        }
+    }
+    if let Some(text) = &args.send_clip {
+        match client.push_clipboard(text, device_id, device_name) {
+            Ok(c) => println!("{}", serde_json::json!({ "clipboard": c })),
+            Err(e) => {
+                eprintln!("send-clip: {e}");
+                fails += 1;
+            }
+        }
+    }
+    if let Some(raw) = &args.handoff {
+        match handoff::validate_url(raw) {
+            Ok(url) => match client.push_handoff(&url, args.title.as_deref(), device_id, device_name, target) {
+                Ok(h) => println!("{}", serde_json::json!({ "handoff": h })),
+                Err(e) => {
+                    eprintln!("handoff: {e}");
+                    fails += 1;
+                }
+            },
+            Err(e) => {
+                eprintln!("handoff: {e}");
+                fails += 1;
+            }
+        }
+    }
+    if fails == 0 {
+        0
+    } else {
+        1
+    }
 }
 
 fn unblock(args: &Args) -> i32 {

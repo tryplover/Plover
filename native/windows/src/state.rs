@@ -3,6 +3,7 @@
 //! Mirrors `shared/sync-protocol/focus-sync-state.schema.json` field-for-field
 //! (camelCase on the wire). Unknown fields are ignored so newer hubs keep working.
 
+pub use crate::protocol::{ClipboardItem, FileDrop, LinkHandoff};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -82,6 +83,16 @@ pub struct FocusSyncState {
     /// domain -> epoch-ms until which the domain may be visited.
     pub peeks: BTreeMap<String, u64>,
     pub devices: BTreeMap<String, DeviceInfo>,
+    // ---- Plover Continuity (optional; absent on older hubs) ----
+    /// Latest Universal Clipboard item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clipboard: Option<ClipboardItem>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recent_clips: Vec<ClipboardItem>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub handoffs: Vec<LinkHandoff>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drops: Vec<FileDrop>,
 }
 
 pub const DEFAULT_BLOCKED_DOMAINS: &[&str] = &[
@@ -113,6 +124,10 @@ impl FocusSyncState {
             allowlisted_apps: DEFAULT_ALLOWLIST.iter().map(|s| s.to_string()).collect(),
             peeks: BTreeMap::new(),
             devices: BTreeMap::new(),
+            clipboard: None,
+            recent_clips: Vec::new(),
+            handoffs: Vec::new(),
+            drops: Vec::new(),
         }
     }
 

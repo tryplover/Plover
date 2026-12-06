@@ -8,7 +8,9 @@
 use crate::blocker::{decide, Enforcer, Verdict};
 use crate::buddy::BuddyState;
 use crate::buddy_window::{self, PillInfo};
+use crate::clipboard;
 use crate::context::{self, ContextMonitor};
+use crate::continuity::{Continuity, ContinuityConfig, ContinuitySink};
 use crate::hosts::HostsManager;
 use crate::shield_window::{self, ShieldInfo};
 use crate::state::{format_mmss, now_ms, BlockingMode};
@@ -16,6 +18,7 @@ use crate::sync::{patches, Heartbeat, Link, SyncClient, SyncWorker};
 use crate::tray::{self, MenuModel, Tray};
 use crate::win::*;
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -41,11 +44,52 @@ pub struct AppConfig {
     pub focus_all_minutes: Option<u64>,
     pub task: Option<String>,
     pub run_for: Option<Duration>,
+    /// Plover Continuity: Universal Clipboard on (`--no-clipboard-sync` = off).
+    pub clipboard_sync: bool,
+    /// Open incoming handoff links automatically (`--auto-open-handoff`).
+    pub auto_open_handoff: bool,
+    /// Where incoming Plover Drop files are saved.
+    pub drops_dir: PathBuf,
+}
+
+/// Work the sync threads hand to the UI thread.
+enum UiAction {
+    WriteClipboard(String),
+    Notify(String, String),
+    OpenUrl(String),
+}
+
+static UI_QUEUE: Mutex<VecDeque<UiAction>> = Mutex::new(VecDeque::new());
+
+/// `ContinuitySink` for the daemon: queue + `WM_APP_CONTINUITY`, so
+/// clipboard writes happen on the thread that owns the controller window.
+struct GuiSink;
+
+impl GuiSink {
+    fn push(a: UiAction) {
+        UI_QUEUE.lock().unwrap().push_back(a);
+        unsafe {
+            let _ = PostMessageW(Some(HWND(controller() as *mut _)), WM_APP_CONTINUITY, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+impl ContinuitySink for GuiSink {
+    fn write_clipboard(&self, text: &str) {
+        Self::push(UiAction::WriteClipboard(text.to_string()));
+    }
+    fn notify(&self, title: &str, body: &str) {
+        Self::push(UiAction::Notify(title.to_string(), body.to_string()));
+    }
+    fn open_url(&self, url: &str) {
+        Self::push(UiAction::OpenUrl(url.to_string()));
+    }
 }
 
 static CONTROLLER: AtomicIsize = AtomicIsize::new(0);
 const TIMER_RECONCILE: usize = 1;
 const TIMER_EXIT: usize = 2;
+const TIMER_CLIP_POLL: usize = 3;
 const HOTKEY_TOGGLE: i32 = 1;
 
 struct Blocked {
@@ -68,6 +112,10 @@ struct App {
     last_tip: String,
     hook: Option<HWINEVENTHOOK>,
     taskbar_created: u32,
+    continuity: Arc<Continuity>,
+    /// `AddClipboardFormatListener` worked; otherwise poll the sequence number.
+    clip_listener: bool,
+    clip_seq: u32,
 }
 
 thread_local! {
@@ -133,6 +181,28 @@ pub fn run(cfg: AppConfig) -> i32 {
             screen_context: m.screen_context(),
         });
     }
+    let continuity = Continuity::new(
+        cfg.client.clone(),
+        ContinuityConfig {
+            device_id: cfg.device_id.clone(),
+            device_name: cfg.device_name.clone(),
+            drops_dir: cfg.drops_dir.clone(),
+            clipboard_sync: cfg.clipboard_sync,
+            auto_open_handoff: cfg.auto_open_handoff,
+        },
+        Arc::new(GuiSink),
+    );
+    {
+        let c = continuity.clone();
+        worker.set_event_hook(move |ev| c.handle(ev));
+    }
+    let clip_listener = clipboard::add_listener(hwnd);
+    if !clip_listener {
+        log("clipboard listener unavailable; polling the clipboard every 500 ms");
+    }
+    unsafe {
+        SetTimer(Some(hwnd), TIMER_CLIP_POLL, 500, None);
+    }
     if let Some(mins) = cfg.focus_all_minutes {
         let p = patches::start_focus("all", mins, cfg.task.as_deref(), &format!("windows:{}", cfg.device_id));
         if worker.patch_blocking(p) {
@@ -174,6 +244,12 @@ pub fn run(cfg: AppConfig) -> i32 {
     }
     let taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
     log(&format!(
+        "continuity: clipboard={} auto-open-handoff={} drops={}",
+        cfg.clipboard_sync,
+        cfg.auto_open_handoff,
+        cfg.drops_dir.display()
+    ));
+    log(&format!(
         "daemon up: device={} hub={} mode={} hosts={} suspend={} hook={}",
         cfg.device_id,
         cfg.client.hub,
@@ -197,6 +273,9 @@ pub fn run(cfg: AppConfig) -> i32 {
             last_tip: String::new(),
             hook,
             taskbar_created,
+            continuity,
+            clip_listener,
+            clip_seq: clipboard::sequence_number(),
         })
     });
     with_app(|a| a.reconcile());
@@ -225,6 +304,7 @@ fn shutdown() {
     buddy_window::destroy();
     let app = APP.with(|a| a.borrow_mut().take());
     if let Some(mut app) = app {
+        clipboard::remove_listener(HWND(controller() as *mut _));
         if let Some(h) = app.hook.take() {
             unsafe {
                 let _ = UnhookWinEvent(h);
@@ -273,6 +353,25 @@ unsafe extern "system" fn controller_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
         WM_TIMER if wp.0 == TIMER_EXIT => {
             log("--run-for elapsed; exiting");
             PostQuitMessage(0);
+            LRESULT(0)
+        }
+        WM_CLIPBOARDUPDATE => {
+            with_app(|a| a.local_clipboard_changed());
+            LRESULT(0)
+        }
+        WM_TIMER if wp.0 == TIMER_CLIP_POLL => {
+            with_app(|a| {
+                if !a.clip_listener && clipboard::sequence_number() != a.clip_seq {
+                    a.local_clipboard_changed();
+                }
+            });
+            LRESULT(0)
+        }
+        WM_APP_CONTINUITY => {
+            let actions: Vec<UiAction> = UI_QUEUE.lock().unwrap().drain(..).collect();
+            for act in actions {
+                with_app(|a| a.ui_action(act));
+            }
             LRESULT(0)
         }
         WM_APP_SYNC => {
@@ -352,7 +451,53 @@ impl App {
         } else {
             format!("Plover is resting · {link}")
         };
-        MenuModel { status, focus_active: active, mode_all: st.blocking_mode == BlockingMode::All }
+        let c = &self.continuity;
+        MenuModel {
+            status,
+            focus_active: active,
+            mode_all: st.blocking_mode == BlockingMode::All,
+            clipboard_sync: c.clipboard_sync(),
+            last_clip_from: c.last_remote_clip().map(|x| x.sender().to_string()),
+            last_handoff: c.last_handoff().map(|h| {
+                let label = h.title.clone().filter(|t| !t.trim().is_empty()).unwrap_or(h.url.clone());
+                label.chars().take(40).collect()
+            }),
+        }
+    }
+
+    /// `WM_CLIPBOARDUPDATE` (or poll): read and maybe push.
+    fn local_clipboard_changed(&mut self) {
+        self.clip_seq = clipboard::sequence_number();
+        if !self.continuity.clipboard_sync() || clipboard::is_excluded() {
+            return;
+        }
+        let owner = HWND(controller() as *mut _);
+        if let Some(text) = clipboard::read_text(Some(owner)) {
+            self.continuity.on_local_clipboard(&text);
+        }
+    }
+
+    fn ui_action(&mut self, act: UiAction) {
+        match act {
+            UiAction::WriteClipboard(text) => {
+                let owner = HWND(controller() as *mut _);
+                if !clipboard::write_text(owner, &text) {
+                    log("could not write the Windows clipboard (held by another app)");
+                }
+                self.clip_seq = clipboard::sequence_number();
+            }
+            UiAction::Notify(title, body) => {
+                log(&format!("notify: {title} — {body}"));
+                if let Some(t) = &mut self.tray {
+                    t.balloon(&title, &body);
+                }
+            }
+            UiAction::OpenUrl(url) => {
+                if let Err(e) = crate::handoff::open_url(&url) {
+                    log(&format!("refused to open handoff link: {e}"));
+                }
+            }
+        }
     }
 
     fn command(&mut self, cmd: usize) {
@@ -380,6 +525,39 @@ impl App {
                 self.worker.patch(patches::end_focus(&by));
             }
             CMD_BACK_TO_WORK => self.back_to_work(),
+            CMD_COPY_LAST_CLIP => {
+                if !self.continuity.copy_last_remote_clip() {
+                    log("no remote clip yet");
+                }
+            }
+            CMD_OPEN_HANDOFF => {
+                if !self.continuity.open_last_handoff() {
+                    log("no handoff link yet");
+                }
+            }
+            CMD_TOGGLE_CLIPBOARD => {
+                let on = !self.continuity.clipboard_sync();
+                self.continuity.set_clipboard_sync(on);
+                if on {
+                    // Don't push whatever was copied while it was off.
+                    self.clip_seq = clipboard::sequence_number();
+                }
+            }
+            CMD_OPEN_DROPS => {
+                let dir = self.continuity.drops_dir().to_path_buf();
+                let _ = std::fs::create_dir_all(&dir);
+                let w = wide(&dir.to_string_lossy());
+                unsafe {
+                    ShellExecuteW(None, w!("open"), PCWSTR(w.as_ptr()), None, None, SW_SHOWNORMAL);
+                }
+            }
+            CMD_SEND_DROPPED => {
+                let files = buddy_window::take_dropped();
+                if !files.is_empty() {
+                    log(&format!("{} file(s) dropped on the buddy; sending", files.len()));
+                    self.continuity.send_files(files);
+                }
+            }
             CMD_OPEN_HUB => unsafe {
                 let url = wide(&self.cfg.client.hub);
                 ShellExecuteW(None, w!("open"), PCWSTR(url.as_ptr()), None, None, SW_SHOWNORMAL);

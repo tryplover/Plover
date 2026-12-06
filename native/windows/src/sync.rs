@@ -7,6 +7,7 @@
 //!   flushed to the hub when it comes back).
 
 use crate::http::{self, SseParser};
+use crate::protocol::{ClipboardItem, FileDrop, HubEvent, LinkHandoff};
 use crate::state::{now_ms, FocusSyncState, ScreenContext};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -21,6 +22,10 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(4);
 const SSE_IDLE_TIMEOUT: Duration = Duration::from_secs(20);
 const HEARTBEAT_EVERY: Duration = Duration::from_secs(10);
 const POLL_EVERY: Duration = Duration::from_secs(3);
+/// Per-read/write timeout for file uploads/downloads.
+const TRANSFER_TIMEOUT: Duration = Duration::from_secs(60);
+/// Hub's `POST /v1/files` limit.
+pub const MAX_DROP_BYTES: u64 = 50 * 1024 * 1024;
 
 #[derive(Debug)]
 pub enum SyncError {
@@ -133,6 +138,20 @@ impl SyncClient {
         stop: &AtomicBool,
         mut on_state: impl FnMut(FocusSyncState),
     ) -> Result<(), SyncError> {
+        self.stream_hub_events(stop, |ev| {
+            if let HubEvent::State(s) = ev {
+                on_state(*s)
+            }
+        })
+    }
+
+    /// Streams `/v1/events` as typed events (state, clipboard, file, handoff).
+    /// Unknown event names are skipped; malformed bodies are logged and skipped.
+    pub fn stream_hub_events(
+        &self,
+        stop: &AtomicBool,
+        mut on_event: impl FnMut(HubEvent),
+    ) -> Result<(), SyncError> {
         let mut headers = self.headers(false);
         headers.push(("Accept", "text/event-stream".to_string()));
         let (status, mut body) =
@@ -148,15 +167,131 @@ impl SyncClient {
                 return Ok(()); // server closed
             }
             if let Some(ev) = parser.feed_line(&line) {
-                if ev.event == "state" {
-                    match serde_json::from_str::<FocusSyncState>(&ev.data) {
-                        Ok(s) => on_state(s),
-                        Err(e) => eprintln!("[sync] ignoring malformed state event: {e}"),
-                    }
+                match HubEvent::from_sse(&ev) {
+                    Ok(Some(e)) => on_event(e),
+                    Ok(None) => {}
+                    Err(e) => eprintln!("[sync] ignoring malformed {} event: {e}", ev.event),
                 }
             }
         }
         Ok(())
+    }
+
+    // ---- Plover Continuity ----
+
+    /// Extracts `key` from `{ ok, <key>: {...} }`, or takes the whole body.
+    fn unwrap_field<T: serde::de::DeserializeOwned>(v: Value, key: &str) -> Result<T, SyncError> {
+        let inner = match v.get(key) {
+            Some(x) => x.clone(),
+            None => v,
+        };
+        Ok(serde_json::from_value(inner)?)
+    }
+
+    /// `POST /v1/clipboard` — share copied text/link with every device.
+    pub fn push_clipboard(&self, text: &str, source_id: &str, source_name: &str) -> Result<ClipboardItem, SyncError> {
+        let body = json!({ "text": text, "sourceDeviceId": source_id, "sourceDeviceName": source_name });
+        Self::unwrap_field(self.call("POST", "/v1/clipboard", Some(&body))?, "clipboard")
+    }
+
+    /// `POST /v1/handoff` — the caller validates the URL first.
+    pub fn push_handoff(
+        &self,
+        url: &str,
+        title: Option<&str>,
+        source_id: &str,
+        source_name: &str,
+        target: Option<&str>,
+    ) -> Result<LinkHandoff, SyncError> {
+        let body = json!({
+            "url": url,
+            "title": title,
+            "sourceDeviceId": source_id,
+            "sourceDeviceName": source_name,
+            "targetDeviceId": target,
+        });
+        Self::unwrap_field(self.call("POST", "/v1/handoff", Some(&body))?, "handoff")
+    }
+
+    /// `POST /v1/files` with a raw body (max 50 MB).
+    pub fn upload_bytes(
+        &self,
+        filename: &str,
+        mime: &str,
+        bytes: &[u8],
+        source_id: &str,
+        source_name: &str,
+        target: Option<&str>,
+    ) -> Result<FileDrop, SyncError> {
+        if bytes.len() as u64 > MAX_DROP_BYTES {
+            return Err(SyncError::Io(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("{filename} is {} bytes; Plover Drop limit is 50 MB", bytes.len()),
+            )));
+        }
+        let mut headers = self.headers(false);
+        headers.push(("Content-Type", mime.to_string()));
+        headers.push(("X-Plover-Filename", encode_path(filename)));
+        headers.push(("X-Plover-Sender-Id", encode_path(source_id)));
+        headers.push(("X-Plover-Sender-Name", encode_path(source_name)));
+        if let Some(t) = target.filter(|t| !t.is_empty()) {
+            headers.push(("X-Plover-Target-Id", encode_path(t)));
+        }
+        let url = format!("{}/v1/files", self.hub);
+        // One retry on a dropped connection (flaky Wi-Fi / tailnet, loaded loopback).
+        let resp = match http::request("POST", &url, &headers, Some(bytes), TRANSFER_TIMEOUT) {
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted) => {
+                thread::sleep(Duration::from_millis(250));
+                http::request("POST", &url, &headers, Some(bytes), TRANSFER_TIMEOUT)?
+            }
+            r => r?,
+        };
+        if !(200..300).contains(&resp.status) {
+            return Err(SyncError::Status(resp.status, resp.text()));
+        }
+        Self::unwrap_field(serde_json::from_slice(&resp.body)?, "drop")
+    }
+
+    /// Reads a local file and uploads it as a Plover Drop.
+    pub fn upload_file(
+        &self,
+        path: &std::path::Path,
+        source_id: &str,
+        source_name: &str,
+        target: Option<&str>,
+    ) -> Result<FileDrop, SyncError> {
+        let meta = std::fs::metadata(path)?;
+        if !meta.is_file() {
+            return Err(SyncError::Io(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("{} is not a file", path.display()),
+            )));
+        }
+        if meta.len() > MAX_DROP_BYTES {
+            return Err(SyncError::Io(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("{} is {} bytes; Plover Drop limit is 50 MB", path.display(), meta.len()),
+            )));
+        }
+        let bytes = std::fs::read(path)?;
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "file".into());
+        self.upload_bytes(&name, crate::drops::mime_for(&name), &bytes, source_id, source_name, target)
+    }
+
+    /// `GET /v1/files/:id` — raw bytes of a drop.
+    pub fn download_file(&self, drop: &FileDrop) -> Result<Vec<u8>, SyncError> {
+        // Only ever fetch from the hub's own /v1/files/ namespace.
+        let path = match drop.download_path.as_deref() {
+            Some(p) if p.starts_with("/v1/files/") && !p.contains("..") && !p.contains("://") => p.to_string(),
+            _ => format!("/v1/files/{}", encode_path(&drop.id)),
+        };
+        let mut headers = self.headers(false);
+        headers[0].1 = "*/*".into();
+        let resp = http::request("GET", &format!("{}{}", self.hub, path), &headers, None, TRANSFER_TIMEOUT)?;
+        if !(200..300).contains(&resp.status) {
+            return Err(SyncError::Status(resp.status, resp.text()));
+        }
+        Ok(resp.body)
     }
 }
 
@@ -191,6 +326,7 @@ pub struct SyncShared {
 
 type ChangeFn = dyn Fn() + Send + Sync;
 type HeartbeatFn = dyn Fn() -> Heartbeat + Send + Sync;
+type EventFn = dyn Fn(&HubEvent) + Send + Sync;
 
 pub struct SyncWorker {
     pub client: SyncClient,
@@ -200,6 +336,7 @@ pub struct SyncWorker {
     hb_wake: (Mutex<bool>, Condvar),
     on_change: Box<ChangeFn>,
     heartbeat_fn: Mutex<Option<Box<HeartbeatFn>>>,
+    event_fn: Mutex<Option<Arc<EventFn>>>,
 }
 
 impl SyncWorker {
@@ -217,11 +354,27 @@ impl SyncWorker {
             hb_wake: (Mutex::new(false), Condvar::new()),
             on_change: Box::new(on_change),
             heartbeat_fn: Mutex::new(None),
+            event_fn: Mutex::new(None),
         })
     }
 
     pub fn set_heartbeat_source(&self, f: impl Fn() -> Heartbeat + Send + Sync + 'static) {
         *self.heartbeat_fn.lock().unwrap() = Some(Box::new(f));
+    }
+
+    /// Receives every hub event: continuity events from the SSE stream, and
+    /// every state snapshot (SSE, fallback poll or heartbeat) so missed
+    /// continuity items are caught up from `state.drops` / `state.handoffs`.
+    /// Called on the sync threads.
+    pub fn set_event_hook(&self, f: impl Fn(&HubEvent) + Send + Sync + 'static) {
+        *self.event_fn.lock().unwrap() = Some(Arc::new(f));
+    }
+
+    fn emit(&self, ev: &HubEvent) {
+        let f = self.event_fn.lock().unwrap().clone();
+        if let Some(f) = f {
+            f(ev);
+        }
     }
 
     pub fn state(&self) -> FocusSyncState {
@@ -253,6 +406,9 @@ impl SyncWorker {
     }
 
     fn accept_remote(&self, remote: FocusSyncState) {
+        if self.event_fn.lock().unwrap().is_some() {
+            self.emit(&HubEvent::State(Box::new(remote.clone())));
+        }
         let changed = {
             let mut s = self.shared.lock().unwrap();
             if s.pending_patch.is_some() {
@@ -355,12 +511,15 @@ impl SyncWorker {
             }
             let me = Arc::clone(&self);
             let mut got_first = false;
-            let res = self.client.stream_events(&self.stop, |st| {
+            let res = self.client.stream_hub_events(&self.stop, |ev| {
                 if !got_first {
                     got_first = true;
                     me.set_link(Link::Live, None);
                 }
-                me.accept_remote(st);
+                match ev {
+                    HubEvent::State(st) => me.accept_remote(*st),
+                    other => me.emit(&other),
+                }
             });
             if self.stopped() {
                 break;
