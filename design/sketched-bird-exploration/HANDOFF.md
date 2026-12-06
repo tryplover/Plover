@@ -1,5 +1,8 @@
 # Handoff: sketched bird buddy
 
+> **Superseded (2026-12-06):** the owner chose the **Mochi** bird instead. See
+> [`design/mochi-bird-exploration/HANDOFF.md`](../mochi-bird-exploration/HANDOFF.md). This folder is kept as history.
+
 For whoever picks this up next, human or Claude. Start here, then read [`README.md`](README.md) for the full
 journey. Everything lives on branch `claude/exciting-knuth-q92e4v`, PR
 [tryplover/Plover#647](https://github.com/tryplover/Plover/pull/647).

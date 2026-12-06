@@ -6,6 +6,21 @@ scripts use `../sketched-bird-exploration/src`. This is design exploration: noth
 The main checkout hides `design/` (sparse checkout). Use a separate worktree and run
 `git sparse-checkout set --no-cone '/*'` in it, or read files with `git show design/mochi-bird:<path>`.
 
+## Decision (2026-12-06): Mochi is Plover's design
+
+The owner chose **Mochi** as the buddy design: "I love the Mochi design ... I want to use it as our design now."
+The chosen look is the suggested Mochi in [`pick.png`](renders/pick.png): **H8 Baby head, T2 eyes, V4 Brush line,
+soft brown line** (the `LOOK` object in `src/pose.cjs` and `src/pose-wings.cjs`), with the six moods in
+[`mochi-moods.png`](renders/mochi-moods.png). This replaces the earlier pencil-bird pick in
+`design/sketched-bird-exploration/`.
+
+**Still open: the raised wing for nudging and celebrating.** The owner is choosing between **W4 Flap** and
+**W1 Mitten**, and wants to see them animated first; W7/W8 (Hand up) is ruled out. See
+[`mochi-wings-anim.mp4`](renders/mochi-wings-anim.mp4) (also `.gif`), drawn by `src/animate.cjs`, and the stills in
+[`mochi-wings-top.png`](renders/mochi-wings-top.png).
+
+The style explorations (rubber hose, mid-century, etc.) were not chosen; the plain Mochi line stays.
+
 ## Where it stopped (2026-12-06)
 
 The owner is choosing a new front-facing buddy, starting from their notebook sketch (`src/sketch.png`). The current bird
