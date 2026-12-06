@@ -1,0 +1,745 @@
+#!/usr/bin/env node
+import crypto from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+
+const DEFAULT_DOMAINS = [
+  "youtube.com",
+  "reddit.com",
+  "x.com",
+  "instagram.com",
+  "tiktok.com",
+  "facebook.com",
+];
+
+const DEFAULT_ALLOWLIST = [
+  "com.tryplover.plover",
+  "com.apple.dt.Xcode",
+  "com.microsoft.VSCode",
+  "com.apple.Terminal",
+  "com.googlecode.iterm2",
+  "code.exe",
+  "windowsterminal.exe",
+  "plover-windows.exe",
+];
+
+const WS_MAGIC_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+const DEVICE_STALE_MS = 45_000;
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+export function normalizeDomain(raw) {
+  if (typeof raw !== "string") return null;
+  let value = raw.trim().toLowerCase();
+  if (!value) return null;
+  const shortcuts = {
+    yt: "youtube.com",
+    fb: "facebook.com",
+    ig: "instagram.com",
+    insta: "instagram.com",
+    x: "x.com",
+    tw: "x.com",
+  };
+  if (shortcuts[value]) return shortcuts[value];
+  value = value.replace(/^[a-z]+:\/\//, "").split(/[/?#]/)[0];
+  value = value.replace(/^www\./, "").replace(/:\d+$/, "");
+  if (!value.includes(".")) value = `${value}.com`;
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(value)) return null;
+  return value;
+}
+
+export function createInitialState(now = Date.now()) {
+  return {
+    version: 1,
+    revision: 0,
+    updatedAt: now,
+    updatedBy: "sync-hub",
+    focusActive: false,
+    blockingMode: "all",
+    startedAt: null,
+    endsAt: null,
+    taskTitle: null,
+    stepTitle: null,
+    blockedDomains: [...DEFAULT_DOMAINS],
+    allowlistedApps: [...DEFAULT_ALLOWLIST],
+    peeks: {},
+    devices: {},
+  };
+}
+
+function encodeWsFrame(opcode, payloadBuffer) {
+  const len = payloadBuffer.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.alloc(2);
+    header[0] = 0x80 | opcode;
+    header[1] = len;
+  } else if (len < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x80 | opcode;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x80 | opcode;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  return Buffer.concat([header, payloadBuffer]);
+}
+
+function parseWsFrames(buffer) {
+  const frames = [];
+  let offset = 0;
+  while (offset + 2 <= buffer.length) {
+    const b0 = buffer[offset];
+    const b1 = buffer[offset + 1];
+    const opcode = b0 & 0x0f;
+    const masked = (b1 & 0x80) !== 0;
+    let payloadLen = b1 & 0x7f;
+    let pos = offset + 2;
+    if (payloadLen === 126) {
+      if (pos + 2 > buffer.length) break;
+      payloadLen = buffer.readUInt16BE(pos);
+      pos += 2;
+    } else if (payloadLen === 127) {
+      if (pos + 8 > buffer.length) break;
+      payloadLen = Number(buffer.readBigUInt64BE(pos));
+      pos += 8;
+    }
+    const maskLen = masked ? 4 : 0;
+    if (pos + maskLen + payloadLen > buffer.length) break;
+    const mask = masked ? buffer.subarray(pos, pos + 4) : null;
+    pos += maskLen;
+    const payload = Buffer.from(buffer.subarray(pos, pos + payloadLen));
+    if (mask) {
+      for (let i = 0; i < payload.length; i++) {
+        payload[i] ^= mask[i % 4];
+      }
+    }
+    frames.push({ opcode, payload });
+    offset = pos + payloadLen;
+  }
+  return { frames, remaining: buffer.subarray(offset) };
+}
+
+function renderDashboardHtml(tokenRequired) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Plover Cross-Device Focus Hub</title>
+<style>
+  :root {
+    --bg: #f3eee1; --surface: #faf6ec; --ink: #2f4236; --sand: #d9cfb4;
+    --sage: #5e7f6b; --danger: #9a453c; --amber: #e3b55b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #243329; --surface: #2f4236; --ink: #f3eee1; --sand: rgba(217,207,180,0.28);
+      --sage: #a8c9b3; --danger: #e7b6ae; --amber: #e3b55b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); padding: 24px; }
+  .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--sand); border-radius: 14px; padding: 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .btn { cursor: pointer; border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; border: 1px solid var(--sand); background: transparent; color: var(--ink); min-height: 44px; }
+  .btn-brand { background: #5e7f6b; color: #f3eee1; border-color: #5e7f6b; }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--sand); }
+  .pill.on { background: #5e7f6b; color: #f3eee1; border-color: #5e7f6b; }
+  .devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .dev { border: 1px solid var(--sand); border-radius: 12px; padding: 14px; display: grid; gap: 6px; }
+  .muted { opacity: 0.72; font-size: 13px; }
+  input, select { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--sand); background: var(--bg); color: var(--ink); font-size: 14px; min-height: 44px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  img.thumb { width: 100%; border-radius: 8px; border: 1px solid var(--sand); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="muted">PLOVER CROSS-DEVICE HUB</div>
+        <h1 style="margin:4px 0 0;font-size:24px" id="statusTitle">Connecting…</h1>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="pill" id="modePill">—</span>
+        <span class="pill mono" id="timerPill">—</span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <input id="taskInput" placeholder="What are you working on?" style="flex:1;min-width:220px" />
+      <select id="modeSelect">
+        <option value="all">Block ALL screen time (allowlist only)</option>
+        <option value="blocklist">Blocklist only</option>
+      </select>
+      <select id="minsSelect">
+        <option value="25">25 min</option>
+        <option value="50">50 min</option>
+        <option value="15">15 min</option>
+        <option value="5">5 min (test)</option>
+      </select>
+      <button class="btn btn-brand" id="startBtn">Lock in all devices</button>
+      <button class="btn btn-danger" id="stopBtn" style="display:none">End focus</button>
+    </div>
+    ${tokenRequired ? '<div style="margin-top:12px"><input id="tokenInput" placeholder="Bearer token" style="width:260px" /></div>' : ""}
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:12px">
+      <strong>Connected Devices &amp; Live Screen Context</strong>
+      <span class="muted" id="revLabel">rev 0</span>
+    </div>
+    <div class="devices" id="devicesGrid"></div>
+  </div>
+</div>
+<script>
+  let state = null;
+  const authHeaders = () => {
+    const t = document.getElementById("tokenInput")?.value?.trim();
+    return t ? { Authorization: "Bearer " + t } : {};
+  };
+  function fmtLeft(endsAt) {
+    if (!endsAt) return "Idle";
+    const s = Math.max(0, Math.floor((endsAt - Date.now()) / 1000));
+    const m = Math.floor(s / 60), r = s % 60;
+    return m + ":" + String(r).padStart(2, "0");
+  }
+  function render() {
+    if (!state) return;
+    document.getElementById("statusTitle").textContent = state.focusActive
+      ? ("Focus ON" + (state.taskTitle ? " — " + state.taskTitle : ""))
+      : "Plover is resting";
+    const mp = document.getElementById("modePill");
+    mp.textContent = state.blockingMode === "all" ? "Block ALL" : "Blocklist";
+    mp.className = "pill" + (state.focusActive ? " on" : "");
+    document.getElementById("timerPill").textContent = state.focusActive ? fmtLeft(state.endsAt) : "Idle";
+    document.getElementById("stopBtn").style.display = state.focusActive ? "" : "none";
+    document.getElementById("revLabel").textContent = "rev " + state.revision;
+    const grid = document.getElementById("devicesGrid");
+    const list = Object.values(state.devices || {});
+    if (!list.length) {
+      grid.innerHTML = '<div class="muted">No devices reporting yet. Open Plover on macOS, iPad, iPhone, or Windows.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(d => {
+      const ctx = d.screenContext;
+      const ctxLine = ctx ? [ctx.app, ctx.title, ctx.summary || ctx.ocrSnippet].filter(Boolean).join(" · ") : "No screen context yet";
+      return '<div class="dev">' +
+        '<div class="row"><strong>' + d.name + '</strong><span class="pill ' + (d.shieldActive ? 'on' : '') + '">' + d.platform + (d.shieldActive ? ' · SHIELD' : '') + '</span></div>' +
+        '<div class="muted">' + (d.online ? 'Online' : 'Stale') + ' · ' + (d.blockingCapability || 'ready') + '</div>' +
+        '<div style="font-size:13px">' + ctxLine.replace(/</g, "&lt;") + '</div>' +
+        (ctx?.source ? '<div class="muted mono">source: ' + ctx.source + '</div>' : '') +
+      '</div>';
+    }).join("");
+  }
+  async function patch(body) {
+    const res = await fetch("/v1/state", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) { state = await res.json(); render(); }
+  }
+  document.getElementById("startBtn").onclick = () => {
+    const mins = Number(document.getElementById("minsSelect").value || 25);
+    const now = Date.now();
+    patch({
+      updatedBy: "web-dashboard",
+      focusActive: true,
+      blockingMode: document.getElementById("modeSelect").value,
+      startedAt: now,
+      endsAt: now + mins * 60_000,
+      taskTitle: document.getElementById("taskInput").value.trim() || "Deep work session",
+    });
+  };
+  document.getElementById("stopBtn").onclick = () => patch({
+    updatedBy: "web-dashboard",
+    focusActive: false,
+    startedAt: null,
+    endsAt: null,
+  });
+  function connect() {
+    fetch("/v1/state", { headers: authHeaders() }).then(r => r.json()).then(s => { state = s; render(); });
+    const es = new EventSource("/v1/events");
+    es.addEventListener("state", e => { state = JSON.parse(e.data); render(); });
+  }
+  connect();
+  setInterval(render, 1000);
+</script>
+</body>
+</html>`;
+}
+
+export function createSyncHub(options = {}) {
+  const host = options.host ?? process.env.PLOVER_SYNC_HOST ?? "0.0.0.0";
+  const port = Number(options.port ?? process.env.PLOVER_SYNC_PORT ?? 47821);
+  const token = options.token ?? process.env.PLOVER_SYNC_TOKEN ?? "";
+  const stateFile =
+    options.stateFile ??
+    process.env.PLOVER_SYNC_STATE_FILE ??
+    path.join(os.homedir(), ".plover", "sync-state.json");
+  const nowFn = options.now ?? (() => Date.now());
+
+  let state = createInitialState(nowFn());
+  const latestThumbnails = new Map();
+  const sseClients = new Set();
+  const wsClients = new Set();
+
+  if (stateFile && fs.existsSync(stateFile)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+      if (parsed && parsed.version === 1) {
+        state = { ...createInitialState(nowFn()), ...parsed };
+      }
+    } catch {
+      // Ignore corrupt state file and start clean
+    }
+  }
+
+  function persistState() {
+    if (!stateFile) return;
+    try {
+      fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+      const tmp = `${stateFile}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
+      fs.renameSync(tmp, stateFile);
+    } catch {
+      // Non-fatal in prototype
+    }
+  }
+
+  function snapshotWithPresence() {
+    const now = nowFn();
+    const devices = {};
+    for (const [id, dev] of Object.entries(state.devices)) {
+      devices[id] = {
+        ...dev,
+        online: now - (dev.lastSeen ?? 0) <= DEVICE_STALE_MS,
+      };
+    }
+    return { ...state, devices };
+  }
+
+  function broadcastState() {
+    const snap = snapshotWithPresence();
+    const payload = JSON.stringify(snap);
+    const sseChunk = `event: state\ndata: ${payload}\n\n`;
+    for (const res of sseClients) {
+      try {
+        res.write(sseChunk);
+      } catch {
+        sseClients.delete(res);
+      }
+    }
+    const wsPayload = Buffer.from(JSON.stringify({ type: "state", data: snap }), "utf8");
+    const frame = encodeWsFrame(0x1, wsPayload);
+    for (const socket of wsClients) {
+      try {
+        socket.write(frame);
+      } catch {
+        wsClients.delete(socket);
+      }
+    }
+  }
+
+  function reconcileExpiries() {
+    const now = nowFn();
+    let changed = false;
+    if (state.focusActive && typeof state.endsAt === "number" && now >= state.endsAt) {
+      state.focusActive = false;
+      state.startedAt = null;
+      state.endsAt = null;
+      state.peeks = {};
+      state.updatedBy = "sync-hub:timer";
+      state.updatedAt = now;
+      state.revision += 1;
+      changed = true;
+    }
+    for (const [domain, until] of Object.entries(state.peeks)) {
+      if (typeof until !== "number" || now >= until) {
+        delete state.peeks[domain];
+        state.updatedAt = now;
+        state.revision += 1;
+        changed = true;
+      }
+    }
+    if (changed) {
+      persistState();
+      broadcastState();
+    }
+    return changed;
+  }
+
+  function applyPatch(patch) {
+    const now = nowFn();
+    if (typeof patch.focusActive === "boolean") {
+      state.focusActive = patch.focusActive;
+      if (!patch.focusActive) {
+        state.startedAt = null;
+        state.endsAt = null;
+        state.peeks = {};
+      }
+    }
+    if (patch.blockingMode === "all" || patch.blockingMode === "blocklist") {
+      state.blockingMode = patch.blockingMode;
+    }
+    if ("startedAt" in patch && (typeof patch.startedAt === "number" || patch.startedAt === null)) {
+      state.startedAt = patch.startedAt;
+    }
+    if ("endsAt" in patch && (typeof patch.endsAt === "number" || patch.endsAt === null)) {
+      state.endsAt = patch.endsAt;
+    }
+    if ("taskTitle" in patch && (typeof patch.taskTitle === "string" || patch.taskTitle === null)) {
+      state.taskTitle = patch.taskTitle;
+    }
+    if ("stepTitle" in patch && (typeof patch.stepTitle === "string" || patch.stepTitle === null)) {
+      state.stepTitle = patch.stepTitle;
+    }
+    if (Array.isArray(patch.blockedDomains)) {
+      const normalized = new Set();
+      for (const d of patch.blockedDomains) {
+        const clean = normalizeDomain(d);
+        if (clean) normalized.add(clean);
+      }
+      state.blockedDomains = [...normalized];
+    }
+    if (Array.isArray(patch.allowlistedApps)) {
+      state.allowlistedApps = [
+        ...new Set(patch.allowlistedApps.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim())),
+      ];
+    }
+    if (patch.peeks && typeof patch.peeks === "object" && !Array.isArray(patch.peeks)) {
+      const nextPeeks = {};
+      for (const [k, v] of Object.entries(patch.peeks)) {
+        const clean = normalizeDomain(k);
+        if (clean && typeof v === "number" && v > now) {
+          nextPeeks[clean] = v;
+        }
+      }
+      state.peeks = nextPeeks;
+    }
+    if (typeof patch.updatedBy === "string" && patch.updatedBy.trim()) {
+      state.updatedBy = patch.updatedBy.trim();
+    }
+    state.updatedAt = now;
+    state.revision += 1;
+    persistState();
+    broadcastState();
+    return snapshotWithPresence();
+  }
+
+  function upsertDevice(deviceId, body) {
+    const now = nowFn();
+    const prev = state.devices[deviceId] ?? {
+      deviceId,
+      name: deviceId,
+      platform: "macos",
+      online: true,
+      lastSeen: now,
+      shieldActive: false,
+      blockingCapability: null,
+      screenContext: null,
+    };
+    const next = {
+      ...prev,
+      deviceId,
+      name: typeof body.name === "string" && body.name.trim() ? body.name.trim() : prev.name,
+      platform: ["macos", "ipados", "ios", "windows", "chrome"].includes(body.platform)
+        ? body.platform
+        : prev.platform,
+      online: true,
+      lastSeen: now,
+      shieldActive: typeof body.shieldActive === "boolean" ? body.shieldActive : prev.shieldActive,
+      blockingCapability:
+        typeof body.blockingCapability === "string" ? body.blockingCapability : prev.blockingCapability,
+      screenContext:
+        body.screenContext && typeof body.screenContext === "object"
+          ? {
+              app: body.screenContext.app ?? null,
+              title: body.screenContext.title ?? null,
+              urlHost: body.screenContext.urlHost ?? null,
+              ocrSnippet:
+                typeof body.screenContext.ocrSnippet === "string"
+                  ? body.screenContext.ocrSnippet.slice(0, 800)
+                  : null,
+              summary:
+                typeof body.screenContext.summary === "string"
+                  ? body.screenContext.summary.slice(0, 500)
+                  : null,
+              source: body.screenContext.source ?? null,
+              confidence:
+                typeof body.screenContext.confidence === "number" ? body.screenContext.confidence : null,
+              capturedAt:
+                typeof body.screenContext.capturedAt === "number" ? body.screenContext.capturedAt : now,
+            }
+          : prev.screenContext,
+    };
+    if (typeof body.thumbnailBase64 === "string" && body.thumbnailBase64.length < 1_500_000) {
+      latestThumbnails.set(deviceId, {
+        mimeType: body.thumbnailMimeType || "image/jpeg",
+        base64: body.thumbnailBase64,
+        capturedAt: now,
+      });
+    }
+    const meaningfulChange =
+      prev.shieldActive !== next.shieldActive ||
+      prev.name !== next.name ||
+      JSON.stringify(prev.screenContext) !== JSON.stringify(next.screenContext) ||
+      !state.devices[deviceId];
+    state.devices[deviceId] = next;
+    if (meaningfulChange) {
+      state.revision += 1;
+      state.updatedAt = now;
+      persistState();
+      broadcastState();
+    }
+    return next;
+  }
+
+  function isAuthorized(req, url) {
+    if (!token) return true;
+    const header = req.headers.authorization || "";
+    if (header === `Bearer ${token}`) return true;
+    if (url.searchParams.get("token") === token) return true;
+    return false;
+  }
+
+  function readJsonBody(req) {
+    return new Promise((resolve, reject) => {
+      const chunks = [];
+      let total = 0;
+      req.on("data", (chunk) => {
+        total += chunk.length;
+        if (total > MAX_BODY_BYTES) {
+          reject(new Error("Payload too large"));
+          req.destroy();
+          return;
+        }
+        chunks.push(chunk);
+      });
+      req.on("end", () => {
+        if (!chunks.length) return resolve({});
+        try {
+          resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+        } catch {
+          reject(new Error("Invalid JSON"));
+        }
+      });
+      req.on("error", reject);
+    });
+  }
+
+  function sendJson(res, status, data) {
+    res.writeHead(status, {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+    });
+    res.end(JSON.stringify(data));
+  }
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+      });
+      res.end();
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(renderDashboardHtml(Boolean(token)));
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/v1/health") {
+      reconcileExpiries();
+      sendJson(res, 200, {
+        ok: true,
+        revision: state.revision,
+        clients: sseClients.size + wsClients.size,
+        devices: Object.keys(state.devices).length,
+      });
+      return;
+    }
+
+    if (!isAuthorized(req, url)) {
+      sendJson(res, 401, { error: "Unauthorized" });
+      return;
+    }
+
+    reconcileExpiries();
+
+    if (req.method === "GET" && url.pathname === "/v1/state") {
+      sendJson(res, 200, snapshotWithPresence());
+      return;
+    }
+
+    if (req.method === "PATCH" && url.pathname === "/v1/state") {
+      try {
+        const patch = await readJsonBody(req);
+        const updated = applyPatch(patch);
+        sendJson(res, 200, updated);
+      } catch (err) {
+        sendJson(res, 400, { error: err.message });
+      }
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/v1/events") {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+        "Access-Control-Allow-Origin": "*",
+      });
+      res.write(`event: state\ndata: ${JSON.stringify(snapshotWithPresence())}\n\n`);
+      sseClients.add(res);
+      req.on("close", () => sseClients.delete(res));
+      return;
+    }
+
+    const heartbeatMatch = url.pathname.match(/^\/v1\/devices\/([^/]+)\/heartbeat$/);
+    if (req.method === "POST" && heartbeatMatch) {
+      const deviceId = decodeURIComponent(heartbeatMatch[1]);
+      try {
+        const body = await readJsonBody(req);
+        const device = upsertDevice(deviceId, body);
+        sendJson(res, 200, { ok: true, device, state: snapshotWithPresence() });
+      } catch (err) {
+        sendJson(res, 400, { error: err.message });
+      }
+      return;
+    }
+
+    const thumbMatch = url.pathname.match(/^\/v1\/devices\/([^/]+)\/thumbnail$/);
+    if (req.method === "GET" && thumbMatch) {
+      const deviceId = decodeURIComponent(thumbMatch[1]);
+      const thumb = latestThumbnails.get(deviceId);
+      if (!thumb) {
+        sendJson(res, 404, { error: "No thumbnail" });
+        return;
+      }
+      sendJson(res, 200, thumb);
+      return;
+    }
+
+    sendJson(res, 404, { error: "Not found" });
+  });
+
+  server.on("upgrade", (req, socket) => {
+    const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    if (url.pathname !== "/v1/ws" || !isAuthorized(req, url)) {
+      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    const key = req.headers["sec-websocket-key"];
+    if (!key) {
+      socket.write("HTTP/1.1 400 Bad Request\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    const accept = crypto.createHash("sha1").update(key + WS_MAGIC_GUID).digest("base64");
+    socket.write(
+      [
+        "HTTP/1.1 101 Switching Protocols",
+        "Upgrade: websocket",
+        "Connection: Upgrade",
+        `Sec-WebSocket-Accept: ${accept}`,
+        "\r\n",
+      ].join("\r\n"),
+    );
+
+    wsClients.add(socket);
+    const initial = Buffer.from(
+      JSON.stringify({ type: "state", data: snapshotWithPresence() }),
+      "utf8",
+    );
+    socket.write(encodeWsFrame(0x1, initial));
+
+    let rx = Buffer.alloc(0);
+    socket.on("data", (chunk) => {
+      rx = Buffer.concat([rx, chunk]);
+      const { frames, remaining } = parseWsFrames(rx);
+      rx = remaining;
+      for (const frame of frames) {
+        if (frame.opcode === 0x8) {
+          wsClients.delete(socket);
+          socket.end(encodeWsFrame(0x8, Buffer.alloc(0)));
+          return;
+        }
+        if (frame.opcode === 0x9) {
+          socket.write(encodeWsFrame(0xa, frame.payload));
+          continue;
+        }
+        if (frame.opcode === 0x1) {
+          try {
+            const msg = JSON.parse(frame.payload.toString("utf8"));
+            if (msg.type === "ping") {
+              socket.write(encodeWsFrame(0x1, Buffer.from(JSON.stringify({ type: "pong" }))));
+            } else if (msg.type === "patch" && msg.data) {
+              applyPatch(msg.data);
+            } else if (msg.type === "heartbeat" && msg.deviceId && msg.data) {
+              upsertDevice(msg.deviceId, msg.data);
+            }
+          } catch {
+            // Ignore malformed client frame
+          }
+        }
+      }
+    });
+    socket.on("close", () => wsClients.delete(socket));
+    socket.on("error", () => wsClients.delete(socket));
+  });
+
+  const tickInterval = setInterval(() => {
+    reconcileExpiries();
+    for (const res of sseClients) {
+      try {
+        res.write(": keepalive\n\n");
+      } catch {
+        sseClients.delete(res);
+      }
+    }
+  }, 5_000);
+  tickInterval.unref();
+
+  return {
+    server,
+    applyPatch,
+    reconcileExpiries,
+    getState: snapshotWithPresence,
+    async start() {
+      await new Promise((resolve) => server.listen(port, host, resolve));
+      const addr = server.address();
+      return { host, port: typeof addr === "object" && addr ? addr.port : port };
+    },
+    async stop() {
+      clearInterval(tickInterval);
+      for (const res of sseClients) res.end();
+      sseClients.clear();
+      for (const sock of wsClients) sock.destroy();
+      wsClients.clear();
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const hub = createSyncHub();
+  hub.start().then(({ host, port }) => {
+    console.log(`[plover-sync-hub] listening on http://${host}:${port}`);
+  });
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tryplover.com/schemas/focus-sync-state.v1.json",
+  "title": "Plover FocusSyncState v1",
+  "type": "object",
+  "required": [
+    "version",
+    "revision",
+    "updatedAt",
+    "updatedBy",
+    "focusActive",
+    "blockingMode",
+    "blockedDomains",
+    "allowlistedApps",
+    "peeks",
+    "devices"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "revision": { "type": "integer", "minimum": 0 },
+    "updatedAt": { "type": "integer", "minimum": 0 },
+    "updatedBy": { "type": "string" },
+    "focusActive": { "type": "boolean" },
+    "blockingMode": { "enum": ["all", "blocklist"] },
+    "startedAt": { "type": ["integer", "null"] },
+    "endsAt": { "type": ["integer", "null"] },
+    "taskTitle": { "type": ["string", "null"] },
+    "stepTitle": { "type": ["string", "null"] },
+    "blockedDomains": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "allowlistedApps": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "peeks": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "devices": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["deviceId", "name", "platform", "online", "lastSeen", "shieldActive"],
+        "properties": {
+          "deviceId": { "type": "string" },
+          "name": { "type": "string" },
+          "platform": { "enum": ["macos", "ipados", "ios", "windows", "chrome"] },
+          "online": { "type": "boolean" },
+          "lastSeen": { "type": "integer", "minimum": 0 },
+          "shieldActive": { "type": "boolean" },
+          "blockingCapability": { "type": ["string", "null"] },
+          "screenContext": {
+            "type": ["object", "null"],
+            "properties": {
+              "app": { "type": ["string", "null"] },
+              "title": { "type": ["string", "null"] },
+              "urlHost": { "type": ["string", "null"] },
+              "ocrSnippet": { "type": ["string", "null"] },
+              "summary": { "type": ["string", "null"] },
+              "source": {
+                "type": ["string", "null"],
+                "enum": [
+                  "replaykit-ocr",
+                  "usb-cmio-ocr",
+                  "shortcuts",
+                  "screencapturekit",
+                  "ax-workspace",
+                  "win32-uia",
+                  "gemini-vision",
+                  null
+                ]
+              },
+              "confidence": { "type": ["number", "null"] },
+              "capturedAt": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["capturedAt"]
+          }
+        }
+      }
+    }
+  }
+}
