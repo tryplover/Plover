@@ -27,6 +27,32 @@ T1 to T4 are taller eyes, U1 to U4 are eyes placed higher. **The owner has not p
 After that: the six moods (`idle | working | focus | break | nudging | celebrating`), the 30px mini player, dark mode and
 the 16px icon. None of these have been tried on Mochi.
 
+## Added after the handoff (2026-12-06, cloud session)
+
+- **Decision sheet** [`pick.png`](renders/pick.png) (`src/pick.cjs`): the suggested Mochi (H8 Baby, T2 eyes, V4 Brush,
+  soft brown) next to one-change alternatives (ink green, H9, U3, V7). **The owner has not picked yet.**
+- **Moods on the suggested Mochi** (`src/pose.cjs`, all look settings in one `LOOK` object): the six moods in relaxed,
+  uneven poses plus every pose control ([mochi-moods](renders/mochi-moods.png)); the 30px mini player and dark mode,
+  with a thin cream edge suggested for dark pages ([mochi-pill](renders/mochi-pill.png)); three icon options
+  ([mochi-icon](renders/mochi-icon.png)). The 16px icon still blurs: it needs a hand-made, pixel-aligned PNG.
+- **Six animation styles** from the suggested Mochi, at the owner's request ("explore different styles of
+  cartoon/animated characters"). Brief: [`STYLES-BRIEF.md`](STYLES-BRIEF.md). Overview: [styles-overview](renders/styles-overview.png).
+  Each style has a full sheet `renders/style-<name>.png` with all six moods, the Plover popup in light and dark, and
+  the mini player on light and dark pages:
+  - `rubberhose`: 1930s noodle limbs, a boiling ink line. The wings can read as arms.
+  - `midcentury`: 1950s flat shapes, colour off-register from a thin line. The 30px face looks a little smudged.
+  - `softanime`: a thin brown line, one cel shadow, quiet slice-of-life props (tea, a leaf). The style vanishes at 30px.
+  - `stopmotion`: a clay body with fingerprints, felt wings with stitches, bead eyes. Moods look alike at 30px.
+  - `picturebook`: gouache colour, a crayon line off the colour. The working notebook is muddled with the wing.
+  - `pixel`: a 32×32 sprite and a 16×16 mini head. The crispest at 30px; it loses its edge in the dark popup.
+  - `base`: the suggested Mochi unchanged, for comparison.
+- **Tools:** `src/mockframe.cjs` puts any `style_<name>.cjs` (exports `bird(mood, uid)` for a 0 0 200 200 viewBox and
+  `face(mood, uid)` for 0 0 100 100) into the Plover mockup sheet: `cd src && node mockframe.cjs style_<name>.cjs`.
+  `src/styles-overview.cjs` draws the comparison. `src/snap.cjs` screenshots with the extension's Playwright or a global one.
+
+**Waiting on the owner now:** which style to take forward (or none, keeping the plain Mochi), plus the four choices in
+the table above.
+
 ## What the owner has said
 
 - Stay close to Plover's brand: sage `#5E7F6B`, cream `#F3EEE1`, ink `#2F4236`, sand `#D9CFB4`, amber `#E3B55B` on the
