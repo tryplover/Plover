@@ -835,11 +835,18 @@ export function createSyncHub(options = {}) {
         } catch {
           // keep raw
         }
+        const rawSenderName = req.headers["x-plover-sender-name"] || url.searchParams.get("senderName") || "Device";
+        let decodedSenderName = String(rawSenderName);
+        try {
+          decodedSenderName = decodeURIComponent(decodedSenderName);
+        } catch {
+          // keep raw
+        }
         const drop = saveDrop(raw, {
           filename: decodedName,
           mimeType: req.headers["content-type"] || "application/octet-stream",
           sourceDeviceId: req.headers["x-plover-sender-id"] || url.searchParams.get("senderId") || "unknown",
-          sourceDeviceName: req.headers["x-plover-sender-name"] || url.searchParams.get("senderName") || "Device",
+          sourceDeviceName: decodedSenderName,
           targetDeviceId: req.headers["x-plover-target-id"] || url.searchParams.get("targetId") || null,
         });
         sendJson(res, 200, { ok: true, drop });

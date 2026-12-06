@@ -134,12 +134,13 @@ test("Continuity: Universal Clipboard, Link Handoff, and Plover Drop file transf
         "Content-Type": "text/plain",
         "X-Plover-Filename": encodeURIComponent("lecture notes.txt"),
         "X-Plover-Sender-Id": "ipad-air-5",
-        "X-Plover-Sender-Name": "iPad Air",
+        "X-Plover-Sender-Name": encodeURIComponent("iPad Air (5th Gen)"),
       },
       body: fileContent,
     }).then((r) => r.json());
     assert.equal(uploadRes.ok, true);
     assert.equal(uploadRes.drop.filename, "lecture notes.txt");
+    assert.equal(uploadRes.drop.sourceDeviceName, "iPad Air (5th Gen)");
     assert.equal(uploadRes.drop.sizeBytes, fileContent.length);
 
     const downloaded = await fetch(`${base}${uploadRes.drop.downloadPath}`).then((r) => r.text());
