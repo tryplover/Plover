@@ -15,6 +15,7 @@ struct PloverApp: App {
                 .environmentObject(model.sync)
                 .environmentObject(model.screenTime)
                 .environmentObject(model.pip)
+                .environmentObject(model.continuity)
                 .tint(PloverTokens.sage)
         }
         .onChange(of: scenePhase) { _, phase in
@@ -29,6 +30,8 @@ final class AppModel: ObservableObject {
     let sync: SyncController
     let screenTime = ScreenTimeManager()
     let pip = PiPBuddyController()
+    let continuity = ContinuityInbox()
+    private let liveActivity = LiveActivityManager()
     @Published private(set) var latestContext: LatestBroadcastContext?
     @Published private(set) var driftEvents: [DriftEvent] = []
 
@@ -50,6 +53,7 @@ final class AppModel: ObservableObject {
                 guard let self else { return }
                 screenTime.apply(state)
                 pip.update(state: state)
+                liveActivity.update(state: state)
             }
             .store(in: &cancellables)
         screenTime.$shieldActive
@@ -61,6 +65,7 @@ final class AppModel: ObservableObject {
                 Task { @MainActor in self?.refreshFromExtensions() }
             }
         }
+        sync.onRemoteHandoff = { [weak self] in self?.continuity.incomingHandoff = $0 }
         refreshFromExtensions()
         sync.start()
     }

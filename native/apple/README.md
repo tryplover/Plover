@@ -6,11 +6,14 @@ talk to `services/sync-hub` using the wire format in `shared/sync-protocol/focus
 ```
 Packages/PloverCore   shared Swift package: models, hub transport (REST + SSE), App Group store,
                       Vision OCR + local summary, BlockingPolicy, bird renderer + tokens, USB capture (macOS)
-iOS/PloveriOS         app: focus, Screen Time shields, broadcast picker, Shortcuts intent, PiP buddy
+iOS/PloveriOS         app: focus, Screen Time shields, broadcast picker, Shortcuts intent, PiP corner pill,
+                      Live Activity driver, Continuity tab (clipboard, Plover Drop, link handoff)
+iOS/PloverLiveActivity            Lock Screen + Dynamic Island Live Activity for a focus session
 iOS/PloverShield*     shield look + 2-step "End focus early"
 iOS/PloverDeviceActivityMonitor   clears shields at interval end, logs drift thresholds
 iOS/PloverBroadcastUpload         ReplayKit: 1 frame / 6 s → OCR → App Group + hub (text only)
-macOS/PloverMac       menu bar + dashboard + floating buddy + full-screen shield + USB iPad capture
+macOS/PloverMac       menu bar + dashboard + floating buddy + full-screen shield + USB iPad capture +
+                      Continuity (clipboard sync, drop files on the buddy, ~/Downloads/Plover Drop, link handoff)
 macOS/PloverIPadBridge  CLI for USB iPad capture
 ```
 
@@ -41,3 +44,8 @@ PloverIPadBridge --hub http://127.0.0.1:47821 --device-id ipad-air-5 --interval 
 - On macOS the store uses Application Support, not the group container. Opening a group container without
   the entitlement brings up a privacy prompt on macOS 15.
 - `URLSession.bytes(for:).lines` skips blank lines, so the SSE reader handles each `data:` line as its own event.
+- The PiP corner pill only auto-pops if its sample-buffer layer is in the window when the app backgrounds, so
+  `PiPCornerHost` keeps it mounted (bottom-right) whenever focus is live or the pill toggle is on.
+- Continuity callbacks (`onRemoteClipboard/File/Handoff`) fire only for live SSE events; items sent while a
+  device was offline show up in `state.drops` / `handoffs` lists but aren't auto-downloaded or auto-opened.
+- `X-Plover-Sender-Name` must be ASCII (Mac names contain a curly ’), so the transport folds it before upload.

@@ -13,6 +13,10 @@ public final class SyncController: ObservableObject {
     public let platform: DevicePlatform
     public let deviceName: String
     public var blockingCapability: String?
+    /// Continuity items another device sent to this one (or to everyone). Never fired for our own sends.
+    public var onRemoteClipboard: ((ClipboardItem) -> Void)?
+    public var onRemoteFile: ((FileDrop) -> Void)?
+    public var onRemoteHandoff: ((LinkHandoff) -> Void)?
 
     private let store: SharedAppGroupStore
     private var transport: SyncTransport
@@ -41,6 +45,12 @@ public final class SyncController: ObservableObject {
                 guard let self else { return }
                 switch event {
                 case .state(let s): self.receive(s)
+                case .clipboard(let clip):
+                    if clip.sourceDeviceId != self.deviceId { self.onRemoteClipboard?(clip) }
+                case .file(let drop):
+                    if self.isForMe(source: drop.sourceDeviceId, target: drop.targetDeviceId) { self.onRemoteFile?(drop) }
+                case .handoff(let handoff):
+                    if self.isForMe(source: handoff.sourceDeviceId, target: handoff.targetDeviceId) { self.onRemoteHandoff?(handoff) }
                 case .connection(let up):
                     self.connected = up
                     if up { self.lastError = nil; self.heartbeatSoon() }
@@ -112,6 +122,42 @@ public final class SyncController: ObservableObject {
             try await transport.sendHeartbeat(deviceId: deviceId, payload)
         } catch {
             lastError = error.localizedDescription
+        }
+    }
+
+    // MARK: Continuity
+
+    public var sender: ContinuitySender { ContinuitySender(deviceId: deviceId, deviceName: config.deviceName ?? deviceName) }
+
+    public func isForMe(source: String, target: String?) -> Bool {
+        FocusSyncState.isAddressed(to: deviceId, source: source, target: target)
+    }
+
+    @discardableResult
+    public func pushClipboard(text: String) async -> ClipboardItem? {
+        await run { try await $0.pushClipboard(text: text, from: self.sender) }
+    }
+
+    @discardableResult
+    public func pushHandoff(url: String, title: String? = nil, targetDeviceId: String? = nil) async -> LinkHandoff? {
+        await run { try await $0.pushHandoff(url: url, title: title, targetDeviceId: targetDeviceId, from: self.sender) }
+    }
+
+    @discardableResult
+    public func uploadFile(url: URL, targetDeviceId: String? = nil) async -> FileDrop? {
+        await run { try await $0.uploadFile(at: url, targetDeviceId: targetDeviceId, from: self.sender) }
+    }
+
+    public func downloadFile(drop: FileDrop, into directory: URL) async -> URL? {
+        await run { try await $0.downloadFile(drop, into: directory) }
+    }
+
+    private func run<T>(_ call: (SyncTransport) async throws -> T) async -> T? {
+        do {
+            return try await call(transport)
+        } catch {
+            lastError = error.localizedDescription
+            return nil
         }
     }
 

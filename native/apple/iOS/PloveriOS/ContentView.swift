@@ -7,13 +7,15 @@ struct ContentView: View {
         TabView {
             FocusTab().tabItem { Label("Now", systemImage: "scope") }
             ScreenContextTab().tabItem { Label("Screen Context", systemImage: "text.viewfinder") }
+            ContinuityTab().tabItem { Label("Continuity", systemImage: "arrow.left.arrow.right.circle") }
             DevicesTab().tabItem { Label("Devices", systemImage: "ipad.and.iphone") }
         }
+        .overlay(alignment: .bottomTrailing) { PiPCornerHost() }
     }
 }
 
 /// Cream page with a readable column on iPad and edge-to-edge cards on iPhone.
-private struct Page<Content: View>: View {
+struct Page<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
 
@@ -36,6 +38,7 @@ private struct Page<Content: View>: View {
 struct FocusTab: View {
     @EnvironmentObject private var sync: SyncController
     @EnvironmentObject private var screenTime: ScreenTimeManager
+    @EnvironmentObject private var pip: PiPBuddyController
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var task = ""
     @State private var minutes = 25
@@ -88,6 +91,8 @@ struct FocusTab: View {
             if live {
                 Button("End focus on all devices") { Task { await sync.endFocus() } }
                     .buttonStyle(PloverButtonStyle(.danger))
+                Button { pip.startNow() } label: { Label("Pop Out Corner Pill", systemImage: "pip.exit") }
+                    .buttonStyle(PloverButtonStyle(.quiet))
             } else {
                 TextField("What are you working on?", text: $task)
                     .padding(12)
@@ -173,11 +178,11 @@ struct ScreenContextTab: View {
             .ploverCard()
 
             VStack(alignment: .leading, spacing: 10) {
-                Toggle("Floating buddy (Picture in Picture, prototype)", isOn: $pip.enabled)
-                PiPPreview(layer: pip.displayLayer)
-                    .frame(width: 240, height: 135)
-                    .clipShape(RoundedRectangle(cornerRadius: PloverTokens.radiusControl))
-                if pip.enabled { Button("Start now") { pip.startNow() }.buttonStyle(PloverButtonStyle(.quiet)) }
+                Toggle("Floating Corner Pill (also on during focus)", isOn: $pip.enabled)
+                if pip.armed {
+                    Button { pip.startNow() } label: { Label("Pop Out Corner Pill", systemImage: "pip.exit") }
+                        .buttonStyle(PloverButtonStyle(.quiet))
+                }
                 if let note = pip.note { Text(note).font(.caption).foregroundStyle(PloverTokens.inkSecondary) }
             }
             .ploverCard()

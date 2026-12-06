@@ -27,6 +27,8 @@ final class MacAppModel: ObservableObject {
     let sync = SyncController(platform: .macos, deviceName: Host.current().localizedName ?? "Mac", blockingCapability: "workspace-shield")
     let blocker: MacScreenTimeBlocker
     let context = MacScreenContextMonitor()
+    let clipboard: MacClipboardSync
+    let drops: MacDropManager
     private var floating: FloatingBuddyPanel?
     private var cancellables: Set<AnyCancellable> = []
 
@@ -41,6 +43,8 @@ final class MacAppModel: ObservableObject {
 
     init() {
         blocker = MacScreenTimeBlocker(sync: sync)
+        clipboard = MacClipboardSync(sync: sync)
+        drops = MacDropManager(sync: sync)
         sync.$state.sink { [weak self] state in
             self?.blocker.update(state: state)
             self?.sync.shieldActive = state?.isFocusLive() == true
@@ -50,7 +54,8 @@ final class MacAppModel: ObservableObject {
         sync.start()
         blocker.start()
         context.start()
-        floating = FloatingBuddyPanel(sync: sync)
+        clipboard.start()
+        floating = FloatingBuddyPanel(sync: sync, drops: drops)
     }
 
     private func startUSB() {

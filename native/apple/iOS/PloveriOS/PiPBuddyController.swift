@@ -4,11 +4,13 @@ import PloverCore
 import SwiftUI
 import UIKit
 
-/// Dev prototype: renders the buddy + countdown into a sample-buffer layer so Picture in Picture can float it
-/// over other apps during focus (and keep this process alive for background sync).
+/// Dynamic-Island-shaped corner pill: renders buddy + countdown + task into a sample-buffer layer that Picture in
+/// Picture floats over other apps. Armed while focus is live or the user turned the pill on; while armed the host
+/// layer stays mounted (see `PiPCornerHost`) so leaving the app pops the pill automatically.
 @MainActor
 final class PiPBuddyController: NSObject, ObservableObject {
-    @Published var enabled = false { didSet { enabled ? begin() : end() } }
+    @Published var enabled = false { didSet { refresh() } }
+    @Published private(set) var armed = false
     @Published private(set) var isActive = false
     @Published private(set) var note: String?
 
@@ -18,7 +20,7 @@ final class PiPBuddyController: NSObject, ObservableObject {
     private var state: FocusSyncState?
     private var pool: CVPixelBufferPool?
     private var format: CMVideoFormatDescription?
-    private let size = CGSize(width: 480, height: 270)
+    private let size = CGSize(width: 720, height: 224) // 360 × 112 pt @2x
     private let started = Date()
 
     override init() {
@@ -29,12 +31,19 @@ final class PiPBuddyController: NSObject, ObservableObject {
 
     func update(state: FocusSyncState?) {
         self.state = state
+        refresh()
+    }
+
+    private func refresh() {
+        let want = enabled || state?.isFocusLive() == true
+        guard want != armed else { return }
+        armed = want
+        want ? begin() : end()
     }
 
     private func begin() {
         guard AVPictureInPictureController.isPictureInPictureSupported() else {
             note = "Picture in Picture isn't supported on this device"
-            enabled = false
             return
         }
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
@@ -42,12 +51,13 @@ final class PiPBuddyController: NSObject, ObservableObject {
         let source = AVPictureInPictureController.ContentSource(sampleBufferDisplayLayer: displayLayer, playbackDelegate: self)
         let controller = AVPictureInPictureController(contentSource: source)
         controller.canStartPictureInPictureAutomaticallyFromInline = true
+        controller.requiresLinearPlayback = true // no scrubber or skip buttons: it reads as a widget, not a video
         controller.delegate = self
         pip = controller
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.renderFrame() }
         }
-        note = "Leave the app to float the buddy, or tap Start"
+        note = "Swipe to another app and the pill pops into the corner"
     }
 
     func startNow() {
@@ -80,34 +90,32 @@ final class PiPBuddyController: NSObject, ObservableObject {
         // Pixel buffers are y-up; flip once so UIKit text and the bird both draw y-down.
         ctx.translateBy(x: 0, y: size.height)
         ctx.scaleBy(x: 1, y: -1)
-        ctx.setFillColor(UIColor(PloverTokens.cream).cgColor)
-        ctx.fill(CGRect(origin: .zero, size: size))
         let live = state?.isFocusLive() == true
-        let elapsed = Date().timeIntervalSince(started)
-        PloverBirdRenderer.draw(in: ctx, rect: CGRect(x: 24, y: 24, width: 200, height: 222),
-                                state: live ? .focus : .idle, time: elapsed)
+        let cream = UIColor(PloverTokens.cream)
+        ctx.setFillColor(UIColor(red: 0x24 / 255, green: 0x33 / 255, blue: 0x29 / 255, alpha: 1).cgColor) // forest #243329
+        ctx.fill(CGRect(origin: .zero, size: size))
+        PloverBirdRenderer.draw(in: ctx, rect: CGRect(x: 28, y: 16, width: 175, height: 192),
+                                state: live ? .focus : .idle, time: Date().timeIntervalSince(started))
         UIGraphicsPushContext(ctx)
-        let ink = UIColor(red: 0x2F / 255, green: 0x42 / 255, blue: 0x36 / 255, alpha: 1)
-        let countdown = state?.remainingSeconds().map(formatCountdown) ?? "Idle"
-        let pill = CGRect(x: 248, y: 92, width: 208, height: 64)
-        UIColor(red: 0x5E / 255, green: 0x7F / 255, blue: 0x6B / 255, alpha: 1).setFill()
-        UIBezierPath(roundedRect: pill, cornerRadius: 32).fill()
+        let countdown = state?.remainingSeconds().map(formatCountdown) ?? "Ready"
         (countdown as NSString).draw(
-            in: pill.insetBy(dx: 0, dy: 12),
-            withAttributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: 34, weight: .semibold),
-                             .foregroundColor: UIColor(PloverTokens.cream), .paragraphStyle: centered]
+            in: CGRect(x: 224, y: 30, width: 400, height: 96),
+            withAttributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: 80, weight: .semibold), .foregroundColor: cream,
+                             .paragraphStyle: leading]
         )
         let task = live ? (state?.taskTitle ?? "Focus") : "Plover is resting"
         (task as NSString).draw(
-            in: CGRect(x: 248, y: 168, width: 208, height: 48),
-            withAttributes: [.font: UIFont.systemFont(ofSize: 18, weight: .medium), .foregroundColor: ink, .paragraphStyle: centered]
+            in: CGRect(x: 226, y: 134, width: 396, height: 44),
+            withAttributes: [.font: UIFont.systemFont(ofSize: 32, weight: .medium), .foregroundColor: UIColor(PloverTokens.sand),
+                             .paragraphStyle: leading]
         )
         UIGraphicsPopContext()
+        ctx.setFillColor(UIColor(live ? PloverTokens.sage : PloverTokens.amber).cgColor)
+        ctx.fillEllipse(in: CGRect(x: 650, y: 94, width: 36, height: 36))
     }
 
-    private var centered: NSParagraphStyle {
+    private var leading: NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.alignment = .center
         style.lineBreakMode = .byTruncatingTail
         return style
     }
@@ -162,6 +170,25 @@ extension PiPBuddyController: AVPictureInPictureControllerDelegate {
     }
     nonisolated func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
         Task { @MainActor in self.isActive = false }
+    }
+}
+
+/// Inline source for PiP: it must sit in the window for the pill to auto-pop when the app goes to the background.
+struct PiPCornerHost: View {
+    @EnvironmentObject private var pip: PiPBuddyController
+
+    var body: some View {
+        if pip.armed {
+            PiPPreview(layer: pip.displayLayer)
+                .frame(width: 180, height: 56)
+                .clipShape(Capsule())
+                .shadow(radius: 6, y: 2)
+                .onTapGesture { pip.startNow() }
+                .accessibilityLabel("Focus pill. Tap to pop it out over other apps.")
+                .accessibilityAddTraits(.isButton)
+                .padding(.trailing, 16)
+                .padding(.bottom, 64)
+        }
     }
 }
 

@@ -51,6 +51,9 @@ targets:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoads: true # prototype: plain http to the hub over Tailscale (100.x)
         NSLocalNetworkUsageDescription: Plover talks to your Plover sync hub on your network to keep focus in sync across devices.
+        NSPhotoLibraryUsageDescription: Plover sends the photos you pick to your other devices with Plover Drop.
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
     entitlements:
       path: iOS/PloveriOS/PloveriOS.entitlements
       properties:
@@ -62,6 +65,30 @@ targets:
       - target: PloverShieldAction
       - target: PloverDeviceActivityMonitor
       - target: PloverBroadcastUpload
+      - target: PloverLiveActivity
+
+  PloverLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources: [iOS/PloverLiveActivity]
+    dependencies:
+      - package: PloverCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeffguo.plover.live-activity
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: iOS/PloverLiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: Plover Focus
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: iOS/PloverLiveActivity/PloverLiveActivity.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jeffguo.plover]
 
   PloverShieldConfig:
     templates: [ScreenTimeExtension]

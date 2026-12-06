@@ -3,7 +3,7 @@ import PloverCore
 import SwiftUI
 
 /// Always-on-top buddy that floats over every Space and full-screen app. Drag to move (snaps to the nearest
-/// corner); click for the compact focus popover.
+/// corner); click for the compact focus popover; drop files on it to send them with Plover Drop.
 @MainActor
 final class FloatingBuddyPanel {
     private let panel: NSPanel
@@ -11,7 +11,7 @@ final class FloatingBuddyPanel {
     private let size = CGSize(width: 96, height: 105)
     private var dragStart: (mouse: NSPoint, origin: NSPoint)?
 
-    init(sync: SyncController) {
+    init(sync: SyncController, drops: MacDropManager) {
         panel = NSPanel(contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -23,6 +23,7 @@ final class FloatingBuddyPanel {
 
         let host = NSHostingView(rootView: FloatingBuddyView(
             sync: sync,
+            drops: drops,
             onTap: { [weak self] in self?.togglePopover() },
             onDrag: { [weak self] ended in self?.drag(ended: ended) }
         ))
@@ -63,12 +64,22 @@ final class FloatingBuddyPanel {
 
 private struct FloatingBuddyView: View {
     @ObservedObject var sync: SyncController
+    let drops: MacDropManager
     let onTap: () -> Void
     let onDrag: (_ ended: Bool) -> Void
+    @State private var targeted = false
+    @State private var celebrating = false
 
     var body: some View {
-        PloverBuddyView(state: BuddyAnimationState(focus: sync.state))
+        PloverBuddyView(state: celebrating ? .celebrating : targeted ? .nudging : BuddyAnimationState(focus: sync.state))
             .contentShape(Rectangle())
+            .onDrop(of: [.fileURL], isTargeted: $targeted) { providers in
+                drops.accept(providers) { sent in
+                    guard sent else { return }
+                    celebrating = true
+                    Task { try? await Task.sleep(for: .seconds(2.5)); celebrating = false }
+                }
+            }
             .gesture(
                 DragGesture(minimumDistance: 3, coordinateSpace: .global)
                     .onChanged { _ in onDrag(false) }

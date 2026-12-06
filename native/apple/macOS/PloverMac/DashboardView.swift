@@ -14,6 +14,7 @@ struct DashboardView: View {
                 }
                 .frame(width: 320)
                 VStack(spacing: 16) {
+                    ContinuityCard(sync: model.sync, clipboard: model.clipboard, drops: model.drops)
                     USBCard()
                     PloverHubSettingsCard(sync: model.sync)
                     DevicesList(sync: model.sync)

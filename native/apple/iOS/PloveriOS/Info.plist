@@ -29,6 +29,12 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Plover talks to your Plover sync hub on your network to keep focus in sync across devices.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Plover sends the photos you pick to your other devices with Plover Drop.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

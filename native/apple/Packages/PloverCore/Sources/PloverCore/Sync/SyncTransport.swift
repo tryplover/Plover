@@ -1,20 +1,50 @@
 import Foundation
+import UniformTypeIdentifiers
 
 public enum SyncEvent: Sendable, Equatable {
     case state(FocusSyncState)
+    case clipboard(ClipboardItem)
+    case file(FileDrop)
+    case handoff(LinkHandoff)
     case connection(Bool)
+
+    /// One SSE message from `/v1/events`; nil for unknown events or bad JSON.
+    public static func parse(event: String, data: String) -> SyncEvent? {
+        let json = Data(data.utf8), d = JSONDecoder()
+        switch event {
+        case "state": return (try? d.decode(FocusSyncState.self, from: json)).map(SyncEvent.state)
+        case "clipboard": return (try? d.decode(ClipboardItem.self, from: json)).map(SyncEvent.clipboard)
+        case "file": return (try? d.decode(FileDrop.self, from: json)).map(SyncEvent.file)
+        case "handoff": return (try? d.decode(LinkHandoff.self, from: json)).map(SyncEvent.handoff)
+        default: return nil
+        }
+    }
+}
+
+/// Who is sending a clip, link or file (the hub stamps it onto the item).
+public struct ContinuitySender: Sendable, Equatable {
+    public var deviceId: String
+    public var deviceName: String
+    public init(deviceId: String, deviceName: String) {
+        self.deviceId = deviceId
+        self.deviceName = deviceName
+    }
 }
 
 public enum SyncTransportError: Error, LocalizedError {
     case invalidURL(String)
     case http(Int)
     case notImplemented
+    case invalidLink
+    case fileTooLarge
 
     public var errorDescription: String? {
         switch self {
         case .invalidURL(let url): "Invalid hub URL: \(url)"
         case .http(let code): "Hub returned HTTP \(code)"
         case .notImplemented: "This transport is not implemented yet"
+        case .invalidLink: "Only http and https links can be handed off"
+        case .fileTooLarge: "Plover Drop files are limited to 50 MB"
         }
     }
 }
@@ -25,7 +55,15 @@ public protocol SyncTransport: Sendable {
     func sendHeartbeat(deviceId: String, _ payload: HeartbeatPayload) async throws
     /// Live state stream; reconnects on its own until the consumer stops iterating.
     func subscribe() -> AsyncStream<SyncEvent>
+    func pushClipboard(text: String, from: ContinuitySender) async throws -> ClipboardItem
+    func pushHandoff(url: String, title: String?, targetDeviceId: String?, from: ContinuitySender) async throws -> LinkHandoff
+    func uploadFile(at fileURL: URL, targetDeviceId: String?, from: ContinuitySender) async throws -> FileDrop
+    /// Downloads into `directory` under the drop's sanitized name; returns the saved file.
+    func downloadFile(_ drop: FileDrop, into directory: URL) async throws -> URL
 }
+
+/// Hub upload cap (`MAX_FILE_BYTES` in server.mjs).
+public let maxDropBytes = 50 * 1024 * 1024
 
 /// Talks to services/sync-hub over REST + SSE (`/v1/events`).
 public struct LocalHubTransport: SyncTransport {
@@ -78,11 +116,9 @@ public struct LocalHubTransport: SyncTransport {
                         for try await line in bytes.lines {
                             if line.hasPrefix("event:") {
                                 event = line.dropFirst(6).trimmingCharacters(in: .whitespaces)
-                            } else if line.hasPrefix("data:"), event == "state" {
-                                let json = Data(line.dropFirst(5).trimmingCharacters(in: .whitespaces).utf8)
-                                if let state = try? JSONDecoder().decode(FocusSyncState.self, from: json) {
-                                    continuation.yield(.state(state))
-                                }
+                            } else if line.hasPrefix("data:"),
+                                      let parsed = SyncEvent.parse(event: event, data: String(line.dropFirst(5))) {
+                                continuation.yield(parsed)
                             }
                         }
                     } catch {}
@@ -95,6 +131,69 @@ public struct LocalHubTransport: SyncTransport {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    private struct Envelope<T: Decodable>: Decodable {
+        let clipboard: T?, handoff: T?, drop: T?
+        var value: T? { clipboard ?? handoff ?? drop }
+    }
+
+    private func unwrap<T: Decodable>(_ data: Data) throws -> T {
+        guard let value = try JSONDecoder().decode(Envelope<T>.self, from: data).value else {
+            throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Hub reply had no item"))
+        }
+        return value
+    }
+
+    public func pushClipboard(text: String, from: ContinuitySender) async throws -> ClipboardItem {
+        let body = ["text": text, "sourceDeviceId": from.deviceId, "sourceDeviceName": from.deviceName]
+        return try unwrap(await data(request("v1/clipboard", method: "POST", body: body)))
+    }
+
+    public func pushHandoff(url: String, title: String?, targetDeviceId: String?, from: ContinuitySender) async throws -> LinkHandoff {
+        guard let link = continuityWebURL(url) else { throw SyncTransportError.invalidLink }
+        var body = ["url": link.absoluteString, "sourceDeviceId": from.deviceId, "sourceDeviceName": from.deviceName]
+        body["title"] = title
+        body["targetDeviceId"] = targetDeviceId
+        return try unwrap(await data(request("v1/handoff", method: "POST", body: body)))
+    }
+
+    public func uploadFile(at fileURL: URL, targetDeviceId: String?, from: ContinuitySender) async throws -> FileDrop {
+        let values = try fileURL.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey])
+        guard (values.fileSize ?? 0) <= maxDropBytes else { throw SyncTransportError.fileTooLarge }
+        var req = try request("v1/files", method: "POST")
+        req.timeoutInterval = 300
+        req.setValue(values.contentType?.preferredMIMEType ?? "application/octet-stream", forHTTPHeaderField: "Content-Type")
+        let name = fileURL.lastPathComponent
+        req.setValue(name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? name, forHTTPHeaderField: "X-Plover-Filename")
+        req.setValue(from.deviceId, forHTTPHeaderField: "X-Plover-Sender-Id")
+        // Header values must be ASCII and the hub stores this one verbatim (Mac names often have a curly ’).
+        let folded = from.deviceName.replacingOccurrences(of: "’", with: "'")
+            .applyingTransform(.stripDiacritics, reverse: false) ?? from.deviceName
+        req.setValue(String(String.UnicodeScalarView(folded.unicodeScalars.filter(\.isASCII))), forHTTPHeaderField: "X-Plover-Sender-Name")
+        if let targetDeviceId { req.setValue(targetDeviceId, forHTTPHeaderField: "X-Plover-Target-Id") }
+        let (data, response) = try await session.upload(for: req, fromFile: fileURL)
+        try Self.check(response)
+        return try unwrap(data)
+    }
+
+    public func downloadFile(_ drop: FileDrop, into directory: URL) async throws -> URL {
+        let id = drop.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(["-"])) ?? drop.id
+        var req = try request("v1/files/\(id)")
+        req.timeoutInterval = 300
+        let (temp, response) = try await session.download(for: req)
+        try Self.check(response)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let name = sanitizeDropFilename(drop.filename)
+        var dest = directory.appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: dest.path) {
+            let ext = dest.pathExtension
+            let stem = dest.deletingPathExtension().lastPathComponent + " (\(drop.id.prefix(8)))"
+            dest = directory.appendingPathComponent(ext.isEmpty ? stem : "\(stem).\(ext)")
+            try? FileManager.default.removeItem(at: dest)
+        }
+        try FileManager.default.moveItem(at: temp, to: dest)
+        return dest
     }
 
     private func heartbeatRequest(deviceId: String, _ payload: HeartbeatPayload) throws -> URLRequest {
@@ -130,7 +229,7 @@ public struct LocalHubTransport: SyncTransport {
     }
 }
 
-/// Swap point for cloud sync: implement these four calls against Supabase (a `focus_sync_state` row +
+/// Swap point for cloud sync: implement these calls against Supabase (a `focus_sync_state` row +
 /// Realtime channel for `subscribe`) and hand it to `SyncController` instead of `LocalHubTransport`.
 public struct SupabaseTransportStub: SyncTransport {
     public init() {}
@@ -138,4 +237,12 @@ public struct SupabaseTransportStub: SyncTransport {
     public func patchState(_ patch: FocusSyncPatch) async throws -> FocusSyncState { throw SyncTransportError.notImplemented }
     public func sendHeartbeat(deviceId: String, _ payload: HeartbeatPayload) async throws { throw SyncTransportError.notImplemented }
     public func subscribe() -> AsyncStream<SyncEvent> { AsyncStream { $0.finish() } }
+    public func pushClipboard(text: String, from: ContinuitySender) async throws -> ClipboardItem { throw SyncTransportError.notImplemented }
+    public func pushHandoff(url: String, title: String?, targetDeviceId: String?, from: ContinuitySender) async throws -> LinkHandoff {
+        throw SyncTransportError.notImplemented
+    }
+    public func uploadFile(at fileURL: URL, targetDeviceId: String?, from: ContinuitySender) async throws -> FileDrop {
+        throw SyncTransportError.notImplemented
+    }
+    public func downloadFile(_ drop: FileDrop, into directory: URL) async throws -> URL { throw SyncTransportError.notImplemented }
 }

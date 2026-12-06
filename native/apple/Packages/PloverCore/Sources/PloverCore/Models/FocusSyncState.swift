@@ -16,12 +16,17 @@ public struct FocusSyncState: Codable, Equatable, Sendable {
     public var allowlistedApps: [String]
     public var peeks: [String: Int]
     public var devices: [String: DeviceInfo]
+    public var clipboard: ClipboardItem?
+    public var recentClips: [ClipboardItem]
+    public var drops: [FileDrop]
+    public var handoffs: [LinkHandoff]
 
     public init(
         version: Int = 1, revision: Int = 0, updatedAt: Int = Date().epochMillis, updatedBy: String = "local",
         focusActive: Bool = false, blockingMode: BlockingMode = .all, startedAt: Int? = nil, endsAt: Int? = nil,
         taskTitle: String? = nil, stepTitle: String? = nil, blockedDomains: [String] = [],
-        allowlistedApps: [String] = [], peeks: [String: Int] = [:], devices: [String: DeviceInfo] = [:]
+        allowlistedApps: [String] = [], peeks: [String: Int] = [:], devices: [String: DeviceInfo] = [:],
+        clipboard: ClipboardItem? = nil, recentClips: [ClipboardItem] = [], drops: [FileDrop] = [], handoffs: [LinkHandoff] = []
     ) {
         self.version = version
         self.revision = revision
@@ -37,6 +42,38 @@ public struct FocusSyncState: Codable, Equatable, Sendable {
         self.allowlistedApps = allowlistedApps
         self.peeks = peeks
         self.devices = devices
+        self.clipboard = clipboard
+        self.recentClips = recentClips
+        self.drops = drops
+        self.handoffs = handoffs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version, revision, updatedAt, updatedBy, focusActive, blockingMode, startedAt, endsAt, taskTitle, stepTitle
+        case blockedDomains, allowlistedApps, peeks, devices, clipboard, recentClips, drops, handoffs
+    }
+
+    // Continuity fields are newer than v1 hubs and best-effort: a missing or malformed one must not drop focus state.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        revision = try c.decode(Int.self, forKey: .revision)
+        updatedAt = try c.decode(Int.self, forKey: .updatedAt)
+        updatedBy = try c.decode(String.self, forKey: .updatedBy)
+        focusActive = try c.decode(Bool.self, forKey: .focusActive)
+        blockingMode = try c.decode(BlockingMode.self, forKey: .blockingMode)
+        startedAt = try c.decodeIfPresent(Int.self, forKey: .startedAt)
+        endsAt = try c.decodeIfPresent(Int.self, forKey: .endsAt)
+        taskTitle = try c.decodeIfPresent(String.self, forKey: .taskTitle)
+        stepTitle = try c.decodeIfPresent(String.self, forKey: .stepTitle)
+        blockedDomains = try c.decode([String].self, forKey: .blockedDomains)
+        allowlistedApps = try c.decode([String].self, forKey: .allowlistedApps)
+        peeks = try c.decode([String: Int].self, forKey: .peeks)
+        devices = try c.decode([String: DeviceInfo].self, forKey: .devices)
+        clipboard = (try? c.decodeIfPresent(ClipboardItem.self, forKey: .clipboard)) ?? nil
+        recentClips = (try? c.decodeIfPresent([ClipboardItem].self, forKey: .recentClips)) ?? []
+        drops = (try? c.decodeIfPresent([FileDrop].self, forKey: .drops)) ?? []
+        handoffs = (try? c.decodeIfPresent([LinkHandoff].self, forKey: .handoffs)) ?? []
     }
 
     /// Focus is on and its end time (if any) hasn't passed — the hub may not have reconciled yet.
