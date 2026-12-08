@@ -632,6 +632,11 @@ button.plover-chip {
   padding: 14px;
   border-radius: var(--radius-sheet);
   background-color: var(--color-bg-page);
+  background-image: linear-gradient(
+    to bottom,
+    transparent 1400px,
+    var(--color-bg-floor) 1400px
+  );
   overflow: hidden;
 }
 .plover-sheet::after {
