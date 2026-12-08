@@ -8,6 +8,8 @@ import { clampInput, SETTING_RANGES } from "@/shared/number-input";
 import { updateSettings } from "@/shared/storage";
 import type { BuddySize, Settings, Theme } from "@/shared/types";
 import { BlockList } from "@/ui/components/BlockList";
+import { Icon } from "@/ui/components/Icon";
+import { Room } from "@/ui/components/Room";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
@@ -48,15 +50,18 @@ function Stepper({
   };
   return (
     <div className="settings-row">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id} className="settings-title">
+        {label}
+      </label>
       <div className="stepper">
         <button
           type="button"
+          className="stepper-btn"
           aria-label={`Decrease ${label.toLowerCase()}`}
           disabled={value <= min}
           onClick={() => onChange(Math.max(min, value - 1))}
         >
-          −
+          <Icon name="minus" size={20} strokeWidth={2.5} />
         </button>
         <input
           id={id}
@@ -76,11 +81,12 @@ function Stepper({
         />
         <button
           type="button"
+          className="stepper-btn"
           aria-label={`Increase ${label.toLowerCase()}`}
           disabled={value >= max}
           onClick={() => onChange(Math.min(max, value + 1))}
         >
-          +
+          <Icon name="plus" size={20} strokeWidth={2.5} />
         </button>
         <span className="stepper-unit" aria-hidden={!unit}>
           {unit}
@@ -121,27 +127,40 @@ function Segmented<T extends string | number>({
   );
 }
 
-function Switch({
-  labelId,
-  describedBy,
+function Toggle({
+  label,
+  description,
   checked,
-  onClick,
+  onChange,
 }: {
-  labelId: string;
-  describedBy?: string;
+  label: string;
+  description?: string;
   checked: boolean;
-  onClick: () => void;
+  onChange: () => void;
 }) {
+  const id = useId();
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-labelledby={labelId}
-      aria-describedby={describedBy}
-      className="switch"
-      onClick={onClick}
-    />
+    <label className="plover-toggle settings-row">
+      <span className="plover-toggle-text">
+        <span id={`${id}-label`} className="plover-toggle-title">
+          {label}
+        </span>
+        {description && (
+          <span id={`${id}-desc`} className="plover-toggle-desc">
+            {description}
+          </span>
+        )}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        aria-checked={checked}
+        onChange={onChange}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={description ? `${id}-desc` : undefined}
+      />
+    </label>
   );
 }
 
@@ -160,7 +179,7 @@ function Section({
       className="plover-card settings-card"
       aria-labelledby={`${id}-title`}
     >
-      <h2 id={`${id}-title`} className="plover-section-label">
+      <h2 id={`${id}-title`} className="plover-card-title">
         {title}
       </h2>
       {children}
@@ -185,6 +204,8 @@ const HEADS_UP: { value: number; label: string }[] = [
   { value: 10, label: "10 min" },
   { value: 0, label: "Off" },
 ];
+
+const FLOOR_Y = 66;
 
 const SECTIONS = [
   { id: "focus", title: "Focus" },
@@ -228,198 +249,194 @@ function Options() {
   }
 
   return (
-    <div className="options">
-      <h1>Plover settings</h1>
-      <nav className="settings-nav" aria-label="Settings sections">
-        {SECTIONS.map(({ id, title }) => (
-          <a key={id} href={`#${id}`}>
-            {title}
-          </a>
-        ))}
-      </nav>
-      <main className="settings-main">
-        <Section id="focus" title="Focus">
-          <div className="settings-rows">
-            {NUMBER_FIELDS.map(({ key, label, unit }) => (
-              <Stepper
-                key={key}
-                label={label}
-                unit={unit}
-                value={settings[key]}
-                min={SETTING_RANGES[key].min}
-                max={SETTING_RANGES[key].max}
-                onChange={(n) => save({ [key]: n })}
-              />
-            ))}
-            <div className="settings-row">
-              <span id="auto-start-label">
-                Start the next block automatically
-              </span>
-              <Switch
-                labelId="auto-start-label"
-                describedBy="auto-start-hint"
-                checked={settings.autoStartWork}
-                onClick={() => save({ autoStartWork: !settings.autoStartWork })}
-              />
-            </div>
-          </div>
-          <p className="hint" id="auto-start-hint">
-            {settings.autoStartWork
-              ? "Plover starts the next block after a short break, unless you haven't checked in."
-              : "Plover waits for you after each break."}
-          </p>
-        </Section>
+    <div className="plover-page options">
+      <div className="options-layout">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {SECTIONS.map(({ id, title }) => (
+            <a key={id} href={`#${id}`}>
+              {title}
+            </a>
+          ))}
+        </nav>
+        <Room floorY={FLOOR_Y} className="options-room">
+          <h1 className="plover-page-title">Settings</h1>
+          <main className="settings-main">
+            <Section id="focus" title="Focus">
+              <div className="settings-rows">
+                {NUMBER_FIELDS.map(({ key, label, unit }) => (
+                  <Stepper
+                    key={key}
+                    label={label}
+                    unit={unit}
+                    value={settings[key]}
+                    min={SETTING_RANGES[key].min}
+                    max={SETTING_RANGES[key].max}
+                    onChange={(n) => save({ [key]: n })}
+                  />
+                ))}
+                <Toggle
+                  label="Start the next block automatically"
+                  description={
+                    settings.autoStartWork
+                      ? "Plover starts the next block after a short break, unless you haven't checked in."
+                      : "Plover waits for you after each break."
+                  }
+                  checked={settings.autoStartWork}
+                  onChange={() =>
+                    save({ autoStartWork: !settings.autoStartWork })
+                  }
+                />
+              </div>
+            </Section>
 
-        <Section id="blocking" title="Blocking">
-          <BlockList
-            id="blocked-sites"
-            inputLabel="Blocked sites"
-            hint="Blocks the site and its subdomains."
-            items={settings.blocklist}
-            onChange={(blocklist) => save({ blocklist })}
-            onAdd={(d) =>
-              void browser.permissions.request({ origins: [siteOrigin(d)] })
-            }
-          />
-        </Section>
-
-        <Section id="appears" title="Where Plover appears">
-          <div className="settings-rows">
-            <div className="settings-row">
-              <span id="all-sites-label">Show Plover on all sites</span>
-              <Switch
-                labelId="all-sites-label"
-                checked={allSites}
-                onClick={() =>
-                  void (allSites
-                    ? browser.permissions.remove({ origins: [ALL_SITES] })
-                    : browser.permissions.request({ origins: [ALL_SITES] }))
+            <Section id="blocking" title="Blocking">
+              <BlockList
+                id="blocked-sites"
+                inputLabel="Blocked sites"
+                hint="Blocks the site and its subdomains."
+                items={settings.blocklist}
+                onChange={(blocklist) => save({ blocklist })}
+                onAdd={(d) =>
+                  void browser.permissions.request({ origins: [siteOrigin(d)] })
                 }
               />
-            </div>
-            <div className="settings-row">
-              <span id="hide-label">Hide the buddy everywhere</span>
-              <Switch
-                labelId="hide-label"
-                checked={settings.hideEverywhere}
-                onClick={() =>
-                  save({ hideEverywhere: !settings.hideEverywhere })
-                }
-              />
-            </div>
-            <div className="settings-row">
-              <span>Size on pages</span>
-              <Segmented
-                name="buddySize"
-                label="Size on pages"
-                options={SIZES}
-                value={settings.buddySize}
-                onChange={(buddySize) => save({ buddySize })}
-              />
-            </div>
-          </div>
-          <h3 className="settings-subhead">Sites without the buddy</h3>
-          <BlockList
-            inputLabel="Sites without the buddy"
-            items={settings.hiddenSites}
-            onChange={(hiddenSites) => save({ hiddenSites })}
-          />
-        </Section>
+            </Section>
 
-        <Section id="calendar" title="Calendar">
-          <div className="settings-rows">
-            <div className="settings-row">
-              <span>
-                Google Calendar
-                <span className="settings-sub">
-                  {local.calendarConnected
-                    ? "Connected (read-only)."
-                    : "Not connected."}
-                </span>
-              </span>
-              <button
-                type="button"
-                className="plover-btn-secondary"
-                onClick={() => void toggleCalendar()}
-              >
-                {local.calendarConnected ? "Disconnect" : "Connect"}
-              </button>
-            </div>
-            <div className="settings-row">
-              <span>Warn me before meetings</span>
-              <Segmented
-                name="headsUp"
-                label="Warn me before meetings"
-                options={HEADS_UP}
-                value={settings.headsUpMinutes}
-                onChange={(headsUpMinutes) => save({ headsUpMinutes })}
+            <Section id="appears" title="Where Plover appears">
+              <div className="settings-rows">
+                <Toggle
+                  label="Show Plover on all sites"
+                  checked={allSites}
+                  onChange={() =>
+                    void (allSites
+                      ? browser.permissions.remove({ origins: [ALL_SITES] })
+                      : browser.permissions.request({ origins: [ALL_SITES] }))
+                  }
+                />
+                <Toggle
+                  label="Hide the buddy everywhere"
+                  checked={settings.hideEverywhere}
+                  onChange={() =>
+                    save({ hideEverywhere: !settings.hideEverywhere })
+                  }
+                />
+                <div className="settings-row">
+                  <span className="settings-title">Size on pages</span>
+                  <Segmented
+                    name="buddySize"
+                    label="Size on pages"
+                    options={SIZES}
+                    value={settings.buddySize}
+                    onChange={(buddySize) => save({ buddySize })}
+                  />
+                </div>
+              </div>
+              <h3 className="settings-subhead">Sites without the buddy</h3>
+              <BlockList
+                inputLabel="Sites without the buddy"
+                items={settings.hiddenSites}
+                onChange={(hiddenSites) => save({ hiddenSites })}
               />
-            </div>
-          </div>
-          {calendarError && <p role="alert">{calendarError}</p>}
-        </Section>
+            </Section>
 
-        <Section id="appearance" title="Appearance">
-          <div className="settings-rows">
-            <div className="settings-row">
-              <span>
-                Theme
-                {settings.theme === "system" && (
-                  <span className="settings-sub">
-                    Matches your computer&apos;s setting.
+            <Section id="calendar" title="Calendar">
+              <div className="settings-rows">
+                <div className="settings-row">
+                  <span className="settings-text">
+                    <span className="settings-title">Google Calendar</span>
+                    <span className="settings-sub">
+                      {local.calendarConnected
+                        ? "Connected (read-only)."
+                        : "Not connected."}
+                    </span>
                   </span>
-                )}
-              </span>
-              <Segmented
-                name="theme"
-                label="Appearance"
-                options={THEMES}
-                value={settings.theme}
-                onChange={(theme) => save({ theme })}
-              />
-            </div>
-          </div>
-        </Section>
+                  <button
+                    type="button"
+                    className="plover-btn-secondary"
+                    onClick={() => void toggleCalendar()}
+                  >
+                    {local.calendarConnected ? "Disconnect" : "Connect"}
+                  </button>
+                </div>
+                <div className="settings-row">
+                  <span className="settings-title">
+                    Warn me before meetings
+                  </span>
+                  <Segmented
+                    name="headsUp"
+                    label="Warn me before meetings"
+                    options={HEADS_UP}
+                    value={settings.headsUpMinutes}
+                    onChange={(headsUpMinutes) => save({ headsUpMinutes })}
+                  />
+                </div>
+              </div>
+              {calendarError && <p role="alert">{calendarError}</p>}
+            </Section>
 
-        <Section id="shortcut" title="Keyboard shortcut">
-          <div className="settings-rows">
-            <div className="settings-row">
-              <span>
-                Open Plover
-                <span className="settings-sub" aria-live="polite">
-                  {shortcut ?? ""}
-                </span>
-              </span>
-              <button
-                type="button"
-                className="plover-btn-secondary"
-                onClick={() =>
-                  void browser.tabs.create({
-                    url: "chrome://extensions/shortcuts",
-                  })
-                }
-              >
-                Change shortcut
-              </button>
-            </div>
-          </div>
-        </Section>
+            <Section id="appearance" title="Appearance">
+              <div className="settings-rows">
+                <div className="settings-row">
+                  <span className="settings-text">
+                    <span className="settings-title">Theme</span>
+                    {settings.theme === "system" && (
+                      <span className="settings-sub">
+                        Matches your computer&apos;s setting.
+                      </span>
+                    )}
+                  </span>
+                  <Segmented
+                    name="theme"
+                    label="Appearance"
+                    options={THEMES}
+                    value={settings.theme}
+                    onChange={(theme) => save({ theme })}
+                  />
+                </div>
+              </div>
+            </Section>
 
-        <Section id="account" title="Account">
-          <div className="settings-rows">
-            <div className="settings-row">
-              <span>Signed in to Plover</span>
-              <button
-                type="button"
-                className="plover-btn-secondary"
-                onClick={() => void sendCommand({ type: "auth/signOut" })}
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        </Section>
-      </main>
+            <Section id="shortcut" title="Keyboard shortcut">
+              <div className="settings-rows">
+                <div className="settings-row">
+                  <span className="settings-text">
+                    <span className="settings-title">Open Plover</span>
+                    <span className="settings-sub" aria-live="polite">
+                      {shortcut ?? ""}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="plover-btn-secondary"
+                    onClick={() =>
+                      void browser.tabs.create({
+                        url: "chrome://extensions/shortcuts",
+                      })
+                    }
+                  >
+                    Change shortcut
+                  </button>
+                </div>
+              </div>
+            </Section>
+
+            <Section id="account" title="Account">
+              <div className="settings-rows">
+                <div className="settings-row">
+                  <span className="settings-title">Signed in to Plover</span>
+                  <button
+                    type="button"
+                    className="plover-btn-secondary"
+                    onClick={() => void sendCommand({ type: "auth/signOut" })}
+                  >
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            </Section>
+          </main>
+        </Room>
+      </div>
     </div>
   );
 }

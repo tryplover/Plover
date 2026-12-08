@@ -1,25 +1,32 @@
 .options {
-  box-sizing: border-box;
-  max-width: 600px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-7);
+  display: flex;
+  justify-content: center;
 }
-.options h1 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--font-size-heading);
-  font-weight: 500;
+.options-layout {
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
 }
 .options .settings-nav {
   display: none;
 }
+.options-room {
+  padding: 24px;
+  gap: 18px;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 1400px,
+    var(--color-bg-floor) 1400px
+  );
+}
 .options .settings-main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 18px;
   min-width: 0;
 }
 .options .settings-card {
-  scroll-margin-top: var(--space-4);
+  scroll-margin-top: 16px;
 }
 .options .settings-rows {
   display: flex;
@@ -29,11 +36,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 52px;
-  padding: var(--space-1) 0;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
   box-sizing: border-box;
-  border-bottom: 1px solid var(--color-border-decorative);
+  border-bottom: 2px dashed var(--color-border-decorative);
 }
 .options .settings-row:last-child {
   border-bottom: none;
@@ -41,37 +48,50 @@
 .options .settings-row > :first-child {
   min-width: 0;
 }
+.options .settings-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.options .settings-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .options .settings-sub {
   display: block;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-caption);
-}
-.options .plover-section-label,
-.options .settings-subhead {
-  font-size: var(--font-size-body);
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .options .settings-subhead {
-  margin: var(--space-2) 0 0;
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 2px dashed var(--color-border-decorative);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
 }
 .options .settings-card .plover-btn-secondary {
   flex: none;
 }
+.options .settings-card .plover-toggle {
+  min-height: 56px;
+}
 @media (min-width: 900px) {
-  .options {
+  .options-layout {
     display: grid;
-    grid-template-columns: 200px minmax(0, 600px);
-    column-gap: var(--space-6);
-    justify-content: center;
+    grid-template-columns: 200px minmax(0, 640px);
+    column-gap: 32px;
     max-width: none;
+    width: auto;
     align-items: start;
-  }
-  .options h1 {
-    grid-column: 1 / -1;
   }
   .options .settings-nav {
     position: sticky;
-    top: var(--space-5);
+    top: 32px;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -79,94 +99,94 @@
   .options .settings-nav a {
     padding: 8px 12px;
     border-radius: var(--radius-control);
-    font-size: var(--font-size-label);
+    color: var(--color-text-wood);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
     text-decoration: none;
   }
-  .options .settings-nav a:hover {
-    background: color-mix(
-      in srgb,
-      var(--color-border-control) 10%,
-      transparent
-    );
+  .options .settings-nav a:hover,
+  .options .settings-nav a:focus-visible {
+    background: var(--color-bg-plank);
   }
 }
 .options .stepper {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
-.options .stepper button {
-  width: var(--size-control);
-  height: var(--size-control);
+.options .stepper-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
   padding: 0;
-  border: 1.5px solid var(--color-border-control);
-  border-radius: var(--radius-pill);
-  background: transparent;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
   color: var(--color-text-primary);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
 }
-.options .stepper button:disabled {
+.options .stepper-btn:disabled {
   opacity: 0.35;
-  cursor: default;
 }
 .options .stepper input {
   box-sizing: border-box;
-  width: 48px;
-  height: 36px;
+  width: 52px;
+  height: 40px;
   padding: 0;
-  border: 1.5px solid transparent;
+  border: 3px solid transparent;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-text-primary);
-  font: inherit;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.options .stepper input:hover,
 .options .stepper input:focus {
   border-color: var(--color-border-control);
 }
 .options .stepper-unit {
   width: 28px;
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: 13px;
 }
 .options [role="alert"] {
   margin: 4px 0;
 }
 .options .segmented {
   display: inline-flex;
-  border: 1.5px solid var(--color-border-control);
-  border-radius: var(--radius-control);
+  flex: none;
+  border: 3px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 .options .segment {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 20px;
-  font-size: 14px;
-  font-weight: 500;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 0 16px;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
 }
 .options .segment + .segment {
-  border-left: 1.5px solid var(--color-border-control);
+  border-left: 2px solid var(--color-border-control);
 }
 .options .segment:has(input:checked) {
-  background: var(--color-action-compact-bg);
-  color: var(--color-action-compact-fg);
-  font-weight: 700;
+  background: var(--color-action-brand-bg);
+  color: var(--color-text-on-brand);
 }
 .options .segment:has(input:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -4px;
-}
-.options .segment:has(input:checked:focus-visible) {
-  outline-color: var(--color-action-compact-fg);
+  outline: 3px solid var(--color-focus);
+  outline-offset: -6px;
 }
 .options .segment input {
   position: absolute;
@@ -175,43 +195,9 @@
   opacity: 0;
   margin: 0;
 }
-.options .hint {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 14px;
-}
-
-.options .switch {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 26px;
-  padding: 0;
-  border: 2px solid var(--color-border-control);
-  border-radius: 13px;
-  background: transparent;
-}
-.options .switch::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--color-border-control);
-  transition: transform 0.15s ease;
-}
-.options .switch[aria-checked="true"] {
-  border-color: var(--color-action-brand-bg);
-  background: var(--color-action-brand-bg);
-}
-.options .switch[aria-checked="true"]::after {
-  background: var(--color-text-on-brand);
-  transform: translateX(18px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .options .switch::after {
-    transition: none;
+@media (max-width: 480px) {
+  .options .settings-row:has(.segmented) {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
