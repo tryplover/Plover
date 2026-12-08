@@ -2,7 +2,9 @@
 
 Design reference for restyling the toolbar popup (and the in-page panel, which shares it).
 It comes from the v8 "faded and flat" exploration on the design canvas, which was inspired by Cats & Soup.
-The agreed design is summarised in `docs/DESIGN.md` §9.17. This folder holds the detail.
+The agreed design is summarised in `docs/DESIGN.md` §5.1 and §9.17. This folder holds the detail.
+
+This look shipped on 2026-12-08. Its living brand book is the **Plover Design System** artifact (https://claude.ai/artifact/Xmh7dsjqtpGonGDxhCbed6), which replaces every earlier design direction.
 
 | File | What it is |
 | --- | --- |
