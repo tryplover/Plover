@@ -53,10 +53,11 @@ export function TaskBreakdown({
     setSteps((cur) => insertStepAfter(cur ?? [], index, step));
   }
 
-  function writeOwn() {
-    const step = { key: newKey(), title: "" };
-    focusKey.current = step.key;
-    setSteps([step]);
+  function titleMissing(): boolean {
+    if (title.trim()) return false;
+    setNotice("Type what you're working on first.");
+    titleRef.current?.focus();
+    return true;
   }
 
   function onStepKeyDown(e: KeyboardEvent<HTMLInputElement>, i: number) {
@@ -81,7 +82,11 @@ export function TaskBreakdown({
 
   function onTitleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (steps === null && !busy) void suggest();
+    if (steps === null && !busy && !titleMissing()) void suggest();
+  }
+
+  function justStart() {
+    if (!busy && !titleMissing()) void start();
   }
 
   function onStepsSubmit(e: FormEvent) {
@@ -102,7 +107,13 @@ export function TaskBreakdown({
           | undefined)
       : undefined;
     const suggested = data?.steps ?? [];
-    setSteps(suggested.map((t) => ({ key: newKey(), title: t })));
+    const drafted = suggested.map((t) => ({ key: newKey(), title: t }));
+    if (drafted.length === 0) {
+      const blank = { key: newKey(), title: "" };
+      focusKey.current = blank.key;
+      drafted.push(blank);
+    }
+    setSteps(drafted);
     if (data?.limitedFor !== undefined) {
       setNotice(limitNotice(data.limitedFor));
     } else if (!res.ok || data?.aiFailed || suggested.length === 0) {
@@ -164,7 +175,7 @@ export function TaskBreakdown({
 
   async function start(endBy?: number, checked = false) {
     const text = title.trim();
-    if (!text || !steps) return;
+    if (!text) return;
     if (!checked) {
       const now = Date.now();
       const clash = conflictDuring(events, now, now + workMinutes * 60_000);
@@ -174,7 +185,7 @@ export function TaskBreakdown({
       }
     }
     setConflict(null);
-    const task = buildTask(text, steps);
+    const task = buildTask(text, steps ?? []);
     setBusy(true);
     setNotice(null);
     const saved = await sendCommand({ type: "task/save", task });
@@ -199,26 +210,29 @@ export function TaskBreakdown({
           id="plover-task-title"
           data-focus-target="task-input"
           type="text"
-          placeholder="e.g. Write the intro of my essay"
+          placeholder="Write the intro for the essay"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setNotice(null);
+          }}
         />
         {steps === null && (
           <div className="plover-row">
             <button
               type="submit"
               className="plover-btn-compact"
-              disabled={busy || !title.trim()}
+              disabled={busy}
             >
-              {busy ? "Thinking..." : "Suggest steps"}
+              {busy ? "Thinking..." : "Break it down"}
             </button>
             <button
               type="button"
               className="plover-btn-secondary"
-              disabled={busy || !title.trim()}
-              onClick={writeOwn}
+              disabled={busy}
+              onClick={justStart}
             >
-              Write my own
+              Just start
             </button>
           </div>
         )}

@@ -307,7 +307,7 @@
   color: var(--color-text-secondary);
 }
 .history-step-done .history-step-mark {
-  color: var(--color-action-brand-bg);
+  color: var(--color-progress-fill);
 }
 .history-step-done .history-step-text {
   color: var(--color-text-secondary);
@@ -331,7 +331,7 @@
   border-radius: 2px;
 }
 .cycle-seg-work {
-  background: var(--color-action-brand-bg);
+  background: var(--color-progress-fill);
 }
 .cycle-seg-shortBreak {
   background: #e3b55b;

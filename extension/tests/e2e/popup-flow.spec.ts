@@ -1,4 +1,12 @@
 import { expect, shot, test } from "./fixtures";
+import type { Page } from "@playwright/test";
+
+async function openStepEditor(p: Page, signIn: () => Promise<void>) {
+  await p.getByRole("button", { name: "Break it down" }).click();
+  await expect(p.locator('input[aria-label="Step 1"]')).toBeAttached();
+  await signIn();
+  await expect(p.getByRole("textbox", { name: "Step 1" })).toBeVisible();
+}
 
 test("popup: start, pause, skip, mark done, undo", async ({
   context,
@@ -15,8 +23,7 @@ test("popup: start, pause, skip, mark done, undo", async ({
   await expect(input).toBeVisible();
   await expect(p.getByRole("status")).toHaveCount(1);
   await input.pressSequentially(title);
-  await p.getByRole("button", { name: "Write my own" }).click();
-  await expect(p.getByRole("textbox", { name: "Step 1" })).toBeFocused();
+  await openStepEditor(p, signIn);
   await p.getByRole("textbox", { name: "Step 1" }).fill("Outline three points");
   await p.getByRole("button", { name: "Add step" }).click();
   await p.locator('input[aria-label^="Step "]').last().fill("Draft the hook");
@@ -87,7 +94,7 @@ test("popup: add to list without starting", async ({
   await p
     .getByRole("textbox", { name: "What are you working on?" })
     .pressSequentially(title);
-  await p.getByRole("button", { name: "Write my own" }).click();
+  await openStepEditor(p, signIn);
   await p.getByRole("textbox", { name: "Step 1" }).fill("Pick a topic");
   await p.getByRole("button", { name: "Add step" }).click();
   await p.locator('input[aria-label^="Step "]').last().fill("List materials");
@@ -175,4 +182,39 @@ test("popup: repeated Undo of the same task is announced each time", async ({
   const changes = seen.filter((t, i) => t !== seen[i - 1]);
   expect(changes.filter((t) => t === message)).toHaveLength(2);
   expect(changes).toContain("");
+});
+
+test("popup: Just start begins a block with the title only", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 420, height: 720 });
+  await p.goto(`chrome-extension://${extensionId}/popup.html`);
+  const input = p.getByRole("textbox", { name: "What are you working on?" });
+  await p.getByRole("button", { name: "Just start" }).click();
+  await expect(p.getByText("Type what you're working on first.")).toBeVisible();
+  await expect(input).toBeFocused();
+  await input.fill("Read the paper");
+  await p.getByRole("button", { name: "Just start" }).click();
+  await expect(
+    p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
+  ).toBeVisible();
+  await expect(
+    p.getByRole("heading", { name: "Read the paper" }),
+  ).toBeVisible();
+  const local = await serviceWorker.evaluate(() =>
+    chrome.storage.local.get(["tasks", "activeTaskId"]),
+  );
+  const tasks = local.tasks as {
+    id: string;
+    title: string;
+    steps: unknown[];
+  }[];
+  const task = tasks.find((t) => t.title === "Read the paper");
+  expect(task?.steps).toEqual([]);
+  expect(local.activeTaskId).toBe(task?.id);
 });

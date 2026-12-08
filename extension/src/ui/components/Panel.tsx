@@ -16,12 +16,14 @@ import {
 import { Buddy } from "@/ui/components/Buddy";
 import { CheckIn } from "@/ui/components/CheckIn";
 import { EmptyState } from "@/ui/components/EmptyState";
+import { InkFilter } from "@/ui/components/InkFilter";
 import { Icon } from "@/ui/components/Icon";
 import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
 import { SavedTasks } from "@/ui/components/SavedTasks";
 import { SiteAccess } from "@/ui/components/SiteAccess";
 import { SignIn } from "@/ui/components/SignIn";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
+import { ToggleRow } from "@/ui/components/ToggleRow";
 import { TimerControls } from "@/ui/components/TimerControls";
 import { Toast } from "@/ui/components/Toast";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
@@ -42,6 +44,10 @@ function eyebrowFor(
     default:
       return "Break";
   }
+}
+
+function floorPath(y: number): string {
+  return `M0 ${y + 6}C40 ${y - 2} 70 ${y + 9} 112 ${y + 4}S190 ${y - 3} 236 ${y + 5}S310 ${y + 8} 360 ${y + 1}V1400H0Z`;
 }
 
 export function Panel({ surface }: { surface: "popup" | "buddy" }) {
@@ -218,21 +224,19 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   }
 
   const focusSwitch = (
-    <div className="plover-card">
-      <label className="plover-toggle">
-        Focus mode
-        <input
-          type="checkbox"
-          checked={local.focus.on}
-          onChange={toggleFocus}
-          aria-describedby={local.focus.on ? undefined : "plover-focus-help"}
-        />
-      </label>
-      {!local.focus.on && (
-        <p id="plover-focus-help" className="plover-saved-meta">
-          Runs the timer, blocks your sites and keeps me quiet.
-        </p>
-      )}
+    <div
+      className={"plover-card plover-toggle-card" + (idle ? "" : " is-compact")}
+    >
+      <ToggleRow
+        label="Focus mode"
+        description={
+          idle && !local.focus.on
+            ? "Runs the timer, blocks your sites and keeps me quiet."
+            : undefined
+        }
+        checked={local.focus.on}
+        onChange={toggleFocus}
+      />
       {focusConflict && (
         <ConflictOffer
           event={focusConflict}
@@ -245,19 +249,16 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       {surface === "buddy" &&
         !local.focus.on &&
         settings.blocklist.length > 0 && (
-          <label className="plover-toggle">
-            Block sites now
-            <input
-              type="checkbox"
-              checked={local.blockingOn}
-              onChange={() =>
-                void sendCommand({
-                  type: "blocking/set",
-                  on: !local.blockingOn,
-                })
-              }
-            />
-          </label>
+          <ToggleRow
+            label="Block sites now"
+            checked={local.blockingOn}
+            onChange={() =>
+              void sendCommand({
+                type: "blocking/set",
+                on: !local.blockingOn,
+              })
+            }
+          />
         )}
     </div>
   );
@@ -282,27 +283,32 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         activeTask && <ActiveSteps task={activeTask} />
       )}
       {activeTask && !local.transient.checkInPending && (
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          onClick={() => markDone(activeTask)}
-        >
-          <Icon name="check" />
-          Mark task done
-        </button>
+        <>
+          <hr className="plover-divider" />
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={() => markDone(activeTask)}
+          >
+            <Icon name="check" />
+            Mark task done
+          </button>
+        </>
       )}
     </div>
   );
 
   const nowView = (
     <>
-      {surface === "popup" && <p className="plover-eyebrow">{eyebrow}</p>}
       {surface === "popup" && (
         <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
       )}
       {idle && (
         <div className="plover-buddy-large">
           <Buddy state={buddy} />
+          {surface === "popup" && !showSignIn && (
+            <p className="plover-tagline">Ready when you are.</p>
+          )}
         </div>
       )}
       {nudge && <p className="plover-nudge">{nudge}</p>}
@@ -366,11 +372,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             autoFocusPause={justStarted && arrived}
             focusStart={arrived}
             awaitingStart={local.transient.awaitingStart}
-            buddy={
-              <div className="plover-buddy-small">
-                <Buddy state={buddy} />
-              </div>
-            }
+            buddy={<Buddy state={buddy} placement="peek" />}
           />
           {!local.transient.checkInPending && taskCard}
           {focusSwitch}
@@ -432,12 +434,24 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       />
     );
 
+  const floorY =
+    activeView === "now"
+      ? idle
+        ? surface === "popup"
+          ? 150
+          : 92
+        : surface === "popup"
+          ? 62
+          : 44
+      : 56;
+
   return (
     <div
       ref={panelRef}
       className={`plover-panel plover-surface-${surface}`}
       data-buddy={buddy}
     >
+      <InkFilter />
       <div className="plover-sr" role="status" aria-live="polite">
         {announcement}
       </div>
@@ -460,6 +474,14 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           surface === "popup" ? `plover-tab-${activeView}` : undefined
         }
       >
+        <svg
+          className="plover-floor"
+          viewBox="0 0 360 1400"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d={floorPath(floorY)} />
+        </svg>
         {content}
       </div>
       {toast && (

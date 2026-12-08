@@ -109,6 +109,11 @@ export function BlockList({
           ))}
         </ul>
       )}
+      {hint && (
+        <p className="plover-blocklist-hint" id={hintId}>
+          {hint}
+        </p>
+      )}
       <div className="plover-row plover-blocklist-add">
         <input
           ref={inputRef}
@@ -117,19 +122,14 @@ export function BlockList({
           value={draft}
           aria-label={inputLabel}
           aria-describedby={hint ? hintId : undefined}
-          placeholder="e.g. youtube.com"
+          placeholder="example.com"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addDraft()}
         />
-        <button type="button" onClick={addDraft}>
+        <button type="button" className="plover-btn-compact" onClick={addDraft}>
           Add
         </button>
       </div>
-      {hint && (
-        <p className="plover-blocklist-hint" id={hintId}>
-          {hint}
-        </p>
-      )}
       {error && <p role="alert">{error}</p>}
       {currentSite && (
         <button
@@ -142,20 +142,23 @@ export function BlockList({
         </button>
       )}
       {suggestions.length > 0 && (
-        <ul className="plover-chips" aria-label="Suggested sites">
-          {suggestions.map((site) => (
-            <li key={site}>
-              <button
-                type="button"
-                className="plover-chip"
-                aria-label={`Add ${site}`}
-                onClick={() => addDomain(site)}
-              >
-                {site}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="plover-quick-add">
+          <p className="plover-section-label">Quick add</p>
+          <ul className="plover-chips" aria-label="Suggested sites">
+            {suggestions.map((site) => (
+              <li key={site}>
+                <button
+                  type="button"
+                  className="plover-chip"
+                  aria-label={`Add ${site}`}
+                  onClick={() => addDomain(site)}
+                >
+                  + {site}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <p
         className={notice ? "plover-blocklist-hint" : "plover-sr"}
