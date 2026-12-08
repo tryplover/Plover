@@ -11,13 +11,6 @@
 .history-room {
   padding: 24px;
   gap: 18px;
-  background-image: linear-gradient(
-    var(--color-bg-floor),
-    var(--color-bg-floor)
-  );
-  background-position: 0 1390px;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
 }
 .history-header {
   display: flex;
