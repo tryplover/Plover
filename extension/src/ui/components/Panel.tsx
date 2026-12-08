@@ -374,8 +374,8 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             focusStart={arrived}
             awaitingStart={local.transient.awaitingStart}
             buddy={
-              <div className="plover-buddy-small">
-                <Buddy state={buddy} />
+              <div className="plover-buddy-peek">
+                <Buddy state={buddy} placement="peek" />
               </div>
             }
           />

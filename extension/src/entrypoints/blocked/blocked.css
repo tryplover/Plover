@@ -11,7 +11,7 @@
 }
 .blocked > .plover-buddy {
   --plover-buddy-w: 128px;
-  --plover-buddy-h: 140px;
+  --plover-buddy-h: 166px;
   cursor: default;
 }
 .blocked-card {

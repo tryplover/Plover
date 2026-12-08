@@ -87,87 +87,93 @@ export function TimerControls({
       : PHASE_LABEL[timer.phase];
   const playLabel = awaitingStart ? "Start" : paused ? "Resume" : "Pause";
   return (
-    <div className="plover-timer plover-card">
+    <div className="plover-timer-wrap">
       {buddy}
-      <div
-        className="plover-ring"
-        role="progressbar"
-        aria-label="Block progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progress * 100)}
-        aria-valuetext={ringText(timer, now, awaitingStart)}
-      >
-        <svg viewBox="0 0 188 188" aria-hidden="true">
-          <circle className="plover-ring-track" cx="94" cy="94" r="74" />
-          {progress > 0 && (
-            <circle
-              key={paused ? "paused" : "running"}
-              className={`plover-ring-fill${isBreak ? " is-break" : ""}${paused ? " is-paused" : ""}`}
-              cx="94"
-              cy="94"
-              r="74"
-              pathLength={1}
-              strokeDasharray={paused ? pausedDashes(progress) : 1}
-              strokeDashoffset={paused ? 0 : 1 - progress}
-            />
-          )}
-          <circle className="plover-ring-outline" cx="94" cy="94" r="85" />
-          <circle className="plover-ring-inner" cx="94" cy="94" r="63" />
-        </svg>
-        <div className="plover-ring-text">
-          <p className="plover-clock" aria-live="off">
-            {formatClock(seconds)}
-          </p>
-          <p className={`plover-phase${isBreak || paused ? "" : " is-focus"}`}>
-            {phaseLabel}
-          </p>
+      <div className="plover-timer plover-card">
+        <div
+          className="plover-ring"
+          role="progressbar"
+          aria-label="Block progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          aria-valuetext={ringText(timer, now, awaitingStart)}
+        >
+          <svg viewBox="0 0 188 188" aria-hidden="true">
+            <circle className="plover-ring-track" cx="94" cy="94" r="74" />
+            {progress > 0 && (
+              <circle
+                key={paused ? "paused" : "running"}
+                className={`plover-ring-fill${isBreak ? " is-break" : ""}${paused ? " is-paused" : ""}`}
+                cx="94"
+                cy="94"
+                r="74"
+                pathLength={1}
+                strokeDasharray={paused ? pausedDashes(progress) : 1}
+                strokeDashoffset={paused ? 0 : 1 - progress}
+              />
+            )}
+            <circle className="plover-ring-outline" cx="94" cy="94" r="85" />
+            <circle className="plover-ring-inner" cx="94" cy="94" r="63" />
+          </svg>
+          <div className="plover-ring-text">
+            <p className="plover-clock" aria-live="off">
+              {formatClock(seconds)}
+            </p>
+            <p
+              className={`plover-phase${isBreak || paused ? "" : " is-focus"}`}
+            >
+              {phaseLabel}
+            </p>
+          </div>
         </div>
-      </div>
-      <div className="plover-timer-controls">
-        {!awaitingStart && (
+        <div className="plover-timer-controls">
+          {!awaitingStart && (
+            <button
+              type="button"
+              className="plover-btn-icon is-outlined"
+              aria-label="Skip"
+              title="Skip"
+              onClick={() => void sendCommand({ type: "timer/skip" })}
+            >
+              <Icon name="skip" />
+            </button>
+          )}
+          <button
+            ref={pauseRef}
+            data-focus-target="timer"
+            type="button"
+            className="plover-btn-round"
+            aria-label={playLabel}
+            title={playLabel}
+            onClick={() =>
+              void sendCommand({
+                type: paused ? "timer/resume" : "timer/pause",
+              })
+            }
+          >
+            <Icon name={paused ? "play" : "pause"} filled />
+          </button>
           <button
             type="button"
             className="plover-btn-icon is-outlined"
-            aria-label="Skip"
-            title="Skip"
-            onClick={() => void sendCommand({ type: "timer/skip" })}
+            aria-label="Stop"
+            title="Stop"
+            onClick={() => void sendCommand({ type: "timer/stop" })}
           >
-            <Icon name="skip" />
+            <Icon name="stop" />
+          </button>
+        </div>
+        {canPark && (
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={() => void sendCommand({ type: "task/park" })}
+          >
+            Save for later
           </button>
         )}
-        <button
-          ref={pauseRef}
-          data-focus-target="timer"
-          type="button"
-          className="plover-btn-round"
-          aria-label={playLabel}
-          title={playLabel}
-          onClick={() =>
-            void sendCommand({ type: paused ? "timer/resume" : "timer/pause" })
-          }
-        >
-          <Icon name={paused ? "play" : "pause"} filled />
-        </button>
-        <button
-          type="button"
-          className="plover-btn-icon is-outlined"
-          aria-label="Stop"
-          title="Stop"
-          onClick={() => void sendCommand({ type: "timer/stop" })}
-        >
-          <Icon name="stop" />
-        </button>
       </div>
-      {canPark && (
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          onClick={() => void sendCommand({ type: "task/park" })}
-        >
-          Save for later
-        </button>
-      )}
     </div>
   );
 }

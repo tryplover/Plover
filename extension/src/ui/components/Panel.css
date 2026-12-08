@@ -176,13 +176,34 @@ body:has(> #root > .plover-surface-popup) {
   --ring-size: 148px;
   gap: var(--space-3);
 }
-.plover-timer > .plover-buddy-small {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+.plover-timer-wrap {
+  position: relative;
+  margin-top: 76px;
 }
-.plover-timer > .plover-buddy-small .plover-buddy {
-  width: 52px;
+.plover-surface-buddy .plover-timer-wrap {
+  margin-top: 56px;
+}
+.plover-timer-wrap > .plover-timer {
+  z-index: 1;
+}
+.plover-buddy-peek {
+  position: absolute;
+  right: 28px;
+  top: -126px;
+  z-index: 0;
+  pointer-events: none;
+}
+.plover-buddy-peek .plover-buddy {
+  --plover-buddy-w: 150px;
+  --plover-buddy-h: 195px;
+}
+.plover-surface-buddy .plover-buddy-peek {
+  top: -92px;
+  right: 20px;
+}
+.plover-surface-buddy .plover-buddy-peek .plover-buddy {
+  --plover-buddy-w: 110px;
+  --plover-buddy-h: 143px;
 }
 .plover-ring {
   position: relative;
@@ -277,7 +298,7 @@ body:has(> #root > .plover-surface-popup) {
 .plover-buddy-large .plover-buddy {
   width: 120px;
   height: auto;
-  aspect-ratio: 256 / 280;
+  aspect-ratio: 150 / 195;
 }
 .plover-surface-buddy .plover-buddy-large .plover-buddy {
   width: 64px;
@@ -285,7 +306,7 @@ body:has(> #root > .plover-surface-popup) {
 .plover-buddy-small .plover-buddy {
   width: 72px;
   height: auto;
-  aspect-ratio: 256 / 280;
+  aspect-ratio: 150 / 195;
 }
 .plover-checkin {
   display: flex;
