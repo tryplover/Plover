@@ -13,11 +13,6 @@
 .options-room {
   padding: 24px;
   gap: 18px;
-  background-image: linear-gradient(
-    to bottom,
-    transparent 1400px,
-    var(--color-bg-floor) 1400px
-  );
 }
 .options .settings-main {
   display: flex;
