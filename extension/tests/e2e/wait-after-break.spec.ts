@@ -9,7 +9,7 @@ test.describe("after a break", () => {
     await seed({
       timer: {
         phase: "shortBreak",
-        phaseEndsAt: now + 3000,
+        phaseEndsAt: now + 8000,
         blocksCompleted: 1,
         pausedAt: null,
       },
@@ -18,7 +18,7 @@ test.describe("after a break", () => {
     });
     await serviceWorker.evaluate(
       (when) => chrome.alarms.create("timer-phase", { when }),
-      now + 3000,
+      now + 8000,
     );
   });
 
@@ -31,7 +31,7 @@ test.describe("after a break", () => {
     await p.goto(`chrome-extension://${extensionId}/popup.html`);
     await expect(p.getByText("Short break", { exact: true })).toBeVisible();
 
-    await expect(p.getByText(READY)).toBeVisible({ timeout: 10_000 });
+    await expect(p.getByText(READY)).toBeVisible({ timeout: 15_000 });
     const start = p.getByRole("button", { name: "Start" });
     await expect(start).toBeVisible();
     await expect(p.getByRole("button", { name: "Skip" })).toHaveCount(0);

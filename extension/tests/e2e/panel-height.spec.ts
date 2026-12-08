@@ -51,7 +51,7 @@ test("panel grows to show the timer controls of a running block", async ({
   await shot(p, "panel-height-running");
 });
 
-test("panel is shorter than its default when the content is short", async ({
+test("panel fits its content when the content is short", async ({
   context,
   signIn,
   seed,
@@ -68,9 +68,18 @@ test("panel is shorter than its default when the content is short", async ({
   await p.mouse.click(face.x, face.y);
   const iframe = p.locator('iframe[src*="panel.html"]');
   await expect(iframe).toBeVisible();
+  const frame = await (await iframe.elementHandle())?.contentFrame();
   await expect
-    .poll(async () => (await iframe.boundingBox())?.height ?? 480)
-    .toBeLessThan(480);
+    .poll(async () => {
+      const content = await frame?.evaluate(() =>
+        Math.ceil(
+          document.getElementById("root")?.getBoundingClientRect().height ?? 0,
+        ),
+      );
+      const shown = (await iframe.boundingBox())?.height ?? 0;
+      return content ? Math.abs(shown - content) : Infinity;
+    })
+    .toBeLessThanOrEqual(1);
 });
 
 test("a long task scrolls its steps so the timer and Pause stay in the frame", async ({
