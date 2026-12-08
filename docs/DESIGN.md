@@ -300,7 +300,8 @@ A vault of everything done, with **Stats** (default) and **Tasks** tabs (`role="
 
 ### 5.1 Tokens, components, motion
 
-- Source: the Figma file "Plover — Design Package" (`9ArqIcaIijDNziBxmFBgV9`), pages Foundations, Buddy and App MVP, and the v8 sand wall-and-floor popup restyle (`docs/design/v8-sand-wall-floor/`).
+- **Current look: v8 "sand, wall and floor" (shipped 2026-12-08).** Its brand book is the **Plover Design System** artifact (https://claude.ai/artifact/Xmh7dsjqtpGonGDxhCbed6): principles, every token (named as in `ui/tokens.css`), component guidelines with live previews, the locked bird and screenshots of the shipped popup next to the agreed mock-up. It supersedes the earlier directions (v1–v7 boards on the "Cozy UI Audit & Concepts" canvas, the plum-ink Jua/Dongle system, the SVG egg buddy) and the older Figma foundations: where any older doc disagrees, the design system and this section win.
+- Sources: the v8 mock-up (`docs/design/v8-sand-wall-floor/`), the locked bird (`docs/design/plover-bird/`) and, for history, the Figma file "Plover — Design Package" (`9ArqIcaIijDNziBxmFBgV9`).
 - Buddy art (locked Plover bird, 2026-12-08; source and spec page in `docs/design/plover-bird/`).
   - **Look:** a raymarched 3D bird shaded in flat toon bands with a hand-inked outline (ink `#6b5545`). Cream body `#f4f1ea` with a white belly. Brown-grey cap, cupped wings and back `#dccfbb`. Orange beak `#e8a33d`. Blush cheeks. Tall oval ink eyes. Thin ink legs with three toes, and a soft hatched ground shadow.
   - **Code:** the locked numbers live in `ui/bird/params.ts`, the per-frame motion maths in `ui/bird/motion.ts` (pure, tested) and the shader in `ui/bird/renderer.ts`.
