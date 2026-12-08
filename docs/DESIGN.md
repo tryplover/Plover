@@ -250,12 +250,12 @@ While it is off, a muted line under the switch says what it does ("Runs the time
 
 ### 4.11 Settings page
 
-Opens in its own tab (`entrypoints/options/main.tsx`). A page heading, then one `.plover-card` per section with a `.plover-section-label` (16 px, medium weight, never smaller than the row labels under it); rows are label left, control right, at least 52 px tall, with a `--color-border-decorative` divider between them. From 900 px wide a sticky list of section links sits on the left ("every destination is visible"); below that the page is one column and the list is hidden. The `#blocked-sites` hash still scrolls to and focuses the Blocking input. Sections in order:
+Opens in its own tab (`entrypoints/options/main.tsx`) in the v8 room (§5.1). The body is the sand; from 900 px wide a sticky list of section links (Fredoka 16, wood-plank chip on hover/focus) sits on the sand at the left ("every destination is visible"), and below that the page is one column and the list is hidden. The room (max 640 px) has the heading "Settings" on the wall with the floor edge just under it; each section is a `.plover-card` on the floor with a sentence-case `.plover-card-title`. Rows are label left, control right, at least 56 px tall, separated by a 2 px dashed `--color-border-decorative` line, with the title in Fredoka 17 and help text in 13 px secondary. Switches are the popup's `.plover-toggle` (the whole row is the label; `role="switch"`); steppers are 40 px cream ink plates with minus/plus icons around a borderless Fredoka 18 value; segmented controls are one ink pill with 2 px separators and the selected segment in moss (`--color-action-brand-bg`/`--color-text-on-brand`). The `#blocked-sites` hash still scrolls to and focuses the Blocking input. Sections in order:
 
-- **Focus:** stepper rows (− value + with a unit; the − and + buttons are 44 px; the field can be cleared while typing, and on blur or Enter an empty or invalid value falls back to the minimum and anything above the cap is capped; `SETTING_RANGES` and `clampInput` in `shared/number-input.ts`): work block 5-90, short break 1-30, long break 1-60, blocks before a long break 1-10, focus nudge 5-60. Then the **Start the next block automatically** switch with its helper text ("Plover waits for you after each break." when off; "Plover starts the next block after a short break, unless you haven't checked in." when on).
+- **Focus:** stepper rows (− value + with a unit; the − and + plates are 40 px; the field can be cleared while typing, and on blur or Enter an empty or invalid value falls back to the minimum and anything above the cap is capped; `SETTING_RANGES` and `clampInput` in `shared/number-input.ts`): work block 5-90, short break 1-30, long break 1-60, blocks before a long break 1-10, focus nudge 5-60. Then the **Start the next block automatically** switch with its helper text ("Plover waits for you after each break." when off; "Plover starts the next block after a short break, unless you haven't checked in." when on).
 - **Blocking:** the `BlockList` (§4.6).
 - **Where Plover appears:** **Show Plover on all sites** and **Hide the buddy everywhere** switches, **Size on pages** (§4.2), and the **Sites without the buddy** list.
-- **Calendar:** connect/disconnect (a `.plover-btn-secondary`), and **Warn me before meetings**, a segmented control 5 min / 10 min / Off stored as `settings.headsUpMinutes` (see §4.8). The selected segment of every segmented control (this one and **Size on pages**) is filled with `--color-action-compact-bg`/`-fg`, like the selected nav tab, in both themes.
+- **Calendar:** connect/disconnect (a `.plover-btn-secondary`), and **Warn me before meetings**, a segmented control 5 min / 10 min / Off stored as `settings.headsUpMinutes` (see §4.8).
 - **Appearance:** theme (System, Light, Dark).
 - **Keyboard shortcut:** shows the current shortcut from `browser.commands.getAll()` (the `_execute_action` command; "Not set" if empty) and a **Change shortcut** button that opens `chrome://extensions/shortcuts` with `browser.tabs.create`.
 - **Account:** **Sign out**.
@@ -444,7 +444,7 @@ The locked bird renderer and the bird peeking over the timer card shipped on top
 
 The blocked page is in the room (2026-12-08). The rest, one PR each (plan: `docs/plans/v8-full-pages.md`):
 
-- **Settings:** a room with the section nav on the sand; one card per section with a sentence-case title, `.plover-toggle` switches, plate steppers, and moss for the selected segment.
+- **Settings:** built (2026-12-08).
 
 - **History:** Stats and Tasks as folder tabs on the room; the summary on the wall; cards on the floor.
 
