@@ -109,7 +109,7 @@ export function PeekButton({
         <div className="blocked-actions">
           <button
             type="button"
-            className="plover-btn-compact"
+            className="plover-btn-brand"
             disabled={busy}
             onClick={() => void open()}
           >
