@@ -121,7 +121,7 @@ export function BlockList({
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addDraft()}
         />
-        <button type="button" onClick={addDraft}>
+        <button type="button" className="plover-btn-compact" onClick={addDraft}>
           Add
         </button>
       </div>
@@ -142,20 +142,23 @@ export function BlockList({
         </button>
       )}
       {suggestions.length > 0 && (
-        <ul className="plover-chips" aria-label="Suggested sites">
-          {suggestions.map((site) => (
-            <li key={site}>
-              <button
-                type="button"
-                className="plover-chip"
-                aria-label={`Add ${site}`}
-                onClick={() => addDomain(site)}
-              >
-                {site}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="plover-quick-add">
+          <p className="plover-section-label">Quick add</p>
+          <ul className="plover-chips" aria-label="Suggested sites">
+            {suggestions.map((site) => (
+              <li key={site}>
+                <button
+                  type="button"
+                  className="plover-chip"
+                  aria-label={`Add ${site}`}
+                  onClick={() => addDomain(site)}
+                >
+                  + {site}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <p
         className={notice ? "plover-blocklist-hint" : "plover-sr"}

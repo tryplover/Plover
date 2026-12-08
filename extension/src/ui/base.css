@@ -2,97 +2,176 @@
 
 body {
   margin: 0;
-  font-family: Lexend, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 16px;
-  font-weight: 400;
-  line-height: 1.6;
-  background: var(--color-bg-page);
+  font-weight: 600;
+  line-height: 1.5;
+  background-color: var(--color-bg-page);
+  background-image: var(--texture-grain);
   color: var(--color-text-primary);
 }
 
 button {
   box-sizing: border-box;
-  height: 44px;
+  min-height: 44px;
   padding: 0 20px;
-  border: 1.5px solid var(--color-border-control);
-  border-radius: var(--radius-control);
-  background: transparent;
+  border: 3px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
   color: var(--color-text-primary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
   cursor: pointer;
 }
 button:disabled {
-  opacity: 0.7;
+  opacity: 0.65;
   cursor: default;
-}
-button:active:not(:disabled) {
-  transform: translateY(1px);
 }
 @media (prefers-reduced-motion: no-preference) {
   button {
+    transform-origin: 50% 100%;
     transition:
       background-color 0.15s,
-      transform 0.05s;
+      transform 480ms
+        linear(
+          0,
+          0.089,
+          0.309,
+          0.592,
+          0.874,
+          1.107,
+          1.265,
+          1.339,
+          1.337,
+          1.278,
+          1.187,
+          1.087,
+          0.997,
+          0.93,
+          0.891,
+          0.88,
+          0.892,
+          0.92,
+          0.954,
+          0.987,
+          1.015,
+          1.033,
+          1.041,
+          1.04,
+          1.033,
+          1.022,
+          1.01,
+          0.999,
+          0.991,
+          0.987,
+          0.986,
+          0.987,
+          0.991,
+          0.995,
+          0.999,
+          1.002,
+          1
+        );
+  }
+  button:hover:not(:disabled) {
+    transform: scale(0.985, 1.03);
+  }
+  button:active:not(:disabled) {
+    transform: scale(1.05, 0.92);
+    transition: transform 90ms cubic-bezier(0.3, 0, 0.6, 1);
   }
 }
 button:focus-visible,
 input:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 .plover-btn-compact {
-  border-color: transparent;
-  background: var(--color-action-compact-bg);
-  color: var(--color-action-compact-fg);
-}
-.plover-btn-brand {
-  height: 52px;
-  padding: 0 28px;
-  border-color: transparent;
+  min-height: 48px;
+  padding: 0 20px;
+  border-color: var(--color-border-control);
   background: var(--color-action-brand-bg);
   color: var(--color-text-on-brand);
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 17px;
+}
+.plover-btn-brand {
+  min-height: 50px;
+  padding: 0 24px;
+  border-color: var(--color-border-control);
+  background: var(--color-action-brand-bg);
+  color: var(--color-text-on-brand);
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1.3;
 }
-.plover-btn-secondary:hover:not(:disabled),
-.plover-btn-icon:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-border-control) 10%, transparent);
+.plover-btn-secondary {
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
 }
 .plover-btn-danger {
   border-color: var(--color-status-error);
+  background: var(--color-bg-surface);
   color: var(--color-status-error);
 }
 .plover-btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-status-error) 8%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--color-status-error) 8%,
+    var(--color-bg-surface)
+  );
 }
 .plover-btn-icon {
   display: inline-flex;
   width: var(--size-control);
+  height: var(--size-control);
+  min-height: var(--size-control);
   padding: 0;
   align-items: center;
   justify-content: center;
   border-color: transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-border-control);
 }
 .plover-btn-icon.is-outlined {
   border-color: var(--color-border-control);
+  background: var(--color-bg-surface);
+  box-shadow:
+    inset 0 0 0 5px var(--color-bg-surface),
+    inset 0 0 0 6.5px
+      color-mix(in srgb, var(--color-border-control) 22%, transparent);
 }
 .plover-btn-round {
   display: inline-flex;
   width: var(--size-round-button);
   height: var(--size-round-button);
+  min-height: var(--size-round-button);
   padding: 0;
   align-items: center;
   justify-content: center;
-  border-color: transparent;
-  border-radius: var(--radius-pill);
+  border: 3px solid var(--color-border-control);
+  border-radius: 50%;
   background: var(--color-action-compact-bg);
   color: var(--color-action-compact-fg);
+  box-shadow:
+    inset 0 0 0 5px var(--color-action-compact-bg),
+    inset 0 0 0 6.5px
+      color-mix(in srgb, var(--color-action-compact-fg) 28%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plover-btn-icon:hover:not(:disabled),
+  .plover-btn-round:hover:not(:disabled) {
+    transform: scale(1.03, 0.97);
+  }
+  .plover-btn-icon:active:not(:disabled),
+  .plover-btn-round:active:not(:disabled) {
+    transform: scale(1.1, 0.86);
+    transition: transform 110ms cubic-bezier(0.3, 0, 0.6, 1);
+  }
 }
 :where(button):has(> .plover-icon) {
   display: inline-flex;
@@ -107,16 +186,22 @@ a:focus-visible {
   justify-content: flex-start;
   gap: var(--space-2);
   border-style: dashed;
-}
-.plover-btn-add:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-border-control) 10%, transparent);
+  background: var(--color-bg-surface);
 }
 .plover-btn-text {
+  min-height: 0;
   border: none;
+  border-radius: 6px;
   background: none;
   color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-weight: 700;
   text-decoration: underline;
   text-underline-position: from-font;
+}
+.plover-btn-text:hover:not(:disabled),
+.plover-btn-text:active:not(:disabled) {
+  transform: none;
 }
 
 input[type="text"],
@@ -125,30 +210,44 @@ input[type="password"],
 input[type="number"] {
   box-sizing: border-box;
   width: 100%;
-  padding: 12px 16px;
-  border: 1.5px solid var(--color-border-control);
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 3px solid var(--color-border-control);
   border-radius: var(--radius-control);
-  background: transparent;
+  background: var(--color-bg-input);
   color: var(--color-text-primary);
-  font: inherit;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+}
+input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 0.85;
 }
 
 input[type="checkbox"] {
+  position: relative;
   appearance: none;
   flex: none;
   box-sizing: border-box;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   margin: 0;
-  border: 2px solid var(--color-border-control);
-  border-radius: 6px;
-  background: transparent center / 20px 20px no-repeat;
+  border: 3px solid var(--color-border-control);
+  border-radius: 8px;
+  background: var(--color-bg-input);
   cursor: pointer;
 }
 input[type="checkbox"]:checked {
-  border-color: var(--color-action-brand-bg);
-  background-color: var(--color-action-brand-bg);
-  background-image: url("./assets/tick.svg");
+  border-color: var(--color-border-control);
+  background: var(--color-action-brand-bg);
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-text-on-brand);
+  mask: url("./assets/tick.svg") center / 18px 18px no-repeat;
 }
 
 a {
@@ -159,33 +258,57 @@ a {
 [role="alert"] {
   color: var(--color-status-error);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.4;
 }
 
 .plover-chip {
+  position: relative;
   display: inline-flex;
+  align-items: center;
   align-self: flex-start;
   margin: 0;
-  padding: 6px 12px;
-  border: 1px solid var(--color-border-decorative);
-  border-radius: var(--radius-pill);
-  font-size: 12px;
-  line-height: 1.5;
+  min-height: 44px;
+  padding: 2px 14px 0 30px;
+  border: 3px solid var(--color-border-control);
+  border-radius: 9px 15px 15px 9px;
+  background: var(--color-bg-surface);
+  color: var(--color-border-control);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.plover-chip::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--color-bg-plank);
+  box-shadow: 0 0 0 2px var(--color-border-control);
 }
 .plover-eyebrow {
   margin: 0;
-  font-weight: 400;
+  font-family: var(--font-body);
+  font-weight: 800;
   font-size: 12px;
   line-height: 1.5;
   text-transform: uppercase;
-  letter-spacing: 1.44px;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
 }
 .plover-heading {
   margin: 0;
+  font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 500;
-  line-height: 1.35;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
 }
 label.plover-heading {
   display: block;
@@ -210,46 +333,60 @@ label.plover-heading {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
 }
 .plover-toggle input[type="checkbox"] {
   position: relative;
   flex: none;
-  width: 36px;
-  height: 20px;
-  border: none;
+  width: 62px;
+  height: 36px;
+  border: 3px solid var(--color-border-control);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-border-control) 40%, transparent);
+  background: var(--color-bg-quiet);
 }
 .plover-toggle input[type="checkbox"]::after {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-pill);
-  background: #f3eee1;
-  transition: transform 0.15s;
+  top: 1px;
+  left: 1px;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--color-border-control);
+  border-radius: 50%;
+  background: var(--color-bg-input);
+  mask: none;
+  transition: transform 0.18s ease;
 }
 .plover-toggle input[type="checkbox"]:checked {
+  border-color: var(--color-border-control);
   background: var(--color-action-brand-bg);
 }
 .plover-toggle input[type="checkbox"]:checked::after {
-  transform: translateX(16px);
+  background: var(--color-bg-input);
+  mask: none;
+  transform: translateX(26px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .plover-toggle input[type="checkbox"]::after {
+    transition: none;
+  }
 }
 
 .plover-card {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border-decorative);
+  gap: 14px;
+  padding: 18px;
+  border: 3px solid var(--color-border-control);
   border-radius: var(--radius-card);
-  background: var(--color-bg-surface);
+  background-color: var(--color-bg-surface);
+  background-image: var(--texture-grain);
 }
 .plover-card-header {
   display: flex;
@@ -260,32 +397,47 @@ label.plover-heading {
 }
 .plover-card-title {
   margin: 0;
-  font-size: var(--font-size-body);
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
 }
 .plover-card-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.plover-divider {
+  width: 100%;
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: 2px dashed var(--color-border-decorative);
+}
 .plover-progress {
   box-sizing: border-box;
-  height: 6px;
+  height: 8px;
   overflow: hidden;
+  border: 2px solid var(--color-border-control);
   border-radius: var(--radius-pill);
-  background: var(--color-border-decorative);
+  background: var(--color-bg-quiet);
 }
 .plover-progress > span {
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--color-action-brand-bg);
+  background: var(--color-progress-fill);
 }
 .plover-section-label {
   margin: 0;
-  font-size: var(--font-size-label);
-  font-weight: 500;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
 }
 .plover-empty {
   display: flex;
@@ -297,6 +449,7 @@ label.plover-heading {
 .plover-empty p {
   margin: 0;
   font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
 }
 .plover-icon {
   flex: none;
@@ -306,12 +459,19 @@ label.plover-heading {
 
 button.plover-chip {
   height: auto;
-  padding: 6px 12px;
-  font-weight: 400;
   cursor: pointer;
 }
-button.plover-chip:hover {
-  background: color-mix(in srgb, var(--color-border-control) 10%, transparent);
+@media (prefers-reduced-motion: no-preference) {
+  button.plover-chip {
+    transform-origin: 50% 0;
+  }
+  button.plover-chip:hover:not(:disabled) {
+    transform: rotate(-2.5deg);
+  }
+  button.plover-chip:active:not(:disabled) {
+    transform: rotate(1.5deg) scale(0.97);
+    transition-duration: 90ms;
+  }
 }
 .plover-chips {
   display: flex;
@@ -324,18 +484,25 @@ button.plover-chip:hover {
 .plover-blocklist-add {
   display: flex;
   gap: var(--space-2);
+  align-items: stretch;
 }
 .plover-blocklist-add input {
   flex: 1;
   min-width: 0;
 }
+.plover-blocklist-add button {
+  flex: none;
+}
 .plover-blocklist-hint {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   font-size: 13px;
   color: var(--color-text-secondary);
 }
 .plover-blocklist {
-  margin: 0 0 var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -343,19 +510,42 @@ button.plover-chip:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
   min-height: var(--size-control);
-  border-bottom: 1px solid var(--color-border-decorative);
 }
-.plover-blocklist li:last-child {
-  border-bottom: none;
-}
-.plover-blocklist span {
+.plover-blocklist li > span {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 4px 16px 4px 30px;
+  border: 3px solid var(--color-border-control);
+  border-radius: 9px 15px 15px 9px;
+  background: var(--color-bg-plank);
+  color: var(--color-text-wood);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
   overflow-wrap: anywhere;
+}
+.plover-blocklist li > span::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  box-shadow: 0 0 0 2px var(--color-border-control);
 }
 .plover-blocklist .plover-btn-secondary {
   flex: none;
-  height: 36px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  color: var(--color-border-control);
 }

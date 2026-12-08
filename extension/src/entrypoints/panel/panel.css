@@ -1,7 +1,7 @@
 html,
 body {
   margin: 0;
-  background: var(--color-bg-page);
+  background: var(--color-bg-tray);
 }
 html {
   overflow-x: hidden;

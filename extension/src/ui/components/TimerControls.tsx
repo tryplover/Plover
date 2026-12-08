@@ -98,26 +98,30 @@ export function TimerControls({
         aria-valuenow={Math.round(progress * 100)}
         aria-valuetext={ringText(timer, now, awaitingStart)}
       >
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle className="plover-ring-track" cx="50" cy="50" r="45" />
+        <svg viewBox="0 0 188 188" aria-hidden="true">
+          <circle className="plover-ring-track" cx="94" cy="94" r="74" />
           {progress > 0 && (
             <circle
               key={paused ? "paused" : "running"}
               className={`plover-ring-fill${isBreak ? " is-break" : ""}${paused ? " is-paused" : ""}`}
-              cx="50"
-              cy="50"
-              r="45"
+              cx="94"
+              cy="94"
+              r="74"
               pathLength={1}
               strokeDasharray={paused ? pausedDashes(progress) : 1}
               strokeDashoffset={paused ? 0 : 1 - progress}
             />
           )}
+          <circle className="plover-ring-outline" cx="94" cy="94" r="85" />
+          <circle className="plover-ring-inner" cx="94" cy="94" r="63" />
         </svg>
         <div className="plover-ring-text">
           <p className="plover-clock" aria-live="off">
             {formatClock(seconds)}
           </p>
-          <p className="plover-phase">{phaseLabel}</p>
+          <p className={`plover-phase${isBreak || paused ? "" : " is-focus"}`}>
+            {phaseLabel}
+          </p>
         </div>
       </div>
       <div className="plover-timer-controls">

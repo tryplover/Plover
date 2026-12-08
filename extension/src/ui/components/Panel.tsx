@@ -44,6 +44,10 @@ function eyebrowFor(
   }
 }
 
+function floorPath(y: number): string {
+  return `M0 ${y + 6}C40 ${y - 2} 70 ${y + 9} 112 ${y + 4}S190 ${y - 3} 236 ${y + 5}S310 ${y + 8} 360 ${y + 1}V1400H0Z`;
+}
+
 export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   const { local, settings, now, ready } = useExtensionState();
   const [reauth, setReauth] = useState(false);
@@ -282,14 +286,17 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         activeTask && <ActiveSteps task={activeTask} />
       )}
       {activeTask && !local.transient.checkInPending && (
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          onClick={() => markDone(activeTask)}
-        >
-          <Icon name="check" />
-          Mark task done
-        </button>
+        <>
+          <hr className="plover-divider" />
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={() => markDone(activeTask)}
+          >
+            <Icon name="check" />
+            Mark task done
+          </button>
+        </>
       )}
     </div>
   );
@@ -432,6 +439,9 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       />
     );
 
+  const floorY =
+    activeView === "now" ? (idle ? (surface === "popup" ? 150 : 92) : 62) : 56;
+
   return (
     <div
       ref={panelRef}
@@ -460,6 +470,14 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           surface === "popup" ? `plover-tab-${activeView}` : undefined
         }
       >
+        <svg
+          className="plover-floor"
+          viewBox="0 0 360 1400"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d={floorPath(floorY)} />
+        </svg>
         {content}
       </div>
       {toast && (

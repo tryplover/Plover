@@ -66,7 +66,7 @@ export function NavBar({
         {showHistory && (
           <button
             type="button"
-            className="plover-btn-icon"
+            className="plover-btn-icon is-outlined"
             aria-label="History"
             title="History"
             onClick={() =>
@@ -81,7 +81,7 @@ export function NavBar({
         {showSettings && (
           <button
             type="button"
-            className="plover-btn-icon"
+            className="plover-btn-icon is-outlined"
             aria-label="Settings"
             title="Settings"
             onClick={() => void browser.runtime.openOptionsPage()}

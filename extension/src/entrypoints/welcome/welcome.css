@@ -388,7 +388,7 @@
 }
 .welcome-xmenu--click .welcome-xmenu__pin,
 .welcome-xmenu--pinned .welcome-xmenu__pin {
-  color: var(--color-action-brand-bg);
+  color: var(--color-progress-fill);
 }
 .welcome-xmenu--click .welcome-xmenu__pin path:first-child,
 .welcome-xmenu--pinned .welcome-xmenu__pin path:first-child {

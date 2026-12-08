@@ -50,6 +50,7 @@ export function BlockingView({
           />
         </label>
       )}
+      <hr className="plover-divider" />
       <BlockList
         inputLabel="Add a site to block"
         hint="Blocks the site and its subdomains."
