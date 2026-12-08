@@ -5,6 +5,7 @@ import { sendCommand } from "@/shared/messages";
 import { updateSettings } from "@/shared/storage";
 import { Buddy } from "@/ui/components/Buddy";
 import { BlockList } from "@/ui/components/BlockList";
+import { ToggleRow } from "@/ui/components/ToggleRow";
 import { EmptyState } from "@/ui/components/EmptyState";
 
 export function BlockingView({
@@ -39,16 +40,13 @@ export function BlockingView({
           Focus mode is on, so these sites are blocked.
         </p>
       ) : (
-        <label className="plover-toggle">
-          Block sites now
-          <input
-            type="checkbox"
-            checked={blockingOn}
-            onChange={() =>
-              void sendCommand({ type: "blocking/set", on: !blockingOn })
-            }
-          />
-        </label>
+        <ToggleRow
+          label="Block sites now"
+          checked={blockingOn}
+          onChange={() =>
+            void sendCommand({ type: "blocking/set", on: !blockingOn })
+          }
+        />
       )}
       <hr className="plover-divider" />
       <BlockList

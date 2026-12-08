@@ -333,11 +333,25 @@ label.plover-heading {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  cursor: pointer;
+}
+.plover-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.plover-toggle-title {
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 600;
   line-height: 1.35;
-  cursor: pointer;
+}
+.plover-toggle-desc {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
 }
 .plover-toggle input[type="checkbox"] {
   position: relative;
@@ -378,15 +392,27 @@ label.plover-heading {
 }
 
 .plover-card {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 18px;
-  border: 3px solid var(--color-border-control);
   border-radius: var(--radius-card);
   background-color: var(--color-bg-surface);
   background-image: var(--texture-grain);
+}
+.plover-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--color-border-control);
+  border-radius: inherit;
+  filter: url(#ink8s);
+  pointer-events: none;
+}
+.plover-toggle-card.is-compact {
+  padding: 14px 18px;
 }
 .plover-card-header {
   display: flex;
@@ -410,10 +436,12 @@ label.plover-heading {
 }
 .plover-divider {
   width: 100%;
-  height: 0;
+  height: 4px;
   margin: 0;
   border: 0;
-  border-top: 2px dashed var(--color-border-decorative);
+  background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%274%27 viewBox=%270 0 300 4%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M2 2H298%27 stroke=%27%23C9BB9C%27 stroke-width=%272%27 stroke-dasharray=%276 6%27 stroke-linecap=%27round%27/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
+  filter: url(#ink8s);
 }
 .plover-progress {
   box-sizing: border-box;
@@ -493,6 +521,13 @@ button.plover-chip {
 .plover-blocklist-add button {
   flex: none;
 }
+.plover-blocklist-add input,
+.plover-blocklist-add .plover-btn-compact {
+  min-height: 50px;
+}
+.plover-blocklist-add .plover-btn-compact {
+  font-size: 18px;
+}
 .plover-blocklist-hint {
   margin: 0;
   font-size: 13px;
@@ -524,7 +559,7 @@ button.plover-chip {
   border: 3px solid var(--color-border-control);
   border-radius: 9px 15px 15px 9px;
   background: var(--color-bg-plank);
-  color: var(--color-text-wood);
+  color: var(--color-text-plank);
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 600;

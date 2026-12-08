@@ -86,7 +86,7 @@ export function NavBar({
             title="Settings"
             onClick={() => void browser.runtime.openOptionsPage()}
           >
-            <Icon name="settings" />
+            <Icon name="settings" size={15} strokeWidth={2.4} />
           </button>
         )}
       </div>

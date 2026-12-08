@@ -16,12 +16,14 @@ import {
 import { Buddy } from "@/ui/components/Buddy";
 import { CheckIn } from "@/ui/components/CheckIn";
 import { EmptyState } from "@/ui/components/EmptyState";
+import { InkFilter } from "@/ui/components/InkFilter";
 import { Icon } from "@/ui/components/Icon";
 import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
 import { SavedTasks } from "@/ui/components/SavedTasks";
 import { SiteAccess } from "@/ui/components/SiteAccess";
 import { SignIn } from "@/ui/components/SignIn";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
+import { ToggleRow } from "@/ui/components/ToggleRow";
 import { TimerControls } from "@/ui/components/TimerControls";
 import { Toast } from "@/ui/components/Toast";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
@@ -222,21 +224,19 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   }
 
   const focusSwitch = (
-    <div className="plover-card">
-      <label className="plover-toggle">
-        Focus mode
-        <input
-          type="checkbox"
-          checked={local.focus.on}
-          onChange={toggleFocus}
-          aria-describedby={local.focus.on ? undefined : "plover-focus-help"}
-        />
-      </label>
-      {!local.focus.on && (
-        <p id="plover-focus-help" className="plover-saved-meta">
-          Runs the timer, blocks your sites and keeps me quiet.
-        </p>
-      )}
+    <div
+      className={"plover-card plover-toggle-card" + (idle ? "" : " is-compact")}
+    >
+      <ToggleRow
+        label="Focus mode"
+        description={
+          idle && !local.focus.on
+            ? "Runs the timer, blocks your sites and keeps me quiet."
+            : undefined
+        }
+        checked={local.focus.on}
+        onChange={toggleFocus}
+      />
       {focusConflict && (
         <ConflictOffer
           event={focusConflict}
@@ -249,19 +249,16 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       {surface === "buddy" &&
         !local.focus.on &&
         settings.blocklist.length > 0 && (
-          <label className="plover-toggle">
-            Block sites now
-            <input
-              type="checkbox"
-              checked={local.blockingOn}
-              onChange={() =>
-                void sendCommand({
-                  type: "blocking/set",
-                  on: !local.blockingOn,
-                })
-              }
-            />
-          </label>
+          <ToggleRow
+            label="Block sites now"
+            checked={local.blockingOn}
+            onChange={() =>
+              void sendCommand({
+                type: "blocking/set",
+                on: !local.blockingOn,
+              })
+            }
+          />
         )}
     </div>
   );
@@ -303,13 +300,15 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
 
   const nowView = (
     <>
-      {surface === "popup" && <p className="plover-eyebrow">{eyebrow}</p>}
       {surface === "popup" && (
         <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
       )}
       {idle && (
         <div className="plover-buddy-large">
           <Buddy state={buddy} />
+          {surface === "popup" && !showSignIn && (
+            <p className="plover-tagline">Ready when you are.</p>
+          )}
         </div>
       )}
       {nudge && <p className="plover-nudge">{nudge}</p>}
@@ -373,11 +372,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             autoFocusPause={justStarted && arrived}
             focusStart={arrived}
             awaitingStart={local.transient.awaitingStart}
-            buddy={
-              <div className="plover-buddy-small">
-                <Buddy state={buddy} />
-              </div>
-            }
+            buddy={<Buddy state={buddy} />}
           />
           {!local.transient.checkInPending && taskCard}
           {focusSwitch}
@@ -440,7 +435,15 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     );
 
   const floorY =
-    activeView === "now" ? (idle ? (surface === "popup" ? 150 : 92) : 62) : 56;
+    activeView === "now"
+      ? idle
+        ? surface === "popup"
+          ? 150
+          : 92
+        : surface === "popup"
+          ? 62
+          : 44
+      : 56;
 
   return (
     <div
@@ -448,6 +451,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       className={`plover-panel plover-surface-${surface}`}
       data-buddy={buddy}
     >
+      <InkFilter />
       <div className="plover-sr" role="status" aria-live="polite">
         {announcement}
       </div>

@@ -109,6 +109,11 @@ export function BlockList({
           ))}
         </ul>
       )}
+      {hint && (
+        <p className="plover-blocklist-hint" id={hintId}>
+          {hint}
+        </p>
+      )}
       <div className="plover-row plover-blocklist-add">
         <input
           ref={inputRef}
@@ -117,7 +122,7 @@ export function BlockList({
           value={draft}
           aria-label={inputLabel}
           aria-describedby={hint ? hintId : undefined}
-          placeholder="e.g. youtube.com"
+          placeholder="example.com"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addDraft()}
         />
@@ -125,11 +130,6 @@ export function BlockList({
           Add
         </button>
       </div>
-      {hint && (
-        <p className="plover-blocklist-hint" id={hintId}>
-          {hint}
-        </p>
-      )}
       {error && <p role="alert">{error}</p>}
       {currentSite && (
         <button

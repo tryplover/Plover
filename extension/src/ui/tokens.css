@@ -25,7 +25,8 @@
   --color-bg-wood: light-dark(#d2b998, #3b4f41);
   --color-bg-plank: light-dark(#d8c2a6, #3b4f41);
   --color-text-primary: light-dark(#3f4e44, #f3eee1);
-  --color-text-secondary: light-dark(#715c4a, #d9cfb4);
+  --color-text-secondary: light-dark(#705a49, #d9cfb4);
+  --color-text-plank: light-dark(#5e4a3c, #f3eee1);
   --color-text-wood: light-dark(#4a382c, #f3eee1);
   --color-border-decorative: light-dark(#c9bb9c, rgba(217, 207, 180, 0.25));
   --color-border-control: light-dark(#6b5545, #d9cfb4);
@@ -33,7 +34,8 @@
   --color-action-compact-fg: light-dark(#f6f1e6, #243329);
   --color-action-brand-bg: light-dark(#bccdbf, #5e7f6b);
   --color-progress-fill: light-dark(#6a8472, #a8c9b3);
-  --color-phase-focus: light-dark(#526c5c, #a8c9b3);
+  --color-phase-focus: light-dark(#506a5b, #a8c9b3);
+  --color-ring-fill: light-dark(#93a898, #a8c9b3);
   --color-text-on-brand: light-dark(#3f4e44, #f3eee1);
   --color-status-error: light-dark(#9a453c, #e7b6ae);
   --color-focus: light-dark(#3f4e44, #f3eee1);
