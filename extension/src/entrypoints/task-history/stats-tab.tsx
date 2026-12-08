@@ -74,8 +74,8 @@ function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
     : "";
 
   return (
-    <section className="stats-section">
-      <h2 className="history-day">Last 7 days</h2>
+    <section className="plover-card">
+      <h2 className="plover-card-title">Last 7 days</h2>
       <div className="day-chart-nav">
         <button
           type="button"
@@ -139,7 +139,8 @@ function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
       )}
       {sel && (
         <section className="by-task-section">
-          <h3 className="history-day">By task</h3>
+          <hr className="plover-divider" />
+          <h3 className="plover-card-title">By task</h3>
           {byTask.length === 0 ? (
             <p className="by-task-empty">No focus this day.</p>
           ) : (
@@ -180,7 +181,7 @@ function CycleCard({ cycle }: { cycle: Cycle }) {
     0,
   );
   return (
-    <li className="history-card">
+    <li className="history-row">
       <p className="history-title">
         {cycleRangeLabel(cycle.startedAt, cycle.endedAt)}
       </p>
@@ -242,54 +243,58 @@ export function StatsTab({
 
   if (sessions.length === 0) {
     return (
-      <p className="history-empty">
-        No sessions yet. Start a focus block and your stats show up here.
-      </p>
+      <div className="plover-card">
+        <p className="history-empty">
+          No sessions yet. Start a focus block and your stats show up here.
+        </p>
+      </div>
     );
   }
 
   const breaks = summary.shortBreaks + summary.longBreaks;
   return (
     <>
-      <div className="segmented" role="radiogroup" aria-label="Range">
-        {RANGES.map(({ value, label }) => (
-          <label key={value} className="segment">
-            <input
-              type="radio"
-              name="range"
-              value={value}
-              checked={range === value}
-              onChange={() => setRange(value)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      <div className="stat-tiles">
-        <div className="stat-tile">
-          <p className="stat-value">{formatDuration(summary.focusMs)}</p>
-          <p className="history-meta">Focus time</p>
+      <section className="plover-card">
+        <div className="segmented" role="radiogroup" aria-label="Range">
+          {RANGES.map(({ value, label }) => (
+            <label key={value} className="segment">
+              <input
+                type="radio"
+                name="range"
+                value={value}
+                checked={range === value}
+                onChange={() => setRange(value)}
+              />
+              {label}
+            </label>
+          ))}
         </div>
-        <div className="stat-tile">
-          <p className="stat-value">{summary.pomodoros}</p>
-          <p className="history-meta">Pomodoros</p>
+        <div className="stat-tiles">
+          <div className="stat-tile">
+            <p className="stat-value">{formatDuration(summary.focusMs)}</p>
+            <p className="history-meta">Focus time</p>
+          </div>
+          <div className="stat-tile">
+            <p className="stat-value">{summary.pomodoros}</p>
+            <p className="history-meta">Pomodoros</p>
+          </div>
+          <div className="stat-tile">
+            <p className="stat-value">{breaks}</p>
+            <p className="history-meta">Breaks</p>
+            <p className="history-meta">{`${summary.shortBreaks} short · ${summary.longBreaks} long`}</p>
+          </div>
+          <div className="stat-tile">
+            <p className="stat-value">{summary.cycles}</p>
+            <p className="history-meta">Cycles</p>
+          </div>
         </div>
-        <div className="stat-tile">
-          <p className="stat-value">{breaks}</p>
-          <p className="history-meta">Breaks</p>
-          <p className="history-meta">{`${summary.shortBreaks} short · ${summary.longBreaks} long`}</p>
-        </div>
-        <div className="stat-tile">
-          <p className="stat-value">{summary.cycles}</p>
-          <p className="history-meta">Cycles</p>
-        </div>
-      </div>
-      <p className="history-summary">
-        {`${plural(summary.tasksDone, "task")} finished`}
-      </p>
+        <p className="history-summary">
+          {`${plural(summary.tasksDone, "task")} finished`}
+        </p>
+      </section>
       <DayChart sessions={sessions} now={now} />
-      <section className="stats-section" ref={cyclesRef}>
-        <h2 className="history-day">Cycles</h2>
+      <section className="plover-card" ref={cyclesRef}>
+        <h2 className="plover-card-title">Cycles</h2>
         <ul className="history-list">
           {pageOf.items.map((c) => (
             <CycleCard key={c.id} cycle={c} />

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { summarize, toCsv } from "@/features/stats/stats";
 import { formatDuration } from "@/features/tasks/history";
 import { sendCommand } from "@/shared/messages";
+import { Room } from "@/ui/components/Room";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { tabKeyTarget } from "@/ui/tab-keys";
 import { applyStoredTheme } from "@/ui/theme";
@@ -15,6 +16,8 @@ import "./task-history.css";
 type Tab = "stats" | "tasks";
 
 const TABS: readonly Tab[] = ["stats", "tasks"];
+
+const FLOOR_Y = 118;
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -72,110 +75,138 @@ function History() {
     );
   }
 
+  const canClear = doneTasks.length > 0 || local.sessions.length > 0;
+
   return (
-    <main className="history">
-      <header className="history-header">
-        <p className="plover-eyebrow">History</p>
-        <h1 className="plover-heading">What you've done</h1>
-        <p className="history-summary">
-          {`${plural(totals.tasksDone, "task")} finished · ${plural(totals.pomodoros, "focus block")} · ${formatDuration(totals.focusMs)} focused`}
-        </p>
-      </header>
-      <div
-        className="segmented history-tabs"
-        role="tablist"
-        aria-label="History view"
-      >
-        {TABS.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            id={`tab-${value}`}
-            aria-selected={tab === value}
-            aria-controls="history-panel"
-            tabIndex={tab === value ? 0 : -1}
-            className="segment"
-            onClick={() => setTab(value)}
-            onKeyDown={(e) => onTabKeyDown(e, value)}
+    <main className="plover-page history">
+      <div className="history-stage">
+        <Room
+          floorY={FLOOR_Y}
+          className="history-room"
+          tabs={
+            <div
+              className="plover-tabs history-tabs"
+              role="tablist"
+              aria-label="History view"
+            >
+              {TABS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  id={`tab-${value}`}
+                  aria-selected={tab === value}
+                  aria-controls="history-panel"
+                  tabIndex={tab === value ? 0 : -1}
+                  className="plover-tab"
+                  onClick={() => setTab(value)}
+                  onKeyDown={(e) => onTabKeyDown(e, value)}
+                >
+                  {value === "stats" ? "Stats" : "Tasks"}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          <header className="history-header">
+            <p className="plover-eyebrow">History</p>
+            <h1 className="plover-page-title">What you've done</h1>
+            <p className="history-summary">
+              {`${plural(totals.tasksDone, "task")} finished · ${plural(totals.pomodoros, "focus block")} · ${formatDuration(totals.focusMs)} focused`}
+            </p>
+          </header>
+          <div
+            className="history-panel"
+            role="tabpanel"
+            id="history-panel"
+            aria-labelledby={`tab-${tab}`}
           >
-            {value === "stats" ? "Stats" : "Tasks"}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id="history-panel" aria-labelledby={`tab-${tab}`}>
-        {tab === "stats" ? (
-          <StatsTab sessions={local.sessions} tasks={local.tasks} now={now} />
-        ) : (
-          <TasksTab tasks={local.tasks} sessions={local.sessions} now={now} />
-        )}
-      </div>
-      <footer className="history-footer">
-        <div className="history-actions plover-card-actions">
-          <button
-            type="button"
-            onClick={() =>
-              download(
-                `plover-sessions-${stamp}.csv`,
-                "text/csv",
-                toCsv(local.sessions),
-              )
-            }
-          >
-            Download CSV
-          </button>
-          <button type="button" onClick={exportJson}>
-            Download JSON
-          </button>
-          {(doneTasks.length > 0 || local.sessions.length > 0) &&
-            !confirmClear && (
+            {tab === "stats" ? (
+              <StatsTab
+                sessions={local.sessions}
+                tasks={local.tasks}
+                now={now}
+              />
+            ) : (
+              <TasksTab
+                tasks={local.tasks}
+                sessions={local.sessions}
+                now={now}
+              />
+            )}
+          </div>
+          <footer className="history-footer">
+            <div className="history-actions plover-card-actions">
               <button
                 type="button"
-                className="history-clear"
-                onClick={() => setConfirmClear(true)}
+                className="plover-btn-secondary"
+                onClick={() =>
+                  download(
+                    `plover-sessions-${stamp}.csv`,
+                    "text/csv",
+                    toCsv(local.sessions),
+                  )
+                }
               >
-                Clear history
+                Download CSV
               </button>
-            )}
-        </div>
-        {confirmClear &&
-          (doneTasks.length > 0 || local.sessions.length > 0) && (
-            <div className="history-clear-confirm">
-              <p>{`Delete all ${doneTasks.length} finished tasks? This can't be undone.`}</p>
-              <label className="history-check">
-                <input
-                  type="checkbox"
-                  checked={alsoStats}
-                  onChange={(e) => setAlsoStats(e.target.checked)}
-                />
-                Also clear focus stats
-              </label>
-              <div className="history-actions plover-card-actions">
+              <button
+                type="button"
+                className="plover-btn-secondary"
+                onClick={exportJson}
+              >
+                Download JSON
+              </button>
+              {canClear && !confirmClear && (
                 <button
                   type="button"
-                  className="history-clear"
-                  onClick={() => {
-                    setConfirmClear(false);
-                    void sendCommand({ type: "task/clearDone" });
-                    if (alsoStats) void sendCommand({ type: "stats/clear" });
-                    setAlsoStats(false);
-                  }}
+                  className="plover-btn-danger"
+                  onClick={() => setConfirmClear(true)}
                 >
-                  Clear
+                  Clear history
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmClear(false);
-                    setAlsoStats(false);
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
+              )}
             </div>
-          )}
-      </footer>
+            {confirmClear && canClear && (
+              <div className="history-clear-confirm plover-card">
+                <p>{`Delete all ${doneTasks.length} finished tasks? This can't be undone.`}</p>
+                <label className="history-check">
+                  <input
+                    type="checkbox"
+                    checked={alsoStats}
+                    onChange={(e) => setAlsoStats(e.target.checked)}
+                  />
+                  Also clear focus stats
+                </label>
+                <div className="history-actions plover-card-actions">
+                  <button
+                    type="button"
+                    className="plover-btn-danger"
+                    onClick={() => {
+                      setConfirmClear(false);
+                      void sendCommand({ type: "task/clearDone" });
+                      if (alsoStats) void sendCommand({ type: "stats/clear" });
+                      setAlsoStats(false);
+                    }}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    className="plover-btn-secondary"
+                    onClick={() => {
+                      setConfirmClear(false);
+                      setAlsoStats(false);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </footer>
+        </Room>
+      </div>
     </main>
   );
 }

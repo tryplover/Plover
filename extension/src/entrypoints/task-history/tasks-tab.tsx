@@ -79,7 +79,7 @@ function TaskCard({
     minute: "2-digit",
   });
   return (
-    <li className="history-card">
+    <li className="history-row">
       <p className="history-title">{task.title}</p>
       <p className="history-meta">
         {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} · ${time}`}
@@ -122,7 +122,7 @@ function InProgressCard({
   const [open, setOpen] = useState(false);
   const stepsDone = task.steps.filter((s) => s.done).length;
   return (
-    <li className="history-card">
+    <li className="history-row">
       <p className="history-title">{task.title}</p>
       <p className="history-meta">
         {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far · last worked ${lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now)}`}
@@ -229,7 +229,7 @@ export function TasksTab({
         onChange={(e) => setQuery(e.target.value)}
       />
       {deleted && (
-        <div className="history-status" role="status">
+        <div className="history-status plover-card" role="status">
           <span>Deleted “{deleted.title}”</span>
           <button
             type="button"
@@ -242,16 +242,13 @@ export function TasksTab({
         </div>
       )}
       {notice && (
-        <p className="history-status" role="status">
+        <p className="history-status plover-card" role="status">
           {notice}
         </p>
       )}
       {inProgress.length > 0 && (
-        <section
-          className="history-group"
-          aria-labelledby="history-in-progress"
-        >
-          <h2 className="history-day" id="history-in-progress">
+        <section className="plover-card" aria-labelledby="history-in-progress">
+          <h2 className="plover-card-title" id="history-in-progress">
             In progress
           </h2>
           <ul className="history-list">
@@ -271,17 +268,23 @@ export function TasksTab({
         </section>
       )}
       {groups.length === 0 && !deleted && (
-        <p className="history-empty">Tasks you finish show up here.</p>
+        <div className="plover-card">
+          <p className="history-empty">Tasks you finish show up here.</p>
+        </div>
       )}
       {searching && groups.length > 0 && matches.length === 0 && (
-        <p className="history-empty">No finished tasks match.</p>
+        <div className="plover-card">
+          <p className="history-empty">No finished tasks match.</p>
+        </div>
       )}
       {searching ? (
-        <ul className="history-list">{matches.map(card)}</ul>
+        <section className="plover-card">
+          <ul className="history-list">{matches.map(card)}</ul>
+        </section>
       ) : (
         groups.map((group) => (
-          <section key={group.label} className="history-group">
-            <h2 className="history-day">{group.label}</h2>
+          <section key={group.label} className="plover-card">
+            <h2 className="plover-card-title">{group.label}</h2>
             <ul className="history-list">{group.tasks.map(card)}</ul>
           </section>
         ))
