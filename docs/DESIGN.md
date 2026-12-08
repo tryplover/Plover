@@ -417,6 +417,24 @@ Settings → **Backup**: "Back up to your Google Drive" stores one `plover-backu
 
 From the Otto comparison (`design/otto-comparison/`, section 9): a page in its own tab that shows the running timer large, for people who want the timer on screen while they work. Parked on 2026-12-03 (redesign decision D6: not now). The popup's timer card and the mini player on web pages already show the timer, so before designing it, find out whether users ask for it. Open points: what it shows besides the timer (current step, the buddy), whether it opens from the popup or the mini player, and whether it needs a new entrypoint.
 
+### 9.17 Popup restyle: sand, wall and floor (v8)
+
+The v8 "faded and flat" look for the popup and in-page panel, with a design reference in `docs/design/v8-sand-wall-floor/` (mock-up, screenshots and values).
+
+- **Frame:** the popup sits in a sand tray with folder tabs (Now, Tasks, Blocking) on top of a cream sheet.
+- **One new move:** the sheet is split into a wall (`#EFE9DD`) and a deeper cream floor (`#E6DBC6`), with a soft wavy edge between them.
+  - The edge sits under the bird's feet when idle, and just above the timer card during a block.
+  - Cards (`#F6F1E6`) sit on the floor.
+- **Everything else stays one flat colour:** controls, tabs and the timer.
+  - A second tone is only for large areas with a meaningful boundary.
+  - When this ships, fold that rule into §5.2.
+- **Out of scope:** the shell shelf (gamification, post-launch) and any change to the buddy renderer.
+- **Open points:**
+  - Fredoka/Nunito versus the bundled Lexend. Fonts must be bundled, never fetched.
+  - The dark theme.
+  - The Tasks tab.
+  - Whether the bird peeks over the timer card during a block.
+
 ---
 
 ## 10. Open questions
