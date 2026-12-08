@@ -17,6 +17,7 @@ import { Buddy } from "@/ui/components/Buddy";
 import { CheckIn } from "@/ui/components/CheckIn";
 import { EmptyState } from "@/ui/components/EmptyState";
 import { InkFilter } from "@/ui/components/InkFilter";
+import { floorPath } from "@/ui/components/Room";
 import { Icon } from "@/ui/components/Icon";
 import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
 import { SavedTasks } from "@/ui/components/SavedTasks";
@@ -44,10 +45,6 @@ function eyebrowFor(
     default:
       return "Break";
   }
-}
-
-function floorPath(y: number): string {
-  return `M0 ${y + 6}C40 ${y - 2} 70 ${y + 9} 112 ${y + 4}S190 ${y - 3} 236 ${y + 5}S310 ${y + 8} 360 ${y + 1}V1400H0Z`;
 }
 
 export function Panel({ surface }: { surface: "popup" | "buddy" }) {
@@ -467,7 +464,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         showSettings={!local.needsSignIn}
       />
       <div
-        className="plover-view"
+        className="plover-view plover-sheet"
         id={VIEW_PANEL_ID}
         role={surface === "popup" ? "tabpanel" : undefined}
         aria-labelledby={

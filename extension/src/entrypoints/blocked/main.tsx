@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
 import { sendCommand } from "@/shared/messages";
@@ -9,8 +9,10 @@ import {
   blockedDestination,
   redirectedFromTab,
 } from "@/features/blocking/rules";
+import type { BuddyAnimationState } from "@/shared/types";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
-import { Buddy } from "@/ui/components/Buddy";
+import { Buddy, type BuddyPlacement } from "@/ui/components/Buddy";
+import { Room } from "@/ui/components/Room";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { applyStoredTheme } from "@/ui/theme";
@@ -33,6 +35,30 @@ async function leave(): Promise<void> {
   if (tab?.id !== undefined) await browser.tabs.remove(tab.id);
 }
 
+const FLOOR_Y = 24 + 160;
+
+function BlockedRoom({
+  state,
+  children,
+}: {
+  state: BuddyAnimationState;
+  children: ReactNode;
+}) {
+  const placement: BuddyPlacement = "stand";
+  return (
+    <main className="plover-page blocked">
+      <div className="blocked-stage">
+        <Room floorY={FLOOR_Y} className="blocked-room">
+          <div className="blocked-wall">
+            <Buddy state={state} placement={placement} />
+          </div>
+          {children}
+        </Room>
+      </div>
+    </main>
+  );
+}
+
 function Blocked() {
   const { local, now, ready } = useExtensionState();
   const [confirming, setConfirming] = useState(false);
@@ -51,27 +77,25 @@ function Blocked() {
   if (!ready) return null;
   if (!local.blockingOn) {
     return (
-      <main className="blocked">
-        <Buddy state={deriveBuddyState(local, now)} />
+      <BlockedRoom state={deriveBuddyState(local, now)}>
         <section className="plover-card blocked-card">
           <h1>Focus is over — you&apos;re free to go.</h1>
           {destination && site && (
             <div className="blocked-actions">
-              <a className="plover-btn-compact blocked-link" href={destination}>
+              <a className="plover-btn-brand blocked-link" href={destination}>
                 Continue to {site}
               </a>
             </div>
           )}
         </section>
-      </main>
+      </BlockedRoom>
     );
   }
   const copy = blockedCopy(local);
   const task = findActiveTask(local.tasks, local.activeTaskId);
   const step = firstOpenStep(task);
   return (
-    <main className="blocked">
-      <Buddy state="nudging" />
+    <BlockedRoom state="nudging">
       <section className="plover-card blocked-card">
         {site && <p className="blocked-site">{site}</p>}
         <h1>{copy.heading}</h1>
@@ -89,7 +113,7 @@ function Blocked() {
         <div className="blocked-actions">
           <button
             type="button"
-            className="plover-btn-compact"
+            className="plover-btn-brand"
             onClick={() => void leave()}
           >
             {canGoBack ? "Back to work" : "Close tab"}
@@ -140,7 +164,7 @@ function Blocked() {
           )}
         </div>
       </section>
-    </main>
+    </BlockedRoom>
   );
 }
 
