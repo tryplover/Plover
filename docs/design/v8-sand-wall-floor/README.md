@@ -98,9 +98,6 @@ The mock-up uses **Fredoka 600** for headings, tabs and buttons, and **Nunito 60
 
 - **Dark theme**: not drawn. The likely approach is to keep the same two-step idea with forest tones, but it needs a design pass first.
 - **Tasks tab**: not drawn. Follow the same rules: wall on top, floor under the cards.
-- **The bird**
-  - `bird8.js` is a canvas/WebGL exploration of the chosen bird.
-  - The extension's buddy follows §5.1's art rules and the `BuddyAnimationState` interface.
-  - Swapping renderers is out of scope here. Use the existing `Buddy` component, standing on the floor edge.
+- **The bird**: superseded. The locked bird (`docs/design/plover-bird/`) is now the extension's renderer. `bird8.js` is kept for history only.
 - **Shell shelf** ("Block 3 of 5 · 2 shells today"): this is gamification, which comes after launch (CLAUDE.md scope). Leave it out of the build.
-- **Bird peeking over the timer card**: a nice touch, but it changes the running-screen layout. Confirm it with the owner before building it.
+- **Bird peeking over the timer card**: built (§4.5, §5.1).
