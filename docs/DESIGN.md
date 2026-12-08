@@ -273,7 +273,7 @@ Opens once on install as a six-step walkthrough, one idea per screen (`entrypoin
 5. **Calendar**: optional, with Skip.
 6. **Pin me**: a Chrome-style toolbar mock with the real icon. The buddy flies into the puzzle piece, a mock extensions menu opens, a cursor hovers and clicks the pin, and the icon lands in the toolbar slot with a pulsing ring; then the buddy drops back in. **Show me again** replays it. The step reads `action.getUserSettings().isOnToolbar` and listens to `action.onUserSettingsChanged`: when the user really pins Plover, the buddy celebrates and the step says "You pinned me." "Start my first task" calls `action.openPopup()` and keeps the tab open (closing the tab would close the popup); if that throws, it closes the tab. The privacy line sits under the card.
 
-A six-segment progress bar (the newest segment fills and pops) and a Back button; no jumping ahead, and the step isn't remembered across reloads. The buddy above the card stays mounted: it hops on every step change, blinks (`working`) between steps, and switches to `celebrating` for 1.8 s on the hello step and when sign-in, all-sites access or Calendar succeeds. The card itself doesn't move: it animates its height between steps while the content fades in with a short direction-aware stagger (45 ms per child). Everything is instant under `prefers-reduced-motion`. Focus moves to each step's heading. Only existing tokens are used, so dark mode works.
+A six-segment progress bar (the newest segment fills and pops) and a Back button; no jumping ahead, and the step isn't remembered across reloads. The buddy above the card stays mounted: it hops on every step change, blinks (`working`) between steps, and switches to `celebrating` for 1.8 s on the hello step and when sign-in, all-sites access or Calendar succeeds. The card itself doesn't move: it animates its height between steps while the content fades in with a short direction-aware stagger (45 ms per child). Everything is instant under `prefers-reduced-motion`. Focus moves to each step's heading. Only existing tokens are used, so dark mode works. The page is a v8 room (§5.1) on the sand: progress segments above it, the standing buddy on the wall with its feet on the floor edge, the step card on the floor.
 
 ### 4.13 History page
 
@@ -448,7 +448,7 @@ The blocked page is in the room (2026-12-08). The rest, one PR each (plan: `docs
 
 - **History:** Stats and Tasks as folder tabs on the room; the summary on the wall; cards on the floor.
 
-- **Welcome:** the progress segments on the sand, the standing bird on the wall, the step card on the floor with no shadow.
+- **Welcome:** built (2026-12-08).
 
 ---
 

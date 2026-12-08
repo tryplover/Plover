@@ -8,6 +8,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { PRIVACY_POLICY_URL } from "@/shared/links";
 import { Buddy } from "@/ui/components/Buddy";
+import { Room } from "@/ui/components/Room";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
@@ -24,6 +25,7 @@ import "./welcome.css";
 
 const STEP_COUNT = 6;
 const CELEBRATE_MS = 1800;
+const FLOOR_Y = 24 + 160;
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 const reducedMotion = () =>
@@ -134,48 +136,58 @@ function Welcome() {
   if (!ready) return null;
 
   return (
-    <main className="welcome">
-      <Progress step={step} />
-      <div ref={buddyRef} className="welcome-buddy">
-        <Buddy key={party} state={active ? "celebrating" : "working"} />
-      </div>
-      <section ref={cardRef} className="welcome-card">
-        <div key={step} className="welcome-step" data-direction={direction}>
-          {step === 0 && <HelloStep onNext={next} />}
-          {step === 1 && (
-            <SignInStep needsSignIn={local.needsSignIn} onNext={next} />
-          )}
-          {step === 2 && <SiteAccessStep onNext={next} />}
-          {step === 3 && <HowStep onNext={next} />}
-          {step === 4 && (
-            <CalendarStep
-              connected={local.calendarConnected}
-              needsSignIn={local.needsSignIn}
-              onNext={next}
-            />
-          )}
-          {step === 5 && (
-            <PinStep buddyRef={buddyRef} onCelebrate={celebrate} />
-          )}
-        </div>
-        {step > 0 && (
-          <button
-            type="button"
-            className="plover-btn-secondary welcome-back"
-            onClick={back}
-          >
-            Back
-          </button>
+    <main className="plover-page welcome">
+      <div className="welcome-stage">
+        <Progress step={step} />
+        <Room floorY={FLOOR_Y} className="welcome-room">
+          <div className="welcome-wall">
+            <div ref={buddyRef} className="welcome-buddy">
+              <Buddy
+                key={party}
+                state={active ? "celebrating" : "working"}
+                placement="stand"
+              />
+            </div>
+          </div>
+          <section ref={cardRef} className="plover-card welcome-card">
+            <div key={step} className="welcome-step" data-direction={direction}>
+              {step === 0 && <HelloStep onNext={next} />}
+              {step === 1 && (
+                <SignInStep needsSignIn={local.needsSignIn} onNext={next} />
+              )}
+              {step === 2 && <SiteAccessStep onNext={next} />}
+              {step === 3 && <HowStep onNext={next} />}
+              {step === 4 && (
+                <CalendarStep
+                  connected={local.calendarConnected}
+                  needsSignIn={local.needsSignIn}
+                  onNext={next}
+                />
+              )}
+              {step === 5 && (
+                <PinStep buddyRef={buddyRef} onCelebrate={celebrate} />
+              )}
+            </div>
+            {step > 0 && (
+              <button
+                type="button"
+                className="plover-btn-secondary welcome-back"
+                onClick={back}
+              >
+                Back
+              </button>
+            )}
+          </section>
+        </Room>
+        {step === STEP_COUNT - 1 && (
+          <p className="welcome-privacy">
+            I keep your tasks on this device.{" "}
+            <a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer">
+              Privacy policy
+            </a>
+          </p>
         )}
-      </section>
-      {step === STEP_COUNT - 1 && (
-        <p className="welcome-privacy">
-          I keep your tasks on this device.{" "}
-          <a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer">
-            Privacy policy
-          </a>
-        </p>
-      )}
+      </div>
     </main>
   );
 }
