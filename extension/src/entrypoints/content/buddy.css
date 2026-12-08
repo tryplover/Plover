@@ -190,12 +190,12 @@
   flex: none;
   width: 44px;
   height: auto;
-  aspect-ratio: 256 / 280;
-  margin-top: 3px;
+  aspect-ratio: 1;
+  margin-top: 0;
 }
 .is-idle .plover-player-face .plover-buddy {
   width: 34px;
-  margin-top: 2px;
+  margin-top: 0;
 }
 .plover-player-start {
   flex: 1;

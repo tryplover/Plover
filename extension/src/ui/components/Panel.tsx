@@ -372,7 +372,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             autoFocusPause={justStarted && arrived}
             focusStart={arrived}
             awaitingStart={local.transient.awaitingStart}
-            buddy={<Buddy state={buddy} />}
+            buddy={<Buddy state={buddy} placement="peek" />}
           />
           {!local.transient.checkInPending && taskCard}
           {focusSwitch}

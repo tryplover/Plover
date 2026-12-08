@@ -23,6 +23,8 @@ Footguns specific to writing Vitest tests in this repo: mocking pitfalls and Typ
 | Every `pnpm e2e` test fails in ~15 ms with `Executable doesn't exist at ...ms-playwright\chromium-NNNN\...` | A `@playwright/test` bump (Dependabot) needs a new browser build that isn't downloaded yet. Run `pnpm --filter ./extension exec playwright install chromium`, then rerun |
 | Playwright `locator.check()` on a toggle times out with "Clicking the checkbox did not change its state" | The toggle is controlled: the worker decides, and it can stay unchecked (e.g. Focus mode waiting on a calendar-conflict offer). Use `.click()` and assert the resulting UI, not the checked state |
 | e2e `page.getByRole(...)` / `locator()` finds nothing inside the on-page buddy or its menu | The buddy's shadow root is `mode: "closed"`, so DOM locators cannot enter it. Read the accessibility tree over CDP (`Accessibility.getFullAXTree`) as `buddy.spec.ts` does |
+| Cloud sandbox: `pnpm e2e` fails with `Executable doesn't exist at /opt/pw-browsers/chromium-NNNN/...` and `playwright install` is not allowed | The sandbox ships one preinstalled Chromium that is older than the pinned Playwright wants. Point the fixture at it: `PW_CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux64/chrome \| head -1) pnpm exec playwright test <spec>` from `extension/` after `pnpm build` |
+| ESLint `react-hooks/refs` on `ref.current = value` in a component body | Refs may not be written during render. Write the ref in a `useEffect` keyed on the value (see `ui/components/Buddy.tsx` mood ref) |
 | e2e: the buddy menu shows no "Hide on this site" chip on `localhost` / `127.0.0.1` | `normalizeDomain` returns null for IP and single-label hosts, so the per-site chip never renders. Route a dotted host (e.g. `plover-test.example.com` via `context.route`) to test per-site behaviour |
 | Playwright `toBeVisible()` on panel text fails with "strict mode violation: getByText('Which step did you finish?') resolved to 2 elements" | The panel also announces it in a visually hidden `role="alert"` (`.plover-sr`, "Check-in: which step did you finish?"); `getByText` is a substring match. Use `getByRole("heading", { name: ... })` or `{ exact: true }` |
 | e2e: a tab from `context.newPage()` + `goto(url)` has one more `history.length` entry than expected (blocked page shows **Go back** instead of **Close tab**) | The `newPage()` about:blank stays in the tab's history. For a tab that must start with exactly one entry, open it from the worker: `serviceWorker.evaluate((url) => chrome.tabs.create({ url }), url)` and take it with `context.waitForEvent("page")` |
@@ -71,3 +73,11 @@ When `r0` is undefined, `r0?.kind` is `undefined` and the `toBe(...)` assertion 
 **Symptom:** `pnpm --filter ./extension exec prettier --check tests/e2e/history.spec.ts` reports "Code style issues found", while `pnpm lint` exits 0.
 **Root cause:** the lint script runs ESLint only. Prettier runs on staged files via lint-staged at commit time, so an unformatted file passes every root script until someone checks formatting by hand.
 **Fix:** format the explicit list of touched files, e.g. `pnpm --filter ./extension exec prettier --write tests/e2e/history.spec.ts tests/features/stats/stats.test.ts`, then re-run `prettier --check` on the same list. Do not pass a directory glob (see `plover-git-safety`).
+
+### Cloud sandbox e2e and WebGL
+
+The cloud container's Chromium (`/opt/pw-browsers/chromium-*`) can lag the `@playwright/test` pin. `fixtures.ts` reads `PW_CHROMIUM_PATH` as `executablePath`, so set it instead of installing a browser. Headless Chromium there renders WebGL through SwiftShader, so the buddy canvas does draw in e2e screenshots (`shot()` writes to `tests/e2e/.screens/`, git-ignored).
+
+### Writing refs during render
+
+`react-hooks/refs` (eslint-plugin-react-hooks v6+) rejects `ref.current = x` in the component body. Mirror a prop into a ref with `useEffect(() => { ref.current = x; }, [x])`.

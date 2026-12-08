@@ -286,7 +286,7 @@ function BuddyView({
           onPointerCancel={onPointerCancel}
         >
           <span className="plover-player-face-clip">
-            <Buddy state={snap.buddyState} />
+            <Buddy state={snap.buddyState} placement="face" />
           </span>
         </button>
         {mode === "idle" && (
