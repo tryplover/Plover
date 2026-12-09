@@ -46,12 +46,22 @@ export function createPanelFrame(
     position: "inline",
     anchor: "html",
     onMount: (wrapper, iframe) => {
-      wrapper.style.all = "initial";
       Object.assign(wrapper.style, {
         position: "fixed",
         zIndex: "2147483647",
         display: "none",
         boxSizing: "border-box",
+        margin: "0",
+        padding: "0",
+        border: "0",
+        outline: "0",
+        background: "transparent",
+        width: "auto",
+        height: "auto",
+        minWidth: "0",
+        maxWidth: "none",
+        minHeight: "0",
+        maxHeight: "none",
       });
       iframe.title = "Plover";
       Object.assign(iframe.style, {
