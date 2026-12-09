@@ -367,7 +367,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             now={now}
             canPark={activeTask !== undefined}
             autoFocusPause={justStarted && arrived}
-            focusStart={arrived}
+            focusStart={arrived && !local.transient.checkInPending}
             awaitingStart={local.transient.awaitingStart}
             buddy={<Buddy state={buddy} placement="peek" />}
           />
