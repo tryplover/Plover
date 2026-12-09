@@ -8,7 +8,11 @@ import {
   requestToken,
   storeToken,
 } from "@/features/calendar/client";
-import { breakRunsInto, nextUpcoming } from "@/features/calendar/events";
+import {
+  breakRunsInto,
+  nextHeadsUpEvent,
+  nextUpcoming,
+} from "@/features/calendar/events";
 import {
   notifyCheckIn,
   onTimerEvent,
@@ -59,11 +63,12 @@ export async function scheduleHeadsUp(): Promise<void> {
   if (headsUpMinutes <= 0) return;
   const calendar = await getLocal("calendar");
   const now = Date.now();
-  const next = nextUpcoming(calendar.events, now);
+  const headsUpMs = headsUpMinutes * 60_000;
+  const next = nextHeadsUpEvent(calendar.events, now, headsUpMs);
   if (!next) return;
-  const when = next.start - headsUpMinutes * 60_000;
-  if (when <= now) return;
-  await browser.alarms.create(CALENDAR_HEADSUP_ALARM, { when });
+  await browser.alarms.create(CALENDAR_HEADSUP_ALARM, {
+    when: next.start - headsUpMs,
+  });
 }
 
 type FetchOutcome = CalendarEvent[] | "disconnect" | "skip";
@@ -135,12 +140,16 @@ export function registerCalendarHandlers(): void {
 
   onAlarm(CALENDAR_HEADSUP_ALARM, async () => {
     if (!(await headsUpWanted())) return;
-    const calendar = await getLocal("calendar");
-    const now = Date.now();
-    const next = nextUpcoming(calendar.events, now);
-    if (!next) return;
     const { headsUpMinutes } = await getSettings();
-    await showNudge(`${next.title} starts in ${headsUpMinutes} min`, now);
+    if (headsUpMinutes > 0) {
+      const calendar = await getLocal("calendar");
+      const now = Date.now();
+      const next = nextUpcoming(calendar.events, now);
+      if (next && next.start - now <= (headsUpMinutes + 1) * 60_000) {
+        await showNudge(`${next.title} starts in ${headsUpMinutes} min`, now);
+      }
+    }
+    await scheduleHeadsUp();
   });
   browser.storage.onChanged.addListener((changes, area) => {
     if (isSettingsChange(changes, area)) void enqueue(scheduleHeadsUp);
