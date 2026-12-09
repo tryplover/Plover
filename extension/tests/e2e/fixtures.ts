@@ -101,6 +101,8 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       headless: true,
       acceptDownloads: true,
       viewport: { width: 1100, height: 800 },
+      // CI has no GPU: an animated WebGL bird on every page starves the CPU and actions time out.
+      reducedMotion: "reduce",
       ...(process.env.PW_CHROMIUM_PATH && {
         executablePath: process.env.PW_CHROMIUM_PATH,
       }),

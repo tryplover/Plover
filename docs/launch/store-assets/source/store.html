@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2);font-weight:300 700}
+@font-face{font-family:Nunito;src:url(fonts/nunito.woff2);font-weight:200 1000}
+*{box-sizing:border-box;margin:0}
+body{background:#efe9dd;font-family:Nunito}
+.s{position:relative;overflow:hidden;background:#efe9dd}
+.floor{position:absolute;left:0;right:0;bottom:0}
+h1{font-family:Fredoka;font-weight:600;color:#3f4e44;letter-spacing:-.5px;line-height:1.05}
+p{color:#705a49;font-weight:600}
+.shot{position:absolute;border:3px solid #6b5545;border-radius:22px 26px 23px 25px;overflow:hidden;background:#e2d9c7}
+.shot img{display:block;width:100%}
+.mark{display:flex;align-items:center;gap:14px;font-family:Fredoka;font-weight:600;color:#3f4e44}
+.mark img{border-radius:22%}
+</style></head><body>
+<div id="root"></div>
+<script>
+const q=new URLSearchParams(location.search); const K=q.get('k');
+const W=+q.get('w'), H=+q.get('h');
+function floor(y,amp,stroke){const pts=[];for(let x=0;x<=W;x+=10)pts.push(x+','+(y+Math.sin(x/W*Math.PI*2*1.3)*amp).toFixed(1));
+return `<svg class="floor" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="top:0"><polygon points="${pts.join(' ')} ${W},${H} 0,${H}" fill="#e6dbc6"/><polyline points="${pts.join(' ')}" fill="none" stroke="#6b5545" stroke-width="${stroke}" stroke-linecap="round"/></svg>`}
+const shots={
+ s1:['popup','popup-now-running.png',760/1808,'A cute focus buddy for your browser','Small steps, a Pomodoro timer and site blocking.'],
+ s2:['popup','popup-now-idle.png',0.5,'Big task? Get small steps.','Plover suggests a plan. You edit every step.'],
+ s3:['page','blocked.png','width:880px;margin-left:-110px;margin-top:-60px',456,'Distractions? Blocked.','One switch starts the timer and stops the sites you pick.'],
+ s4:['page','history-stats.png','width:1000px;margin-left:-150px;margin-top:-10px',620,'See what you got done.','Focus time and finished tasks, kept on your device.'],
+ s5:['page','settings.png','width:1000px;margin-left:-290px;margin-top:-10px',620,'Private by design','Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc.'],
+};
+let html='';
+const S=shots[K];
+if(S&&S[0]==='popup'){const [,img,r,h,p]=S;const w=Math.round(680*r);
+ html=`<div class="s" style="width:${W}px;height:${H}px">${floor(560,10,4)}
+ <div class="mark" style="position:absolute;left:90px;top:84px;font-size:30px"><img src="plover-icon-1024.png" width="52" height="52">Plover</div>
+ <div style="position:absolute;left:90px;top:200px;width:600px"><h1 style="font-size:62px">${h}</h1><p style="margin-top:24px;width:560px;font-size:30px;line-height:1.35">${p}</p></div>
+ <div class="shot" style="left:${1170-w}px;top:60px;border:0;background:none"><img src="${img}" style="height:680px;width:auto"></div></div>`;}
+if(S&&S[0]==='page'){const [,img,st,ht,h,p]=S;
+ html=`<div class="s" style="width:${W}px;height:${H}px">${floor(600,10,4)}
+ <div class="mark" style="position:absolute;left:80px;top:70px;font-size:28px"><img src="plover-icon-1024.png" width="48" height="48">Plover</div>
+ <div style="position:absolute;left:80px;top:170px;width:440px"><h1 style="font-size:58px">${h}</h1><p style="margin-top:22px;width:430px;font-size:28px;line-height:1.35">${p}</p></div>
+ <div class="shot" style="left:560px;top:90px;width:660px;height:${ht}px;border-radius:18px"><img src="${img}" style="${st}"></div></div>`;}
+if(K==='small'){html=`<div class="s" style="width:440px;height:280px">${floor(205,5,3)}
+ <img src="b-thick.png" style="position:absolute;left:-30px;top:-60px;width:330px">
+ <div style="position:absolute;left:225px;top:62px"><h1 style="font-size:52px">Plover</h1><p style="font-size:19px;line-height:1.3;margin-top:8px;width:190px">Your cute focus buddy</p></div></div>`;}
+if(K==='marquee'){html=`<div class="s" style="width:1400px;height:560px">${floor(430,10,4)}
+ <img src="b-thick.png" style="position:absolute;left:40px;top:-120px;width:760px">
+ <div style="position:absolute;left:720px;top:120px"><h1 style="font-size:110px">Plover</h1><p style="font-size:34px;line-height:1.35;margin-top:14px;width:560px">A small work buddy that helps you start, one step at a time.</p></div>
+ <div class="shot" style="display:none"></div></div>`;}
+document.getElementById('root').innerHTML=html;
+</script></body></html>

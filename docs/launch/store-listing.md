@@ -93,19 +93,23 @@ Privacy policy: https://tryplover.com/privacy
 Screenshot 1 shows first; most visitors see only 1 and 2. Headline 56–64 px,
 subline 28–32 px, one idea per slide, real UI only.
 
-| # | Headline | Subline | Image |
-| --- | --- | --- | --- |
-| 1 | A cute focus buddy for your browser | Small steps, a Pomodoro timer and site blocking. | A Google Doc page, the buddy bottom-right holding its green clock, the panel open. Bottom strip: "No page reading · Tasks stay on your device · Free". |
-| 2 | Big task? Get small steps. | Plover suggests a plan. You edit every step. | The popup with "Write the intro of my history essay" and 4 steps, **Start** highlighted. |
-| 3 | Focus for 25. Break for 5. | One gentle check-in at the end of each session. | The buddy's bubble "Which step did you finish?" with step buttons; toolbar badge "12". |
-| 4 | Distractions? Blocked. | One switch starts the timer and stops the sites you pick. | The blocked page for youtube.com: "Blocked while focus mode is on · Next break in 08:42". Inset: the Focus mode switch. |
-| 5 | Private by design | Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc. | Settings → **Where Plover appears** with **Buddy size**. Inset: the calendar heads-up "Team sync starts in 5 min". |
+| # | Headline | Subline | Image | File |
+| --- | --- | --- | --- | --- |
+| 1 | A cute focus buddy for your browser | Small steps, a Pomodoro timer and site blocking. | The popup during a focus block, with the bird peeking over the timer and the task's steps. | `store-assets/screenshot-1-buddy.png` |
+| 2 | Big task? Get small steps. | Plover suggests a plan. You edit every step. | The popup's Now view with **Break it down** and **Just start**. | `store-assets/screenshot-2-steps.png` |
+| 3 | Distractions? Blocked. | One switch starts the timer and stops the sites you pick. | The blocked page: **Back to work**, **Turn blocking off**, **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
+| 4 | See what you got done. | Focus time and finished tasks, kept on your device. | The History page's stats and last seven days. | `store-assets/screenshot-4-history.png` |
+| 5 | Private by design | Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc. | The Settings page. | `store-assets/screenshot-5-private.png` |
+
+The store icon is `store-assets/store-icon-128.png` (the same file as `extension/public/icon/128.png`: 96 px artwork with 16 px transparent padding). `store-assets/logo-1024.png` is the master logo: the locked bird's head and shoulders on a forest (`#4e5f53`) tile with the 3 px-equivalent ink border. `store-assets/source/` holds the scripts that render the bird, the icons and these images; rerun them after a UI change.
 
 ## Small promo tile (440×280)
 
 The buddy large on the left, "Plover" on the right, and one line under it:
 **Your cute focus buddy**. No other text; the tile shows small in search
 results. Cream brand background so it stands out on the store's white page.
+File: `store-assets/promo-small-440x280.png`. The optional marquee
+(1400×560) is `store-assets/promo-marquee-1400x560.png`.
 
 ## Keywords
 
