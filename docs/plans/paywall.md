@@ -1,0 +1,129 @@
+# Plan: freemium plans and limits (paywall)
+
+Status: in progress. This file is the hand-off; keep the checklist accurate.
+
+## Context
+
+Plover goes freemium (product decision 2026-12-09). Free vs **Plover Pro** (`paid`).
+Pro unlocks:
+
+- blocking **more than 3 sites** (free: up to 3 enforced sites),
+- Pomodoro **custom work-block lengths** (free: choose 15 or 25 min; owner decision 2026-12-09).
+
+Entitlement source of truth: Supabase `public.profiles.plan` (`'free' | 'paid'`),
+written only by the Stripe webhook in the website repo. RLS already lets a signed-in
+user `select` their own row (`plover-website/supabase/migrations/20261108000000_profiles.sql`).
+Upgrading happens on `https://tryplover.com/pricing`.
+
+The worker is the source of truth for enforcement; the UI only explains it.
+
+## Decisions
+
+- **One limits file:** `extension/src/features/plan/limits.ts` holds `FREE_LIMITS`
+  (`maxBlockedSites: 3`, `workMinutePresets: [15, 25]`, `defaultWorkMinutes: 25`) and every pure helper. Change numbers there only.
+- **Where the plan lives:** `LocalState.plan: { plan: Plan; checkedAt: number }`
+  (default `{ plan: "free", checkedAt: 0 }`) in `chrome.storage.local`. Only the worker
+  writes it. `checkedAt` is the last *successful* check.
+- **Refresh:** on sign-in (all three sign-in paths), on startup/install (`reconcile`), every
+  6 h (`plan-refresh` alarm), and on the `plan/refresh` command (pages send it, e.g. the
+  Settings **Refresh** button or after coming back from the pricing page). The network read
+  runs outside the command queue (like auth); only the write is queued.
+- **Grace rule:** signed out => free immediately. A failed read (offline, Supabase down,
+  timeout) keeps the last known plan for up to 7 days after the last successful check
+  (`PLAN_GRACE_MS`); after that a failed read falls back to free. A successful read with no
+  profile row => free.
+- **Dev override:** `WXT_DEV_PLAN=paid|free` in `extension/.env.local` forces the plan, only
+  when `import.meta.env.DEV` is true (never in production builds; `devPlanOverride` ignores it
+  otherwise).
+- **Blocking downgrade:** keep the whole list. On free, only the first 3 entries (list order)
+  get DNR rules / tab redirects / peeks; the rest are shown as locked in the UI. Upgrading
+  re-enables them with no data loss.
+- **Timer downgrade:** keep `settings.workMinutes`. On free the worker clamps the effective
+  work length to 15 min wherever a work phase begins (start, resume of a parked task,
+  break-to-work tick, skip, `endBy`) and when a paused block resumes. Breaks unaffected.
+  The UI shows the effective value.
+- **Plan changes mid-session:** when the stored plan changes and blocking is on, the worker
+  reapplies the rules at once. A running work block is clamped at its next start/resume.
+
+## Checklist
+
+### Branch 1 `claude/paywall-1-plan` (entitlement model)
+
+- [x] `features/plan/limits.ts` pure helpers + tests (`tests/features/plan/limits.test.ts`)
+- [x] `LocalState.plan` + `DEFAULT_LOCAL.plan` (`shared/types.ts`, `shared/storage.ts`)
+- [x] `plan/refresh` command (`shared/messages.ts`), unqueued in `worker/controller.ts`
+- [x] `features/plan/worker.ts`: `fetchPlan` (Supabase `profiles`), `refreshPlan`, alarm,
+      handler, sign-out => free; tests (`tests/features/plan/worker.test.ts`)
+- [x] Hook refresh into sign-in (`features/auth/worker.ts`), `reconcile`, background registration
+- [x] Dev override `WXT_DEV_PLAN` (dev builds only)
+- [x] `PRICING_URL` in `shared/links.ts`
+- [x] DESIGN.md: §3 state, new §4.15 Plans and limits, §6 note, §11 history
+- [x] `pnpm typecheck && pnpm lint && pnpm test` green; push
+
+### Branch 2 `claude/paywall-2-enforce` (worker enforcement)
+
+- [ ] Blocking: `enforcedBlocklist` used by `setBlocking`, `reapplyBlocking`, `peek`
+      (`features/blocking/worker.ts`); plan change reapplies rules
+- [ ] Timer: effective config (`clampWorkMinutes`) in every `timerConfig` use in the worker;
+      `endBy` clamped in `startTimerNow`; parked `remainingMs` clamped in `resumeTaskNow`
+      (via `startTimerNow`); paused block clamped on resume
+- [ ] Tests for every path (blocking worker, focus worker, timer worker, tasks worker);
+      existing tests that assume 25-min blocks / >3 sites seed `plan: paid`
+- [ ] DESIGN.md §4.5, §4.6, §4.15
+- [ ] green; push
+
+### Branch 3 `claude/paywall-3-ui` (upsell UI)
+
+- [ ] `UpgradeNote` component (line + **Upgrade** button opening `PRICING_URL`)
+- [ ] `BlockList`: `limit` prop; at the limit replace Add field / chips / Block row with the
+      note; locked rows greyed with a lock icon (Remove still works)
+- [ ] Settings work-block length on free: a 15 / 25 choice plus "Custom lengths with Plover Pro" + Upgrade; a non-preset saved value shows as 25
+- [ ] Settings **Plan** section: Free / Plover Pro, Upgrade or Manage plan link, **Refresh**
+- [ ] Popup Blocking view passes the limit
+- [ ] DESIGN.md §4.6, §4.11, §4.15, §5.2 if a principle is added
+- [ ] green; push
+
+### After all three (if time)
+
+- [ ] Manual test checklist (below)
+
+## Manual test checklist
+
+(filled in on branch 3)
+
+## PR descriptions
+
+### PR 1: `claude/paywall-1-plan` -> `main`
+
+Title: `feat(plan): freemium entitlement model (Free / Plover Pro)`
+
+```markdown
+## Summary
+
+First PR of the paywall stack. Adds the entitlement model only, with no enforcement or UI yet:
+`features/plan/limits.ts` holds `FREE_LIMITS` (3 blocked sites, 15 or 25 minute work blocks) and the
+pure helpers the next PRs use. The worker caches the user's Supabase `profiles.plan` in
+`local.plan` (`{ plan, checkedAt }`, default free) and refreshes it on sign-in, startup, every
+6 h and on a new `plan/refresh` command. A failed read keeps the last plan for 7 days (offline
+grace); signed out is free. `WXT_DEV_PLAN=paid` forces Pro in dev builds only.
+
+Stack: **1 plan** -> 2 enforce -> 3 UI. Plan: `docs/plans/paywall.md`.
+
+## Test plan
+
+- [x] `pnpm typecheck` passes
+- [x] `pnpm lint` passes
+- [x] `pnpm test` passes (new: `tests/features/plan/limits.test.ts`, `tests/features/plan/worker.test.ts`, sign-in/out cases in `tests/features/auth/worker.test.ts`)
+- [ ] Manually exercised: sign in with a `paid` profile row, open the service worker console, `chrome.storage.local.get("plan")` shows `paid`; sign out shows `free`
+
+## Design check
+
+- [x] Checked the diff against docs/DESIGN.md (§2.3: only the worker writes `local.plan`; the network read runs outside the queue and only the write is queued)
+- [x] Updated `docs/DESIGN.md`: §3.2 `LocalState.plan`, new §4.15 Plans and limits, §4.9, §6 (Supabase use widened to the user's own `profiles` row), §11
+- [x] No new outbound hosts (Supabase is already allowlisted)
+- [x] No new permissions
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01FkpELV2xmHwMDptKjaYpEA
+```

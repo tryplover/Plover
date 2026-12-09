@@ -1,4 +1,5 @@
 import { browser } from "wxt/browser";
+import { FREE_PLAN } from "@/features/plan/limits";
 import { IDLE_TIMER } from "@/features/timer/machine";
 import type { TimerConfig } from "@/features/timer/types";
 import type { LocalState, Settings } from "@/shared/types";
@@ -46,6 +47,7 @@ export const DEFAULT_LOCAL: LocalState = {
   peeks: {},
   calendarHintDismissed: false,
   dragHintSeen: false,
+  plan: FREE_PLAN,
 };
 
 const SETTINGS_KEY = "settings";

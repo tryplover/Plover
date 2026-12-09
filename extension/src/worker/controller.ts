@@ -23,6 +23,7 @@ const UNQUEUED_COMMANDS: ReadonlySet<Command["type"]> = new Set([
   "auth/handoff",
   "task/decompose",
   "calendar/connect",
+  "plan/refresh",
 ]);
 
 export function dispatch(cmd: Command): Promise<CommandResult> {

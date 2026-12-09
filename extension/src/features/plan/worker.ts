@@ -1,0 +1,86 @@
+import { browser } from "wxt/browser";
+import { isSignedIn } from "@/features/auth/session";
+import { getSupabase } from "@/features/auth/supabase";
+import {
+  PLAN_REFRESH_MINUTES,
+  devPlanOverride,
+  nextPlanState,
+  parsePlan,
+  type PlanFetch,
+  type PlanState,
+} from "@/features/plan/limits";
+import { getLocal, setLocal } from "@/shared/storage";
+import { withTimeout } from "@/shared/with-timeout";
+import { onAlarm } from "@/worker/alarms";
+import { registerHandler } from "@/worker/controller";
+import { enqueue } from "@/worker/queue";
+
+export const PLAN_ALARM = "plan-refresh";
+const FETCH_TIMEOUT_MS = 10_000;
+
+export async function fetchPlan(): Promise<PlanFetch> {
+  if (!(await isSignedIn())) return { kind: "signedOut" };
+  try {
+    return await withTimeout(FETCH_TIMEOUT_MS, async (signal) => {
+      const supabase = getSupabase();
+      const { data: auth, error: authError } = await supabase.auth.getSession();
+      if (authError) return { kind: "failed" };
+      const userId = auth.session?.user.id;
+      if (!userId) return { kind: "signedOut" };
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("plan")
+        .eq("id", userId)
+        .abortSignal(signal)
+        .maybeSingle();
+      if (error) return { kind: "failed" };
+      return {
+        kind: "ok",
+        plan: parsePlan((data as { plan?: unknown } | null)?.plan),
+      };
+    });
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
+function devOverride(): PlanFetch | null {
+  const plan = devPlanOverride(
+    import.meta.env.DEV,
+    import.meta.env.DEV ? import.meta.env.WXT_DEV_PLAN : undefined,
+  );
+  return plan ? { kind: "ok", plan } : null;
+}
+
+export async function refreshPlan(): Promise<PlanState> {
+  const fetched = devOverride() ?? (await fetchPlan());
+  return enqueue(async () => {
+    const next = nextPlanState(await getLocal("plan"), fetched, Date.now());
+    await setLocal({ plan: next });
+    return next;
+  });
+}
+
+export async function reconcilePlan(): Promise<void> {
+  const alarm = await browser.alarms.get(PLAN_ALARM);
+  if (alarm?.periodInMinutes !== PLAN_REFRESH_MINUTES)
+    await browser.alarms.create(PLAN_ALARM, {
+      periodInMinutes: PLAN_REFRESH_MINUTES,
+    });
+  await refreshPlan();
+}
+
+export function registerPlanHandlers(): void {
+  registerHandler("plan/refresh", async () => ({
+    ok: true,
+    data: await refreshPlan(),
+  }));
+
+  onAlarm(
+    PLAN_ALARM,
+    async () => {
+      await refreshPlan();
+    },
+    { queued: false },
+  );
+}

@@ -4,14 +4,15 @@ import type { CommandResult } from "@/shared/messages";
 import { setLocal } from "@/shared/storage";
 import { sessionKeys } from "@/features/auth/session";
 import { parseAuthRedirect } from "@/features/auth/redirect";
+import { FREE_PLAN } from "@/features/plan/limits";
+import { refreshPlan } from "@/features/plan/worker";
 import { registerHandler } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 
-function signedIn(): Promise<CommandResult> {
-  return enqueue(async () => {
-    await setLocal({ needsSignIn: false });
-    return { ok: true };
-  });
+async function signedIn(): Promise<CommandResult> {
+  await enqueue(() => setLocal({ needsSignIn: false }));
+  await refreshPlan();
+  return { ok: true };
 }
 
 export function registerAuthHandlers(): void {
@@ -69,7 +70,7 @@ export function registerAuthHandlers(): void {
     }
     return enqueue(async () => {
       await browser.storage.local.remove(await sessionKeys());
-      await setLocal({ needsSignIn: true });
+      await setLocal({ needsSignIn: true, plan: FREE_PLAN });
       return { ok: true };
     });
   });
