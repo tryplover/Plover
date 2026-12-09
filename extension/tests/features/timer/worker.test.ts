@@ -518,6 +518,58 @@ describe("just 5 min", () => {
       T0 + 5 * MIN,
     );
   });
+
+  it("pausing and resuming shifts justFiveUntil by pause duration", async () => {
+    await startJustFive();
+    vi.setSystemTime(T0 + 2 * MIN);
+    await dispatch({ type: "timer/pause" });
+    expect(await fakeBrowser.alarms.get("just-five")).toBeUndefined();
+    expect(await getLocal("justFiveUntil")).toBe(T0 + 5 * MIN);
+
+    // Firing while paused must not drop justFiveUntil or offer to keep going
+    vi.setSystemTime(T0 + 5 * MIN);
+    await fireAlarm("just-five");
+    expect(await getLocal("justFiveUntil")).toBe(T0 + 5 * MIN);
+    expect((await getLocal("transient")).extendOffer).toBe(false);
+
+    // Resuming at T0 + 6 min (4 min pause) shifts justFiveUntil to T0 + 9 min
+    vi.setSystemTime(T0 + 6 * MIN);
+    await dispatch({ type: "timer/resume" });
+    expect(await getLocal("justFiveUntil")).toBe(T0 + 9 * MIN);
+    expect((await fakeBrowser.alarms.get("just-five"))?.scheduledTime).toBe(
+      T0 + 9 * MIN,
+    );
+
+    vi.setSystemTime(T0 + 9 * MIN);
+    await fireAlarm("just-five");
+    expect((await getLocal("timer")).pausedAt).toBe(T0 + 9 * MIN);
+    expect((await getLocal("transient")).extendOffer).toBe(true);
+    expect(await getLocal("justFiveUntil")).toBeNull();
+  });
+
+  it("early just-five alarm keeps justFiveUntil and re-arms the alarm", async () => {
+    await startJustFive();
+    await fakeBrowser.alarms.clear("just-five");
+    vi.setSystemTime(T0 + 3 * MIN);
+    await fireAlarm("just-five");
+    expect(await getLocal("justFiveUntil")).toBe(T0 + 5 * MIN);
+    expect((await getLocal("timer")).pausedAt).toBeNull();
+    expect((await getLocal("transient")).extendOffer).toBe(false);
+    expect((await fakeBrowser.alarms.get("just-five"))?.scheduledTime).toBe(
+      T0 + 5 * MIN,
+    );
+  });
+
+  it("reconcile while paused does not settle or re-arm just-five", async () => {
+    await startJustFive();
+    vi.setSystemTime(T0 + 2 * MIN);
+    await dispatch({ type: "timer/pause" });
+    vi.setSystemTime(T0 + 8 * MIN);
+    await reconcileTimer();
+    expect(await getLocal("justFiveUntil")).toBe(T0 + 5 * MIN);
+    expect((await getLocal("transient")).extendOffer).toBe(false);
+    expect(await fakeBrowser.alarms.get("just-five")).toBeUndefined();
+  });
 });
 
 describe("waiting after a break", () => {
