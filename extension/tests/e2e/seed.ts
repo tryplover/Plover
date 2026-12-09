@@ -118,7 +118,7 @@ export function seedHistory(now: number) {
     createdAt: now - 3600000,
     doneAt: null,
     parked: null,
-    lastActiveAt: now - 3600000,
+    lastActiveAt: Math.max(now - 3600000, today0.getTime()),
   });
   return { tasks, sessions };
 }
