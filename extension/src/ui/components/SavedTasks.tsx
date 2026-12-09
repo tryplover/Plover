@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
 import { savedTaskCaption, sortSavedTasks } from "@/features/tasks/parking";
 import { sendCommand } from "@/shared/messages";
@@ -30,6 +30,7 @@ export function SavedTasks({
   onResumed: () => void;
 }) {
   const [menuId, setMenuId] = useState<string | null>(null);
+  const triggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const [conflict, setConflict] = useState<{
     task: Task;
     event: CalendarEvent;
@@ -65,7 +66,16 @@ export function SavedTasks({
       {open.map((task) => {
         const stepsDone = task.steps.filter((s) => s.done).length;
         return (
-          <div key={task.id} className="plover-saved-task">
+          <div
+            key={task.id}
+            className="plover-saved-task"
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || menuId !== task.id) return;
+              e.stopPropagation();
+              setMenuId(null);
+              triggerRefs.current.get(task.id)?.focus();
+            }}
+          >
             <div className="plover-saved-row">
               <div className="plover-saved-text">
                 <p className="plover-saved-title" title={task.title}>
@@ -100,6 +110,10 @@ export function SavedTasks({
                     Resume
                   </button>
                   <button
+                    ref={(el) => {
+                      if (el) triggerRefs.current.set(task.id, el);
+                      else triggerRefs.current.delete(task.id);
+                    }}
                     type="button"
                     className="plover-btn-icon"
                     aria-label={`More actions for ${task.title}`}
