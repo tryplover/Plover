@@ -180,8 +180,12 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
 
   function undoToast({ kind, task }: NonNullable<typeof toast>["undo"]) {
     setToast(null);
-    setView("tasks");
-    announce(`Restored “${task.title}”.`, `resume-${task.id}`);
+    if (surface === "popup") {
+      setView("tasks");
+      announce(`Restored “${task.title}”.`, `resume-${task.id}`);
+    } else {
+      announce(`Restored “${task.title}”.`, idle ? "task-input" : "timer");
+    }
     void sendCommand(
       kind === "done"
         ? { type: "task/reopen", taskId: task.id }
