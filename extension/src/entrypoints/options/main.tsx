@@ -447,6 +447,12 @@ function Options() {
                     </>
                   )}
                 </div>
+                <Toggle
+                  label="Share usage stats"
+                  description="Which features you use and when, never your tasks or sites."
+                  checked={settings.shareUsage}
+                  onChange={() => save({ shareUsage: !settings.shareUsage })}
+                />
               </div>
             </Section>
           </main>
@@ -457,6 +463,7 @@ function Options() {
 }
 
 applyStoredTheme();
+void sendCommand({ type: "usage/opened", surface: "options" });
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<Options />);

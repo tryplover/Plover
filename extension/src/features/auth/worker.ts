@@ -5,11 +5,13 @@ import { setLocal } from "@/shared/storage";
 import { sessionKeys } from "@/features/auth/session";
 import { parseAuthRedirect } from "@/features/auth/redirect";
 import { registerHandler } from "@/worker/controller";
+import { flushUsage } from "@/features/usage/worker";
 import { enqueue } from "@/worker/queue";
 
 function signedIn(): Promise<CommandResult> {
   return enqueue(async () => {
     await setLocal({ needsSignIn: false });
+    void flushUsage();
     return { ok: true };
   });
 }
