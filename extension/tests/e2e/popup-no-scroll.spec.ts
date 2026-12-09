@@ -164,3 +164,51 @@ test("blocking view keeps the controls in view", async ({
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(p, "blocking-12");
 });
+
+test("check-in while the timer waits keeps its steps inside the card", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    tasks: [task("t1", "Fix the login bug", 6)],
+    activeTaskId: "t1",
+    timer: {
+      phase: "work",
+      phaseEndsAt: now() + 25 * 60_000,
+      blocksCompleted: 1,
+      pausedAt: now(),
+    },
+    phaseStartedAt: now(),
+    cycleId: "c1",
+    transient: {
+      checkInPending: true,
+      checkInTaskId: "t1",
+      nudgeText: null,
+      nudgeUntil: 0,
+      celebrateUntil: 0,
+      extendOffer: false,
+      awaitingStart: true,
+    },
+  });
+  const p = await context.newPage();
+  await open(p, extensionId);
+  const heading = p.getByRole("heading", {
+    name: "Which step did you finish?",
+  });
+  const none = p.getByRole("button", { name: "None yet" });
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(none).toBeInViewport({ ratio: 1 });
+  const [card, noneBox] = await Promise.all([
+    p.locator(".plover-card-fill").boundingBox(),
+    none.boundingBox(),
+  ]);
+  if (!card || !noneBox) throw new Error("no bounding box");
+  expect(noneBox.y + noneBox.height).toBeLessThanOrEqual(card.y + card.height);
+  await expect(p.getByRole("button", { name: "Start" })).toBeInViewport({
+    ratio: 1,
+  });
+  await expectNoPageScroll(p, "checkin-waiting");
+});

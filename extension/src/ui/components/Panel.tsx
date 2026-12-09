@@ -275,7 +275,12 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   );
   const taskCard = (titledTask || local.transient.checkInPending) && (
     <div className="plover-card plover-card-fill">
-      {titledTask && <h2 className="plover-task">{titledTask.title}</h2>}
+      {titledTask &&
+        (local.transient.checkInPending ? (
+          <p className="plover-eyebrow">{titledTask.title}</p>
+        ) : (
+          <h2 className="plover-task">{titledTask.title}</h2>
+        ))}
       {local.transient.checkInPending ? (
         <CheckIn
           task={checkInTask}
@@ -378,7 +383,8 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             buddy={<Buddy state={buddy} placement="peek" />}
           />
           {!local.transient.checkInPending && taskCard}
-          {focusSwitch}
+          {!(surface === "popup" && local.transient.checkInPending) &&
+            focusSwitch}
         </>
       )}
     </>
