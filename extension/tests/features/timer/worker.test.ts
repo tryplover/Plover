@@ -231,6 +231,21 @@ describe("timer commands", () => {
     expect((await getLocal("sessions"))[0]?.completed).toBe(true);
   });
 
+  it("pause after the block ended settles it instead of discarding completion", async () => {
+    await dispatch({ type: "timer/start" });
+    vi.setSystemTime(T0 + 26 * MIN);
+    await dispatch({ type: "timer/pause" });
+    const timer = await getLocal("timer");
+    expect(timer.phase).toBe("shortBreak");
+    expect(timer.blocksCompleted).toBe(1);
+    const sessions = await getLocal("sessions");
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({
+      phase: "work",
+      completed: true,
+    });
+  });
+
   it("shows remaining minutes on the badge and clears it when idle", async () => {
     const spy = vi.spyOn(fakeBrowser.action, "setBadgeText");
     await dispatch({ type: "timer/start" });
