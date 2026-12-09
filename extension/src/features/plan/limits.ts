@@ -7,7 +7,8 @@ export interface PlanState {
 
 export const FREE_LIMITS = {
   maxBlockedSites: 3,
-  maxWorkMinutes: 15,
+  workMinutePresets: [15, 25],
+  defaultWorkMinutes: 25,
 } as const;
 
 export const PLAN_REFRESH_MINUTES = 6 * 60;
@@ -37,12 +38,17 @@ export function lockedSites(plan: Plan, blocklist: string[]): string[] {
   return isPaid(plan) ? [] : blocklist.slice(FREE_LIMITS.maxBlockedSites);
 }
 
+export function isFreeWorkMinutes(minutes: number): boolean {
+  return (FREE_LIMITS.workMinutePresets as readonly number[]).includes(minutes);
+}
+
 export function maxWorkMinutes(plan: Plan): number {
-  return isPaid(plan) ? Infinity : FREE_LIMITS.maxWorkMinutes;
+  return isPaid(plan) ? Infinity : Math.max(...FREE_LIMITS.workMinutePresets);
 }
 
 export function clampWorkMinutes(plan: Plan, minutes: number): number {
-  return Math.min(minutes, maxWorkMinutes(plan));
+  if (isPaid(plan) || isFreeWorkMinutes(minutes)) return minutes;
+  return FREE_LIMITS.defaultWorkMinutes;
 }
 
 export function clampWorkMs(plan: Plan, ms: number): number {
@@ -55,7 +61,7 @@ export function isOverLimit(
 ): { blocking: boolean; workMinutes: boolean } {
   return {
     blocking: usage.blocklist.length > maxBlockedSites(plan),
-    workMinutes: usage.workMinutes > maxWorkMinutes(plan),
+    workMinutes: !isPaid(plan) && !isFreeWorkMinutes(usage.workMinutes),
   };
 }
 
