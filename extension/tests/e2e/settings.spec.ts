@@ -133,7 +133,7 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
   await expect(
     popup.getByRole("button", { name: "Remove youtube.com" }),
   ).toBeVisible();
-  const blockNow = popup.getByRole("checkbox", { name: "Block sites now" });
+  const blockNow = popup.getByRole("switch", { name: "Block sites now" });
   await expect(blockNow).not.toBeChecked();
   await expect(
     popup.getByRole("button", { name: "Turn on blocking" }),
