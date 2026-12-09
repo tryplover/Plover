@@ -194,7 +194,8 @@ export async function resumeTimerNow(): Promise<void> {
     await setLocal({ phaseStartedAt: now, phasePausedMs: 0 });
   } else if (timer.pausedAt !== null) {
     await setLocal({
-      phasePausedMs: (await getLocal("phasePausedMs")) + now - timer.pausedAt,
+      phasePausedMs:
+        (await getLocal("phasePausedMs")) + Math.max(0, now - timer.pausedAt),
     });
   }
   await applyTransition(resumeTimer(timer, now), now);
