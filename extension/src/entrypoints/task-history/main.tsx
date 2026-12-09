@@ -245,6 +245,7 @@ function History() {
 }
 
 applyStoredTheme();
+void sendCommand({ type: "usage/opened", surface: "history" });
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<History />);

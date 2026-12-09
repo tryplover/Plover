@@ -24,3 +24,11 @@ describe("isCommand", () => {
     }
   });
 });
+
+describe("isCommand usage/opened", () => {
+  it("requires a known surface", () => {
+    expect(isCommand({ type: "usage/opened", surface: "popup" })).toBe(true);
+    expect(isCommand({ type: "usage/opened", surface: "nope" })).toBe(false);
+    expect(isCommand({ type: "usage/opened" })).toBe(false);
+  });
+});
