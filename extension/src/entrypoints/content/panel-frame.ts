@@ -54,13 +54,20 @@ export function createPanelFrame(
         boxSizing: "border-box",
       });
       iframe.title = "Plover";
-      iframe.style.all = "initial";
       Object.assign(iframe.style, {
         display: "block",
         boxSizing: "border-box",
+        margin: "0",
+        padding: "0",
+        minWidth: "0",
+        maxWidth: "none",
+        minHeight: "0",
+        maxHeight: "none",
         width: `${PANEL_WIDTH}px`,
         height: `${fit(DEFAULT_PANEL_HEIGHT, offset)}px`,
         border: "0",
+        outline: "0",
+        background: "transparent",
         borderRadius: "12px",
         boxShadow: "0 4px 24px rgba(0, 0, 0, 0.2)",
         colorScheme: "normal",
