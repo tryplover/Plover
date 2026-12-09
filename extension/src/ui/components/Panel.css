@@ -393,6 +393,22 @@ body:has(> #root > .plover-surface-popup) {
   flex-direction: column;
   gap: 4px;
 }
+.plover-checkin-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plover-checkin > * {
+  flex-shrink: 0;
+}
+.plover-surface-popup .plover-card-fill > .plover-checkin {
+  flex-shrink: 1;
+  min-height: 0;
+}
+.plover-surface-popup .plover-checkin > .plover-checkin-steps {
+  flex-shrink: 1;
+  min-height: 0;
+}
 .plover-checkin .plover-heading {
   margin-bottom: 12px;
 }

@@ -58,7 +58,9 @@ test("check-in replaces the step list and sits above the timer", async ({
     0,
   );
   await expect(
-    p.getByRole("heading", { name: "Fix the login bug" }),
+    p.locator(".plover-card-fill .plover-eyebrow", {
+      hasText: "Fix the login bug",
+    }),
   ).toBeVisible();
 
   const checkIn = await p
