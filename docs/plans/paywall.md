@@ -8,7 +8,7 @@ Plover goes freemium (product decision 2026-12-09). Free vs **Plover Pro** (`pai
 Pro unlocks:
 
 - blocking **more than 3 sites** (free: up to 3 enforced sites),
-- Pomodoro **work blocks longer than 15 minutes** (free: up to 15 min).
+- Pomodoro **custom work-block lengths** (free: choose 15 or 25 min; owner decision 2026-12-09).
 
 Entitlement source of truth: Supabase `public.profiles.plan` (`'free' | 'paid'`),
 written only by the Stripe webhook in the website repo. RLS already lets a signed-in
@@ -20,7 +20,7 @@ The worker is the source of truth for enforcement; the UI only explains it.
 ## Decisions
 
 - **One limits file:** `extension/src/features/plan/limits.ts` holds `FREE_LIMITS`
-  (`maxBlockedSites: 3`, `maxWorkMinutes: 15`) and every pure helper. Change numbers there only.
+  (`maxBlockedSites: 3`, `workMinutePresets: [15, 25]`, `defaultWorkMinutes: 25`) and every pure helper. Change numbers there only.
 - **Where the plan lives:** `LocalState.plan: { plan: Plan; checkedAt: number }`
   (default `{ plan: "free", checkedAt: 0 }`) in `chrome.storage.local`. Only the worker
   writes it. `checkedAt` is the last *successful* check.
@@ -77,7 +77,7 @@ The worker is the source of truth for enforcement; the UI only explains it.
 - [ ] `UpgradeNote` component (line + **Upgrade** button opening `PRICING_URL`)
 - [ ] `BlockList`: `limit` prop; at the limit replace Add field / chips / Block row with the
       note; locked rows greyed with a lock icon (Remove still works)
-- [ ] Settings work-block stepper max 15 on free + inline note; effective value shown
+- [ ] Settings work-block length on free: a 15 / 25 choice plus "Custom lengths with Plover Pro" + Upgrade; a non-preset saved value shows as 25
 - [ ] Settings **Plan** section: Free / Plover Pro, Upgrade or Manage plan link, **Refresh**
 - [ ] Popup Blocking view passes the limit
 - [ ] DESIGN.md §4.6, §4.11, §4.15, §5.2 if a principle is added
@@ -101,7 +101,7 @@ Title: `feat(plan): freemium entitlement model (Free / Plover Pro)`
 ## Summary
 
 First PR of the paywall stack. Adds the entitlement model only, with no enforcement or UI yet:
-`features/plan/limits.ts` holds `FREE_LIMITS` (3 blocked sites, 15-minute work blocks) and the
+`features/plan/limits.ts` holds `FREE_LIMITS` (3 blocked sites, 15 or 25 minute work blocks) and the
 pure helpers the next PRs use. The worker caches the user's Supabase `profiles.plan` in
 `local.plan` (`{ plan, checkedAt }`, default free) and refreshes it on sign-in, startup, every
 6 h and on a new `plan/refresh` command. A failed read keeps the last plan for 7 days (offline

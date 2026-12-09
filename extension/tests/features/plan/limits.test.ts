@@ -7,6 +7,7 @@ import {
   clampRunningWork,
   clampTimerConfig,
   clampWorkMinutes,
+  isFreeWorkMinutes,
   clampWorkMs,
   devPlanOverride,
   enforcedBlocklist,
@@ -24,7 +25,11 @@ const SITES = ["a.com", "b.com", "c.com", "d.com", "e.com"];
 
 describe("free limits", () => {
   it("are 3 sites and 15-minute blocks", () => {
-    expect(FREE_LIMITS).toEqual({ maxBlockedSites: 3, maxWorkMinutes: 15 });
+    expect(FREE_LIMITS).toEqual({
+      maxBlockedSites: 3,
+      workMinutePresets: [15, 25],
+      defaultWorkMinutes: 25,
+    });
   });
 
   it("isPaid", () => {
@@ -63,15 +68,20 @@ describe("blocked sites", () => {
 
 describe("work minutes", () => {
   it("free caps at 15, paid is uncapped", () => {
-    expect(maxWorkMinutes("free")).toBe(15);
+    expect(maxWorkMinutes("free")).toBe(25);
     expect(maxWorkMinutes("paid")).toBe(Infinity);
-    expect(clampWorkMinutes("free", 25)).toBe(15);
-    expect(clampWorkMinutes("free", 10)).toBe(10);
+    expect(clampWorkMinutes("free", 15)).toBe(15);
+    expect(clampWorkMinutes("free", 25)).toBe(25);
+    expect(clampWorkMinutes("free", 10)).toBe(25);
+    expect(clampWorkMinutes("free", 50)).toBe(25);
     expect(clampWorkMinutes("paid", 50)).toBe(50);
+    expect(isFreeWorkMinutes(25)).toBe(true);
+    expect(isFreeWorkMinutes(20)).toBe(false);
   });
 
-  it("clamps milliseconds the same way", () => {
-    expect(clampWorkMs("free", 25 * MIN)).toBe(15 * MIN);
+  it("caps milliseconds at the longest free preset", () => {
+    expect(clampWorkMs("free", 40 * MIN)).toBe(25 * MIN);
+    expect(clampWorkMs("free", 25 * MIN)).toBe(25 * MIN);
     expect(clampWorkMs("free", 7 * MIN)).toBe(7 * MIN);
     expect(clampWorkMs("paid", 90 * MIN)).toBe(90 * MIN);
   });
@@ -79,7 +89,7 @@ describe("work minutes", () => {
 
 describe("isOverLimit", () => {
   it("flags each limit separately", () => {
-    expect(isOverLimit("free", { blocklist: SITES, workMinutes: 25 })).toEqual({
+    expect(isOverLimit("free", { blocklist: SITES, workMinutes: 20 })).toEqual({
       blocking: true,
       workMinutes: true,
     });
