@@ -135,3 +135,55 @@ test("idle check-in: focus lands on the task box and a later start is not yanked
   await p.getByRole("button", { name: "Resume Fix the login bug" }).click();
   await expect(p.getByRole("button", { name: "Pause" })).toBeFocused();
 });
+
+test("check-in keeps focus when awaitingStart is also true", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  const now = Date.now();
+  await seed({
+    tasks: [
+      {
+        id: "t1",
+        title: "Fix the login bug",
+        steps: [{ id: "s1", title: "Reproduce it", done: false }],
+        createdAt: now - 60_000,
+        doneAt: null,
+        parked: null,
+        lastActiveAt: now - 60_000,
+      },
+    ],
+    activeTaskId: "t1",
+    timer: {
+      phase: "work",
+      phaseEndsAt: now + 25 * 60_000,
+      blocksCompleted: 1,
+      pausedAt: now,
+    },
+    phaseStartedAt: now,
+    cycleId: "c1",
+    transient: {
+      checkInPending: true,
+      checkInTaskId: "t1",
+      nudgeText: null,
+      nudgeUntil: 0,
+      celebrateUntil: 0,
+      extendOffer: false,
+      awaitingStart: true,
+    },
+  });
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 380, height: 600 });
+  await p.goto(`chrome-extension://${extensionId}/popup.html`);
+
+  await expect(
+    p.getByRole("heading", { name: "Which step did you finish?" }),
+  ).toBeFocused();
+
+  await p.getByRole("button", { name: "None yet" }).focus();
+  await p.keyboard.press("Space");
+  await expect(p.getByRole("button", { name: "Start" })).toBeFocused();
+});
