@@ -196,8 +196,19 @@ export function registerTaskHandlers(): void {
   });
 
   registerHandler("task/clearDone", async () => {
+    const [tasks, transient] = await Promise.all([
+      getLocal("tasks"),
+      getLocal("transient"),
+    ]);
+    const kept = tasks.filter((t) => t.doneAt === null);
+    const checkInGone =
+      transient.checkInTaskId !== null &&
+      !kept.some((t) => t.id === transient.checkInTaskId);
     await setLocal({
-      tasks: (await getLocal("tasks")).filter((t) => t.doneAt === null),
+      tasks: kept,
+      ...(checkInGone && {
+        transient: { ...transient, checkInPending: false, checkInTaskId: null },
+      }),
     });
     return { ok: true };
   });
