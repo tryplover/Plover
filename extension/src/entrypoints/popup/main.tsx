@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { Panel } from "@/ui/components/Panel";
 import { applyStoredTheme } from "@/ui/theme";
 import "@/ui/base.css";
+import "./popup.css";
 
 applyStoredTheme();
 const root = document.getElementById("root");
