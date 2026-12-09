@@ -225,6 +225,60 @@ describe("calendar-refresh", () => {
     expect(await getLocal("calendarConnected")).toBe(true);
     expect((await getLocal("calendar")).events).toHaveLength(1);
   });
+
+  it("does not wipe a newly completed connect when a stale refresh disconnects", async () => {
+    await connected();
+    let finishStale: (r: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((r) => {
+        finishStale = r;
+      }),
+    );
+
+    const refreshing = fireAlarm("calendar-refresh");
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    launchWebAuthFlow.mockResolvedValueOnce(redirectWith("fresh-tok"));
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ items: [apiEvent("b", "Fresh", T0 + 20 * MIN)] }),
+    );
+    expect(await dispatch({ type: "calendar/connect" })).toEqual({ ok: true });
+
+    launchWebAuthFlow.mockRejectedValueOnce(new Error("interaction required"));
+    finishStale(new Response("no", { status: 401 }));
+    await refreshing;
+
+    expect(await getLocal("calendarConnected")).toBe(true);
+    expect(await sessionToken()).toMatchObject({ accessToken: "fresh-tok" });
+    expect((await getLocal("calendar")).events[0]?.id).toBe("b");
+  });
+
+  it("does not wipe a newly completed connect when a stale silent re-auth fails", async () => {
+    await connected(60);
+    vi.setSystemTime(T0 + 10 * MIN);
+    let failSilent: (e: Error) => void = () => undefined;
+    launchWebAuthFlow.mockReturnValueOnce(
+      new Promise<string>((_, reject) => {
+        failSilent = reject;
+      }),
+    );
+
+    const refreshing = fireAlarm("calendar-refresh");
+    await vi.waitFor(() => expect(launchWebAuthFlow).toHaveBeenCalledTimes(1));
+
+    launchWebAuthFlow.mockResolvedValueOnce(redirectWith("fresh-tok"));
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ items: [apiEvent("c", "Fresh", T0 + 20 * MIN)] }),
+    );
+    expect(await dispatch({ type: "calendar/connect" })).toEqual({ ok: true });
+
+    failSilent(new Error("interaction required"));
+    await refreshing;
+
+    expect(await getLocal("calendarConnected")).toBe(true);
+    expect(await sessionToken()).toMatchObject({ accessToken: "fresh-tok" });
+    expect((await getLocal("calendar")).events[0]?.id).toBe("c");
+  });
 });
 
 describe("calendar/disconnect", () => {
