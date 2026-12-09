@@ -269,7 +269,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     local.transient.awaitingStart,
   );
   const taskCard = (titledTask || local.transient.checkInPending) && (
-    <div className="plover-card">
+    <div className="plover-card plover-card-fill">
       {titledTask && <h2 className="plover-task">{titledTask.title}</h2>}
       {local.transient.checkInPending ? (
         <CheckIn
@@ -435,10 +435,10 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     activeView === "now"
       ? idle
         ? surface === "popup"
-          ? 150
+          ? 130
           : 92
         : surface === "popup"
-          ? 62
+          ? 42
           : 44
       : 56;
 

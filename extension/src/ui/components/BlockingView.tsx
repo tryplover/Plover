@@ -33,7 +33,7 @@ export function BlockingView({
   }, []);
 
   return (
-    <div className="plover-card">
+    <div className="plover-card plover-card-fill">
       <h2 className="plover-card-title">Blocked sites</h2>
       {focusOn ? (
         <p className="plover-saved-meta">

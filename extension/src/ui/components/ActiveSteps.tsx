@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import { firstOpenStep } from "@/features/tasks/active-step";
 import { sendCommand } from "@/shared/messages";
 import type { Task } from "@/shared/types";
+import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 
 function onKeyDown(e: KeyboardEvent<HTMLUListElement>) {
   if (e.key === "Enter") {
@@ -34,52 +35,36 @@ function onKeyDown(e: KeyboardEvent<HTMLUListElement>) {
 }
 
 export function ActiveSteps({ task }: { task: Task }) {
-  const listRef = useRef<HTMLUListElement>(null);
   const nowRef = useRef<HTMLLIElement>(null);
   const currentId = firstOpenStep(task)?.id;
-  const [edges, setEdges] = useState({ above: false, below: false });
+  const { ref: listRef, className: edgeClass } =
+    useScrollEdges<HTMLUListElement>(`${currentId}:${task.steps.length}`);
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const update = () =>
-      setEdges({
-        above: list.scrollTop > 1,
-        below: list.scrollTop + list.clientHeight < list.scrollHeight - 1,
-      });
     const fit = () => {
       const now = nowRef.current;
-      if (now) {
-        // Not scrollIntoView: it would also scroll the page around the list.
-        // FADE keeps the row clear of the 24px edge fades.
-        const FADE = 24;
-        const top = now.offsetTop - FADE;
-        const bottom = now.offsetTop + now.offsetHeight + FADE;
-        if (top < list.scrollTop) list.scrollTop = top;
-        else if (bottom > list.scrollTop + list.clientHeight)
-          list.scrollTop = Math.min(top, bottom - list.clientHeight);
-      }
-      update();
+      if (!now) return;
+      // Not scrollIntoView: it would also scroll the page around the list.
+      // FADE keeps the row clear of the 24px edge fades.
+      const FADE = 24;
+      const top = now.offsetTop - FADE;
+      const bottom = now.offsetTop + now.offsetHeight + FADE;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight)
+        list.scrollTop = Math.min(top, bottom - list.clientHeight);
     };
     fit();
-    // The frame and the web font settle after first paint and change the row heights.
     const ro = new ResizeObserver(fit);
     ro.observe(list);
     for (const li of Array.from(list.children)) ro.observe(li);
-    list.addEventListener("scroll", update, { passive: true });
-    return () => {
-      ro.disconnect();
-      list.removeEventListener("scroll", update);
-    };
-  }, [currentId, task.steps.length]);
+    return () => ro.disconnect();
+  }, [listRef, currentId, task.steps.length]);
   if (task.steps.length === 0) return null;
   return (
     <ul
       ref={listRef}
-      className={
-        "plover-steps plover-steps-active" +
-        (edges.above ? " plover-steps-more-above" : "") +
-        (edges.below ? " plover-steps-more-below" : "")
-      }
+      className={"plover-steps plover-steps-active plover-scroll" + edgeClass}
       onKeyDown={onKeyDown}
     >
       {task.steps.map((s) => {
