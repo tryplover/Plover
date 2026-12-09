@@ -17,6 +17,7 @@ vi.mock("@supabase/supabase-js", () => ({
 import type { Command } from "@/shared/messages";
 import { registerAuthHandlers } from "@/features/auth/worker";
 import { dispatch } from "@/worker/controller";
+import { enqueue } from "@/worker/queue";
 import { registerTimerHandlers } from "@/features/timer/worker";
 import { getLocal, setLocal } from "@/shared/storage";
 
@@ -339,6 +340,38 @@ describe("sign-in gate", () => {
     await signedIn(true);
     await setLocal({ needsSignIn: true });
     expect((await dispatch({ type: "timer/start" })).ok).toBe(false);
+  });
+
+  it("serializes needsSignIn write behind in-flight queued work for unqueued gated commands", async () => {
+    let release!: () => void;
+    let entered!: () => void;
+    const ready = new Promise<void>((r) => {
+      entered = r;
+    });
+    const inFlight = enqueue(async () => {
+      entered();
+      await new Promise<void>((r) => {
+        release = r;
+      });
+      await setLocal({ needsSignIn: false });
+    });
+    await ready;
+
+    let settled = false;
+    const pending = dispatch({ type: "calendar/connect" }).then((r) => {
+      settled = true;
+      return r;
+    });
+
+    try {
+      await new Promise((r) => setTimeout(r, 0));
+      expect(settled).toBe(false);
+    } finally {
+      release();
+    }
+    const [, res] = await Promise.all([inFlight, pending]);
+    expect(res).toEqual({ ok: false, error: "not signed in" });
+    expect(await getLocal("needsSignIn")).toBe(true);
   });
 });
 
