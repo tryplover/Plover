@@ -423,14 +423,29 @@ function Options() {
             <Section id="account" title="Account">
               <div className="settings-rows">
                 <div className="settings-row">
-                  <span className="settings-title">Signed in to Plover</span>
-                  <button
-                    type="button"
-                    className="plover-btn-secondary"
-                    onClick={() => void sendCommand({ type: "auth/signOut" })}
-                  >
-                    Sign out
-                  </button>
+                  {local.needsSignIn ? (
+                    <span className="settings-text">
+                      <span className="settings-title">Not signed in</span>
+                      <span className="settings-sub">
+                        Sign in from the Plover popup.
+                      </span>
+                    </span>
+                  ) : (
+                    <>
+                      <span className="settings-title">
+                        Signed in to Plover
+                      </span>
+                      <button
+                        type="button"
+                        className="plover-btn-secondary"
+                        onClick={() =>
+                          void sendCommand({ type: "auth/signOut" })
+                        }
+                      >
+                        Sign out
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </Section>
