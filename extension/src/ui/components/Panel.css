@@ -306,7 +306,7 @@ body:has(> #root > .plover-surface-popup) {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 0 var(--space-4);
+  padding: 0 calc(var(--ring-size) * 0.2);
   text-align: center;
 }
 .plover-timer-controls {
@@ -339,13 +339,10 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-clock {
   font-family: var(--font-display);
-  font-size: var(--font-size-display);
+  font-size: calc(var(--ring-size) * 0.22);
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-.plover-surface-buddy .plover-clock {
-  font-size: 34px;
 }
 .plover-phase {
   font-family: var(--font-body);
