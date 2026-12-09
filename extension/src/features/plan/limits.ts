@@ -1,3 +1,5 @@
+import type { TimerState } from "@/features/timer/types";
+
 export type Plan = "free" | "paid";
 
 export interface PlanState {
@@ -47,6 +49,27 @@ export function clampWorkMinutes(plan: Plan, minutes: number): number {
 
 export function clampWorkMs(plan: Plan, ms: number): number {
   return Math.min(ms, maxWorkMinutes(plan) * 60_000);
+}
+
+export function clampTimerConfig<T extends { workMinutes: number }>(
+  plan: Plan,
+  config: T,
+): T {
+  return { ...config, workMinutes: clampWorkMinutes(plan, config.workMinutes) };
+}
+
+export function clampEndBy(plan: Plan, endBy: number, nowMs: number): number {
+  return nowMs + clampWorkMs(plan, endBy - nowMs);
+}
+
+export function clampRunningWork(
+  plan: Plan,
+  state: TimerState,
+  nowMs: number,
+): TimerState {
+  if (state.phase !== "work" || state.pausedAt !== null) return state;
+  const phaseEndsAt = clampEndBy(plan, state.phaseEndsAt, nowMs);
+  return phaseEndsAt === state.phaseEndsAt ? state : { ...state, phaseEndsAt };
 }
 
 export function isOverLimit(

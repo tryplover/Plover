@@ -35,14 +35,14 @@ test.describe("after a break", () => {
     const start = p.getByRole("button", { name: "Start" });
     await expect(start).toBeVisible();
     await expect(p.getByRole("button", { name: "Skip" })).toHaveCount(0);
-    await expect(p.getByText("25:00")).toBeVisible();
+    await expect(p.getByText("15:00")).toBeVisible();
     await p.waitForTimeout(2200);
-    await expect(p.getByText("25:00")).toBeVisible();
+    await expect(p.getByText("15:00")).toBeVisible();
 
     await start.click();
     await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();
     await expect(p.getByText(READY)).toHaveCount(0);
-    await expect(p.getByText("24:5")).toBeVisible({ timeout: 5000 });
+    await expect(p.getByText("14:5")).toBeVisible({ timeout: 5000 });
   });
 
   test("starts by itself when the setting is on and the check-in is answered", async ({

@@ -3,6 +3,9 @@ import {
   FREE_LIMITS,
   PLAN_GRACE_MS,
   canAddBlockedSite,
+  clampEndBy,
+  clampRunningWork,
+  clampTimerConfig,
   clampWorkMinutes,
   clampWorkMs,
   devPlanOverride,
@@ -145,5 +148,53 @@ describe("devPlanOverride", () => {
     expect(devPlanOverride(true, "pro")).toBeNull();
     expect(devPlanOverride(true, undefined)).toBeNull();
     expect(devPlanOverride(false, "paid")).toBeNull();
+  });
+});
+
+describe("timer clamps", () => {
+  const T = 1_700_000_000_000;
+  const config = {
+    workMinutes: 25,
+    shortBreakMinutes: 5,
+    longBreakMinutes: 20,
+    blocksPerLongBreak: 4,
+  };
+
+  it("clampTimerConfig caps only the work length on free", () => {
+    expect(clampTimerConfig("free", config)).toEqual({
+      ...config,
+      workMinutes: 15,
+    });
+    expect(clampTimerConfig("paid", config)).toEqual(config);
+    expect(clampTimerConfig("free", { ...config, workMinutes: 10 })).toEqual({
+      ...config,
+      workMinutes: 10,
+    });
+  });
+
+  it("clampEndBy keeps an end within 15 minutes on free", () => {
+    expect(clampEndBy("free", T + 40 * MIN, T)).toBe(T + 15 * MIN);
+    expect(clampEndBy("free", T + 9 * MIN, T)).toBe(T + 9 * MIN);
+    expect(clampEndBy("paid", T + 40 * MIN, T)).toBe(T + 40 * MIN);
+  });
+
+  it("clampRunningWork shortens a running work block only", () => {
+    const work = {
+      phase: "work" as const,
+      phaseEndsAt: T + 20 * MIN,
+      blocksCompleted: 1,
+      pausedAt: null,
+    };
+    expect(clampRunningWork("free", work, T)).toEqual({
+      ...work,
+      phaseEndsAt: T + 15 * MIN,
+    });
+    expect(clampRunningWork("paid", work, T)).toBe(work);
+    const short = { ...work, phaseEndsAt: T + 3 * MIN };
+    expect(clampRunningWork("free", short, T)).toBe(short);
+    const paused = { ...work, pausedAt: T };
+    expect(clampRunningWork("free", paused, T)).toBe(paused);
+    const brk = { ...work, phase: "longBreak" as const };
+    expect(clampRunningWork("free", brk, T)).toBe(brk);
   });
 });

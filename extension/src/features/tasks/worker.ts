@@ -1,8 +1,12 @@
 import { browser } from "wxt/browser";
 import { DecomposeError, suggestSteps } from "@/features/tasks/decompose";
 import { resumePlan, sortSavedTasks } from "@/features/tasks/parking";
-import { startTimerNow, stopAndPark } from "@/features/timer/worker";
-import { getLocal, getSettings, setLocal, timerConfig } from "@/shared/storage";
+import {
+  effectiveTimerConfig,
+  startTimerNow,
+  stopAndPark,
+} from "@/features/timer/worker";
+import { getLocal, setLocal } from "@/shared/storage";
 import { registerHandler } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 
@@ -24,7 +28,7 @@ export async function resumeTaskNow(
       t.id === taskId ? { ...t, parked: null, lastActiveAt: now } : t,
     ),
   });
-  const plan = resumePlan(task, timerConfig(await getSettings()), now);
+  const plan = resumePlan(task, await effectiveTimerConfig(), now);
   await startTimerNow(
     endBy !== undefined && endBy > now
       ? Math.min(plan.endBy, endBy)

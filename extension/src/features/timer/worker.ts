@@ -1,5 +1,10 @@
 import { browser } from "wxt/browser";
 import { isBuddyVisible } from "@/features/buddy/visibility";
+import {
+  clampEndBy,
+  clampRunningWork,
+  clampTimerConfig,
+} from "@/features/plan/limits";
 import { parkedFrom } from "@/features/tasks/parking";
 import { getLocal, getSettings, setLocal, timerConfig } from "@/shared/storage";
 import type { Transient } from "@/shared/types";
@@ -11,7 +16,11 @@ import {
   stopTimer,
   tick,
 } from "@/features/timer/machine";
-import type { TimerEvent, TimerTransition } from "@/features/timer/types";
+import type {
+  TimerConfig,
+  TimerEvent,
+  TimerTransition,
+} from "@/features/timer/types";
 import { bookkeep } from "@/features/timer/bookkeeping";
 import { onAlarm } from "@/worker/alarms";
 import { updateBadge } from "@/features/timer/badge";
@@ -34,6 +43,14 @@ export async function notifyCheckIn(): Promise<void> {
     title: "Which step did you finish?",
     message: "Open Plover to check in.",
   });
+}
+
+export async function effectiveTimerConfig(): Promise<TimerConfig> {
+  const [settings, { plan }] = await Promise.all([
+    getSettings(),
+    getLocal("plan"),
+  ]);
+  return clampTimerConfig(plan, timerConfig(settings));
 }
 
 const listeners: ((e: TimerEvent) => Promise<void>)[] = [];
@@ -157,8 +174,9 @@ export async function startTimerNow(
   const timer = await getLocal("timer");
   if (timer.phase !== "idle") return;
   const now = Date.now();
-  const t = startTimer(timerConfig(await getSettings()), now, {
-    endBy,
+  const { plan } = await getLocal("plan");
+  const t = startTimer(await effectiveTimerConfig(), now, {
+    endBy: endBy === undefined ? undefined : clampEndBy(plan, endBy, now),
     blocksCompleted,
   });
   await applyTransition(t, now);
@@ -197,7 +215,12 @@ export async function resumeTimerNow(): Promise<void> {
       phasePausedMs: (await getLocal("phasePausedMs")) + now - timer.pausedAt,
     });
   }
-  await applyTransition(resumeTimer(timer, now), now);
+  const { plan } = await getLocal("plan");
+  const t = resumeTimer(timer, now);
+  await applyTransition(
+    { ...t, state: clampRunningWork(plan, t.state, now) },
+    now,
+  );
 }
 
 async function openCheckIn(): Promise<void> {
@@ -234,7 +257,7 @@ export function registerTimerHandlers(): void {
   registerHandler("timer/skip", async () => {
     const now = Date.now();
     if (await settleOverdue(now)) return { ok: true };
-    const config = timerConfig(await getSettings());
+    const config = await effectiveTimerConfig();
     await applyTransition(
       skipPhase(await getLocal("timer"), config, now),
       now,
@@ -264,7 +287,7 @@ export function registerTimerHandlers(): void {
 
   onAlarm(PHASE_ALARM, async () => {
     const now = Date.now();
-    const config = timerConfig(await getSettings());
+    const config = await effectiveTimerConfig();
     const wait = await waitForStart();
     await applyTransition(
       tick(await getLocal("timer"), config, now, { waitForStart: wait }),
@@ -274,7 +297,7 @@ export function registerTimerHandlers(): void {
 }
 
 async function settleOverdue(now: number): Promise<boolean> {
-  const config = timerConfig(await getSettings());
+  const config = await effectiveTimerConfig();
   const t = tick(await getLocal("timer"), config, now, {
     waitForStart: await waitForStart(),
   });
@@ -285,7 +308,7 @@ async function settleOverdue(now: number): Promise<boolean> {
 
 export async function stopAndPark(now: number): Promise<void> {
   await settleOverdue(now);
-  const config = timerConfig(await getSettings());
+  const config = await effectiveTimerConfig();
   const [timer, activeTaskId, tasks, before] = await Promise.all([
     getLocal("timer"),
     getLocal("activeTaskId"),
@@ -319,7 +342,7 @@ export async function stopAndPark(now: number): Promise<void> {
 
 export async function reconcileTimer(): Promise<void> {
   const now = Date.now();
-  const config = timerConfig(await getSettings());
+  const config = await effectiveTimerConfig();
   await applyTransition(
     tick(await getLocal("timer"), config, now, {
       waitForStart: await waitForStart(),
