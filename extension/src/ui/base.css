@@ -439,8 +439,11 @@ label.plover-heading {
   height: 4px;
   margin: 0;
   border: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%274%27 viewBox=%270 0 300 4%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M2 2H298%27 stroke=%27%23C9BB9C%27 stroke-width=%272%27 stroke-dasharray=%276 6%27 stroke-linecap=%27round%27/%3E%3C/svg%3E")
-    0 0 / 100% 100% no-repeat;
+  background-color: var(--color-border-decorative);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%274%27 viewBox=%270 0 300 4%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M2 2H298%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-dasharray=%276 6%27 stroke-linecap=%27round%27/%3E%3C/svg%3E")
+    0 0 / 100% 3px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%274%27 viewBox=%270 0 300 4%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M2 2H298%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-dasharray=%276 6%27 stroke-linecap=%27round%27/%3E%3C/svg%3E")
+    0 0 / 100% 3px no-repeat;
   filter: url(#ink8s);
 }
 .plover-progress {
