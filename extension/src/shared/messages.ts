@@ -10,7 +10,6 @@ export type Command =
   | { type: "timer/keepGoing" }
   | { type: "timer/stopHere" }
   | { type: "checkin/answer"; stepId: string | null }
-  | { type: "task/decompose"; text: string }
   | { type: "task/save"; task: Task }
   | { type: "task/setActive"; taskId: string | null }
   | { type: "step/toggle"; taskId: string; stepId: string }
@@ -67,7 +66,6 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "timer/keepGoing",
   "timer/stopHere",
   "checkin/answer",
-  "task/decompose",
   "task/save",
   "task/setActive",
   "step/toggle",

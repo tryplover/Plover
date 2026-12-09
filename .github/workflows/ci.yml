@@ -82,7 +82,6 @@ jobs:
           WXT_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           WXT_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           WXT_GOOGLE_CLIENT_ID: ${{ vars.WXT_GOOGLE_CLIENT_ID || secrets.WXT_GOOGLE_CLIENT_ID }}
-          WXT_PLOVER_BACKEND_URL: ${{ vars.WXT_PLOVER_BACKEND_URL || secrets.WXT_PLOVER_BACKEND_URL }}
         run: pnpm build
 
       - name: Upload test build

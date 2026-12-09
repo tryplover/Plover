@@ -6,8 +6,8 @@ Plover is a Chromium browser extension: a small, minimalist character with
 clean animations that floats in the corner of the pages you work in and keeps
 you company. The MVP is deliberately simple and doesn't lean on AI:
 
-- **Task breakdown**: type a big task and split it into small steps. Plover
-  suggests steps (Gemini), and you can always write or edit them yourself.
+- **Task steps**: type a big task and write your own small steps, then tick
+  them off as you go.
 - **Pomodoro timer**: work/break cycles, with the buddy working alongside you.
 - **Site and tab blocking**: keep a blocklist; distracting sites stay blocked
   until your focus block ends.
@@ -17,10 +17,9 @@ you company. The MVP is deliberately simple and doesn't lean on AI:
   doesn't run into your next meeting.
 
 Gamification and more come later. Your tasks stay in your browser; only your
-settings sync (through your browser's own sync), and only step-suggestion
-requests leave it, proxied through the hosted backend.
+settings sync (through your browser's own sync). There is no AI.
 
-> **Status.** Plover is a Chrome (Chromium) extension. The earlier Electron desktop app was deleted on 2026-10-26; see the [design doc](docs/DESIGN.md). Launch is a public Chrome Web Store listing linked from tryplover.com, with open sign-up. The Gemini proxy lives in the standalone [plover-server](https://github.com/tryplover/plover-server) repo on Google Cloud Run (see [GCP & GitHub Setup Details](docs/plans/gcp-setup-details.md)).
+> **Status.** Plover is a Chrome (Chromium) extension. The earlier Electron desktop app was deleted on 2026-10-26; see the [design doc](docs/DESIGN.md). Launch is a public Chrome Web Store listing linked from tryplover.com, with open sign-up.
 
 ## Quickstart
 
@@ -37,8 +36,7 @@ pnpm install        # one-time setup + git hooks
 pnpm dev            # WXT dev mode; load extension/.output/chrome-mv3-dev unpacked
 ```
 
-Step suggestions, sign-in and Google Calendar need Supabase, backend and Google
-OAuth config; see [docs/RUNNING.md](docs/RUNNING.md).
+Sign-in and Google Calendar need Supabase and Google OAuth config; see [docs/RUNNING.md](docs/RUNNING.md).
 
 ## Common commands
 
@@ -91,8 +89,6 @@ Plover is local-first by design.
   position) sync through your browser's own sync (`chrome.storage.sync`).
   Nothing is synced to a Plover server.
 - Sign-in uses a Plover account (Supabase), which holds only the account.
-  Step suggestions go through the hosted `plover-server`, which sees only the
-  task text you ask it to break down and holds the developer Gemini key.
 - Google Calendar access is **read-only** and optional. Events are used to warn
   you about upcoming meetings and are cached locally only.
 - The floating buddy draws itself on pages but never reads page content. The
@@ -104,8 +100,7 @@ Plover is local-first by design.
 
 **Extension:** Chromium Manifest V3 · TypeScript (strict) · React ·
 `chrome.storage` · `declarativeNetRequest` · `chrome.alarms` ·
-`chrome.identity` · Supabase auth · Gemini via the standalone `plover-server`
-proxy.
+`chrome.identity` · Supabase auth.
 
 Vitest · ESLint · Prettier · pnpm workspace · GitHub Actions.
 

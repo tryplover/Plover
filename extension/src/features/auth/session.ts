@@ -1,13 +1,11 @@
 import { browser } from "wxt/browser";
 import type { Command } from "@/shared/messages";
 import { getLocal } from "@/shared/storage";
-import { getSupabase } from "@/features/auth/supabase";
 
 export const GATED_COMMANDS: Command["type"][] = [
   "timer/start",
   "focus/set",
   "blocking/set",
-  "task/decompose",
   "task/save",
   "task/resume",
   "task/startRecent",
@@ -18,15 +16,6 @@ export const GATED_COMMANDS: Command["type"][] = [
   "stats/clear",
   "calendar/connect",
 ];
-
-export async function getAccessToken(): Promise<string | null> {
-  try {
-    const { data } = await getSupabase().auth.getSession();
-    return data.session?.access_token ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export function isGated(cmd: Command): boolean {
   if (!GATED_COMMANDS.includes(cmd.type)) return false;

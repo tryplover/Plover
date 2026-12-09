@@ -53,7 +53,7 @@ export function SignInStep({
     <>
       <Heading>First, let&apos;s sign you in</Heading>
       <p className="welcome-body">
-        Sign in so I can save your tasks and suggest steps. I&apos;ll move on by
+        Sign in so I can keep your tasks and settings safe. I&apos;ll move on by
         myself once you&apos;re in.
       </p>
       {needsSignIn ? (

@@ -14,7 +14,7 @@
     comes from the service worker URL. Fake sign-in from the service worker:
     `chrome.storage.local.set({ needsSignIn: false, "sb-e2e-auth-token": "{\"access_token\":\"x\"}" })`.
     Pages are chrome-extension://<id>/{popup,options,task-history,welcome}.html; serve a local
-    http page to see the buddy. There's no real network, so AI step suggestions fail by design.
+    http page to see the buddy. There's no real network.
 - ui_paths: [extension/src/ui/, extension/src/entrypoints/ (except background.ts), "*.css", "*.html", user-visible copy]
 - ui_draft_cap: 4
 - owner_approval: "a comment or review whose body is `lgtm` (any case), posted by GitHub user `liyuxiao2` on one of the loop's PRs"

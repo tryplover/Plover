@@ -82,10 +82,9 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           WXT_GOOGLE_CLIENT_ID: ${{ vars.WXT_GOOGLE_CLIENT_ID || secrets.WXT_GOOGLE_CLIENT_ID }}
-          WXT_PLOVER_BACKEND_URL: ${{ vars.WXT_PLOVER_BACKEND_URL || secrets.WXT_PLOVER_BACKEND_URL }}
         run: |
           missing=0
-          for name in SUPABASE_URL SUPABASE_ANON_KEY WXT_GOOGLE_CLIENT_ID WXT_PLOVER_BACKEND_URL; do
+          for name in SUPABASE_URL SUPABASE_ANON_KEY WXT_GOOGLE_CLIENT_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing $name: add it under Settings → Secrets and variables → Actions"
               missing=1
@@ -103,7 +102,6 @@ jobs:
           WXT_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           WXT_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           WXT_GOOGLE_CLIENT_ID: ${{ vars.WXT_GOOGLE_CLIENT_ID || secrets.WXT_GOOGLE_CLIENT_ID }}
-          WXT_PLOVER_BACKEND_URL: ${{ vars.WXT_PLOVER_BACKEND_URL || secrets.WXT_PLOVER_BACKEND_URL }}
         run: pnpm --filter ./extension run zip
 
       - name: Verify build

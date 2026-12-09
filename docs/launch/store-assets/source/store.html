@@ -20,7 +20,7 @@ function floor(y,amp,stroke){const pts=[];for(let x=0;x<=W;x+=10)pts.push(x+','+
 return `<svg class="floor" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="top:0"><polygon points="${pts.join(' ')} ${W},${H} 0,${H}" fill="#e6dbc6"/><polyline points="${pts.join(' ')}" fill="none" stroke="#6b5545" stroke-width="${stroke}" stroke-linecap="round"/></svg>`}
 const shots={
  s1:['popup','popup-now-running.png',760/1808,'A cute focus buddy for your browser','Small steps, a Pomodoro timer and site blocking.'],
- s2:['popup','popup-now-idle.png',0.5,'Big task? Get small steps.','Plover suggests a plan. You edit every step.'],
+ s2:['popup','popup-now-idle.png',0.5,'Big task? Write small steps.','Add your own steps and tick them off as you go.'],
  s3:['page','blocked.png','width:880px;margin-left:-110px;margin-top:-60px',456,'Distractions? Blocked.','One switch starts the timer and stops the sites you pick.'],
  s4:['page','history-stats.png','width:1000px;margin-left:-150px;margin-top:-10px',620,'See what you got done.','Focus time and finished tasks, kept on your device.'],
  s5:['page','settings.png','width:1000px;margin-left:-290px;margin-top:-10px',620,'Private by design','Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc.'],

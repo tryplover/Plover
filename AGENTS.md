@@ -10,13 +10,11 @@ character that floats on every web page, plus a toolbar popup. The pnpm
 workspace has one package, `extension/` (WXT + React). The former Electron
 desktop app was deleted on 2026-10-26.
 
-The MVP is: task breakdown (Gemini-suggested steps, fully editable, with a no-AI
-fallback), a Pomodoro timer, site/tab blocking, focus mode and read-only Google
+The MVP is: task steps (written by hand; AI suggestions were removed), a Pomodoro timer, site/tab blocking, focus mode and read-only Google
 Calendar, all inside the extension, with required Supabase sign-in. The stall
 nudge was dropped. Current direction is in the spec below.
 
-The Gemini backend (`plover-server`) is a Python/FastAPI service in a standalone
-repository, deployed on Google Cloud Run. It is not part of this repo.
+The extension makes no AI calls. The old Gemini backend (`plover-server`) is a standalone repository and is unused.
 
 Deferred (do **not** add): voice input, stall nudge, Firefox/Safari,
 multi-account/plugins/multi-device sync.
@@ -66,8 +64,8 @@ See spec §6. Crossing these defeats the whole design.
 ## Hard constraints (privacy / security)
 
 - **Local-only user data.** `chrome.storage.local` (settings may use `chrome.storage.sync`). No Plover cloud sync.
-- **Backend proxy for Gemini.** Outbound Gemini calls go through the standalone `plover-server` backend proxy so the API key isn't shipped in the extension. Do not inline API keys into `extension/`.
-- **HTTP allowlist:** `generativelanguage.googleapis.com`, `www.googleapis.com`, `gmail.googleapis.com`, `calendar.googleapis.com`, `classroom.googleapis.com`, `api.github.com`, and Google OAuth (`oauth2.googleapis.com`, `accounts.google.com`). Documented constraint, not runtime-enforced.
+- **No AI calls.** Do not inline API keys into `extension/`.
+- **HTTP allowlist:** `www.googleapis.com`, `gmail.googleapis.com`, `calendar.googleapis.com`, `classroom.googleapis.com`, `api.github.com`, and Google OAuth (`oauth2.googleapis.com`, `accounts.google.com`). Documented constraint, not runtime-enforced.
 - **Never capture keystroke content.** Counts only.
 - **Never upload screenshots** anywhere (Vision integration is future work and gated on explicit user consent).
 
@@ -105,7 +103,6 @@ These are the subset an automated agent is most likely to trip on:
 - **Colon-named scripts** require the explicit `run` keyword under `--filter`.
 - **`onlyBuiltDependencies`** lives in `pnpm-workspace.yaml`, not `package.json`. It currently gates postinstall for `esbuild`.
 - **Corepack behind a corporate registry can hang.** If `pnpm install` blocks on `registry.npmjs.org`, the fix is to prepend a globally-installed pnpm to `PATH`.
-- **Backend port must match `WXT_PLOVER_BACKEND_URL`.** The standalone `plover-server` listens on `PORT` (see its README). If the port is occupied, local decomposition requests fail with 404.
 
 ## Verification before claiming done
 

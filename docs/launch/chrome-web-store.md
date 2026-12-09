@@ -6,10 +6,6 @@ dashboard only the account owner can reach; everything else is in a repo.
 
 ## 1. Before building
 
-- [ ] **plover-server:** merge the endpoint cleanup, let `deploy.yml` create the
-      candidate revision, check its `/health`, then promote it to 100% traffic
-      (command in the server README). The extension only calls
-      `POST /api/decompose`.
 - [ ] **Website:** the privacy policy at `https://tryplover.com/privacy`
       describes optional site access (the store reviews it against the
       manifest). Terms at `https://tryplover.com/terms` describe the free
@@ -26,7 +22,7 @@ Don't build store zips by hand. Push a `vX.Y.Z` tag and `release.yml` builds
 the zip and attaches it to a GitHub release on the
 [releases page](https://github.com/tryplover/Plover/releases). Each merge to
 `main` also leaves an unversioned test build on its CI run. Load a build
-unpacked once, and click through sign-in, task breakdown, a short
+unpacked once, and click through sign-in, task steps, a short
 focus block, blocking and Calendar before uploading. See
 [docs/RELEASING.md](../RELEASING.md) for the build values (repository secrets)
 and the release flow.
@@ -107,9 +103,8 @@ buddy character that keeps you company.
 - **Authentication information:** sign-in session with the account provider.
 - **Website content, web history, user activity, location, personal
   communications:** not collected.
-- Task text the user sends for step suggestions goes to Plover's server and
-  Google's Gemini API and isn't stored. Calendar events go straight from Google
-  to the browser.
+- Task text never leaves the device; there are no AI or Plover-server calls.
+  Calendar events go straight from Google to the browser.
 
 **Certifications:** data is not sold, not used or transferred for purposes
 unrelated to the single purpose, and not used for creditworthiness or lending.

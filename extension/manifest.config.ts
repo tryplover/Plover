@@ -4,7 +4,7 @@ export const manifest = {
   name: "Plover: Cute Pomodoro Timer, Site Blocker & Focus Buddy",
   short_name: "Plover",
   description:
-    "Work next to a cute buddy, not alone. Plover is a little bird that acts as your Pomodoro timer, site blocker and task planner.",
+    "Your cute focus buddy: a little bird that floats on every page with a Pomodoro timer, site blocker and task steps.",
   permissions: [
     "storage",
     "alarms",

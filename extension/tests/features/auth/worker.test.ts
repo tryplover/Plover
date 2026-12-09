@@ -308,7 +308,6 @@ describe("sign-in gate", () => {
   it.each([
     { type: "focus/set", on: true },
     { type: "blocking/set", on: true },
-    { type: "task/decompose", text: "x" },
     { type: "task/save", task: { id: "t" } },
     { type: "calendar/connect" },
   ] as unknown as Command[])("blocks $type when signed out", async (cmd) => {

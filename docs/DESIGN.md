@@ -2,7 +2,7 @@
 
 **The one design doc for Plover.** Product scope, system architecture, how each feature behaves, and what's planned. It replaces the pivot spec and the per-feature files that used to live in `docs/superpowers/specs/` (deleted 2026-11-07; they're in git history).
 
-**Last updated:** 2026-11-07.
+**Last updated:** 2026-12-09.
 
 ## 0. How to use this doc
 
@@ -18,9 +18,9 @@
 
 ### 1.1 Vision
 
-Plover is a small, cute character that lives in your browser and keeps you company while you work. You tell it what you're about to do; it helps you break the task down, runs a Pomodoro timer, blocks the tabs that pull you away, and keeps an eye on your calendar so a focus block doesn't run into a meeting. It should feel like a work buddy that's alive on the pages you work in, not a dashboard, a planner or a monitor.
+Plover is a small, cute character that lives in your browser and keeps you company while you work. You tell it what you're about to do and write the steps; it runs a Pomodoro timer, blocks the tabs that pull you away, and keeps an eye on your calendar so a focus block doesn't run into a meeting. It should feel like a work buddy that's alive on the pages you work in, not a dashboard, a planner or a monitor.
 
-**MVP principle: simple, and not reliant on AI.** Timer, blocking and focus work without a model call. AI shows up in one place, suggesting steps during task breakdown, and the user can always write or edit the steps by hand.
+**MVP principle: simple, and no AI.** Timer, blocking and focus never call a model, and neither does anything else: the user writes their own task steps (AI step suggestions were removed 2026-12-09 because of the compute cost).
 
 **Why an extension.** Most of the target user's work happens in the browser (Docs, Notion, Overleaf, web IDEs). An extension removes the desktop app, the native bridge and the install friction. (The Electron app was deleted on 2026-10-26.)
 
@@ -40,7 +40,7 @@ A **public** Chrome Web Store listing (it shows in store search), linked from tr
 
 ### 1.5 Scope
 
-**In the MVP:** the in-page mini player (with the buddy) and toolbar popup; task breakdown with editable AI-suggested steps; saved tasks; Pomodoro timer with one check-in per block; site blocking; focus mode; read-only Google Calendar; required sign-in; settings; appearance (light/dark/system).
+**In the MVP:** the in-page mini player (with the buddy) and toolbar popup; task steps the user writes by hand; saved tasks; Pomodoro timer with one check-in per block; site blocking; focus mode; read-only Google Calendar; required sign-in; settings; appearance (light/dark/system).
 
 **After launch (not committed):** gamification that never punishes (streaks, buddy reactions, stats); smarter check-ins ("want me to split this step?"); writing focus blocks to the calendar; Firefox and Safari; a public listing.
 
@@ -56,7 +56,7 @@ A **public** Chrome Web Store listing (it shows in store search), linked from tr
                  ┌────────────────────────── Background service worker ───────────────────────────┐
                  │  command queue ─▶ handlers (features/*/worker.ts) ─▶ chrome.storage.local/sync  │
                  │  alarms (timer phase end, nudges, calendar, peek end) · DNR rules · CS reg.     │
-                 │  plover-server (step suggestions) · Supabase session · Google Calendar API      │
+                 │  Supabase session · Google Calendar API      │
                  └───────▲───────────────────────▲────────────────────────────▲───────────────────┘
        runtime.sendMessage(Command)     storage.onChanged            Port "plover-state"
                          │              (extension pages)           (BuddySnapshot only)
@@ -124,7 +124,7 @@ tests/             mirrors src/
 | `chrome.storage.local` | `LocalState` (below), the Supabase session, the Google token | Tasks and history stay on this device (hard constraint). 10 MB is plenty: a session is ~150 B, so years of use fit, and `unlimitedStorage` (no install warning) is the fallback if ever needed. |
 | `localStorage` of extension pages | `plover-theme` cache | Lets each page paint in the right theme before React mounts. Convenience only. |
 
-No Plover server stores user data. `plover-server` sees only the task text sent for step suggestions; Supabase holds only the account. Uninstalling deletes local data.
+No Plover server stores user data. Supabase holds only the account. Uninstalling deletes local data.
 
 ### 3.2 Types (`shared/types.ts`)
 
@@ -174,12 +174,12 @@ Installing asks for **no** site access (no "read and change all your data" warni
 
 Chrome's own extension page shows only per-site toggles for optional permissions, so "all sites" can only be granted from inside Plover (the welcome page, the popup banner and Settings).
 
-### 4.3 Task breakdown
+### 4.3 Task steps
 
 1. The user types a task in the popup or panel ("Write the intro of my history essay").
-2. **Break it down** (the moss primary; Enter in the title box does the same) sends it to `plover-server` `/api/decompose` (Gemini) with the Supabase token and shows "Thinking..." while it runs. **Just start** (the cream button next to it) skips AI and steps: it saves a task with no steps, makes it active and starts a work block at once (same calendar-conflict check as **Start**). Both buttons look enabled while the title is empty; pressing either then focuses the title box and says "Type what you're working on first." They are disabled only while busy. Writing your own steps stays possible by editing the suggestions, and by the failure path in step 4 (it opens the editor with one empty step focused).
-3. Steps are fully editable (edit, reorder, delete, add), then **Start** saves the task (`task/save`), makes it active and starts a work block, while **Add to list** (a plain button next to **Start**, disabled under the same conditions) only sends `task/save` and resets the editor to empty: no active task, no timer, no `parked`, so the task shows in **Your tasks** and **Resume** starts a fresh block. Keyboard entry: the popup focuses the title box when it opens idle (unless something else, such as the Undo banner, already holds focus); Enter in the title box runs **Break it down**; Enter in a step adds and focuses the next step (nothing if the last step is empty); **Add step** focuses the new step; Ctrl/Cmd+Enter starts (as does Enter in the steps form; neither adds to the list). Accessibility: "What are you working on?" is the task input's `<label>`; a failed or empty suggestion focuses an empty Step 1; step buttons are named per row ("Move step 2 up", "Delete step 2: <title>"); "Your tasks" and the running task title are `<h2>`s.
-4. **No flow depends on the model:** on failure or rate limit the user gets one empty step to fill in. Hitting the daily limit (server `429` with `error: "daily rate limit exceeded"`) says so: "You've used today's step suggestions. Write your own below, or try again in about N h." (`limitNotice`); any other failure says "Couldn't suggest steps. Write your own below."
+2. **Add steps** (the moss primary; Enter in the title box does the same) opens the steps editor with one empty step focused. **Just start** (the cream button next to it) skips steps: it saves a task with no steps, makes it active and starts a work block at once (same calendar-conflict check as **Start**). Both buttons look enabled while the title is empty; pressing either then focuses the title box and says "Type what you're working on first." They are disabled only while busy. Nothing leaves the device: there is no model call, and steps are always written by hand.
+3. Steps are fully editable (edit, reorder, delete, add), then **Start** saves the task (`task/save`), makes it active and starts a work block, while **Add to list** (a plain button next to **Start**, disabled under the same conditions) only sends `task/save` and resets the editor to empty: no active task, no timer, no `parked`, so the task shows in **Your tasks** and **Resume** starts a fresh block. Keyboard entry: the popup focuses the title box when it opens idle (unless something else, such as the Undo banner, already holds focus); Enter in the title box runs **Add steps**; Enter in a step adds and focuses the next step (nothing if the last step is empty); **Add step** focuses the new step; Ctrl/Cmd+Enter starts (as does Enter in the steps form; neither adds to the list). Accessibility: "What are you working on?" is the task input's `<label>`; **Add steps** focuses an empty Step 1; step buttons are named per row ("Move step 2 up", "Delete step 2: <title>"); "Your tasks" and the running task title are `<h2>`s.
+4. **Steps are optional.** A task with no steps is valid (**Just start**, or delete every step), and empty steps are dropped on save.
 5. Steps are ticked by hand (`step/toggle`). Ticking the last step plays the celebration and sets `doneAt`; the block keeps running until the user stops it (see §9.2 for the planned wrap-up).
 
 ### 4.4 Saved tasks
@@ -240,7 +240,7 @@ While it is off, a muted line under the switch says what it does ("Runs the time
 
 - Sign-in is required (Supabase: Google OAuth or email/password; open sign-up). Gated commands (`GATED_COMMANDS` in `features/auth/session.ts`) refuse with a sign-in prompt while `needsSignIn`.
 - The sign-in UI (`ui/components/SignIn.tsx`, used by the popup, panel and welcome step 2) leads with **Sign in on tryplover.com**, which opens `/connect` in a new tab (the handoff below). The Google and email/password form sits behind **Or sign in here** as a fallback, collapsed by default. On the signed-out popup and panel, the panel adds "Hi, I'm Plover." and one line on what Plover does above it, shows the buddy awake (`working`), and hides the History and Settings icons in the top bar.
-- The Supabase session lives in `storage.local` (worker and pages only). Calls to `plover-server` send `Authorization: Bearer <access_token>`; the server verifies it with the service-role key.
+- The Supabase session lives in `storage.local` (worker and pages only). The extension makes no Plover-backend calls today; the session gates commands and is the identity for the upcoming paid plan.
 - **Website handoff.** tryplover.com `/connect` signs the user in on the website, gets a one-time Supabase magic-link token hash from its `extension-handoff` Edge Function (no email is sent) and sends `{ type: "plover/handoff", tokenHash }` to the extension via `runtime.sendMessage`. The worker's `onMessageExternal` listener accepts it only from `https://tryplover.com` (dev builds also `http://localhost:5173`; exact origin match), validates the shape (`features/auth/handoff.ts`: hash is 1-512 chars of `[A-Za-z0-9_-]`) and dispatches `auth/handoff`, which calls `verifyOtp({ token_hash, type: "magiclink" })` to create the extension's own session and clear `needsSignIn`. `auth/handoff` is not gated. `{ type: "plover/ping" }` replies `{ ok, signedIn, version }` so the page can tell "installed" from "not installed or too old". Untrusted senders and malformed messages get no response. The website's tokens are never shared: Supabase rotates refresh tokens and revokes the session on reuse, so two clients cannot hold one session; the hash works once and expires.
 - The extension ships only the **publishable** Supabase key. The service-role key and the Google client secret never go in the extension or its build secrets.
 
@@ -291,7 +291,7 @@ A vault of everything done, with **Stats** (default) and **Tasks** tabs (`role="
 
 - **Frame and top bar** (`ui/components/Panel.tsx`, `ui/components/NavBar.tsx`). The popup (380 px wide) and in-page panel sit in a sand tray (`--color-bg-tray`, 3 px ink border with an inner hairline, both drawn on `::after`/`::before` with the ink-wobble filter) with a cream sheet (`.plover-view`) inside it. The sheet is split into a wall (`--color-bg-page`) and a deeper cream floor (`--color-bg-floor`) separated by a soft wavy SVG edge whose vertical position belongs to the screen (`y ≈ 150` idle in popup / `92` in the panel, `62` (popup) / `44` (panel) during a block, `56` on Tasks and Blocking); cards sit on the floor. In the popup: **Now · Tasks · Blocking** folder tabs sit on top of the sheet (`role="tablist"`/`tab`, arrow keys, Home and End, roving tabindex; the key logic is `ui/tab-keys.ts`, shared with History) — the selected tab uses the wall colour and merges into the sheet, while unselected tabs use wood (`--color-bg-wood`) — and circular outlined **History** and **Settings** icon plates sit on the right. In the in-page panel: no tabs (it shows only **Now**); the eyebrow (the only place the phase label appears outside the timer ring) sits on the left of the same row as the two icons, to save height. **Ink wobble:** `ui/components/InkFilter.tsx` renders one hidden SVG `<filter id="ink8s">` (fractal noise + displacement, scale 1.8) inside the panel root; the frame, sheet and card borders are `::after` pseudo-elements with `filter: url(#ink8s)`, as are the frame hairline, the timer ring outlines and the dashed `.plover-divider`. Buttons, inputs, tabs and text are never filtered. **History** opens `task-history.html` and shows only once there is history; **Settings** calls `openOptionsPage`.
 - **View state is local React state in `Panel`**, default **Now** each time the popup opens; it is not stored and not in the worker. The views are one `role="tabpanel"`; unmounted views keep nothing. A control that grabs focus on mount is gated so that returning to **Now** does not steal focus (`arrived` in `Panel`).
-- **Now:** site-access banner (popup; there is no eyebrow in the popup, the tabs and the ring label carry the phase), buddy (the locked bird, §5.1; both surfaces, smaller in the panel; standing on the floor edge when idle) with "Ready when you are." under it in the popup while idle (the floor edge falls between the buddy's feet and that line), nudge, sign-in, check-in, calendar card, then the idle "What are you working on?" card (input, **Break it down** and **Just start** in one row) or the running cards (a 74 px strip of floor edge, with the buddy peeking over the timer card from behind it, then the timer, then task and steps with **Mark task done**; while a check-in is pending the task card with the check-in comes first, above the timer), and the **Focus mode** card (one row: title and help line on the left, switch on the right; only the title and switch during a block). **Tasks:** §4.4. **Blocking:** §4.6.
+- **Now:** site-access banner (popup; there is no eyebrow in the popup, the tabs and the ring label carry the phase), buddy (the locked bird, §5.1; both surfaces, smaller in the panel; standing on the floor edge when idle) with "Ready when you are." under it in the popup while idle (the floor edge falls between the buddy's feet and that line), nudge, sign-in, check-in, calendar card, then the idle "What are you working on?" card (input, **Add steps** and **Just start** in one row) or the running cards (a 74 px strip of floor edge, with the buddy peeking over the timer card from behind it, then the timer, then task and steps with **Mark task done**; while a check-in is pending the task card with the check-in comes first, above the timer), and the **Focus mode** card (one row: title and help line on the left, switch on the right; only the title and switch during a block). **Tasks:** §4.4. **Blocking:** §4.6.
 - **Toast** (`ui/components/Toast.tsx`): a bar pinned to the bottom of the panel content (sticky, inside the frame, never over the page) with a message and a compact **Undo**. Its message is announced through the panel's one polite status region (the toast itself has no live role). It takes focus on the action and dismisses itself 5 seconds after it appears; the countdown stops while the pointer is over it or while the user has moved focus into it (the initial focus on **Undo** does not count) and starts again when both leave. If it dismisses while focus is inside it, focus moves to the task box (Now, idle), the timer's **Pause**/**Resume** (Now, running) or the selected tab (Tasks, Blocking).
 
 ---
@@ -343,7 +343,7 @@ The bar every surface (popup, panel, options, blocked page, history) is held to.
 
 **Permissions (install time):** `storage`, `alarms`, `activeTab`, `declarativeNetRequest`, `identity`, `notifications`, `scripting`. **Optional:** host access `<all_urls>`. **`externally_connectable`:** `https://tryplover.com/*` only (dev builds add `http://localhost:5173/*`); it is a manifest key, not a permission, so there is no new install warning. Adding or widening any permission is a design change: update this section and justify it for store review.
 
-**Outbound hosts (documented allowlist):** the `plover-server` Cloud Run URL (step suggestions), the project's `*.supabase.co` (auth), `accounts.google.com` (OAuth), `www.googleapis.com` (Calendar). Fonts and assets are bundled. A new host is a design change.
+**Outbound hosts (documented allowlist):** the project's `*.supabase.co` (auth), `accounts.google.com` (OAuth), `www.googleapis.com` (Calendar). Fonts and assets are bundled. A new host is a design change.
 
 **Uninstall survey:** `syncBuddyScript` (install, startup and every permission change) calls `runtime.setUninstallURL` with `https://tryplover.com/bye?v=<version>&site=all|some|none` (`uninstallUrl`, `features/site-access/origins.ts`), so Chrome opens a one-question "what made you leave?" page on the website after removal. The two coarse flags (version, and whether the buddy had all sites, some or none) are all it carries: no task data, no identity. It's a page Chrome opens, not a request Plover makes, so the allowlist above is unchanged. The website owns the page (#620).
 
@@ -351,9 +351,9 @@ The bar every surface (popup, panel, options, blocked page, history) is held to.
 
 ---
 
-## 7. Backend: plover-server
+## 7. Backend: plover-server (paused)
 
-A separate repo (`tryplover/plover-server`), Python/FastAPI on Google Cloud Run (project `plover-server-liyuxiao`, us-central1). Endpoint used by the extension: `POST /api/decompose` (Bearer Supabase token) → suggested steps from Gemini. Rate limit: 200 decompose calls per user per day (Firestore counters), `429` with `Retry-After` and `retryAfterSeconds` when exceeded. Deploys on every merge to its `main`: build, deploy a no-traffic `candidate` revision, smoke-test `/health`, promote to 100%, check production, roll back on failure. Deploys change only the image; env vars and secrets are managed in the Cloud Run console. Setup details: `docs/plans/gcp-setup-details.md`.
+Paused 2026-12-09: the extension does not call `plover-server` while AI is off, so it is not part of the allowlist or the build (`WXT_PLOVER_BACKEND_URL` is gone). The separate repo (`tryplover/plover-server`, Python/FastAPI on Cloud Run) is untouched; reviving AI means re-adding the host to §6 and a design change here.
 
 ---
 
@@ -510,3 +510,4 @@ The blocked page is in the room (2026-12-08). The rest, one PR each (plan: `docs
 - 2026-12-08: the popup is brought to the v8 mock-up: no eyebrow, "Ready when you are.", **Break it down** and **Just start** replace **Suggest steps** and **Write my own**, the Focus mode and Block sites now rows share one layout, the buddy peeks over the timer card, and borders get the ink wobble (§4.3, §4.14, §5.2).
 - 2026-12-08: new extension icon and store images: the locked bird on a forest tile replaces the old sage icon (toolbar, notifications, welcome "Pin me" step); store screenshots and promo tiles in `docs/launch/store-assets/`.
 - 2026-12-08: full pages get the v8 room (`Room`, shared sheet and tab styles); the blocked page moves into it with a moss **Back to work** (§4.6, §5.1, §9.18).
+- 2026-12-09: AI step suggestions removed (compute cost); task steps are written by hand.

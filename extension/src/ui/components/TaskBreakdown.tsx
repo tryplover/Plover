@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { conflictDuring } from "@/features/calendar/events";
-import { limitNotice } from "@/features/tasks/decompose";
 import { insertStepAfter } from "@/features/tasks/draft-steps";
 import { sendCommand } from "@/shared/messages";
 import type { CalendarEvent, Task } from "@/shared/types";
@@ -82,7 +81,7 @@ export function TaskBreakdown({
 
   function onTitleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (steps === null && !busy && !titleMissing()) void suggest();
+    if (steps === null && !busy && !titleMissing()) openSteps();
   }
 
   function justStart() {
@@ -94,31 +93,10 @@ export function TaskBreakdown({
     if (!busy && title.trim()) void start();
   }
 
-  async function suggest() {
-    const text = title.trim();
-    if (!text) return;
-    setBusy(true);
-    setNotice(null);
-    const res = await sendCommand({ type: "task/decompose", text });
-    setBusy(false);
-    const data = res.ok
-      ? (res.data as
-          | { steps?: string[]; aiFailed?: boolean; limitedFor?: number }
-          | undefined)
-      : undefined;
-    const suggested = data?.steps ?? [];
-    const drafted = suggested.map((t) => ({ key: newKey(), title: t }));
-    if (drafted.length === 0) {
-      const blank = { key: newKey(), title: "" };
-      focusKey.current = blank.key;
-      drafted.push(blank);
-    }
-    setSteps(drafted);
-    if (data?.limitedFor !== undefined) {
-      setNotice(limitNotice(data.limitedFor));
-    } else if (!res.ok || data?.aiFailed || suggested.length === 0) {
-      setNotice("Couldn't suggest steps. Write your own below.");
-    }
+  function openSteps() {
+    const blank = { key: newKey(), title: "" };
+    focusKey.current = blank.key;
+    setSteps([blank]);
   }
 
   function update(i: number, patch: Partial<DraftStep>) {
@@ -224,7 +202,7 @@ export function TaskBreakdown({
               className="plover-btn-compact"
               disabled={busy}
             >
-              {busy ? "Thinking..." : "Break it down"}
+              Add steps
             </button>
             <button
               type="button"

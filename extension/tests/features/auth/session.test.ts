@@ -6,7 +6,7 @@ const createClient = vi.hoisted(() => vi.fn(() => ({ auth: { getSession } })));
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
 
 import { setLocal } from "@/shared/storage";
-import { getAccessToken, isSignedIn } from "@/features/auth/session";
+import { isSignedIn } from "@/features/auth/session";
 import { getSupabase, storageAdapter } from "@/features/auth/supabase";
 
 beforeEach(() => {
@@ -40,25 +40,6 @@ describe("getSupabase", () => {
         flowType: "pkce",
       },
     });
-  });
-});
-
-describe("getAccessToken", () => {
-  it("returns the session access token", async () => {
-    getSession.mockResolvedValue({
-      data: { session: { access_token: "tok" } },
-    });
-    expect(await getAccessToken()).toBe("tok");
-  });
-
-  it("returns null when there is no session", async () => {
-    getSession.mockResolvedValue({ data: { session: null } });
-    expect(await getAccessToken()).toBeNull();
-  });
-
-  it("returns null when getSession throws", async () => {
-    getSession.mockRejectedValue(new Error("offline"));
-    expect(await getAccessToken()).toBeNull();
   });
 });
 
