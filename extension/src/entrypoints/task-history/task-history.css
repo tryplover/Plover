@@ -229,8 +229,8 @@
 }
 .day-nav {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--size-control);
+  height: var(--size-control);
   padding: 0;
   border: 3px solid var(--color-border-control);
   border-radius: var(--radius-pill);
