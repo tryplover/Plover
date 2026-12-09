@@ -457,7 +457,7 @@ body:has(> #root > .plover-surface-popup) {
 @container (max-width: 340px) {
   .plover-saved-row {
     flex-wrap: wrap;
-    row-gap: 2px;
+    row-gap: 12px;
   }
   .plover-saved-text {
     flex-basis: 100%;
