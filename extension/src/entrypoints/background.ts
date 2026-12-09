@@ -11,6 +11,7 @@ import { registerBuddyHandlers } from "@/features/buddy/worker";
 import { openWelcome, registerSiteAccess } from "@/features/site-access/worker";
 import { registerBadge } from "@/features/timer/badge";
 import { registerFocusHandlers } from "@/features/focus/worker";
+import { registerPlanHandlers } from "@/features/plan/worker";
 import { registerBlockingHandlers } from "@/features/blocking/worker";
 import { dispatch } from "@/worker/controller";
 import { commandAllowedFrom } from "@/worker/sender";
@@ -34,6 +35,7 @@ export default defineBackground(() => {
   registerBlockingHandlers();
   registerAuthHandlers();
   registerCalendarHandlers();
+  registerPlanHandlers();
   registerSiteAccess();
   registerBuddyHandlers();
   registerBadge();

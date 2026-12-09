@@ -1,6 +1,7 @@
 import { settlePeeks } from "@/features/blocking/worker";
 import { reconcileCalendar } from "@/features/calendar/worker";
 import { reconcileFocus } from "@/features/focus/worker";
+import { reconcilePlan } from "@/features/plan/worker";
 import { syncBuddyScript } from "@/features/site-access/worker";
 import { enqueue } from "@/worker/queue";
 import { reconcileTimer } from "@/features/timer/worker";
@@ -13,4 +14,5 @@ export async function reconcile(): Promise<void> {
     await syncBuddyScript();
   });
   await reconcileCalendar();
+  await reconcilePlan();
 }

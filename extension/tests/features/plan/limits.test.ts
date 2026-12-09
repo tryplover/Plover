@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import {
+  FREE_LIMITS,
+  PLAN_GRACE_MS,
+  canAddBlockedSite,
+  clampWorkMinutes,
+  clampWorkMs,
+  devPlanOverride,
+  enforcedBlocklist,
+  isOverLimit,
+  isPaid,
+  lockedSites,
+  maxBlockedSites,
+  maxWorkMinutes,
+  nextPlanState,
+  parsePlan,
+} from "@/features/plan/limits";
+
+const MIN = 60_000;
+const SITES = ["a.com", "b.com", "c.com", "d.com", "e.com"];
+
+describe("free limits", () => {
+  it("are 3 sites and 15-minute blocks", () => {
+    expect(FREE_LIMITS).toEqual({ maxBlockedSites: 3, maxWorkMinutes: 15 });
+  });
+
+  it("isPaid", () => {
+    expect(isPaid("paid")).toBe(true);
+    expect(isPaid("free")).toBe(false);
+  });
+});
+
+describe("blocked sites", () => {
+  it("free allows adding until 3, paid always", () => {
+    expect(maxBlockedSites("free")).toBe(3);
+    expect(canAddBlockedSite("free", 0)).toBe(true);
+    expect(canAddBlockedSite("free", 2)).toBe(true);
+    expect(canAddBlockedSite("free", 3)).toBe(false);
+    expect(canAddBlockedSite("free", 7)).toBe(false);
+    expect(maxBlockedSites("paid")).toBe(Infinity);
+    expect(canAddBlockedSite("paid", 500)).toBe(true);
+  });
+
+  it("free enforces the first 3 in list order and locks the rest", () => {
+    expect(enforcedBlocklist("free", SITES)).toEqual([
+      "a.com",
+      "b.com",
+      "c.com",
+    ]);
+    expect(lockedSites("free", SITES)).toEqual(["d.com", "e.com"]);
+    expect(enforcedBlocklist("free", ["a.com"])).toEqual(["a.com"]);
+    expect(lockedSites("free", ["a.com"])).toEqual([]);
+  });
+
+  it("paid enforces everything", () => {
+    expect(enforcedBlocklist("paid", SITES)).toEqual(SITES);
+    expect(lockedSites("paid", SITES)).toEqual([]);
+  });
+});
+
+describe("work minutes", () => {
+  it("free caps at 15, paid is uncapped", () => {
+    expect(maxWorkMinutes("free")).toBe(15);
+    expect(maxWorkMinutes("paid")).toBe(Infinity);
+    expect(clampWorkMinutes("free", 25)).toBe(15);
+    expect(clampWorkMinutes("free", 10)).toBe(10);
+    expect(clampWorkMinutes("paid", 50)).toBe(50);
+  });
+
+  it("clamps milliseconds the same way", () => {
+    expect(clampWorkMs("free", 25 * MIN)).toBe(15 * MIN);
+    expect(clampWorkMs("free", 7 * MIN)).toBe(7 * MIN);
+    expect(clampWorkMs("paid", 90 * MIN)).toBe(90 * MIN);
+  });
+});
+
+describe("isOverLimit", () => {
+  it("flags each limit separately", () => {
+    expect(isOverLimit("free", { blocklist: SITES, workMinutes: 25 })).toEqual({
+      blocking: true,
+      workMinutes: true,
+    });
+    expect(
+      isOverLimit("free", { blocklist: SITES.slice(0, 3), workMinutes: 15 }),
+    ).toEqual({ blocking: false, workMinutes: false });
+    expect(isOverLimit("paid", { blocklist: SITES, workMinutes: 90 })).toEqual({
+      blocking: false,
+      workMinutes: false,
+    });
+  });
+});
+
+describe("parsePlan", () => {
+  it("only 'paid' is paid", () => {
+    expect(parsePlan("paid")).toBe("paid");
+    expect(parsePlan("free")).toBe("free");
+    expect(parsePlan(undefined)).toBe("free");
+    expect(parsePlan("PAID")).toBe("free");
+    expect(parsePlan(1)).toBe("free");
+  });
+});
+
+describe("nextPlanState", () => {
+  const T = 1_700_000_000_000;
+  const paid = { plan: "paid" as const, checkedAt: T };
+
+  it("signed out is free at once", () => {
+    expect(nextPlanState(paid, { kind: "signedOut" }, T + 1)).toEqual({
+      plan: "free",
+      checkedAt: T + 1,
+    });
+  });
+
+  it("a successful read replaces the plan and stamps checkedAt", () => {
+    expect(nextPlanState(paid, { kind: "ok", plan: "free" }, T + 5)).toEqual({
+      plan: "free",
+      checkedAt: T + 5,
+    });
+    expect(
+      nextPlanState(
+        { plan: "free", checkedAt: 0 },
+        { kind: "ok", plan: "paid" },
+        T,
+      ),
+    ).toEqual({ plan: "paid", checkedAt: T });
+  });
+
+  it("a failed read keeps the last plan within the grace period", () => {
+    expect(nextPlanState(paid, { kind: "failed" }, T + PLAN_GRACE_MS)).toBe(
+      paid,
+    );
+  });
+
+  it("a failed read after the grace period falls back to free", () => {
+    expect(
+      nextPlanState(paid, { kind: "failed" }, T + PLAN_GRACE_MS + 1),
+    ).toEqual({ plan: "free", checkedAt: T });
+  });
+});
+
+describe("devPlanOverride", () => {
+  it("only applies in dev builds with a valid value", () => {
+    expect(devPlanOverride(true, "paid")).toBe("paid");
+    expect(devPlanOverride(true, "free")).toBe("free");
+    expect(devPlanOverride(true, "pro")).toBeNull();
+    expect(devPlanOverride(true, undefined)).toBeNull();
+    expect(devPlanOverride(false, "paid")).toBeNull();
+  });
+});

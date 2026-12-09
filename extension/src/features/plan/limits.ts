@@ -1,0 +1,83 @@
+export type Plan = "free" | "paid";
+
+export interface PlanState {
+  plan: Plan;
+  checkedAt: number;
+}
+
+export const FREE_LIMITS = {
+  maxBlockedSites: 3,
+  maxWorkMinutes: 15,
+} as const;
+
+export const PLAN_REFRESH_MINUTES = 6 * 60;
+export const PLAN_GRACE_MS = 7 * 24 * 60 * 60_000;
+
+export const FREE_PLAN: PlanState = { plan: "free", checkedAt: 0 };
+
+export function isPaid(plan: Plan): boolean {
+  return plan === "paid";
+}
+
+export function maxBlockedSites(plan: Plan): number {
+  return isPaid(plan) ? Infinity : FREE_LIMITS.maxBlockedSites;
+}
+
+export function canAddBlockedSite(plan: Plan, count: number): boolean {
+  return count < maxBlockedSites(plan);
+}
+
+export function enforcedBlocklist(plan: Plan, blocklist: string[]): string[] {
+  return isPaid(plan)
+    ? blocklist
+    : blocklist.slice(0, FREE_LIMITS.maxBlockedSites);
+}
+
+export function lockedSites(plan: Plan, blocklist: string[]): string[] {
+  return isPaid(plan) ? [] : blocklist.slice(FREE_LIMITS.maxBlockedSites);
+}
+
+export function maxWorkMinutes(plan: Plan): number {
+  return isPaid(plan) ? Infinity : FREE_LIMITS.maxWorkMinutes;
+}
+
+export function clampWorkMinutes(plan: Plan, minutes: number): number {
+  return Math.min(minutes, maxWorkMinutes(plan));
+}
+
+export function clampWorkMs(plan: Plan, ms: number): number {
+  return Math.min(ms, maxWorkMinutes(plan) * 60_000);
+}
+
+export function isOverLimit(
+  plan: Plan,
+  usage: { blocklist: string[]; workMinutes: number },
+): { blocking: boolean; workMinutes: boolean } {
+  return {
+    blocking: usage.blocklist.length > maxBlockedSites(plan),
+    workMinutes: usage.workMinutes > maxWorkMinutes(plan),
+  };
+}
+
+export function parsePlan(raw: unknown): Plan {
+  return raw === "paid" ? "paid" : "free";
+}
+
+export type PlanFetch =
+  { kind: "signedOut" } | { kind: "ok"; plan: Plan } | { kind: "failed" };
+
+export function nextPlanState(
+  prev: PlanState,
+  fetched: PlanFetch,
+  nowMs: number,
+): PlanState {
+  if (fetched.kind === "signedOut") return { plan: "free", checkedAt: nowMs };
+  if (fetched.kind === "ok") return { plan: fetched.plan, checkedAt: nowMs };
+  if (nowMs - prev.checkedAt <= PLAN_GRACE_MS) return prev;
+  return { plan: "free", checkedAt: prev.checkedAt };
+}
+
+export function devPlanOverride(dev: boolean, raw: unknown): Plan | null {
+  if (!dev) return null;
+  return raw === "paid" || raw === "free" ? raw : null;
+}

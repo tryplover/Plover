@@ -1,3 +1,4 @@
+import type { PlanState } from "@/features/plan/limits";
 import type { RunningPhase, TimerState } from "@/features/timer/types";
 
 export type BuddyCorner =
@@ -100,6 +101,7 @@ export interface LocalState {
   peeks: Record<string, number>;
   calendarHintDismissed: boolean;
   dragHintSeen: boolean;
+  plan: PlanState;
 }
 
 export type BuddyAnimationState =

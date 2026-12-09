@@ -9,9 +9,18 @@ const sb = vi.hoisted(() => ({
   signOut: vi.fn(),
   verifyOtp: vi.fn(),
   getSession: vi.fn(),
+  maybeSingle: vi.fn(),
 }));
 vi.mock("@supabase/supabase-js", () => ({
-  createClient: () => ({ auth: sb }),
+  createClient: () => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      abortSignal: () => query,
+      maybeSingle: sb.maybeSingle,
+    };
+    return { auth: sb, from: () => query };
+  },
 }));
 
 import type { Command } from "@/shared/messages";
@@ -252,6 +261,28 @@ describe("auth/handoff", () => {
     const r = await dispatch({ type: "auth/handoff", tokenHash: "abc" });
     expect(r).toEqual({ ok: false, error: "Token has expired" });
     expect(await getLocal("needsSignIn")).toBe(true);
+  });
+});
+
+describe("plan on sign-in and sign-out", () => {
+  it("refreshes the plan after signing in", async () => {
+    sb.verifyOtp.mockResolvedValue({ error: null });
+    sb.getSession.mockResolvedValue({
+      data: { session: { user: { id: "u" } } },
+      error: null,
+    });
+    sb.maybeSingle.mockResolvedValue({ data: { plan: "paid" }, error: null });
+    await fakeBrowser.storage.local.set({ "sb-x-auth-token": "{}" });
+    await dispatch({ type: "auth/handoff", tokenHash: "abc" });
+    expect((await getLocal("plan")).plan).toBe("paid");
+  });
+
+  it("signing out drops to free", async () => {
+    await signedIn(true);
+    await setLocal({ plan: { plan: "paid", checkedAt: 1 } });
+    sb.signOut.mockResolvedValue({ error: null });
+    await dispatch({ type: "auth/signOut" });
+    expect((await getLocal("plan")).plan).toBe("free");
   });
 });
 
