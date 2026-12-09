@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { droppedPath, siteFromInput } from "@/features/blocking/domains";
 import { Icon } from "@/ui/components/Icon";
+import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 
 export function BlockList({
   id,
@@ -32,6 +33,8 @@ export function BlockList({
   const inputRef = useRef<HTMLInputElement>(null);
   const removeRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusAfter = useRef<{ domain: string | null } | null>(null);
+  const { ref: listRef, className: edgeClass } =
+    useScrollEdges<HTMLUListElement>(items.length);
 
   useEffect(() => {
     if (id && location.hash === `#${id}`) {
@@ -89,7 +92,10 @@ export function BlockList({
     <>
       {items.length === 0 && emptyState}
       {items.length > 0 && (
-        <ul className="plover-blocklist">
+        <ul
+          ref={listRef}
+          className={"plover-blocklist plover-scroll" + edgeClass}
+        >
           {items.map((d, i) => (
             <li key={d}>
               <span>{d}</span>
