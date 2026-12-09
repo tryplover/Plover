@@ -290,18 +290,18 @@ export function TasksTab({
           <p className="history-empty">No finished tasks match.</p>
         </div>
       )}
-      {searching ? (
-        <section className="plover-card">
-          <ul className="history-list">{matches.map(card)}</ul>
-        </section>
-      ) : (
-        groups.map((group) => (
-          <section key={group.label} className="plover-card">
-            <h2 className="plover-card-title">{group.label}</h2>
-            <ul className="history-list">{group.tasks.map(card)}</ul>
-          </section>
-        ))
-      )}
+      {searching
+        ? matches.length > 0 && (
+            <section className="plover-card">
+              <ul className="history-list">{matches.map(card)}</ul>
+            </section>
+          )
+        : groups.map((group) => (
+            <section key={group.label} className="plover-card">
+              <h2 className="plover-card-title">{group.label}</h2>
+              <ul className="history-list">{group.tasks.map(card)}</ul>
+            </section>
+          ))}
     </>
   );
 }
