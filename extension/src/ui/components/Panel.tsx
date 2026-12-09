@@ -311,6 +311,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       {nudge && <p className="plover-nudge">{nudge}</p>}
       {local.transient.checkInPending && idle && (
         <div className="plover-card">
+          {checkInTask && <h2 className="plover-task">{checkInTask.title}</h2>}
           <CheckIn
             task={checkInTask}
             onAnswered={(message) => announce(message, "task-input")}
