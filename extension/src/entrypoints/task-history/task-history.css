@@ -351,6 +351,11 @@
   cursor: pointer;
   color: var(--color-text-secondary);
 }
+.cycle-blocks summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .pager {
   display: flex;
   align-items: center;

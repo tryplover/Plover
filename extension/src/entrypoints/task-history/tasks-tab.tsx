@@ -46,6 +46,7 @@ function StepsToggle({
     <button
       type="button"
       className="plover-btn-secondary"
+      aria-label={`Steps for ${task.title}`}
       aria-expanded={open}
       aria-controls={`history-steps-${task.id}`}
       onClick={onToggle}
