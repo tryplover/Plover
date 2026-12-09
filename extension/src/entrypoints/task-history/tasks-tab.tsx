@@ -78,12 +78,18 @@ function TaskCard({
     hour: "numeric",
     minute: "2-digit",
   });
+  const meta = [
+    ...(task.steps.length > 0
+      ? [`${stepsDone} of ${plural(task.steps.length, "step")}`]
+      : []),
+    plural(blocks, "block"),
+    formatDuration(focusMs),
+    time,
+  ].join(" · ");
   return (
     <li className="history-row">
       <p className="history-title">{task.title}</p>
-      <p className="history-meta">
-        {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} · ${time}`}
-      </p>
+      <p className="history-meta">{meta}</p>
       {open && <StepsList task={task} />}
       <div className="history-actions plover-card-actions">
         <StepsToggle task={task} open={open} onToggle={() => setOpen(!open)} />
@@ -121,12 +127,18 @@ function InProgressCard({
 }) {
   const [open, setOpen] = useState(false);
   const stepsDone = task.steps.filter((s) => s.done).length;
+  const meta = [
+    ...(task.steps.length > 0
+      ? [`${stepsDone} of ${plural(task.steps.length, "step")}`]
+      : []),
+    plural(blocks, "block"),
+    `${formatDuration(focusMs)} so far`,
+    `last worked ${lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now)}`,
+  ].join(" · ");
   return (
     <li className="history-row">
       <p className="history-title">{task.title}</p>
-      <p className="history-meta">
-        {`${stepsDone} of ${plural(task.steps.length, "step")} · ${plural(blocks, "block")} · ${formatDuration(focusMs)} so far · last worked ${lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now)}`}
-      </p>
+      <p className="history-meta">{meta}</p>
       {task.steps.length > 0 && (
         <Progress
           value={stepsDone}

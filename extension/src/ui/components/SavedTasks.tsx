@@ -64,6 +64,7 @@ export function SavedTasks({
       {notice && <p className="plover-saved-meta">{notice}</p>}
       {open.map((task) => {
         const stepsDone = task.steps.filter((s) => s.done).length;
+        const caption = savedTaskCaption(task, blocksPerLongBreak, now);
         return (
           <div key={task.id} className="plover-saved-task">
             <div className="plover-saved-row">
@@ -71,9 +72,7 @@ export function SavedTasks({
                 <p className="plover-saved-title" title={task.title}>
                   {task.title}
                 </p>
-                <p className="plover-saved-meta">
-                  {savedTaskCaption(task, blocksPerLongBreak, now)}
-                </p>
+                {caption && <p className="plover-saved-meta">{caption}</p>}
                 {task.steps.length > 0 && (
                   <Progress
                     value={stepsDone}
