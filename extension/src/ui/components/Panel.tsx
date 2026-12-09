@@ -192,6 +192,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   function markDone(task: Task) {
     showToast(`Done: “${task.title}”`, { kind: "done", task });
     void sendCommand({ type: "task/markDone", taskId: task.id });
+    window.scrollTo(0, 0);
   }
 
   function deleteTask(task: Task) {
