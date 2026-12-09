@@ -39,7 +39,7 @@ The worker is the source of truth for enforcement; the UI only explains it.
   get DNR rules / tab redirects / peeks; the rest are shown as locked in the UI. Upgrading
   re-enables them with no data loss.
 - **Timer downgrade:** keep `settings.workMinutes`. On free the worker clamps the effective
-  work length to 15 min wherever a work phase begins (start, resume of a parked task,
+  work length to 15 or 25 min (other settings run as 25) wherever a work phase begins (start, resume of a parked task,
   break-to-work tick, skip, `endBy`) and when a paused block resumes. Breaks unaffected.
   The UI shows the effective value.
 - **Plan changes mid-session:** when the stored plan changes and blocking is on, the worker
@@ -130,7 +130,7 @@ https://claude.ai/code/session_01FkpELV2xmHwMDptKjaYpEA
 
 ### PR 2: `claude/paywall-2-enforce` -> `claude/paywall-1-plan`
 
-Title: `feat(plan): enforce free limits in the worker (3 sites, 15-min blocks)`
+Title: `feat(plan): enforce free limits in the worker (3 sites, 15 or 25 min blocks)`
 
 ```markdown
 ## Summary
@@ -141,14 +141,14 @@ Second PR of the paywall stack. The worker, not the UI, enforces the free plan:
   redirects and peeks on free (`enforcedBlocklist`). The list itself is kept; the rest are
   "locked" until the user upgrades or removes some. A plan change while blocking is on
   re-applies the rules at once (`storePlan`, also used by sign-out).
-- **Timer:** work blocks are capped at 15 min on free wherever a work phase begins: start,
+- **Timer:** work blocks are 15 or 25 min on free (any other setting runs as 25) wherever a work phase begins: start,
   `endBy` (meeting shorten, focus mode), resuming a parked task with more time left, break ->
   work ticks (running or waiting for Start), Skip into work, and resuming a paused block.
   Breaks are untouched. `settings.workMinutes` is kept; only the effective value is clamped.
 
 Existing timer/task/focus worker tests now seed `plan: paid` (they test timer behaviour, not
 plans); the free behaviour is covered in `tests/features/plan/enforcement.test.ts`. The
-`wait-after-break` e2e now expects a 15:00 block (default plan is free).
+`wait-after-break` e2e now still expects a 25:00 block (25 is a free preset).
 
 Stack: 1 plan -> **2 enforce** -> 3 UI. Plan: `docs/plans/paywall.md`.
 

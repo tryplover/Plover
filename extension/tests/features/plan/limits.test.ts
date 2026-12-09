@@ -164,26 +164,30 @@ describe("devPlanOverride", () => {
 describe("timer clamps", () => {
   const T = 1_700_000_000_000;
   const config = {
-    workMinutes: 25,
+    workMinutes: 40,
     shortBreakMinutes: 5,
     longBreakMinutes: 20,
     blocksPerLongBreak: 4,
   };
 
-  it("clampTimerConfig caps only the work length on free", () => {
+  it("clampTimerConfig turns a custom work length into 25 on free", () => {
     expect(clampTimerConfig("free", config)).toEqual({
       ...config,
-      workMinutes: 15,
+      workMinutes: 25,
     });
     expect(clampTimerConfig("paid", config)).toEqual(config);
     expect(clampTimerConfig("free", { ...config, workMinutes: 10 })).toEqual({
       ...config,
-      workMinutes: 10,
+      workMinutes: 25,
+    });
+    expect(clampTimerConfig("free", { ...config, workMinutes: 15 })).toEqual({
+      ...config,
+      workMinutes: 15,
     });
   });
 
-  it("clampEndBy keeps an end within 15 minutes on free", () => {
-    expect(clampEndBy("free", T + 40 * MIN, T)).toBe(T + 15 * MIN);
+  it("clampEndBy keeps an end within 25 minutes on free", () => {
+    expect(clampEndBy("free", T + 40 * MIN, T)).toBe(T + 25 * MIN);
     expect(clampEndBy("free", T + 9 * MIN, T)).toBe(T + 9 * MIN);
     expect(clampEndBy("paid", T + 40 * MIN, T)).toBe(T + 40 * MIN);
   });
@@ -191,13 +195,13 @@ describe("timer clamps", () => {
   it("clampRunningWork shortens a running work block only", () => {
     const work = {
       phase: "work" as const,
-      phaseEndsAt: T + 20 * MIN,
+      phaseEndsAt: T + 30 * MIN,
       blocksCompleted: 1,
       pausedAt: null,
     };
     expect(clampRunningWork("free", work, T)).toEqual({
       ...work,
-      phaseEndsAt: T + 15 * MIN,
+      phaseEndsAt: T + 25 * MIN,
     });
     expect(clampRunningWork("paid", work, T)).toBe(work);
     const short = { ...work, phaseEndsAt: T + 3 * MIN };
