@@ -24,10 +24,10 @@ function placeFrame(
 ): void {
   const vertical = corner.startsWith("top") ? "top" : "bottom";
   const horizontal = corner.endsWith("left") ? "left" : "right";
-  wrapper.style.top = "";
-  wrapper.style.bottom = "";
-  wrapper.style.left = "";
-  wrapper.style.right = "";
+  wrapper.style.top = "auto";
+  wrapper.style.bottom = "auto";
+  wrapper.style.left = "auto";
+  wrapper.style.right = "auto";
   wrapper.style[vertical] = `${offset}px`;
   wrapper.style[horizontal] = `${MARGIN}px`;
 }
@@ -46,19 +46,24 @@ export function createPanelFrame(
     position: "inline",
     anchor: "html",
     onMount: (wrapper, iframe) => {
+      wrapper.style.all = "initial";
       Object.assign(wrapper.style, {
         position: "fixed",
         zIndex: "2147483647",
         display: "none",
+        boxSizing: "border-box",
       });
+      iframe.title = "Plover";
+      iframe.style.all = "initial";
       Object.assign(iframe.style, {
+        display: "block",
+        boxSizing: "border-box",
         width: `${PANEL_WIDTH}px`,
         height: `${fit(DEFAULT_PANEL_HEIGHT, offset)}px`,
         border: "0",
         borderRadius: "12px",
         boxShadow: "0 4px 24px rgba(0, 0, 0, 0.2)",
         colorScheme: "normal",
-        display: "block",
       });
     },
   });
