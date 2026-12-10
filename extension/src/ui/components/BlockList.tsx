@@ -13,6 +13,8 @@ export function BlockList({
   currentSite = null,
   emptyState,
   hint,
+  limit,
+  atLimit,
 }: {
   id?: string;
   inputLabel: string;
@@ -23,6 +25,8 @@ export function BlockList({
   currentSite?: string | null;
   emptyState?: ReactNode;
   hint?: string;
+  limit?: number;
+  atLimit?: ReactNode;
 }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +36,7 @@ export function BlockList({
   const inputRef = useRef<HTMLInputElement>(null);
   const removeRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusAfter = useRef<{ domain: string | null } | null>(null);
+  const full = limit !== undefined && items.length >= limit;
 
   useEffect(() => {
     if (id && location.hash === `#${id}`) {
@@ -58,6 +63,7 @@ export function BlockList({
   }
 
   function addDomain(domain: string, wholeSite = false) {
+    if (full) return;
     onAdd?.(domain);
     setNotice(false);
     if (items.includes(domain)) {
@@ -90,23 +96,38 @@ export function BlockList({
       {items.length === 0 && emptyState}
       {items.length > 0 && (
         <ul className="plover-blocklist">
-          {items.map((d, i) => (
-            <li key={d}>
-              <span>{d}</span>
-              <button
-                ref={(el) => {
-                  if (el) removeRefs.current.set(d, el);
-                  else removeRefs.current.delete(d);
-                }}
-                type="button"
-                className="plover-btn-secondary"
-                aria-label={`Remove ${d}`}
-                onClick={() => remove(i)}
+          {items.map((d, i) => {
+            const locked = limit !== undefined && i >= limit;
+            return (
+              <li
+                key={d}
+                className={locked ? "plover-blocklist-locked" : undefined}
               >
-                Remove
-              </button>
-            </li>
-          ))}
+                <span>
+                  {locked && <Icon name="lock" size={16} />}
+                  {d}
+                  {locked && (
+                    <span className="plover-sr">
+                      {" "}
+                      (not blocked on the free plan)
+                    </span>
+                  )}
+                </span>
+                <button
+                  ref={(el) => {
+                    if (el) removeRefs.current.set(d, el);
+                    else removeRefs.current.delete(d);
+                  }}
+                  type="button"
+                  className="plover-btn-secondary"
+                  aria-label={`Remove ${d}`}
+                  onClick={() => remove(i)}
+                >
+                  Remove
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       {hint && (
@@ -114,51 +135,61 @@ export function BlockList({
           {hint}
         </p>
       )}
-      <div className="plover-row plover-blocklist-add">
-        <input
-          ref={inputRef}
-          id={id}
-          type="text"
-          value={draft}
-          aria-label={inputLabel}
-          aria-describedby={hint ? hintId : undefined}
-          placeholder="example.com"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && addDraft()}
-        />
-        <button type="button" className="plover-btn-compact" onClick={addDraft}>
-          Add
-        </button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {currentSite && (
-        <button
-          type="button"
-          className="plover-btn-add"
-          onClick={() => addDomain(currentSite)}
-        >
-          <Icon name="plus" />
-          Block {currentSite}
-        </button>
-      )}
-      {suggestions.length > 0 && (
-        <div className="plover-quick-add">
-          <p className="plover-section-label">Quick add</p>
-          <ul className="plover-chips" aria-label="Suggested sites">
-            {suggestions.map((site) => (
-              <li key={site}>
-                <button
-                  type="button"
-                  className="plover-chip"
-                  aria-label={`Add ${site}`}
-                  onClick={() => addDomain(site)}
-                >
-                  + {site}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {full ? (
+        atLimit
+      ) : (
+        <>
+          <div className="plover-row plover-blocklist-add">
+            <input
+              ref={inputRef}
+              id={id}
+              type="text"
+              value={draft}
+              aria-label={inputLabel}
+              aria-describedby={hint ? hintId : undefined}
+              placeholder="example.com"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addDraft()}
+            />
+            <button
+              type="button"
+              className="plover-btn-compact"
+              onClick={addDraft}
+            >
+              Add
+            </button>
+          </div>
+          {error && <p role="alert">{error}</p>}
+          {currentSite && (
+            <button
+              type="button"
+              className="plover-btn-add"
+              onClick={() => addDomain(currentSite)}
+            >
+              <Icon name="plus" />
+              Block {currentSite}
+            </button>
+          )}
+          {suggestions.length > 0 && (
+            <div className="plover-quick-add">
+              <p className="plover-section-label">Quick add</p>
+              <ul className="plover-chips" aria-label="Suggested sites">
+                {suggestions.map((site) => (
+                  <li key={site}>
+                    <button
+                      type="button"
+                      className="plover-chip"
+                      aria-label={`Add ${site}`}
+                      onClick={() => addDomain(site)}
+                    >
+                      + {site}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
       <p
         className={notice ? "plover-blocklist-hint" : "plover-sr"}

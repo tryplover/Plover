@@ -585,6 +585,41 @@ button.plover-chip {
   color: var(--color-border-control);
 }
 
+.plover-blocklist .plover-blocklist-locked > span {
+  border-style: dashed;
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+}
+.plover-blocklist .plover-blocklist-locked > span::before {
+  display: none;
+}
+.plover-blocklist .plover-blocklist-locked > span > svg {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  margin-top: -8px;
+}
+
+.plover-upgrade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.plover-upgrade-text {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.plover-upgrade .plover-btn-secondary {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
 .plover-tabs {
   display: flex;
   align-items: flex-end;
