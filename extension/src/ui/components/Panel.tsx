@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
+import { clampWorkMinutes } from "@/features/plan/limits";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
 import { sortSavedTasks } from "@/features/tasks/parking";
@@ -49,6 +50,7 @@ function eyebrowFor(
 
 export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   const { local, settings, now, ready } = useExtensionState();
+  const workMinutes = clampWorkMinutes(local.plan.plan, settings.workMinutes);
   const [reauth, setReauth] = useState(false);
   const [view, setView] = useState<PanelView>("now");
   const [toast, setToast] = useState<{
@@ -204,7 +206,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       const clash = conflictDuring(
         local.calendar.events,
         Date.now(),
-        Date.now() + settings.workMinutes * 60_000,
+        Date.now() + workMinutes * 60_000,
       );
       if (clash) {
         setFocusConflict(clash);
@@ -348,7 +350,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         <div className="plover-idle" hidden={showSignIn}>
           <TaskBreakdown
             events={local.calendar.events}
-            workMinutes={settings.workMinutes}
+            workMinutes={workMinutes}
             now={now}
             autoFocus={surface === "popup" && !showSignIn}
           />
@@ -409,7 +411,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         tasks={local.tasks}
         activeTaskId={local.activeTaskId}
         events={local.calendar.events}
-        workMinutes={settings.workMinutes}
+        workMinutes={workMinutes}
         blocksPerLongBreak={settings.blocksPerLongBreak}
         now={now}
         onMarkDone={markDone}
@@ -426,6 +428,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     ) : (
       <BlockingView
         blocklist={settings.blocklist}
+        plan={local.plan.plan}
         blockingOn={local.blockingOn}
         focusOn={local.focus.on}
       />

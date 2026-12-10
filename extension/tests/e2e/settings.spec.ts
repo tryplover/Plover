@@ -41,7 +41,7 @@ test("settings: layout, heads-up lead and shortcut", async ({
   await p.goto(`chrome-extension://${extensionId}/options.html`);
   const nav = p.getByRole("navigation", { name: "Settings sections" });
   await expect(nav).toBeVisible();
-  await expect(nav.getByRole("link")).toHaveCount(7);
+  await expect(nav.getByRole("link")).toHaveCount(8);
   await expect(p.getByText("Alt+Shift+O")).toBeVisible();
   await expect(
     p.getByRole("button", { name: "Change shortcut" }),
@@ -197,7 +197,7 @@ test("settings: blocked site says when a path was dropped", async ({
   await p.goto(`chrome-extension://${extensionId}/options.html`);
   const input = p.getByRole("textbox", { name: "Blocked sites" });
   await expect(input).toHaveAccessibleDescription(
-    "Blocks the site and its subdomains.",
+    "Blocks the site and its subdomains. The free plan blocks up to 3 sites.",
   );
   await input.fill("github.com/tryplover/issues?q=1");
   await input.press("Enter");
@@ -209,4 +209,76 @@ test("settings: blocked site says when a path was dropped", async ({
   await expect(p.getByRole("status").filter({ hasText: "Added" })).toHaveText(
     "Added example.com",
   );
+});
+
+test("settings: the free plan blocks 3 sites and offers Upgrade", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await serviceWorker.evaluate(() =>
+    chrome.storage.sync.set({
+      settings: { blocklist: ["a.com", "b.com", "c.com", "d.com"] },
+    }),
+  );
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 1280, height: 1100 });
+  await p.goto(`chrome-extension://${extensionId}/options.html`);
+  const blocking = p.locator("#blocking");
+  await expect(blocking.getByRole("textbox")).toHaveCount(0);
+  await expect(
+    blocking.getByText("The free plan blocks your first 3 sites.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(blocking.locator(".plover-blocklist-locked")).toHaveCount(1);
+  await expect(
+    blocking.getByRole("button", { name: /Upgrade to Plover Pro/ }),
+  ).toBeVisible();
+  await expect(p.getByText("Plover Free")).toBeVisible();
+  await expect(p.getByRole("textbox", { name: "Work block" })).toHaveValue(
+    "15",
+  );
+  await shot(p, "settings-plan-free");
+  await p.locator("#plan").scrollIntoViewIfNeeded();
+  await shot(p, "settings-plan-section");
+
+  await blocking.getByRole("button", { name: "Remove d.com" }).click();
+  await expect(blocking.getByRole("textbox")).toHaveCount(0);
+  await blocking.getByRole("button", { name: "Remove c.com" }).click();
+  await expect(
+    blocking.getByRole("textbox", { name: "Blocked sites" }),
+  ).toBeVisible();
+});
+
+test("popup blocking: the free plan stops at 3 sites", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await serviceWorker.evaluate(() =>
+    chrome.storage.sync.set({
+      settings: { blocklist: ["a.com", "b.com"] },
+    }),
+  );
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 700 });
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.getByRole("tab", { name: "Blocking" }).click();
+  await popup.getByRole("button", { name: "Add youtube.com" }).click();
+  await expect(
+    popup.getByRole("button", { name: "Remove youtube.com" }),
+  ).toBeVisible();
+  await expect(
+    popup.getByRole("textbox", { name: "Add a site to block" }),
+  ).toHaveCount(0);
+  await expect(popup.getByRole("button", { name: /^Add / })).toHaveCount(0);
+  await expect(
+    popup.getByText("Get Plover Pro for unlimited.", { exact: false }),
+  ).toBeVisible();
+  await shot(popup, "popup-blocking-limit");
 });
