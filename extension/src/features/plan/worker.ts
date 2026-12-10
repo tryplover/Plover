@@ -1,5 +1,6 @@
 import { browser } from "wxt/browser";
 import { isSignedIn } from "@/features/auth/session";
+import { reapplyBlocking } from "@/features/blocking/worker";
 import { getSupabase } from "@/features/auth/supabase";
 import {
   PLAN_REFRESH_MINUTES,
@@ -52,11 +53,18 @@ function devOverride(): PlanFetch | null {
   return plan ? { kind: "ok", plan } : null;
 }
 
+export async function storePlan(next: PlanState): Promise<void> {
+  const prev = await getLocal("plan");
+  await setLocal({ plan: next });
+  if (prev.plan !== next.plan && (await getLocal("blockingOn")))
+    await reapplyBlocking();
+}
+
 export async function refreshPlan(): Promise<PlanState> {
   const fetched = devOverride() ?? (await fetchPlan());
   return enqueue(async () => {
     const next = nextPlanState(await getLocal("plan"), fetched, Date.now());
-    await setLocal({ plan: next });
+    await storePlan(next);
     return next;
   });
 }

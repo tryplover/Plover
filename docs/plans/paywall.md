@@ -39,7 +39,7 @@ The worker is the source of truth for enforcement; the UI only explains it.
   get DNR rules / tab redirects / peeks; the rest are shown as locked in the UI. Upgrading
   re-enables them with no data loss.
 - **Timer downgrade:** keep `settings.workMinutes`. On free the worker clamps the effective
-  work length to 15 min wherever a work phase begins (start, resume of a parked task,
+  work length to 15 or 25 min (other settings run as 25) wherever a work phase begins (start, resume of a parked task,
   break-to-work tick, skip, `endBy`) and when a paused block resumes. Breaks unaffected.
   The UI shows the effective value.
 - **Plan changes mid-session:** when the stored plan changes and blocking is on, the worker
@@ -62,15 +62,15 @@ The worker is the source of truth for enforcement; the UI only explains it.
 
 ### Branch 2 `claude/paywall-2-enforce` (worker enforcement)
 
-- [ ] Blocking: `enforcedBlocklist` used by `setBlocking`, `reapplyBlocking`, `peek`
+- [x] Blocking: `enforcedBlocklist` used by `setBlocking`, `reapplyBlocking`, `peek`
       (`features/blocking/worker.ts`); plan change reapplies rules
-- [ ] Timer: effective config (`clampWorkMinutes`) in every `timerConfig` use in the worker;
+- [x] Timer: effective config (`clampWorkMinutes`) in every `timerConfig` use in the worker;
       `endBy` clamped in `startTimerNow`; parked `remainingMs` clamped in `resumeTaskNow`
       (via `startTimerNow`); paused block clamped on resume
-- [ ] Tests for every path (blocking worker, focus worker, timer worker, tasks worker);
+- [x] Tests for every path (blocking worker, focus worker, timer worker, tasks worker);
       existing tests that assume 25-min blocks / >3 sites seed `plan: paid`
-- [ ] DESIGN.md §4.5, §4.6, §4.15
-- [ ] green; push
+- [x] DESIGN.md §4.5, §4.6, §4.15
+- [x] green; push
 
 ### Branch 3 `claude/paywall-3-ui` (upsell UI)
 
@@ -121,6 +121,51 @@ Stack: **1 plan** -> 2 enforce -> 3 UI. Plan: `docs/plans/paywall.md`.
 - [x] Checked the diff against docs/DESIGN.md (§2.3: only the worker writes `local.plan`; the network read runs outside the queue and only the write is queued)
 - [x] Updated `docs/DESIGN.md`: §3.2 `LocalState.plan`, new §4.15 Plans and limits, §4.9, §6 (Supabase use widened to the user's own `profiles` row), §11
 - [x] No new outbound hosts (Supabase is already allowlisted)
+- [x] No new permissions
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01FkpELV2xmHwMDptKjaYpEA
+```
+
+### PR 2: `claude/paywall-2-enforce` -> `claude/paywall-1-plan`
+
+Title: `feat(plan): enforce free limits in the worker (3 sites, 15 or 25 min blocks)`
+
+```markdown
+## Summary
+
+Second PR of the paywall stack. The worker, not the UI, enforces the free plan:
+
+- **Blocking:** only the first 3 blocklist entries (list order) get DNR rules, open-tab
+  redirects and peeks on free (`enforcedBlocklist`). The list itself is kept; the rest are
+  "locked" until the user upgrades or removes some. A plan change while blocking is on
+  re-applies the rules at once (`storePlan`, also used by sign-out).
+- **Timer:** work blocks are 15 or 25 min on free (any other setting runs as 25) wherever a work phase begins: start,
+  `endBy` (meeting shorten, focus mode), resuming a parked task with more time left, break ->
+  work ticks (running or waiting for Start), Skip into work, and resuming a paused block.
+  Breaks are untouched. `settings.workMinutes` is kept; only the effective value is clamped.
+
+Existing timer/task/focus worker tests now seed `plan: paid` (they test timer behaviour, not
+plans); the free behaviour is covered in `tests/features/plan/enforcement.test.ts`. The
+`wait-after-break` e2e now still expects a 25:00 block (25 is a free preset).
+
+Stack: 1 plan -> **2 enforce** -> 3 UI. Plan: `docs/plans/paywall.md`.
+
+## Test plan
+
+- [x] `pnpm typecheck` passes
+- [x] `pnpm lint` passes
+- [x] `pnpm test` passes
+- [ ] Manually: free account, 5 sites on the list, turn **Block sites now** on: only the first 3
+      are blocked; set `WXT_DEV_PLAN=paid` in a dev build and **Refresh**: all 5 blocked. Start a
+      block with a 25-min setting on free: ring shows 15:00.
+
+## Design check
+
+- [x] Checked against DESIGN §2.3 (enforcement stays in the worker and the queue), §6 (no change)
+- [x] Updated `docs/DESIGN.md` §4.5, §4.6, §4.15, §11
+- [x] No new outbound hosts
 - [x] No new permissions
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

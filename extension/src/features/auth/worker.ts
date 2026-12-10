@@ -5,7 +5,7 @@ import { setLocal } from "@/shared/storage";
 import { sessionKeys } from "@/features/auth/session";
 import { parseAuthRedirect } from "@/features/auth/redirect";
 import { FREE_PLAN } from "@/features/plan/limits";
-import { refreshPlan } from "@/features/plan/worker";
+import { refreshPlan, storePlan } from "@/features/plan/worker";
 import { registerHandler } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 
@@ -70,7 +70,8 @@ export function registerAuthHandlers(): void {
     }
     return enqueue(async () => {
       await browser.storage.local.remove(await sessionKeys());
-      await setLocal({ needsSignIn: true, plan: FREE_PLAN });
+      await setLocal({ needsSignIn: true });
+      await storePlan(FREE_PLAN);
       return { ok: true };
     });
   });

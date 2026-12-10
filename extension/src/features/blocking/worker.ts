@@ -13,6 +13,7 @@ import {
   blockedPageFor,
   buildRules,
 } from "@/features/blocking/rules";
+import { enforcedBlocklist } from "@/features/plan/limits";
 import { getLocal, getSettings, setLocal } from "@/shared/storage";
 import { onAlarm } from "@/worker/alarms";
 import { registerHandler } from "@/worker/controller";
@@ -48,6 +49,14 @@ async function redirectOpenTabs(blocklist: string[]): Promise<void> {
   }
 }
 
+async function enforcedSites(): Promise<string[]> {
+  const [{ blocklist }, { plan }] = await Promise.all([
+    getSettings(),
+    getLocal("plan"),
+  ]);
+  return enforcedBlocklist(plan, blocklist);
+}
+
 async function peekedNow(): Promise<string[]> {
   return Object.keys(activePeeks(await getLocal("peeks"), Date.now()));
 }
@@ -59,7 +68,7 @@ async function armPeekAlarm(peeks: Peeks): Promise<void> {
 }
 
 export async function setBlocking(on: boolean): Promise<void> {
-  const { blocklist } = await getSettings();
+  const blocklist = await enforcedSites();
   if (!on) {
     await setLocal({ peeks: {} });
     await browser.alarms.clear(PEEK_ALARM);
@@ -71,7 +80,7 @@ export async function setBlocking(on: boolean): Promise<void> {
 }
 
 export async function reapplyBlocking(): Promise<void> {
-  const { blocklist } = await getSettings();
+  const blocklist = await enforcedSites();
   const peeked = await peekedNow();
   await installRules(blocklist, peeked);
   await redirectOpenTabs(withoutPeeked(blocklist, peeked));
@@ -89,7 +98,7 @@ export async function settlePeeks(): Promise<void> {
 
 async function peek(host: string, minutes: number): Promise<boolean> {
   if (!(await getLocal("blockingOn"))) return false;
-  const { blocklist } = await getSettings();
+  const blocklist = await enforcedSites();
   const domains = peekDomainsFor(host, blocklist);
   if (!domains.length) return false;
   const now = Date.now();
