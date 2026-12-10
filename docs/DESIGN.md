@@ -290,7 +290,7 @@ A vault of everything done, with **Stats** (default) and **Tasks** tabs (`role="
 
 ### 4.15 Plans and limits
 
-Plover is freemium: **Free** and **Plover Pro** (stored as `"paid"`). Pro unlocks blocking more than 3 sites and custom work-block lengths; free users choose a 15 or 25 minute block. Prices are set on the website, not in the extension.
+Plover is freemium: **Free** and **Plover Pro** (stored as `"paid"`). Pro unlocks blocking more than 3 sites and custom work-block lengths; free users choose a 15 or 25 minute block. Stripe charges the price (set on the website, $1.99 a month or $14.99 a year); the extension only shows it, in the Settings Plan section, from `PRO_PRICE` in `features/plan/limits.ts`, which must match the website's `src/config/plans.js`.
 
 - **Limits live in one place:** `FREE_LIMITS` in `features/plan/limits.ts` (`maxBlockedSites: 3`, `workMinutePresets: [15, 25]`, `defaultWorkMinutes: 25`), next to the pure helpers every caller uses: `canAddBlockedSite`, `enforcedBlocklist` / `lockedSites`, `isFreeWorkMinutes`, `maxWorkMinutes` (25 on free), `clampWorkMinutes` (a free setting that is not a preset counts as 25) / `clampWorkMs` (caps a block at 25 minutes on free), `isOverLimit`. Paid has no limit (`Infinity`). Changing a number there changes the worker and the UI together.
 - **Source of truth:** Supabase `public.profiles.plan` (`'free' | 'paid'`), written only by the website's Stripe webhook with the service-role key; RLS lets a signed-in user read (not write) their own row. Upgrading happens on `https://tryplover.com/pricing` (`PRICING_URL` in `shared/links.ts`).

@@ -13,6 +13,8 @@ export const FREE_LIMITS = {
   defaultWorkMinutes: 25,
 } as const;
 
+export const PRO_PRICE = { monthly: "$1.99", yearly: "$14.99" } as const;
+
 export const PLAN_REFRESH_MINUTES = 6 * 60;
 export const PLAN_GRACE_MS = 7 * 24 * 60 * 60_000;
 

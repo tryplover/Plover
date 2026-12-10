@@ -7,6 +7,7 @@ import {
   clampWorkMinutes,
   isOverLimit,
   isPaid,
+  PRO_PRICE,
 } from "@/features/plan/limits";
 import { ALL_SITES, siteOrigin } from "@/features/site-access/origins";
 import { sendCommand } from "@/shared/messages";
@@ -282,7 +283,7 @@ function PlanSection({
             <span className="settings-sub">
               {paid
                 ? "Block as many sites as you like and set any block length."
-                : `Up to ${FREE_LIMITS.maxBlockedSites} blocked sites, and ${FREE_LIMITS.workMinutePresets.join(" or ")}-minute blocks.`}
+                : `Up to ${FREE_LIMITS.maxBlockedSites} blocked sites, and ${FREE_LIMITS.workMinutePresets.join(" or ")}-minute blocks. Plover Pro is ${PRO_PRICE.monthly} a month or ${PRO_PRICE.yearly} a year.`}
             </span>
           </span>
           <button
