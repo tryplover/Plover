@@ -82,7 +82,7 @@ beforeEach(async () => {
   registerTaskHandlers();
   registerFocusHandlers();
   registerBlockingHandlers();
-  await updateSettings({ workMinutes: 25, longBreakMinutes: 20 });
+  await updateSettings({ workMinutes: 40, longBreakMinutes: 20 });
 });
 
 afterEach(() => {
@@ -91,23 +91,29 @@ afterEach(() => {
 });
 
 describe("work block cap on free", () => {
-  it("timer/start runs 15 minutes even with a 25-minute setting", async () => {
+  it("timer/start runs 25 minutes with a custom 40-minute setting", async () => {
     await dispatch({ type: "timer/start" });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 15 * MIN);
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
     expect((await fakeBrowser.alarms.get("timer-phase"))?.scheduledTime).toBe(
-      T0 + 15 * MIN,
+      T0 + 25 * MIN,
     );
+  });
+
+  it.each([15, 25])("a %i-minute preset runs as set", async (m) => {
+    await updateSettings({ workMinutes: m });
+    await dispatch({ type: "timer/start" });
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + m * MIN);
   });
 
   it("paid runs the full setting", async () => {
     await setPlan("paid");
     await dispatch({ type: "timer/start" });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 40 * MIN);
   });
 
   it("an endBy further out is capped, a nearer one is kept", async () => {
-    await dispatch({ type: "timer/start", endBy: T0 + 40 * MIN });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 15 * MIN);
+    await dispatch({ type: "timer/start", endBy: T0 + 50 * MIN });
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
     await dispatch({ type: "timer/stop" });
     await dispatch({ type: "timer/start", endBy: T0 + 10 * MIN });
     expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 10 * MIN);
@@ -115,7 +121,7 @@ describe("work block cap on free", () => {
 
   it("focus/set with endBy is capped too", async () => {
     await dispatch({ type: "focus/set", on: true, endBy: T0 + 50 * MIN });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 15 * MIN);
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
   });
 
   it("a block that starts after a break is capped", async () => {
@@ -125,19 +131,19 @@ describe("work block cap on free", () => {
     await dispatch({ type: "timer/skip" });
     const timer = await getLocal("timer");
     expect(timer.phase).toBe("work");
-    expect(timer.phaseEndsAt).toBe(T0 + 15 * MIN);
+    expect(timer.phaseEndsAt).toBe(T0 + 25 * MIN);
   });
 
-  it("a block that waits after a break is 15 minutes when started", async () => {
+  it("a block that waits after a break is 25 minutes when started", async () => {
     await dispatch({ type: "timer/start" });
-    vi.setSystemTime(T0 + 15 * MIN);
+    vi.setSystemTime(T0 + 25 * MIN);
     await fireAlarm("timer-phase");
-    vi.setSystemTime(T0 + 20 * MIN);
+    vi.setSystemTime(T0 + 30 * MIN);
     await fireAlarm("timer-phase");
     expect((await getLocal("transient")).awaitingStart).toBe(true);
-    vi.setSystemTime(T0 + 30 * MIN);
+    vi.setSystemTime(T0 + 40 * MIN);
     await dispatch({ type: "timer/resume" });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 45 * MIN);
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 65 * MIN);
   });
 
   it("breaks keep their own length", async () => {
@@ -156,10 +162,10 @@ describe("work block cap on free", () => {
   });
 
   it("resuming a parked task with more time left than allowed is capped", async () => {
-    await setLocal({ tasks: [parkedTask(22 * MIN)] });
+    await setLocal({ tasks: [parkedTask(32 * MIN)] });
     await dispatch({ type: "task/resume", taskId: "t1" });
     const timer = await getLocal("timer");
-    expect(timer.phaseEndsAt).toBe(T0 + 15 * MIN);
+    expect(timer.phaseEndsAt).toBe(T0 + 25 * MIN);
     expect(timer.blocksCompleted).toBe(1);
   });
 
@@ -169,13 +175,13 @@ describe("work block cap on free", () => {
     expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 6 * MIN);
   });
 
-  it("a task parked during a break saves a 15-minute block", async () => {
+  it("a task parked during a break saves a 25-minute block", async () => {
     await setLocal({ tasks: [parkedTask(5 * MIN)] });
     await dispatch({ type: "task/resume", taskId: "t1" });
     await dispatch({ type: "timer/skip" });
     await dispatch({ type: "timer/stop" });
     const [task] = await getLocal("tasks");
-    expect(task?.parked?.remainingMs).toBe(15 * MIN);
+    expect(task?.parked?.remainingMs).toBe(25 * MIN);
   });
 
   it("a paused block resumed after a downgrade is capped", async () => {
@@ -185,12 +191,12 @@ describe("work block cap on free", () => {
     await setPlan("free");
     vi.setSystemTime(T0 + MIN);
     await dispatch({ type: "timer/resume" });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 16 * MIN);
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 26 * MIN);
   });
 
   it("the setting itself is kept", async () => {
     await dispatch({ type: "timer/start" });
-    expect((await getSettings()).workMinutes).toBe(25);
+    expect((await getSettings()).workMinutes).toBe(40);
   });
 });
 
