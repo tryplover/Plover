@@ -74,22 +74,40 @@ The worker is the source of truth for enforcement; the UI only explains it.
 
 ### Branch 3 `claude/paywall-3-ui` (upsell UI)
 
-- [ ] `UpgradeNote` component (line + **Upgrade** button opening `PRICING_URL`)
-- [ ] `BlockList`: `limit` prop; at the limit replace Add field / chips / Block row with the
+- [x] `UpgradeNote` component (line + **Upgrade** button opening `PRICING_URL`)
+- [x] `BlockList`: `limit` prop; at the limit replace Add field / chips / Block row with the
       note; locked rows greyed with a lock icon (Remove still works)
-- [ ] Settings work-block length on free: a 15 / 25 choice plus "Custom lengths with Plover Pro" + Upgrade; a non-preset saved value shows as 25
-- [ ] Settings **Plan** section: Free / Plover Pro, Upgrade or Manage plan link, **Refresh**
-- [ ] Popup Blocking view passes the limit
-- [ ] DESIGN.md §4.6, §4.11, §4.15, §5.2 if a principle is added
-- [ ] green; push
+- [x] Settings work-block length on free: a 15 / 25 choice plus "Custom lengths with Plover Pro" + Upgrade; a non-preset saved value shows as 25
+- [x] Settings **Plan** section: Free / Plover Pro, Upgrade or Manage plan link, **Refresh**
+- [x] Popup Blocking view passes the limit
+- [x] DESIGN.md §4.6, §4.11, §4.15, §5.2 if a principle is added
+- [x] green; push
 
 ### After all three (if time)
 
-- [ ] Manual test checklist (below)
+- [x] Manual test checklist (below)
 
 ## Manual test checklist
 
-(filled in on branch 3)
+Build with `pnpm dev` (dev build). Sign in. Toggle the plan with `WXT_DEV_PLAN=paid|free` in
+`extension/.env.local` (restart `pnpm dev`) and press **Refresh** in Settings > Plan.
+
+Free:
+- [ ] Settings > Plan reads "Plover Free" with **Upgrade**; **Upgrade** opens tryplover.com/pricing in a new tab; returning to Settings refreshes the plan.
+- [ ] Settings > Focus: Work block is a 15 min / 25 min choice with "Custom lengths with Plover Pro." + **Upgrade**. Pick 15, start a block: ring shows 15:00.
+- [ ] Write `workMinutes: 40` to `storage.sync` (service worker console): Settings shows 25 selected and says the 40-min setting comes back with Pro; a new block is 25:00.
+- [ ] Blocking (popup and Settings): add 3 sites; the add field, **Block <domain>** row and chips are replaced by "The free plan blocks up to 3 sites…" + **Upgrade**.
+- [ ] With 5 sites saved (write via console), sites 4-5 are dashed with a lock; **Block sites now** blocks only the first 3; visiting site 5 is not blocked; **Remove** still works on locked rows.
+- [ ] Parked task with 40 min left resumes as a 25-min block.
+
+Pro (`WXT_DEV_PLAN=paid`, **Refresh**):
+- [ ] Plan reads "Plover Pro" with **Manage plan**; no upgrade notes anywhere; Work block is the 5-90 stepper.
+- [ ] With blocking on and 5 sites, refreshing to Pro blocks all 5 at once; refreshing back to Free drops to 3 at once.
+
+Offline / sign-out:
+- [ ] Pro, go offline, **Refresh**: still Pro ("Couldn't check" is fine). Sign out: plan becomes Free.
+
+Automated: `pnpm build && pnpm e2e` covers the free blocklist limit (Settings and popup), the 15/25 choice and the 25:00 waiting block (`tests/e2e/settings.spec.ts`, `wait-after-break.spec.ts`).
 
 ## PR descriptions
 
@@ -166,6 +184,53 @@ Stack: 1 plan -> **2 enforce** -> 3 UI. Plan: `docs/plans/paywall.md`.
 - [x] Checked against DESIGN §2.3 (enforcement stays in the worker and the queue), §6 (no change)
 - [x] Updated `docs/DESIGN.md` §4.5, §4.6, §4.15, §11
 - [x] No new outbound hosts
+- [x] No new permissions
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01FkpELV2xmHwMDptKjaYpEA
+```
+
+### PR 3: `claude/paywall-3-ui` -> `claude/paywall-2-enforce`
+
+Title: `feat(plan): upsell UI for the free plan limits`
+
+```markdown
+## Summary
+
+Third PR of the paywall stack: the UI that explains the free limits the worker already enforces.
+
+- `UpgradeNote`: one muted line + a secondary **Upgrade** button that opens tryplover.com/pricing
+  and refreshes the plan when the page regains focus.
+- `BlockList` (popup Blocking view and Settings): at 3 sites on Free the add field, **Block
+  <domain>** row and chips are replaced by "The free plan blocks up to 3 sites. Get Plover Pro for
+  unlimited." Sites past the third show locked (dashed, lock icon, still removable).
+- Settings > Focus: on Free the work length is a **15 min / 25 min** choice with "Custom lengths
+  with Plover Pro." A saved custom length shows as 25 and the note says it comes back with Pro.
+  Pro keeps the stepper.
+- Settings > **Plan**: Plover Free / Plover Pro, **Upgrade** / **Manage plan**, and **Refresh**
+  (`plan/refresh`) with the last-checked time. Opening Settings refreshes once.
+- Popup and panel use the effective work length ("25 min block", meeting-conflict check).
+- DESIGN §4.11, §4.15, new §5.2 rule "A limit explains itself where it bites", §11.
+
+Stack: 1 plan -> 2 enforce -> **3 UI**. Plan and manual checklist: `docs/plans/paywall.md`.
+
+## Test plan
+
+- [x] `pnpm typecheck` passes
+- [x] `pnpm lint` passes
+- [x] `pnpm test` passes (new `tests/ui/block-limit.test.tsx`)
+- [x] `pnpm build && pnpm e2e` for `settings.spec.ts`, `popup-flow.spec.ts`, `wait-after-break.spec.ts` (local Chrome): new free-plan limit tests for Settings and the popup, the 15/25 choice
+- [ ] Manual checklist in `docs/plans/paywall.md`
+
+Screenshots: `extension/tests/e2e/.screens/settings-plan-free.png`, `settings-plan-section.png`,
+`popup-blocking-limit.png`, `settings-1-work-block.png` (from the e2e run).
+
+## Design check
+
+- [x] Checked against DESIGN §2.3 (pages only send `plan/refresh` and read `local.plan`), §5.2, §6
+- [x] Updated `docs/DESIGN.md`
+- [x] No new outbound hosts (pricing opens as a tab, not a request)
 - [x] No new permissions
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

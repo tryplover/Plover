@@ -7,7 +7,6 @@ import {
   clampWorkMinutes,
   isOverLimit,
   isPaid,
-  maxWorkMinutes,
 } from "@/features/plan/limits";
 import { ALL_SITES, siteOrigin } from "@/features/site-access/origins";
 import { sendCommand } from "@/shared/messages";
@@ -211,6 +210,9 @@ const SIZES: { value: BuddySize; label: string }[] = [
   { value: "large", label: "Large" },
 ];
 
+const WORK_PRESETS: { value: number; label: string }[] =
+  FREE_LIMITS.workMinutePresets.map((m) => ({ value: m, label: `${m} min` }));
+
 const HEADS_UP: { value: number; label: string }[] = [
   { value: 5, label: "5 min" },
   { value: 10, label: "10 min" },
@@ -280,7 +282,7 @@ function PlanSection({
             <span className="settings-sub">
               {paid
                 ? "Block as many sites as you like and set any block length."
-                : `Up to ${FREE_LIMITS.maxBlockedSites} blocked sites and ${FREE_LIMITS.maxWorkMinutes}-minute blocks.`}
+                : `Up to ${FREE_LIMITS.maxBlockedSites} blocked sites, and ${FREE_LIMITS.workMinutePresets.join(" or ")}-minute blocks.`}
             </span>
           </span>
           <button
@@ -355,40 +357,41 @@ function Options() {
           <main className="settings-main">
             <Section id="focus" title="Focus">
               <div className="settings-rows">
-                {NUMBER_FIELDS.map(({ key, label, unit }) => (
-                  <Fragment key={key}>
-                    <Stepper
-                      label={label}
-                      unit={unit}
-                      value={
-                        key === "workMinutes"
-                          ? clampWorkMinutes(plan, settings[key])
-                          : settings[key]
-                      }
-                      min={SETTING_RANGES[key].min}
-                      max={
-                        key === "workMinutes"
-                          ? Math.min(
-                              SETTING_RANGES[key].max,
-                              maxWorkMinutes(plan),
-                            )
-                          : SETTING_RANGES[key].max
-                      }
-                      onChange={(n) => save({ [key]: n })}
-                    />
-                    {key === "workMinutes" && !isPaid(plan) && (
+                {NUMBER_FIELDS.map(({ key, label, unit }) =>
+                  key === "workMinutes" && !isPaid(plan) ? (
+                    <Fragment key={key}>
+                      <div className="settings-row">
+                        <span className="settings-title">{label}</span>
+                        <Segmented
+                          name="workMinutes"
+                          label={label}
+                          options={WORK_PRESETS}
+                          value={clampWorkMinutes(plan, settings.workMinutes)}
+                          onChange={(workMinutes) => save({ workMinutes })}
+                        />
+                      </div>
                       <div className="settings-row settings-upgrade">
                         <UpgradeNote
                           message={
                             workCapped
-                              ? `Free blocks last up to ${FREE_LIMITS.maxWorkMinutes} min. Your ${settings.workMinutes}-min setting comes back with Plover Pro.`
-                              : `Longer blocks with Plover Pro.`
+                              ? `Custom lengths with Plover Pro. Your ${settings.workMinutes}-min setting runs as ${FREE_LIMITS.defaultWorkMinutes} min on Free and comes back when you upgrade.`
+                              : "Custom lengths with Plover Pro."
                           }
                         />
                       </div>
-                    )}
-                  </Fragment>
-                ))}
+                    </Fragment>
+                  ) : (
+                    <Stepper
+                      key={key}
+                      label={label}
+                      unit={unit}
+                      value={settings[key]}
+                      min={SETTING_RANGES[key].min}
+                      max={SETTING_RANGES[key].max}
+                      onChange={(n) => save({ [key]: n })}
+                    />
+                  ),
+                )}
                 <Toggle
                   label="Start the next block automatically"
                   description={

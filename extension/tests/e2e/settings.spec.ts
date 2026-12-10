@@ -1,6 +1,6 @@
 import { expect, shot, test } from "./fixtures";
 
-test("settings: work block stepper", async ({
+test("settings: stepper and the free work-length choice", async ({
   context,
   extensionId,
   serviceWorker,
@@ -9,23 +9,27 @@ test("settings: work block stepper", async ({
   await signIn();
   const p = await context.newPage();
   await p.goto(`chrome-extension://${extensionId}/options.html`);
-  const field = p.getByRole("textbox", { name: "Work block" });
+  const field = p.getByRole("textbox", { name: "Short break" });
   await field.fill("");
   await field.press("Enter");
-  await expect(field).toHaveValue("5");
-  await expect
-    .poll(async () =>
-      serviceWorker.evaluate(async () => {
-        const { settings } = await chrome.storage.sync.get("settings");
-        return (settings as { workMinutes?: number } | undefined)?.workMinutes;
-      }),
-    )
-    .toBe(5);
+  await expect(field).toHaveValue("1");
+  const synced = (key: "shortBreakMinutes" | "workMinutes") =>
+    serviceWorker.evaluate(async (k) => {
+      const { settings } = await chrome.storage.sync.get("settings");
+      return (settings as Record<string, number> | undefined)?.[k];
+    }, key);
+  await expect.poll(() => synced("shortBreakMinutes")).toBe(1);
   await expect(
-    p.getByRole("button", { name: "Decrease work block" }),
+    p.getByRole("button", { name: "Decrease short break" }),
   ).toBeDisabled();
-  await p.getByRole("button", { name: "Increase work block" }).click();
-  await expect(field).toHaveValue("6");
+  await p.getByRole("button", { name: "Increase short break" }).click();
+  await expect(field).toHaveValue("2");
+
+  const work = p.getByRole("radiogroup", { name: "Work block" });
+  await expect(work.getByRole("radio", { name: "25 min" })).toBeChecked();
+  await work.getByText("15 min").click();
+  await expect.poll(() => synced("workMinutes")).toBe(15);
+  await expect(p.getByText("Custom lengths with Plover Pro.")).toBeVisible();
   await shot(p, "settings-1-work-block");
 });
 
@@ -238,9 +242,11 @@ test("settings: the free plan blocks 3 sites and offers Upgrade", async ({
     blocking.getByRole("button", { name: /Upgrade to Plover Pro/ }),
   ).toBeVisible();
   await expect(p.getByText("Plover Free")).toBeVisible();
-  await expect(p.getByRole("textbox", { name: "Work block" })).toHaveValue(
-    "15",
-  );
+  await expect(
+    p
+      .getByRole("radiogroup", { name: "Work block" })
+      .getByRole("radio", { name: "25 min" }),
+  ).toBeChecked();
   await shot(p, "settings-plan-free");
   await p.locator("#plan").scrollIntoViewIfNeeded();
   await shot(p, "settings-plan-section");
