@@ -18,4 +18,5 @@ Footguns from building the v8 "sand, wall and floor" pages. The rules themselves
 | A tall sheet shows a band of wall colour again below y = 1400 | `.plover-floor` is a fixed 1400 px SVG; `.plover-sheet` paints `--color-bg-floor` below 1400 px with a gradient. Keep that if you change the sheet background. |
 | A page test uses `getByRole("switch")` / `aria-checked` and a `.plover-toggle` checkbox fails it | A plain checkbox has neither: set `role="switch"` and `aria-checked` on the input (see the Settings `Toggle`). |
 | A 40 px round plate renders 44 px tall or off-centre | Global `button` sets `min-height: 44px` and `padding: 0 20px`; give the plate explicit `width`, `height`, `min-height` and `padding: 0`. |
+| A modifier class on a blocklist row (e.g. `.plover-blocklist-locked > span`) has no effect | `.plover-blocklist li > span` (0,1,2) outranks `.x > span` (0,1,1). Scope the modifier under the list: `.plover-blocklist .plover-blocklist-locked > span`. |
 | A 1 px light nick on the right edge of a sheet in screenshots | Edge of the `ink8s` displacement filter on the `::after` border; present in the popup too. Not a layout bug. |
