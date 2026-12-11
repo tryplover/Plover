@@ -23,7 +23,12 @@ export function CalendarNext({
   return (
     <div className="plover-card">
       <p className="plover-chip">
-        {next.title} {mins <= 0 ? "now" : `in ${mins} min`}
+        <span className="plover-chip-title" title={next.title}>
+          {next.title}
+        </span>{" "}
+        <span className="plover-chip-meta">
+          {mins <= 0 ? "now" : `in ${mins} min`}
+        </span>
       </p>
     </div>
   );

@@ -167,6 +167,20 @@ jobs:
           if [ "$missing" -ne 0 ]; then
             exit 1
           fi
+          # The secret is often pasted straight from the JSON key file: the whole file, or the
+          # private_key value with literal "\n" and quotes. Turn any of those into a PEM.
+          key="$CHROME_SERVICE_ACCOUNT_PRIVATE_KEY"
+          if printf '%s' "$key" | jq -e .private_key >/dev/null 2>&1; then
+            key="$(printf '%s' "$key" | jq -r .private_key)"
+          fi
+          key="${key#\"}"
+          key="${key%\"}"
+          key="${key//\\n/$'\n'}"
+          if [[ "$key" != *"-----BEGIN PRIVATE KEY-----"* || "$key" != *"-----END PRIVATE KEY-----"* ]]; then
+            echo "::error::CHROME_SERVICE_ACCOUNT_PRIVATE_KEY is not a private key. Paste the private_key value from the service account's JSON key file, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----."
+            exit 1
+          fi
+          export CHROME_SERVICE_ACCOUNT_PRIVATE_KEY="$key"
           if [ "$STORE" = upload ]; then
             export CHROME_SKIP_SUBMIT_REVIEW=true
           fi

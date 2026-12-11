@@ -87,7 +87,12 @@ export function PeekButton({
               if (e.key === "Enter") e.currentTarget.blur();
               if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                 e.preventDefault();
-                setMinutes((m) => clamp(m + (e.key === "ArrowUp" ? 1 : -1)));
+                const base =
+                  draft !== null
+                    ? clampInput(draft, PEEK_MIN_MINUTES, PEEK_MAX_MINUTES)
+                    : minutes;
+                setDraft(null);
+                setMinutes(clamp(base + (e.key === "ArrowUp" ? 1 : -1)));
               }
             }}
           />

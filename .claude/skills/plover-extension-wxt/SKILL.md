@@ -11,6 +11,9 @@ Footguns specific to `extension/` (package `plover-extension`, WXT 0.21, Vitest 
 ## Quick reference
 | Symptom / error | Cause | Fix |
 |---|---|---|
+| Worker hangs forever after a command; later commands never run | `dispatch` runs most handlers inside `enqueue`, and `onTimerEvent` listeners are awaited inside the queue; awaiting another `enqueue` from there waits on itself | From inside a queued handler or timer listener, fire-and-forget (`void recordUsage(...)`) or do the write inline; only await `enqueue` from unqueued code (alarms with `queued: false`, `UNQUEUED_COMMANDS`, listeners outside the queue) |
+| Vitest: `runtime.getManifest not implemented` from `fakeBrowser` | WXT's fakeBrowser doesn't implement `getManifest` | `Object.assign(fakeBrowser.runtime, { getManifest: () => ({ version: "1.2.3" }) })` in `beforeEach` (after `fakeBrowser.reset()`) |
+| A worker test sees each event recorded 2x, 3x… | `registerHandler`/`onCommandResult`/`onTimerEvent` lists are module-level, so registering in every `beforeEach` stacks listeners; `fakeBrowser.reset()` clears only browser listeners | Register module-level handlers once in `beforeAll`; re-register browser listeners (e.g. `storage.onChanged`) in the test that needs them |
 | `Missing "./testing" specifier in "wxt" package` loading vitest.config.ts | Wrong import path | `import { WxtVitest } from 'wxt/testing/vitest-plugin'` |
 | TS2304 `Cannot find name 'defineBackground'` / `createShadowRootUi` | tsconfig `include` override lists `.wxt/wxt.d.ts`; tsc skips dot-dir files, so auto-import globals are not loaded | Remove `include`/`exclude` from `extension/tsconfig.json`; inherit from `./.wxt/tsconfig.json` |
 | TS17004 `Cannot use JSX unless the '--jsx' flag` | `.wxt/tsconfig.json` sets no `jsx` | Add `"jsx": "react-jsx"` to compilerOptions |

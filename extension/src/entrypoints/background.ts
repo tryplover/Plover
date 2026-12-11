@@ -16,6 +16,7 @@ import { dispatch } from "@/worker/controller";
 import { commandAllowedFrom } from "@/worker/sender";
 import { registerStatePort } from "@/worker/state-port";
 import { registerTaskHandlers } from "@/features/tasks/worker";
+import { recordUsage, registerUsageHandlers } from "@/features/usage/worker";
 import { reconcile } from "@/worker/reconcile";
 import {
   notifyCheckIn,
@@ -37,6 +38,7 @@ export default defineBackground(() => {
   registerSiteAccess();
   registerBuddyHandlers();
   registerBadge();
+  registerUsageHandlers();
 
   onTimerEvent(async (e) => {
     if (e.type !== "work-block-completed") return;
@@ -44,9 +46,14 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onStartup.addListener(() => void reconcile());
-  browser.runtime.onInstalled.addListener(({ reason }) => {
+  browser.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
     void reconcile();
-    if (reason === "install") void openWelcome();
+    if (reason === "install") {
+      void recordUsage("installed", {});
+      void openWelcome();
+    } else if (reason === "update") {
+      void recordUsage("updated", { from: previousVersion ?? "unknown" });
+    }
   });
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {

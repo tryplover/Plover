@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hideEverywhere: false,
   theme: "system",
   autoStartWork: false,
+  shareUsage: true,
 };
 
 export const DEFAULT_LOCAL: LocalState = {
@@ -46,6 +47,7 @@ export const DEFAULT_LOCAL: LocalState = {
   peeks: {},
   calendarHintDismissed: false,
   dragHintSeen: false,
+  usage: { outbox: [], lastOpened: {} },
 };
 
 const SETTINGS_KEY = "settings";

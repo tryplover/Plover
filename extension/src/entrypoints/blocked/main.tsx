@@ -169,6 +169,7 @@ function Blocked() {
 }
 
 applyStoredTheme();
+void sendCommand({ type: "usage/opened", surface: "blocked" });
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<Blocked />);
