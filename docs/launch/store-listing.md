@@ -101,7 +101,7 @@ subline 28–32 px, one idea per slide, real UI only.
 | 4 | See what you got done. | Focus time and finished tasks, kept on your device. | The History page's stats and last seven days. | `store-assets/screenshot-4-history.png` |
 | 5 | Private by design | Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc. | The Settings page. | `store-assets/screenshot-5-private.png` |
 
-The store icon is `store-assets/store-icon-128.png` (the same file as `extension/public/icon/128.png`: 96 px artwork with 16 px transparent padding). `store-assets/logo-1024.png` is the master logo: the locked bird's head and shoulders on a forest (`#4e5f53`) tile with the 3 px-equivalent ink border. `store-assets/source/` holds the scripts that render the bird, the icons and these images; rerun them after a UI change.
+The store icon is `store-assets/store-icon-128.png`: the face icon as 96 px artwork with 16 px transparent padding, as the store asks. `extension/public/icon/128.png` is the same face filling the full 128 px. `store-assets/logo-1024.png` is the master logo: a flat, front-on Plover face (cream face, tan cap with the hairline traced from the 3D bird, eyes, teardrop beak, cheeks) on a rounded tile with the ink border. `store-assets/source/face-icon/` renders the icons and logo from `settings.json`; `store-assets/source/` holds the scripts for the other store images; rerun them after a UI change.
 
 ## Small promo tile (440×280)
 
