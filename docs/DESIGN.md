@@ -525,3 +525,4 @@ The blocked page is in the room (2026-12-08). The rest, one PR each (plan: `docs
 - 2026-12-08: new extension icon and store images: the locked bird on a forest tile replaces the old sage icon (toolbar, notifications, welcome "Pin me" step); store screenshots and promo tiles in `docs/launch/store-assets/`.
 - 2026-12-08: full pages get the v8 room (`Room`, shared sheet and tab styles); the blocked page moves into it with a moss **Back to work** (§4.6, §5.1, §9.18).
 - 2026-12-09: usage stats: feature events sent to Supabase, with a Settings opt-out (§4.15, §3, §6).
+- 2026-12-10: new extension icon: a flat, front-on Plover face filling the tile (hairline traced from the 3D bird, teardrop beak) replaces the bird on a forest tile, in the toolbar, notifications, the welcome "Pin me" step, the store icon and the logo; source in `docs/launch/store-assets/source/face-icon/`.
