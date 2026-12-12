@@ -674,4 +674,19 @@ describe("waiting after a break", () => {
       phaseEndsAt: wake + 25 * MIN,
     });
   });
+
+  it("registerTimerHandlers clears previously registered onTimerEvent listeners", async () => {
+    const stale: TimerEvent[] = [];
+    const fresh: TimerEvent[] = [];
+    onTimerEvent(async (e) => void stale.push(e));
+    registerTimerHandlers();
+    onTimerEvent(async (e) => void fresh.push(e));
+
+    await dispatch({ type: "timer/start" });
+    vi.setSystemTime(T0 + 25 * MIN + 1000);
+    await fireAlarm("timer-phase");
+
+    expect(stale).toEqual([]);
+    expect(fresh.length).toBeGreaterThan(0);
+  });
 });

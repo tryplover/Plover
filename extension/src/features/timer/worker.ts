@@ -209,6 +209,8 @@ async function openCheckIn(): Promise<void> {
 }
 
 export function registerTimerHandlers(): void {
+  listeners.length = 0;
+
   browser.notifications.onClicked.addListener((id) => {
     if (id !== CHECKIN_NOTIFICATION) return;
     void browser.notifications.clear(CHECKIN_NOTIFICATION);
