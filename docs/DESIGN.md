@@ -83,7 +83,7 @@ A **public** Chrome Web Store listing (it shows in store search), linked from tr
 
 1. **Commands (pages → worker).** Pages call `sendCommand(cmd)` (`shared/messages.ts`); `Command` is a discriminated union and `isCommand` validates it at the boundary. The worker's `dispatch` runs the handler inside `enqueue`, so commands never interleave. Handlers return `{ ok: true } | { ok: false, error }`.
 2. **State to extension pages.** Pages read `chrome.storage` directly through `useExtensionState` and re-render on `storage.onChanged`. `storage.local` is set to `TRUSTED_CONTEXTS`, so the content script cannot read it.
-3. **State to the content script.** Only through the `plover-state` port (`worker/state-port.ts`), which sends a `BuddySnapshot`: `buddyState`, `nudgeText`, `checkInPending`, `awaitingStart`, and `clock` (`phase`, `phaseEndsAt`, `pausedAt`, or null when idle or waiting for Start). No task titles, steps, events or tokens; a test asserts it. The content script reads its own **settings** from `storage.sync` (`useSyncedSettings`): corner, size, hidden sites, hide everywhere, theme.
+3. **State to the content script.** Only through the `plover-state` port (`worker/state-port.ts`), which sends a `BuddySnapshot`: `buddyState`, `nudgeText`, `checkInPending`, `awaitingStart`, `dragHintSeen`, and `clock` (`phase`, `phaseEndsAt`, `pausedAt`, or null when idle or waiting for Start). No task titles, steps, events or tokens; a test asserts it. The content script reads its own **settings** from `storage.sync` (`useSyncedSettings`): corner, size, hidden sites, hide everywhere, theme.
 4. **Time.** Nothing ticks in the worker. The timer is a phase plus an end timestamp; `chrome.alarms` fires phase changes, and every surface computes time left from the timestamp (the content-script clock ticks locally once a second). `reconcile()` runs on startup and install/update to settle anything that happened while the worker was asleep and to re-register the content script.
 
 ### 2.3 Architecture rules (load-bearing)
@@ -121,7 +121,8 @@ tests/             mirrors src/
 | Store | Holds | Why |
 |---|---|---|
 | `chrome.storage.sync` → `settings` | `Settings` (below) | Follows the user across their signed-in browsers. Capped at ~100 KB total / 8 KB per item, so settings only. |
-| `chrome.storage.local` | `LocalState` (below), the Supabase session, the Google token | Tasks and history stay on this device (hard constraint). 10 MB is plenty: a session is ~150 B, so years of use fit, and `unlimitedStorage` (no install warning) is the fallback if ever needed. |
+| `chrome.storage.local` | `LocalState` (below), the Supabase session | Tasks and history stay on this device (hard constraint). 10 MB is plenty: a session is ~150 B, so years of use fit, and `unlimitedStorage` (no install warning) is the fallback if ever needed. |
+| `chrome.storage.session` → `googleToken` | Google Calendar OAuth access token | Memory-only for the browser session, not persisted to disk, inaccessible to content scripts. |
 | `localStorage` of extension pages | `plover-theme` cache | Lets each page paint in the right theme before React mounts. Convenience only. |
 
 `plover-server` sees only the task text sent for step suggestions. Supabase holds the account and, unless the user opts out, the usage events of §4.15 (`public.usage_events`, `docs/analytics/usage_events.sql`); no task, step, site or calendar data. Uninstalling deletes local data.
