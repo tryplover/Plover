@@ -352,6 +352,39 @@ describe("task handlers", () => {
     expect(transient.checkInTaskId).toBeNull();
   });
 
+  it("clearDone clears a pending check-in pointing to a removed done task", async () => {
+    await setLocal({
+      tasks: [{ ...task, id: "t1", doneAt: T0 }],
+      transient: {
+        ...(await getLocal("transient")),
+        checkInPending: true,
+        checkInTaskId: "t1",
+      },
+    });
+    await dispatch({ type: "task/clearDone" });
+    const transient = await getLocal("transient");
+    expect(transient.checkInPending).toBe(false);
+    expect(transient.checkInTaskId).toBeNull();
+  });
+
+  it("clearDone preserves a pending check-in pointing to an open task", async () => {
+    await setLocal({
+      tasks: [
+        { ...task, id: "t1", doneAt: T0 },
+        { ...task, id: "t2", doneAt: null },
+      ],
+      transient: {
+        ...(await getLocal("transient")),
+        checkInPending: true,
+        checkInTaskId: "t2",
+      },
+    });
+    await dispatch({ type: "task/clearDone" });
+    const transient = await getLocal("transient");
+    expect(transient.checkInPending).toBe(true);
+    expect(transient.checkInTaskId).toBe("t2");
+  });
+
   it("task/save keeps an existing lastActiveAt", async () => {
     await dispatch({ type: "task/save", task: { ...task, lastActiveAt: 5 } });
     expect((await getLocal("tasks"))[0]?.lastActiveAt).toBe(5);
