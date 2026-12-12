@@ -133,7 +133,8 @@ export async function applyTransition(
     },
     ...(leftWork ? { justFiveUntil: null } : {}),
   });
-  if (leftWork) await browser.alarms.clear(JUST_FIVE_ALARM);
+  if (leftWork || t.state.pausedAt !== null)
+    await browser.alarms.clear(JUST_FIVE_ALARM);
   if (t.events.some((e) => e.type === "stopped"))
     await browser.notifications.clear(CHECKIN_NOTIFICATION);
 
@@ -175,9 +176,16 @@ async function settleJustFive(now: number): Promise<void> {
     getLocal("justFiveUntil"),
   ]);
   if (until === null) return;
-  await setLocal({ justFiveUntil: null });
-  if (timer.phase !== "work" || timer.pausedAt !== null || now < until - 1000)
+  if (timer.phase !== "work") {
+    await setLocal({ justFiveUntil: null });
     return;
+  }
+  if (timer.pausedAt !== null) return;
+  if (now < until - 1000) {
+    await browser.alarms.create(JUST_FIVE_ALARM, { when: until });
+    return;
+  }
+  await setLocal({ justFiveUntil: null });
   await applyTransition(pauseTimer(timer, now), now);
   await setLocal({
     transient: { ...(await getLocal("transient")), extendOffer: true },
@@ -190,14 +198,28 @@ export async function resumeTimerNow(): Promise<void> {
   const transient = await getLocal("transient");
   if (transient.extendOffer)
     await setLocal({ transient: { ...transient, extendOffer: false } });
+  let nextJustFiveUntil: number | null = null;
   if (transient.awaitingStart) {
     await setLocal({ phaseStartedAt: now, phasePausedMs: 0 });
   } else if (timer.pausedAt !== null) {
+    const [phasePausedMs, justFiveUntil] = await Promise.all([
+      getLocal("phasePausedMs"),
+      getLocal("justFiveUntil"),
+    ]);
+    if (timer.phase === "work" && justFiveUntil !== null) {
+      nextJustFiveUntil = justFiveUntil + Math.max(0, now - timer.pausedAt);
+    }
     await setLocal({
-      phasePausedMs: (await getLocal("phasePausedMs")) + now - timer.pausedAt,
+      phasePausedMs: phasePausedMs + now - timer.pausedAt,
+      ...(nextJustFiveUntil !== null
+        ? { justFiveUntil: nextJustFiveUntil }
+        : {}),
     });
   }
   await applyTransition(resumeTimer(timer, now), now);
+  if (nextJustFiveUntil !== null) {
+    await browser.alarms.create(JUST_FIVE_ALARM, { when: nextJustFiveUntil });
+  }
 }
 
 async function openCheckIn(): Promise<void> {
@@ -320,12 +342,12 @@ export async function stopAndPark(now: number): Promise<void> {
 export async function reconcileTimer(): Promise<void> {
   const now = Date.now();
   const config = timerConfig(await getSettings());
-  await applyTransition(
-    tick(await getLocal("timer"), config, now, {
-      waitForStart: await waitForStart(),
-    }),
-    now,
-  );
+  const transition = tick(await getLocal("timer"), config, now, {
+    waitForStart: await waitForStart(),
+  });
+  await applyTransition(transition, now);
+  if (transition.state.phase !== "work" || transition.state.pausedAt !== null)
+    return;
   const until = await getLocal("justFiveUntil");
   if (until === null) return;
   if (until > now) {
