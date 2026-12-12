@@ -349,6 +349,62 @@ describe("heads-up", () => {
     await connectWithEvent(0, true);
     expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined();
   });
+
+  it("does not nudge for a far-future event when the alarm fires late, and reschedules for it", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
+    respondWith([
+      apiEvent("a", "Morning Stand-up", T0 + 20 * MIN),
+      apiEvent("b", "Afternoon Sync", T0 + 260 * MIN),
+    ]);
+    await dispatch({ type: "calendar/connect" });
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 15 * MIN);
+
+    // Alarm fires late after Event A has already started (Event B is 4 hours away)
+    vi.setSystemTime(T0 + 20 * MIN);
+    await fireAlarm("calendar-headsup");
+    expect((await getLocal("transient")).nudgeText).toBeNull();
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 255 * MIN);
+  });
+
+  it("skips an event already inside the heads-up window and schedules the next one", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
+    respondWith([
+      apiEvent("a", "Soon", T0 + 2 * MIN),
+      apiEvent("b", "Next", T0 + 10 * MIN),
+    ]);
+    await dispatch({ type: "calendar/connect" });
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 5 * MIN);
+  });
+
+  it("nudges for the current event and schedules the next heads-up alarm", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
+    respondWith([
+      apiEvent("a", "First", T0 + 20 * MIN),
+      apiEvent("b", "Second", T0 + 50 * MIN),
+    ]);
+    await dispatch({ type: "calendar/connect" });
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 15 * MIN);
+
+    vi.setSystemTime(T0 + 15 * MIN);
+    await fireAlarm("calendar-headsup");
+    expect((await getLocal("transient")).nudgeText).toBe(
+      "First starts in 5 min",
+    );
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 45 * MIN);
+  });
 });
 
 describe("meeting-aware work blocks", () => {
