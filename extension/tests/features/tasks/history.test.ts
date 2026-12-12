@@ -61,6 +61,20 @@ describe("taskStats", () => {
       focusMs: 0,
     });
   });
+
+  it("clamps a negative-duration or skewed session to 0 instead of subtracting from focusMs", () => {
+    const good = session("s", "work", 25, true);
+    const skewed = { ...session("s", "work", 5, false), pausedMs: 10 * MIN };
+    const reversed: Session = {
+      ...session("s", "work", 0, false),
+      startedAt: 10 * MIN,
+      endedAt: 5 * MIN,
+    };
+    expect(taskStats(task("s", 1), [good, skewed, reversed])).toEqual({
+      blocks: 1,
+      focusMs: 25 * MIN,
+    });
+  });
 });
 
 describe("formatDuration", () => {

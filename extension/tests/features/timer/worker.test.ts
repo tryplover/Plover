@@ -140,6 +140,16 @@ describe("timer commands", () => {
     expect(alarm?.scheduledTime).toBe(T0 + 35 * MIN);
   });
 
+  it("resuming after a backward clock jump does not make phasePausedMs negative", async () => {
+    await dispatch({ type: "timer/start" });
+    vi.setSystemTime(T0 + 5 * MIN);
+    await dispatch({ type: "timer/pause" });
+    vi.setSystemTime(T0 + 2 * MIN);
+    await dispatch({ type: "timer/resume" });
+    expect(await getLocal("phasePausedMs")).toBe(0);
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
+  });
+
   it("stop clears alarms and records an incomplete session", async () => {
     await dispatch({ type: "timer/start" });
     vi.setSystemTime(T0 + 7 * MIN);
