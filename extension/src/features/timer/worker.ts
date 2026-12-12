@@ -222,6 +222,7 @@ export function registerTimerHandlers(): void {
 
   registerHandler("timer/pause", async () => {
     const now = Date.now();
+    if (await settleOverdue(now)) return { ok: true };
     await applyTransition(pauseTimer(await getLocal("timer"), now), now);
     return { ok: true };
   });
