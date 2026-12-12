@@ -29,6 +29,12 @@ describe("normalizeDomain", () => {
 });
 
 describe("isBlockedUrl", () => {
+  it("matches absolute DNS names without matching unrelated suffixes", () => {
+    expect(isBlockedUrl("https://m.example.com./", ["example.com"])).toBe(true);
+    expect(isBlockedUrl("https://notexample.com./", ["example.com"])).toBe(
+      false,
+    );
+  });
   it("matches the domain and its subdomains", () => {
     expect(isBlockedUrl("https://music.youtube.com/x", ["youtube.com"])).toBe(
       true,
