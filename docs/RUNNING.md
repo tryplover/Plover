@@ -20,7 +20,7 @@ pnpm install
 
 - `WXT_SUPABASE_URL`, `WXT_SUPABASE_ANON_KEY` - the Supabase project shared with `plover-website` and `plover-server`
 - `WXT_PLOVER_BACKEND_URL` - the `plover-server` base URL (task breakdown calls `POST /api/decompose`)
-- `WXT_GOOGLE_CLIENT_ID` - a Google OAuth client of type **Web application** (not Desktop)
+- `WXT_GOOGLE_CLIENT_ID` - a Google OAuth client of type **Web application** (not Desktop). It is used for Google sign-in too, so add it to Supabase → Authentication → Providers → Google → Client IDs (comma-separated with any existing client)
 
 **Run.** From the repo root:
 
