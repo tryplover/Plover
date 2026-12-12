@@ -88,6 +88,7 @@ function BuddyView({
     moved: boolean;
   } | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
+  const faceRef = useRef<HTMLButtonElement>(null);
   const suppressClick = useRef(false);
   const attention = useRef<boolean | null>(null);
   const open = panelState.open;
@@ -124,8 +125,12 @@ function BuddyView({
   useEffect(() => {
     if (!open) return;
     const close = () => setPanelState({ open: false, auto: false });
+    const closeAndFocus = () => {
+      close();
+      faceRef.current?.focus();
+    };
     const onKey = (e: KeyboardEvent) => {
-      if (isCloseKey(e.key)) close();
+      if (isCloseKey(e.key)) closeAndFocus();
     };
     const onPointer = (e: globalThis.PointerEvent) => {
       if (shouldCloseOnPointer(e.composedPath(), hostEl, panel.frameElement()))
@@ -133,7 +138,7 @@ function BuddyView({
     };
     const onMessage = (e: MessageEvent) => {
       const frameWindow = panel.frameWindow();
-      if (isPanelCloseMessage(e.data, e.source, frameWindow)) close();
+      if (isPanelCloseMessage(e.data, e.source, frameWindow)) closeAndFocus();
       else if (isPanelHeightMessage(e.data, e.source, frameWindow))
         panel.setContentHeight(e.data.height);
     };
@@ -275,6 +280,7 @@ function BuddyView({
         style={{ zoom: PLAYER_SCALE[size] }}
       >
         <button
+          ref={faceRef}
           type="button"
           className="plover-player-face"
           aria-label="Open Plover"
