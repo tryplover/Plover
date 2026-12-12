@@ -26,8 +26,7 @@ const SHORTHANDS: Record<string, string> = {
 
 export function siteFromInput(input: string): string | null {
   const word = input.trim().toLowerCase();
-  const shorthand = SHORTHANDS[word];
-  if (shorthand) return shorthand;
+  if (Object.hasOwn(SHORTHANDS, word)) return SHORTHANDS[word] ?? null;
   if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(word)) return `${word}.com`;
   return normalizeDomain(word);
 }
