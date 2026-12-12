@@ -26,7 +26,9 @@ export function ToggleRow({
       </span>
       <input
         type="checkbox"
+        role="switch"
         checked={checked}
+        aria-checked={checked}
         onChange={onChange}
         aria-labelledby={`${id}-label`}
         aria-describedby={description ? `${id}-desc` : undefined}
