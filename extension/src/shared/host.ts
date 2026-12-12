@@ -10,5 +10,6 @@ export function httpHostname(url: string): string | null {
 }
 
 export function hostMatchesDomain(host: string, domain: string): boolean {
-  return host === domain || host.endsWith(`.${domain}`);
+  const name = host.replace(/\.$/, "");
+  return name === domain || name.endsWith(`.${domain}`);
 }
