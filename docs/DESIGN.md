@@ -42,7 +42,7 @@ A **public** Chrome Web Store listing (it shows in store search), linked from tr
 
 **In the MVP:** the in-page mini player (with the buddy) and toolbar popup; task breakdown with editable AI-suggested steps; saved tasks; Pomodoro timer with one check-in per block; site blocking; focus mode; read-only Google Calendar; required sign-in; settings; appearance (light/dark/system).
 
-**After launch (not committed):** gamification that never punishes (streaks, buddy reactions, stats); smarter check-ins ("want me to split this step?"); writing focus blocks to the calendar; Firefox and Safari; a public listing.
+**After launch (not committed):** gamification that never punishes (streaks, buddy reactions, stats); smarter check-ins ("want me to split this step?"); writing focus blocks to the calendar; Firefox and Safari.
 
 **Non-goals:** a desktop app; AI progress tracking, percentages or goal bars; the stall nudge (dropped 2026-10-19); reading page content, browsing history or screen capture; auto-scheduling; Gmail/Drive/Docs/Classroom/GitHub connectors; anything outside the browser; voice, mobile, teams; cloud sync of tasks.
 
