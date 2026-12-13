@@ -144,3 +144,22 @@ describe("blocking/peek", () => {
     expect(blockedDomains()).toEqual(["example.com"]);
   });
 });
+
+describe("setBlocking", () => {
+  it("continues redirecting remaining tabs when a tab closes mid-redirect", async () => {
+    tabsQuery.mockResolvedValue([
+      { id: 1, url: "https://example.com/a" },
+      { id: 2, url: "https://reddit.com/r/x" },
+    ]);
+    tabsUpdate
+      .mockRejectedValueOnce(new Error("No tab with id: 1"))
+      .mockResolvedValueOnce(undefined);
+
+    await expect(setBlocking(true)).resolves.toBeUndefined();
+
+    expect(tabsUpdate).toHaveBeenCalledTimes(2);
+    expect(tabsUpdate).toHaveBeenNthCalledWith(2, 2, {
+      url: "chrome-extension://test-extension-id/blocked.html#from=tab&https://reddit.com/r/x",
+    });
+  });
+});

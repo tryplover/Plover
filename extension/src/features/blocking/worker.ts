@@ -42,9 +42,11 @@ async function redirectOpenTabs(blocklist: string[]): Promise<void> {
   for (const tab of tabs) {
     if (tab.id === undefined || !tab.url) continue;
     if (isBlockedUrl(tab.url, blocklist))
-      await browser.tabs.update(tab.id, {
-        url: blockedPageFor(blockedUrl, tab.url, true),
-      });
+      await browser.tabs
+        .update(tab.id, {
+          url: blockedPageFor(blockedUrl, tab.url, true),
+        })
+        .catch(() => undefined);
   }
 }
 
