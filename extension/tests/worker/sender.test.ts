@@ -49,6 +49,8 @@ describe("commandAllowedFrom", () => {
   const cmdsOnlyForPages: Command[] = [
     { type: "task/delete", taskId: "t1" },
     { type: "stats/clear" },
+    { type: "stopwatch/start" },
+    { type: "stopwatch/stop" },
     { type: "blocking/set", on: false },
   ];
 

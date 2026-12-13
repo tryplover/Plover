@@ -1,3 +1,4 @@
+import type { Stopwatch } from "@/features/stopwatch/time";
 import type { PlanState } from "@/features/plan/limits";
 import type { UsageEvent } from "@/features/usage/events";
 import type { RunningPhase, TimerState } from "@/features/timer/types";
@@ -88,6 +89,7 @@ export interface LocalState {
   tasks: Task[];
   activeTaskId: string | null;
   timer: TimerState;
+  stopwatch: Stopwatch | null;
   phaseStartedAt: number | null;
   cycleId: string | null;
   phasePausedMs: number;

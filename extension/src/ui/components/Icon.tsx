@@ -1,4 +1,6 @@
 const PATHS = {
+  stopwatch:
+    "M9 2h6M12 2v3M17.5 7.5l2-2M12 9v5l3 2M12 5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17",
   play: "M7 4l12 8-12 8z",
   pause: "M8 5v14M16 5v14",
   skip: "M6 6l8 6-8 6zM18 6v12",

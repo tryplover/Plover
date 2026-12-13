@@ -1,0 +1,42 @@
+.plover-nav:has(.plover-stopwatch-launch) .plover-tab {
+  padding-inline: 7px;
+}
+
+.plover-stopwatch-launch[data-running="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  background: var(--color-phase-focus);
+  border: 2px solid var(--color-bg-surface);
+  border-radius: 50%;
+}
+
+.plover-stopwatch {
+  padding: var(--space-5);
+  width: 260px;
+  border: 3px solid var(--color-border-control);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-surface) var(--texture-grain);
+  color: var(--color-text-primary);
+  text-align: center;
+}
+
+.plover-stopwatch::backdrop {
+  background: rgb(31 44 35 / 55%);
+}
+
+.plover-elapsed {
+  font: 600 40px/1.6 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.plover-watch-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
-import { clampWorkMinutes } from "@/features/plan/limits";
+import { clampWorkMinutes, isPaid } from "@/features/plan/limits";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
 import { sortSavedTasks } from "@/features/tasks/parking";
@@ -24,6 +24,7 @@ import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
 import { SavedTasks } from "@/ui/components/SavedTasks";
 import { SiteAccess } from "@/ui/components/SiteAccess";
 import { SignIn } from "@/ui/components/SignIn";
+import { StopwatchButton } from "@/ui/components/StopwatchButton";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
 import { ToggleRow } from "@/ui/components/ToggleRow";
 import { TimerControls } from "@/ui/components/TimerControls";
@@ -468,6 +469,15 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         {announcement}
       </div>
       <NavBar
+        stopwatch={
+          surface === "popup" && (
+            <StopwatchButton
+              watch={local.stopwatch}
+              now={now}
+              canStart={isPaid(local.plan.plan) && !local.needsSignIn}
+            />
+          )
+        }
         view={surface === "popup" ? activeView : undefined}
         onView={selectView}
         label={eyebrow}

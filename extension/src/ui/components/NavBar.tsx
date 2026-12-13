@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { browser } from "wxt/browser";
 import { Icon } from "@/ui/components/Icon";
 import { tabKeyTarget } from "@/ui/tab-keys";
@@ -17,12 +17,14 @@ export function NavBar({
   view,
   onView,
   label,
+  stopwatch,
   showHistory,
   showSettings,
 }: {
   view?: PanelView;
   onView?: (view: PanelView) => void;
   label?: string;
+  stopwatch?: ReactNode;
   showHistory: boolean;
   showSettings: boolean;
 }) {
@@ -63,6 +65,7 @@ export function NavBar({
         </div>
       )}
       <div className="plover-nav-icons">
+        {stopwatch}
         {showHistory && (
           <button
             type="button"

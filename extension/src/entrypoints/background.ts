@@ -16,6 +16,7 @@ import { registerBlockingHandlers } from "@/features/blocking/worker";
 import { dispatch } from "@/worker/controller";
 import { commandAllowedFrom } from "@/worker/sender";
 import { registerStatePort } from "@/worker/state-port";
+import { registerStopwatchHandlers } from "@/features/stopwatch/worker";
 import { registerTaskHandlers } from "@/features/tasks/worker";
 import { recordUsage, registerUsageHandlers } from "@/features/usage/worker";
 import { reconcile } from "@/worker/reconcile";
@@ -31,6 +32,7 @@ export default defineBackground(() => {
     .catch((e: unknown) => console.error("setAccessLevel failed", e));
   registerStatePort();
   registerTimerHandlers();
+  registerStopwatchHandlers();
   registerTaskHandlers();
   registerFocusHandlers();
   registerBlockingHandlers();

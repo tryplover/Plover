@@ -25,6 +25,7 @@ export const DEFAULT_LOCAL: LocalState = {
   tasks: [],
   activeTaskId: null,
   timer: IDLE_TIMER,
+  stopwatch: null,
   phaseStartedAt: null,
   cycleId: null,
   phasePausedMs: 0,

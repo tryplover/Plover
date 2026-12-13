@@ -4,6 +4,7 @@ import { getLocal } from "@/shared/storage";
 import { getSupabase } from "@/features/auth/supabase";
 
 export const GATED_COMMANDS: Command["type"][] = [
+  "stopwatch/start",
   "timer/start",
   "focus/set",
   "blocking/set",

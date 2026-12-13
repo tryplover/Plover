@@ -4,6 +4,8 @@ import { isCommand } from "@/shared/messages";
 describe("isCommand", () => {
   it("accepts known command types", () => {
     expect(isCommand({ type: "timer/start" })).toBe(true);
+    expect(isCommand({ type: "stopwatch/start" })).toBe(true);
+    expect(isCommand({ type: "stopwatch/stop" })).toBe(true);
     expect(isCommand({ type: "step/toggle", taskId: "a", stepId: "b" })).toBe(
       true,
     );
