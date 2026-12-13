@@ -9,11 +9,13 @@ import {
   parseIdTokenRedirect,
 } from "@/features/auth/google";
 import { registerHandler } from "@/worker/controller";
+import { flushUsage } from "@/features/usage/worker";
 import { enqueue } from "@/worker/queue";
 
 function signedIn(): Promise<CommandResult> {
   return enqueue(async () => {
     await setLocal({ needsSignIn: false });
+    void flushUsage();
     return { ok: true };
   });
 }
