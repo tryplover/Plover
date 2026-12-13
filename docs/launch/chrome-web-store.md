@@ -101,7 +101,10 @@ buddy character that keeps you company.
 - **Personally identifiable information:** email address, for the Plover
   account.
 - **Authentication information:** sign-in session with the account provider.
-- **Website content, web history, user activity, location, personal
+- **User activity:** feature events, timestamps, extension version and counts
+  are linked to the signed-in account. Sharing is on by default and can be
+  disabled under Settings → Account → Share usage stats.
+- **Website content, web history, location, personal
   communications:** not collected.
 - Task text never leaves the device; there are no AI or Plover-server calls.
   Calendar events go straight from Google to the browser.

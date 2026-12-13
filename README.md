@@ -88,7 +88,8 @@ Plover is local-first by design.
   (`chrome.storage.local`). Settings (blocklist, timer lengths, buddy
   position) sync through your browser's own sync (`chrome.storage.sync`).
   Nothing is synced to a Plover server.
-- Sign-in uses a Plover account (Supabase), which holds only the account.
+- Supabase stores the account and feature usage events by default. Turn off
+  **Settings → Account → Share usage stats** to stop sharing activity.
 - Google Calendar access is **read-only** and optional. Events are used to warn
   you about upcoming meetings and are cached locally only.
 - The floating buddy draws itself on pages but never reads page content. The

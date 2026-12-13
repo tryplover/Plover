@@ -32,7 +32,7 @@
   --color-border-control: light-dark(#6b5545, #d9cfb4);
   --color-action-compact-bg: light-dark(#4e5f53, #f3eee1);
   --color-action-compact-fg: light-dark(#f6f1e6, #243329);
-  --color-action-brand-bg: light-dark(#bccdbf, #5e7f6b);
+  --color-action-brand-bg: light-dark(#bccdbf, #4a6b57);
   --color-progress-fill: light-dark(#6a8472, #a8c9b3);
   --color-phase-focus: light-dark(#506a5b, #a8c9b3);
   --color-ring-fill: light-dark(#93a898, #a8c9b3);
@@ -58,7 +58,6 @@
   --font-size-body: 16px;
   --font-size-section: 20px;
   --font-size-heading: 28px;
-  --font-size-display: 44px;
   --size-control: 44px;
   --size-icon: 20px;
   --size-round-button: 62px;
