@@ -176,6 +176,21 @@ function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
 
 function CycleCard({ cycle }: { cycle: Cycle }) {
   const range = cycleRangeLabel(cycle.startedAt, cycle.endedAt);
+  const watch = cycle.segments[0];
+  if (watch?.mode === "stopwatch")
+    return (
+      <li className="history-row">
+        <p className="history-title">{range}</p>
+        <p className="history-meta">
+          Stopwatch ·{" "}
+          {cycle.focusMs < 60000
+            ? Math.floor(cycle.focusMs / 1000) + " s"
+            : formatDuration(cycle.focusMs)}{" "}
+          focus
+        </p>
+        <p className="history-meta">{watch.taskTitle ?? "Unassigned"}</p>
+      </li>
+    );
   const titles = cycleTaskTitles(cycle);
   const total = cycle.segments.reduce(
     (sum, s) => sum + Math.max(s.endedAt - s.startedAt, 1),
@@ -293,7 +308,11 @@ export function StatsTab({
       </section>
       <DayChart sessions={sessions} now={now} />
       <section className="plover-card" ref={cyclesRef}>
-        <h2 className="plover-card-title">Cycles</h2>
+        <h2 className="plover-card-title">
+          {sessions.some((s) => s.mode === "stopwatch")
+            ? "Cycles and stopwatch sessions"
+            : "Cycles"}
+        </h2>
         <ul className="history-list">
           {pageOf.items.map((c) => (
             <CycleCard key={c.id} cycle={c} />

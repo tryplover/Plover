@@ -761,3 +761,16 @@ body:has(> #root > .plover-surface-popup) {
   font-size: 36px;
   font-variant-numeric: tabular-nums;
 }
+.plover-watch select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-page);
+  color: inherit;
+  font: inherit;
+}
+.plover-watch p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

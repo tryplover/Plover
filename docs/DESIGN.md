@@ -534,3 +534,11 @@ The worker accepts one active timer at a time. The stopwatch uses local
 timestamps, includes browser downtime and excludes paused time. Focus mode
 can block sites until stop. Manual blocking remains independent.
 Users can stop a running watch after sign-out or a change of build.
+
+### Stopwatch history
+
+Select an open task or leave the stopwatch unassigned. Stop saves one
+local work session with the original task title after at least one second
+of active time. Stopwatch time contributes to focus totals and task time.
+It does not increase Pomodoro or Pomodoro cycle counts. The CSV phase for
+these sessions is `stopwatch`.

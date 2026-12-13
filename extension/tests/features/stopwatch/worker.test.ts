@@ -1,3 +1,10 @@
+import {
+  summarize,
+  dailyFocus,
+  groupCycles,
+  toCsv,
+} from "@/features/stats/stats";
+import { taskStats } from "@/features/tasks/history";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { dispatch } from "@/worker/controller";
@@ -50,4 +57,63 @@ it("prevents simultaneous timers in either order", async () => {
       ok: false,
       error: "Stop the stopwatch first.",
     });
+});
+
+it("logs one task session without changing the active task or counting a Pomodoro", async () => {
+  const task = {
+    id: "draft",
+    title: "Design",
+    createdAt: now,
+    steps: [],
+    doneAt: null,
+  };
+  await setLocal({ tasks: [task] });
+  expect(
+    (await dispatch({ type: "stopwatch/start", taskId: "missing" })).ok,
+  ).toBe(false);
+  await dispatch({ type: "stopwatch/start", taskId: task.id });
+  vi.setSystemTime(now + 120000);
+  await dispatch({ type: "stopwatch/pause" });
+  vi.setSystemTime(now + 180000);
+  await dispatch({ type: "stopwatch/resume" });
+  vi.setSystemTime(now + 240000);
+  await dispatch({ type: "stopwatch/pause" });
+  vi.setSystemTime(now + 360000);
+  await Promise.all([
+    dispatch({ type: "stopwatch/stop" }),
+    dispatch({ type: "stopwatch/stop" }),
+  ]);
+  const sessions = await getLocal("sessions");
+  expect(sessions).toHaveLength(1);
+  expect(sessions[0]).toMatchObject({
+    mode: "stopwatch",
+    taskId: "draft",
+    taskTitle: "Design",
+  });
+  expect(await getLocal("activeTaskId")).toBeNull();
+  expect(taskStats(task, sessions)).toEqual({ focusMs: 180000, blocks: 0 });
+  expect(summarize(sessions, [task], now, Date.now())).toMatchObject({
+    focusMs: 180000,
+    pomodoros: 0,
+    cycles: 0,
+  });
+  expect(dailyFocus(sessions, now, 1)[0]).toMatchObject({
+    focusMs: 180000,
+    pomodoros: 0,
+  });
+  expect(groupCycles(sessions)[0]?.pomodoros).toBe(0);
+  expect(toCsv(sessions)).toContain(",stopwatch,Design,");
+});
+
+it("supports unassigned work and ignores accidental subsecond starts", async () => {
+  await dispatch({ type: "stopwatch/start" });
+  await dispatch({ type: "stopwatch/stop" });
+  expect(await getLocal("sessions")).toEqual([]);
+  await dispatch({ type: "stopwatch/start" });
+  vi.setSystemTime(now + 2000);
+  await dispatch({ type: "stopwatch/stop" });
+  expect((await getLocal("sessions"))[0]).toMatchObject({
+    taskId: null,
+    taskTitle: null,
+  });
 });

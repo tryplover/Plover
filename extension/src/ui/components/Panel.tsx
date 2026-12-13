@@ -384,7 +384,11 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       />
       {showWatch ? (
         <>
-          <StopwatchControls watch={local.stopwatch} now={now} />
+          <StopwatchControls
+            tasks={local.tasks}
+            watch={local.stopwatch}
+            now={now}
+          />
           {local.stopwatch && !local.needsSignIn && focusSwitch}
         </>
       ) : idle ? (

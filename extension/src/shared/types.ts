@@ -48,6 +48,7 @@ export interface Task {
 }
 
 export interface Session {
+  mode?: "stopwatch";
   id: string;
   taskId: string | null;
   phase: RunningPhase;

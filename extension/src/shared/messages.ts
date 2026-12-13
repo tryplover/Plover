@@ -3,7 +3,7 @@ import { isUsageSurface, type UsageSurface } from "@/features/usage/events";
 import type { Task } from "@/shared/types";
 
 export type Command =
-  | { type: "stopwatch/start" }
+  | { type: "stopwatch/start"; taskId?: string }
   | { type: "stopwatch/pause" }
   | { type: "stopwatch/resume" }
   | { type: "stopwatch/stop" }

@@ -92,6 +92,7 @@ export function summarize(
     if (s.startedAt < from || s.startedAt >= to) continue;
     if (s.phase === "work") {
       summary.focusMs += focusMs(s);
+      if (s.mode === "stopwatch") continue;
       if (s.completed) summary.pomodoros += 1;
       cycles.add(s.cycleId ?? s.id);
     } else if (s.phase === "shortBreak") {
@@ -132,7 +133,8 @@ export function dailyFocus(
       dayStart: day.getTime(),
       dayEnd: next.getTime(),
       focusMs: inDay.reduce((sum, s) => sum + focusMs(s), 0),
-      pomodoros: inDay.filter((s) => s.completed).length,
+      pomodoros: inDay.filter((s) => s.completed && s.mode !== "stopwatch")
+        .length,
     });
   }
   return out;
@@ -199,8 +201,9 @@ export function groupCycles(sessions: Session[]): Cycle[] {
       startedAt: Math.min(...segments.map((s) => s.startedAt)),
       endedAt: Math.max(...segments.map((s) => s.endedAt)),
       focusMs: segments.reduce((sum, s) => sum + focusMs(s), 0),
-      pomodoros: segments.filter((s) => s.phase === "work" && s.completed)
-        .length,
+      pomodoros: segments.filter(
+        (s) => s.phase === "work" && s.completed && s.mode !== "stopwatch",
+      ).length,
       breaks: segments.filter((s) => s.phase !== "work").length,
       segments,
     });
@@ -224,7 +227,7 @@ export function toCsv(sessions: Session[]): string {
   const rows = sessions.map((s) =>
     [
       s.cycleId ?? s.id,
-      s.phase,
+      s.mode ?? s.phase,
       s.taskTitle ?? "",
       new Date(s.startedAt).toISOString(),
       new Date(s.endedAt).toISOString(),
