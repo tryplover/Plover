@@ -354,4 +354,12 @@ describe("manual blocking", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(updateDynamicRules).not.toHaveBeenCalled();
   });
+
+  it("stays on when a timer stops while focus mode is off", async () => {
+    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "timer/start" });
+    await dispatch({ type: "timer/stop" });
+    expect(await getLocal("blockingOn")).toBe(true);
+    expect(installed).toHaveLength(2);
+  });
 });

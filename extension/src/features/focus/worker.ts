@@ -61,7 +61,8 @@ export function registerFocusHandlers(): void {
   });
 
   onTimerEvent(async (e) => {
-    if (e.type === "stopped") await setFocus(false);
+    if (e.type === "stopped" && (await getLocal("focus")).on)
+      await setFocus(false);
   });
 
   onAlarm(NUDGE_ALARM, async () => {
