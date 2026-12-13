@@ -25,6 +25,14 @@ const UNQUEUED_COMMANDS: ReadonlySet<Command["type"]> = new Set([
   "calendar/connect",
 ]);
 
+type CommandListener = (cmd: Command, result: CommandResult) => Promise<void>;
+
+const commandListeners: CommandListener[] = [];
+
+export function onCommandResult(fn: CommandListener): void {
+  commandListeners.push(fn);
+}
+
 export function dispatch(cmd: Command): Promise<CommandResult> {
   if (UNQUEUED_COMMANDS.has(cmd.type)) return run(cmd);
   return enqueue(() => run(cmd));
@@ -37,9 +45,13 @@ async function run(cmd: Command): Promise<CommandResult> {
   }
   const handler = handlers.get(cmd.type);
   if (!handler) return { ok: false, error: `Unknown command: ${cmd.type}` };
+  let result: CommandResult;
   try {
-    return await handler(cmd);
+    result = await handler(cmd);
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
+  for (const fn of commandListeners)
+    void fn(cmd, result).catch(() => undefined);
+  return result;
 }
