@@ -1,4 +1,5 @@
 import { browser } from "wxt/browser";
+import { isUsageSurface, type UsageSurface } from "@/features/usage/events";
 import type { Task } from "@/shared/types";
 
 export type Command =
@@ -44,7 +45,8 @@ export type Command =
   | { type: "calendar/dismissHint" }
   | { type: "siteAccess/dismissBanner" }
   | { type: "buddy/dragHintSeen" }
-  | { type: "plan/refresh" };
+  | { type: "plan/refresh" }
+  | { type: "usage/opened"; surface: UsageSurface };
 
 export type CommandResult =
   { ok: true; data?: unknown } | { ok: false; error: string };
@@ -93,13 +95,17 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "siteAccess/dismissBanner",
   "buddy/dragHintSeen",
   "plan/refresh",
+  "usage/opened",
 ]);
 
 export function isCommand(msg: unknown): msg is Command {
-  return (
-    typeof msg === "object" &&
-    msg !== null &&
-    typeof (msg as { type?: unknown }).type === "string" &&
-    COMMAND_TYPES.has((msg as { type: string }).type)
-  );
+  if (
+    typeof msg !== "object" ||
+    msg === null ||
+    typeof (msg as { type?: unknown }).type !== "string" ||
+    !COMMAND_TYPES.has((msg as { type: string }).type)
+  )
+    return false;
+  const m = msg as { type: string; surface?: unknown };
+  return m.type !== "usage/opened" || isUsageSurface(m.surface);
 }

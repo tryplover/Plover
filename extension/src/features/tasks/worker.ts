@@ -79,7 +79,7 @@ export function registerTaskHandlers(): void {
         ? tasks.map((t) => (t.id === task.id ? task : t))
         : [...tasks, task],
     });
-    return { ok: true };
+    return { ok: true, data: { created: !exists } };
   });
 
   registerHandler("task/setActive", async ({ taskId }) => {

@@ -423,15 +423,36 @@ function Options() {
             <Section id="account" title="Account">
               <div className="settings-rows">
                 <div className="settings-row">
-                  <span className="settings-title">Signed in to Plover</span>
-                  <button
-                    type="button"
-                    className="plover-btn-secondary"
-                    onClick={() => void sendCommand({ type: "auth/signOut" })}
-                  >
-                    Sign out
-                  </button>
+                  {local.needsSignIn ? (
+                    <span className="settings-text">
+                      <span className="settings-title">Not signed in</span>
+                      <span className="settings-sub">
+                        Sign in from the Plover popup.
+                      </span>
+                    </span>
+                  ) : (
+                    <>
+                      <span className="settings-title">
+                        Signed in to Plover
+                      </span>
+                      <button
+                        type="button"
+                        className="plover-btn-secondary"
+                        onClick={() =>
+                          void sendCommand({ type: "auth/signOut" })
+                        }
+                      >
+                        Sign out
+                      </button>
+                    </>
+                  )}
                 </div>
+                <Toggle
+                  label="Share usage stats"
+                  description="Which features you use and when, never your tasks or sites."
+                  checked={settings.shareUsage}
+                  onChange={() => save({ shareUsage: !settings.shareUsage })}
+                />
               </div>
             </Section>
           </main>
@@ -442,6 +463,7 @@ function Options() {
 }
 
 applyStoredTheme();
+void sendCommand({ type: "usage/opened", surface: "options" });
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<Options />);

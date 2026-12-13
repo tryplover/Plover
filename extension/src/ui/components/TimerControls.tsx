@@ -127,57 +127,59 @@ export function TimerControls({
             </p>
           </div>
         </div>
-        <div className="plover-timer-controls">
-          {!awaitingStart && (
+        <div className="plover-timer-side">
+          <div className="plover-timer-controls">
+            {!awaitingStart && (
+              <button
+                type="button"
+                className="plover-btn-icon is-outlined"
+                aria-label="Skip"
+                title="Skip"
+                onClick={() => void sendCommand({ type: "timer/skip" })}
+              >
+                <Icon name="skip" size={17} strokeWidth={2.6} />
+              </button>
+            )}
+            <button
+              ref={pauseRef}
+              data-focus-target="timer"
+              type="button"
+              className="plover-btn-round"
+              aria-label={playLabel}
+              title={playLabel}
+              onClick={() =>
+                void sendCommand({
+                  type: paused ? "timer/resume" : "timer/pause",
+                })
+              }
+            >
+              <Icon
+                name={paused ? "play" : "pause"}
+                filled
+                size={24}
+                strokeWidth={paused ? 2 : 3.4}
+              />
+            </button>
             <button
               type="button"
               className="plover-btn-icon is-outlined"
-              aria-label="Skip"
-              title="Skip"
-              onClick={() => void sendCommand({ type: "timer/skip" })}
+              aria-label="Stop"
+              title="Stop"
+              onClick={() => void sendCommand({ type: "timer/stop" })}
             >
-              <Icon name="skip" size={17} strokeWidth={2.6} />
+              <Icon name="stop" size={17} strokeWidth={2.6} />
+            </button>
+          </div>
+          {canPark && (
+            <button
+              type="button"
+              className="plover-btn-secondary"
+              onClick={() => void sendCommand({ type: "task/park" })}
+            >
+              Save for later
             </button>
           )}
-          <button
-            ref={pauseRef}
-            data-focus-target="timer"
-            type="button"
-            className="plover-btn-round"
-            aria-label={playLabel}
-            title={playLabel}
-            onClick={() =>
-              void sendCommand({
-                type: paused ? "timer/resume" : "timer/pause",
-              })
-            }
-          >
-            <Icon
-              name={paused ? "play" : "pause"}
-              filled
-              size={24}
-              strokeWidth={paused ? 2 : 3.4}
-            />
-          </button>
-          <button
-            type="button"
-            className="plover-btn-icon is-outlined"
-            aria-label="Stop"
-            title="Stop"
-            onClick={() => void sendCommand({ type: "timer/stop" })}
-          >
-            <Icon name="stop" size={17} strokeWidth={2.6} />
-          </button>
         </div>
-        {canPark && (
-          <button
-            type="button"
-            className="plover-btn-secondary"
-            onClick={() => void sendCommand({ type: "task/park" })}
-          >
-            Save for later
-          </button>
-        )}
       </div>
     </div>
   );
