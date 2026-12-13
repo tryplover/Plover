@@ -128,7 +128,7 @@ export function resumeTimer(state: TimerState, nowMs: number): TimerTransition {
   if (state.pausedAt === null) {
     return { state, events: [] };
   }
-  const pausedFor = nowMs - state.pausedAt;
+  const pausedFor = Math.max(0, nowMs - state.pausedAt);
   return {
     state: {
       ...state,

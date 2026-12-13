@@ -206,11 +206,12 @@ export async function resumeTimerNow(): Promise<void> {
       getLocal("phasePausedMs"),
       getLocal("justFiveUntil"),
     ]);
+    const pausedMs = Math.max(0, now - timer.pausedAt);
     if (timer.phase === "work" && justFiveUntil !== null) {
-      nextJustFiveUntil = justFiveUntil + Math.max(0, now - timer.pausedAt);
+      nextJustFiveUntil = justFiveUntil + pausedMs;
     }
     await setLocal({
-      phasePausedMs: phasePausedMs + now - timer.pausedAt,
+      phasePausedMs: phasePausedMs + pausedMs,
       ...(nextJustFiveUntil !== null
         ? { justFiveUntil: nextJustFiveUntil }
         : {}),
