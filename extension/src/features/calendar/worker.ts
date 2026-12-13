@@ -152,7 +152,8 @@ export function registerCalendarHandlers(): void {
       const now = Date.now();
       const next = nextUpcoming(calendar.events, now);
       if (next && next.start - now <= (headsUpMinutes + 1) * 60_000) {
-        await showNudge(`${next.title} starts in ${headsUpMinutes} min`, now);
+        const minutes = Math.ceil((next.start - now) / 60_000);
+        await showNudge(`${next.title} starts in ${minutes} min`, now);
       }
     }
     await scheduleHeadsUp();

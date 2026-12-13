@@ -27,20 +27,27 @@ async function scheduleFocusNudge(restart: boolean): Promise<void> {
 }
 
 async function setFocus(on: boolean, endBy?: number): Promise<void> {
+  const focus = await getLocal("focus");
   if (on) {
+    const manualBlocking = focus.on
+      ? focus.manualBlocking === true
+      : await getLocal("blockingOn");
     const timer = await getLocal("timer");
     if (timer.phase === "idle") await startRecentNow(endBy);
     else if (timer.pausedAt !== null) await resumeTimerNow();
     await setBlocking(true);
-    await setLocal({ focus: { on: true, startedAt: Date.now() } });
+    await setLocal({
+      focus: { on: true, startedAt: Date.now(), manualBlocking },
+    });
     await scheduleFocusNudge(true);
     await scheduleHeadsUp();
     return;
   }
+  if (!focus.on) return;
   await browser.alarms.clear(NUDGE_ALARM);
   await setLocal({ focus: { on: false, startedAt: null } });
   await scheduleHeadsUp();
-  await setBlocking(false);
+  if (!focus.manualBlocking) await setBlocking(false);
 }
 
 export async function reconcileFocus(): Promise<void> {
@@ -56,7 +63,12 @@ export function registerFocusHandlers(): void {
   });
 
   registerHandler("blocking/set", async ({ on }) => {
-    await setBlocking(on);
+    const focus = await getLocal("focus");
+    if (focus.on) {
+      await setLocal({ focus: { ...focus, manualBlocking: on } });
+    } else {
+      await setBlocking(on);
+    }
     return { ok: true };
   });
 
