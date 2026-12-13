@@ -1,4 +1,5 @@
 import type { PlanState } from "@/features/plan/limits";
+import type { UsageEvent } from "@/features/usage/events";
 import type { RunningPhase, TimerState } from "@/features/timer/types";
 
 export type BuddyCorner =
@@ -22,6 +23,7 @@ export interface Settings {
   hideEverywhere: boolean;
   theme: Theme;
   autoStartWork: boolean;
+  shareUsage: boolean;
 }
 
 export interface Step {
@@ -102,6 +104,7 @@ export interface LocalState {
   calendarHintDismissed: boolean;
   dragHintSeen: boolean;
   plan: PlanState;
+  usage: { outbox: UsageEvent[]; lastOpened: Record<string, number> };
 }
 
 export type BuddyAnimationState =

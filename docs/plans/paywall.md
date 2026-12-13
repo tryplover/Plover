@@ -57,7 +57,7 @@ The worker is the source of truth for enforcement; the UI only explains it.
 - [x] Hook refresh into sign-in (`features/auth/worker.ts`), `reconcile`, background registration
 - [x] Dev override `WXT_DEV_PLAN` (dev builds only)
 - [x] `PRICING_URL` in `shared/links.ts`
-- [x] DESIGN.md: §3 state, new §4.15 Plans and limits, §6 note, §11 history
+- [x] DESIGN.md: §3 state, new §4.16 Plans and limits, §6 note, §11 history
 - [x] `pnpm typecheck && pnpm lint && pnpm test` green; push
 
 ### Branch 2 `claude/paywall-2-enforce` (worker enforcement)
@@ -69,7 +69,7 @@ The worker is the source of truth for enforcement; the UI only explains it.
       (via `startTimerNow`); paused block clamped on resume
 - [x] Tests for every path (blocking worker, focus worker, timer worker, tasks worker);
       existing tests that assume 25-min blocks / >3 sites seed `plan: paid`
-- [x] DESIGN.md §4.5, §4.6, §4.15
+- [x] DESIGN.md §4.5, §4.6, §4.16
 - [x] green; push
 
 ### Branch 3 `claude/paywall-3-ui` (upsell UI)
@@ -80,7 +80,7 @@ The worker is the source of truth for enforcement; the UI only explains it.
 - [x] Settings work-block length on free: a 15 / 25 choice plus "Custom lengths with Plover Pro" + Upgrade; a non-preset saved value shows as 25
 - [x] Settings **Plan** section: Free / Plover Pro, Upgrade or Manage plan link, **Refresh**
 - [x] Popup Blocking view passes the limit
-- [x] DESIGN.md §4.6, §4.11, §4.15, §5.2 if a principle is added
+- [x] DESIGN.md §4.6, §4.11, §4.16, §5.2 if a principle is added
 - [x] green; push
 
 ### After all three (if time)
@@ -137,7 +137,7 @@ Stack: **1 plan** -> 2 enforce -> 3 UI. Plan: `docs/plans/paywall.md`.
 ## Design check
 
 - [x] Checked the diff against docs/DESIGN.md (§2.3: only the worker writes `local.plan`; the network read runs outside the queue and only the write is queued)
-- [x] Updated `docs/DESIGN.md`: §3.2 `LocalState.plan`, new §4.15 Plans and limits, §4.9, §6 (Supabase use widened to the user's own `profiles` row), §11
+- [x] Updated `docs/DESIGN.md`: §3.2 `LocalState.plan`, new §4.16 Plans and limits, §4.9, §6 (Supabase use widened to the user's own `profiles` row), §11
 - [x] No new outbound hosts (Supabase is already allowlisted)
 - [x] No new permissions
 
@@ -182,7 +182,7 @@ Stack: 1 plan -> **2 enforce** -> 3 UI. Plan: `docs/plans/paywall.md`.
 ## Design check
 
 - [x] Checked against DESIGN §2.3 (enforcement stays in the worker and the queue), §6 (no change)
-- [x] Updated `docs/DESIGN.md` §4.5, §4.6, §4.15, §11
+- [x] Updated `docs/DESIGN.md` §4.5, §4.6, §4.16, §11
 - [x] No new outbound hosts
 - [x] No new permissions
 
@@ -211,7 +211,7 @@ Third PR of the paywall stack: the UI that explains the free limits the worker a
 - Settings > **Plan**: Plover Free / Plover Pro, **Upgrade** / **Manage plan**, and **Refresh**
   (`plan/refresh`) with the last-checked time. Opening Settings refreshes once.
 - Popup and panel use the effective work length ("25 min block", meeting-conflict check).
-- DESIGN §4.11, §4.15, new §5.2 rule "A limit explains itself where it bites", §11.
+- DESIGN §4.11, §4.16, new §5.2 rule "A limit explains itself where it bites", §11.
 
 Stack: 1 plan -> 2 enforce -> **3 UI**. Plan and manual checklist: `docs/plans/paywall.md`.
 

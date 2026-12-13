@@ -7,10 +7,12 @@ import { parseAuthRedirect } from "@/features/auth/redirect";
 import { FREE_PLAN } from "@/features/plan/limits";
 import { refreshPlan, storePlan } from "@/features/plan/worker";
 import { registerHandler } from "@/worker/controller";
+import { flushUsage } from "@/features/usage/worker";
 import { enqueue } from "@/worker/queue";
 
 async function signedIn(): Promise<CommandResult> {
   await enqueue(() => setLocal({ needsSignIn: false }));
+  void flushUsage();
   await refreshPlan();
   return { ok: true };
 }
