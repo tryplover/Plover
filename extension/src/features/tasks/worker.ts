@@ -1,10 +1,8 @@
 import { browser } from "wxt/browser";
-import { DecomposeError, suggestSteps } from "@/features/tasks/decompose";
 import { resumePlan, sortSavedTasks } from "@/features/tasks/parking";
 import { startTimerNow, stopAndPark } from "@/features/timer/worker";
 import { getLocal, getSettings, setLocal, timerConfig } from "@/shared/storage";
 import { registerHandler } from "@/worker/controller";
-import { enqueue } from "@/worker/queue";
 
 const CELEBRATE_MS = 3000;
 
@@ -47,25 +45,6 @@ export async function startRecentNow(endBy?: number): Promise<void> {
 }
 
 export function registerTaskHandlers(): void {
-  registerHandler("task/decompose", async ({ text }) => {
-    try {
-      return { ok: true, data: { steps: await suggestSteps(text) } };
-    } catch (e) {
-      if (e instanceof DecomposeError && e.status === 401) {
-        await enqueue(() => setLocal({ needsSignIn: true }));
-      }
-      const retryAfterSeconds =
-        e instanceof DecomposeError ? e.retryAfterSeconds : null;
-      return {
-        ok: true,
-        data:
-          retryAfterSeconds === null
-            ? { steps: [], aiFailed: true }
-            : { steps: [], aiFailed: true, limitedFor: retryAfterSeconds },
-      };
-    }
-  });
-
   registerHandler("task/save", async ({ task: saved }) => {
     const task = { ...saved, lastActiveAt: saved.lastActiveAt ?? Date.now() };
     const tasks = await getLocal("tasks");
