@@ -33,6 +33,7 @@ export function Presets({
         }}
       >
         <input
+          type="text"
           aria-label="Preset name"
           placeholder="Preset name"
           maxLength={40}
