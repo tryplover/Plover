@@ -62,10 +62,17 @@ export function savedTaskCaption(
   blocksPerLongBreak: number,
   now: number,
 ): string {
-  const done = task.steps.filter((s) => s.done).length;
-  const steps = `${done} of ${plural(task.steps.length, "step")}`;
-  if (!task.parked) return steps;
-  const last = lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now);
-  const parked = last === "today" ? "" : ` · parked ${last}`;
-  return `${steps} · Block ${(task.parked.blocksCompleted % blocksPerLongBreak) + 1} of ${blocksPerLongBreak}${parked}`;
+  const parts: string[] = [];
+  if (task.steps.length > 0) {
+    const done = task.steps.filter((s) => s.done).length;
+    parts.push(`${done} of ${plural(task.steps.length, "step")}`);
+  }
+  if (task.parked) {
+    parts.push(
+      `Block ${(task.parked.blocksCompleted % blocksPerLongBreak) + 1} of ${blocksPerLongBreak}`,
+    );
+    const last = lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now);
+    if (last !== "today") parts.push(`parked ${last}`);
+  }
+  return parts.join(" · ");
 }

@@ -184,4 +184,48 @@ describe("savedTaskCaption", () => {
       ),
     ).toBe("1 of 2 steps · Block 2 of 4");
   });
+
+  it("omits steps when the task has no steps", () => {
+    const now = new Date(2026, 10, 8, 12).getTime();
+    const zeroSteps = (parked: Task["parked"], lastActiveAt = now): Task => ({
+      ...task(parked),
+      steps: [],
+      lastActiveAt,
+    });
+    expect(savedTaskCaption(zeroSteps(null), 4, now)).toBe("");
+    expect(
+      savedTaskCaption(
+        zeroSteps({ remainingMs: 1000, blocksCompleted: 1, parkedAt: now }),
+        4,
+        now,
+      ),
+    ).toBe("Block 2 of 4");
+    expect(
+      savedTaskCaption(
+        zeroSteps(
+          { remainingMs: 1000, blocksCompleted: 1, parkedAt: 0 },
+          new Date(2026, 10, 7, 9).getTime(),
+        ),
+        4,
+        now,
+      ),
+    ).toBe("Block 2 of 4 · parked yesterday");
+  });
+
+  it("pluralizes step counts for tasks with steps", () => {
+    const oneStep: Task = {
+      ...task(null),
+      steps: [{ id: "a", title: "A", done: false }],
+    };
+    const threeSteps: Task = {
+      ...task(null),
+      steps: [
+        { id: "a", title: "A", done: true },
+        { id: "b", title: "B", done: true },
+        { id: "c", title: "C", done: false },
+      ],
+    };
+    expect(savedTaskCaption(oneStep, 4, 0)).toBe("0 of 1 step");
+    expect(savedTaskCaption(threeSteps, 4, 0)).toBe("2 of 3 steps");
+  });
 });
