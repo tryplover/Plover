@@ -180,8 +180,12 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
 
   function undoToast({ kind, task }: NonNullable<typeof toast>["undo"]) {
     setToast(null);
-    setView("tasks");
-    announce(`Restored “${task.title}”.`, `resume-${task.id}`);
+    if (surface === "popup") {
+      setView("tasks");
+      announce(`Restored “${task.title}”.`, `resume-${task.id}`);
+    } else {
+      announce(`Restored “${task.title}”.`, idle ? "task-input" : "timer");
+    }
     void sendCommand(
       kind === "done"
         ? { type: "task/reopen", taskId: task.id }
@@ -192,6 +196,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   function markDone(task: Task) {
     showToast(`Done: “${task.title}”`, { kind: "done", task });
     void sendCommand({ type: "task/markDone", taskId: task.id });
+    window.scrollTo(0, 0);
   }
 
   function deleteTask(task: Task) {
@@ -269,8 +274,13 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     local.transient.awaitingStart,
   );
   const taskCard = (titledTask || local.transient.checkInPending) && (
-    <div className="plover-card">
-      {titledTask && <h2 className="plover-task">{titledTask.title}</h2>}
+    <div className="plover-card plover-card-fill">
+      {titledTask &&
+        (local.transient.checkInPending ? (
+          <p className="plover-eyebrow">{titledTask.title}</p>
+        ) : (
+          <h2 className="plover-task">{titledTask.title}</h2>
+        ))}
       {local.transient.checkInPending ? (
         <CheckIn
           task={checkInTask}
@@ -311,6 +321,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       {nudge && <p className="plover-nudge">{nudge}</p>}
       {local.transient.checkInPending && idle && (
         <div className="plover-card">
+          {checkInTask && <p className="plover-eyebrow">{checkInTask.title}</p>}
           <CheckIn
             task={checkInTask}
             onAnswered={(message) => announce(message, "task-input")}
@@ -367,12 +378,13 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             now={now}
             canPark={activeTask !== undefined}
             autoFocusPause={justStarted && arrived}
-            focusStart={arrived}
+            focusStart={arrived && !local.transient.checkInPending}
             awaitingStart={local.transient.awaitingStart}
             buddy={<Buddy state={buddy} placement="peek" />}
           />
           {!local.transient.checkInPending && taskCard}
-          {focusSwitch}
+          {!(surface === "popup" && local.transient.checkInPending) &&
+            focusSwitch}
         </>
       )}
     </>
@@ -435,10 +447,10 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     activeView === "now"
       ? idle
         ? surface === "popup"
-          ? 150
+          ? 130
           : 92
         : surface === "popup"
-          ? 62
+          ? 42
           : 44
       : 56;
 
