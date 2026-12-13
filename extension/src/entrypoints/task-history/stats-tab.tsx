@@ -175,6 +175,7 @@ function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
 }
 
 function CycleCard({ cycle }: { cycle: Cycle }) {
+  const range = cycleRangeLabel(cycle.startedAt, cycle.endedAt);
   const titles = cycleTaskTitles(cycle);
   const total = cycle.segments.reduce(
     (sum, s) => sum + Math.max(s.endedAt - s.startedAt, 1),
@@ -182,9 +183,7 @@ function CycleCard({ cycle }: { cycle: Cycle }) {
   );
   return (
     <li className="history-row">
-      <p className="history-title">
-        {cycleRangeLabel(cycle.startedAt, cycle.endedAt)}
-      </p>
+      <p className="history-title">{range}</p>
       <p className="history-meta">
         {`${plural(cycle.pomodoros, "pomodoro")} · ${plural(cycle.breaks, "break")} · ${formatDuration(cycle.focusMs)} focus`}
       </p>
@@ -202,7 +201,7 @@ function CycleCard({ cycle }: { cycle: Cycle }) {
         ))}
       </div>
       <details className="cycle-blocks">
-        <summary>Blocks</summary>
+        <summary aria-label={`Blocks for ${range}`}>Blocks</summary>
         <ul className="history-steps">
           {cycle.segments.map((s) => (
             <li key={s.id}>

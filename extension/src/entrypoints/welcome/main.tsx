@@ -7,6 +7,7 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { PRIVACY_POLICY_URL } from "@/shared/links";
+import { sendCommand } from "@/shared/messages";
 import { Buddy } from "@/ui/components/Buddy";
 import { Room } from "@/ui/components/Room";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
@@ -193,6 +194,7 @@ function Welcome() {
 }
 
 applyStoredTheme();
+void sendCommand({ type: "usage/opened", surface: "welcome" });
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<Welcome />);

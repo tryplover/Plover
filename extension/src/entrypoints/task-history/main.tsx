@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { summarize, toCsv } from "@/features/stats/stats";
 import { formatDuration } from "@/features/tasks/history";
+import { plural } from "@/features/tasks/parking";
 import { sendCommand } from "@/shared/messages";
 import { Room } from "@/ui/components/Room";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
@@ -19,10 +20,6 @@ const TABS: readonly Tab[] = ["stats", "tasks"];
 
 const FLOOR_Y = 118;
 
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
-
 function download(name: string, type: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement("a");
@@ -37,6 +34,19 @@ function History() {
   const [tab, setTab] = useState<Tab>("stats");
   const [confirmClear, setConfirmClear] = useState(false);
   const [alsoStats, setAlsoStats] = useState(false);
+  const clearRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+
+  useEffect(() => {
+    if (confirmClear) {
+      wasConfirming.current = true;
+      cancelRef.current?.focus();
+    } else if (wasConfirming.current) {
+      wasConfirming.current = false;
+      clearRef.current?.focus();
+    }
+  }, [confirmClear]);
 
   if (!ready) return null;
 
@@ -159,6 +169,7 @@ function History() {
               </button>
               {canClear && !confirmClear && (
                 <button
+                  ref={clearRef}
                   type="button"
                   className="plover-btn-danger"
                   onClick={() => setConfirmClear(true)}
@@ -168,30 +179,52 @@ function History() {
               )}
             </div>
             {confirmClear && canClear && (
-              <div className="history-clear-confirm plover-card">
-                <p>{`Delete all ${doneTasks.length} finished tasks? This can't be undone.`}</p>
-                <label className="history-check">
-                  <input
-                    type="checkbox"
-                    checked={alsoStats}
-                    onChange={(e) => setAlsoStats(e.target.checked)}
-                  />
-                  Also clear focus stats
-                </label>
+              <div
+                className="history-clear-confirm plover-card"
+                role="group"
+                aria-label="Confirm clear history"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setConfirmClear(false);
+                    setAlsoStats(false);
+                  }
+                }}
+              >
+                <p>
+                  {doneTasks.length === 0
+                    ? "Clear your focus history? This can't be undone."
+                    : `Delete all ${plural(doneTasks.length, "finished task")}? This can't be undone.`}
+                </p>
+                {doneTasks.length > 0 && (
+                  <label className="history-check">
+                    <input
+                      type="checkbox"
+                      checked={alsoStats}
+                      onChange={(e) => setAlsoStats(e.target.checked)}
+                    />
+                    Also clear focus stats
+                  </label>
+                )}
                 <div className="history-actions plover-card-actions">
                   <button
                     type="button"
                     className="plover-btn-danger"
                     onClick={() => {
                       setConfirmClear(false);
-                      void sendCommand({ type: "task/clearDone" });
-                      if (alsoStats) void sendCommand({ type: "stats/clear" });
+                      if (doneTasks.length > 0) {
+                        void sendCommand({ type: "task/clearDone" });
+                      }
+                      if (doneTasks.length === 0 || alsoStats) {
+                        void sendCommand({ type: "stats/clear" });
+                      }
                       setAlsoStats(false);
                     }}
                   >
                     Clear
                   </button>
                   <button
+                    ref={cancelRef}
                     type="button"
                     className="plover-btn-secondary"
                     onClick={() => {
@@ -212,6 +245,7 @@ function History() {
 }
 
 applyStoredTheme();
+void sendCommand({ type: "usage/opened", surface: "history" });
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<History />);
