@@ -34,13 +34,14 @@ export function onCommandResult(fn: CommandListener): void {
 }
 
 export function dispatch(cmd: Command): Promise<CommandResult> {
-  if (UNQUEUED_COMMANDS.has(cmd.type)) return run(cmd);
-  return enqueue(() => run(cmd));
+  if (UNQUEUED_COMMANDS.has(cmd.type)) return run(cmd, false);
+  return enqueue(() => run(cmd, true));
 }
 
-async function run(cmd: Command): Promise<CommandResult> {
+async function run(cmd: Command, queued: boolean): Promise<CommandResult> {
   if (isGated(cmd) && !(await isSignedIn())) {
-    await setLocal({ needsSignIn: true });
+    const mark = () => setLocal({ needsSignIn: true });
+    await (queued ? mark() : enqueue(mark));
     return { ok: false, error: "not signed in" };
   }
   const handler = handlers.get(cmd.type);
