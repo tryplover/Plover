@@ -549,3 +549,6 @@ In preview builds, use Settings → Focus to save named timer presets locally.
 Applying one while the Pomodoro timer is idle changes the four timer settings
 in Chrome settings sync. Names remain local. Deleting a preset leaves the
 current settings unchanged.
+
+The GitHub test ZIP on main enables the preview. Standard builds and store
+releases leave the flag unset. Browser tests check both configurations.
