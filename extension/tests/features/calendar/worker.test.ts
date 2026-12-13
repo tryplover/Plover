@@ -334,6 +334,16 @@ describe("heads-up", () => {
     expect(t.nudgeUntil).toBe(T0 + 16 * MIN);
   });
 
+  it("shows time remaining when the five-minute alert fires three minutes late", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await connectWithEvent(20 * MIN);
+    vi.setSystemTime(T0 + 18 * MIN);
+    await fireAlarm("calendar-headsup");
+    expect((await getLocal("transient")).nudgeText).toBe(
+      "Stand-up starts in 2 min",
+    );
+  });
+
   it("uses the heads-up lead from settings", async () => {
     await updateSettings({ headsUpMinutes: 10 });
     await setLocal({ focus: { on: true, startedAt: T0 } });

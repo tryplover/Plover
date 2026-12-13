@@ -46,7 +46,15 @@ async function redirectOpenTabs(blocklist: string[]): Promise<void> {
         .update(tab.id, {
           url: blockedPageFor(blockedUrl, tab.url, true),
         })
-        .catch(() => undefined);
+        .catch((error: unknown) => {
+          if (
+            error instanceof Error &&
+            error.message.startsWith("No tab with id")
+          )
+            return;
+          // Browser errors may contain the destination. Keep URLs out of logs.
+          console.warn("Plover could not redirect an open tab.");
+        });
   }
 }
 

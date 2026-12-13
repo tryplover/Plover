@@ -61,6 +61,7 @@ export interface Session {
 }
 
 export interface FocusState {
+  manualBlocking?: boolean;
   on: boolean;
   startedAt: number | null;
 }
