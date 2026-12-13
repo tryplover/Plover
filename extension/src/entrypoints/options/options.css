@@ -196,3 +196,19 @@
     align-items: flex-start;
   }
 }
+.timer-presets input {
+  flex: 1;
+  color: inherit;
+  font: inherit;
+  background: var(--color-bg-page);
+  padding: 10px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+}
+.timer-presets .settings-text {
+  flex: 1 1 160px;
+  overflow-wrap: anywhere;
+}
+.timer-presets .settings-row {
+  flex-wrap: wrap;
+}

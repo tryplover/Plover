@@ -14,6 +14,8 @@ import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
 import "@/ui/base.css";
+import { proPreview } from "@/shared/preview";
+import { Presets } from "./Presets";
 import "./options.css";
 
 type NumberKey = keyof typeof SETTING_RANGES;
@@ -287,6 +289,12 @@ function Options() {
                   }
                 />
               </div>
+              {proPreview && !local.needsSignIn && (
+                <Presets
+                  items={local.presets}
+                  idle={local.timer.phase === "idle"}
+                />
+              )}
             </Section>
 
             <Section id="blocking" title="Blocking">

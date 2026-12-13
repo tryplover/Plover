@@ -542,3 +542,10 @@ local work session with the original task title after at least one second
 of active time. Stopwatch time contributes to focus totals and task time.
 It does not increase Pomodoro or Pomodoro cycle counts. The CSV phase for
 these sessions is `stopwatch`.
+
+### Timer presets
+
+In preview builds, use Settings → Focus to save named timer presets locally.
+Applying one while the Pomodoro timer is idle changes the four timer settings
+in Chrome settings sync. Names remain local. Deleting a preset leaves the
+current settings unchanged.
