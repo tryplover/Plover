@@ -1,3 +1,4 @@
+import type { UsageEvent } from "@/features/usage/events";
 import type { RunningPhase, TimerState } from "@/features/timer/types";
 
 export type BuddyCorner =
@@ -21,6 +22,7 @@ export interface Settings {
   hideEverywhere: boolean;
   theme: Theme;
   autoStartWork: boolean;
+  shareUsage: boolean;
 }
 
 export interface Step {
@@ -100,6 +102,7 @@ export interface LocalState {
   peeks: Record<string, number>;
   calendarHintDismissed: boolean;
   dragHintSeen: boolean;
+  usage: { outbox: UsageEvent[]; lastOpened: Record<string, number> };
 }
 
 export type BuddyAnimationState =
