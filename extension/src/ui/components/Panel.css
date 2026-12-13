@@ -730,3 +730,34 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup .plover-idle:not([hidden]) {
   gap: 10px;
 }
+
+.plover-panel .plover-preview {
+  overflow-y: auto;
+}
+.plover-mode {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--color-bg-quiet);
+}
+.plover-mode button {
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-control);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.plover-mode button[aria-pressed="true"] {
+  background: var(--color-action-brand-bg);
+  color: var(--color-text-on-brand);
+}
+.plover-watch {
+  align-items: center;
+}
+.plover-watch strong {
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+}

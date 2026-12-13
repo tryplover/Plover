@@ -526,3 +526,11 @@ The blocked page is in the room (2026-12-08). The rest, one PR each (plan: `docs
 - 2026-12-08: full pages get the v8 room (`Room`, shared sheet and tab styles); the blocked page moves into it with a moss **Back to work** (§4.6, §5.1, §9.18).
 - 2026-12-09: AI step suggestions removed (compute cost); task steps are written by hand.
 - 2026-12-09: usage stats: feature events sent to Supabase, with a Settings opt-out (§4.15, §3, §6).
+
+### Stopwatch preview
+
+Build with `WXT_PRO_PREVIEW=true pnpm build` to enable the timer selector.
+The worker accepts one active timer at a time. The stopwatch uses local
+timestamps, includes browser downtime and excludes paused time. Focus mode
+can block sites until stop. Manual blocking remains independent.
+Users can stop a running watch after sign-out or a change of build.

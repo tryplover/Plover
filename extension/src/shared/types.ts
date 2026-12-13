@@ -85,6 +85,7 @@ export interface CalendarEvent {
 }
 
 export interface LocalState {
+  stopwatch: import("@/features/stopwatch/time").Stopwatch | null;
   tasks: Task[];
   activeTaskId: string | null;
   timer: TimerState;

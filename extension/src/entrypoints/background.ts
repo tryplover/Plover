@@ -1,3 +1,4 @@
+import { registerStopwatchHandlers } from "@/features/stopwatch/worker";
 import { browser } from "wxt/browser";
 import { isCommand } from "@/shared/messages";
 import {
@@ -30,6 +31,7 @@ export default defineBackground(() => {
     .catch((e: unknown) => console.error("setAccessLevel failed", e));
   registerStatePort();
   registerTimerHandlers();
+  registerStopwatchHandlers();
   registerTaskHandlers();
   registerFocusHandlers();
   registerBlockingHandlers();

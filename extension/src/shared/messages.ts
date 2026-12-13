@@ -3,6 +3,10 @@ import { isUsageSurface, type UsageSurface } from "@/features/usage/events";
 import type { Task } from "@/shared/types";
 
 export type Command =
+  | { type: "stopwatch/start" }
+  | { type: "stopwatch/pause" }
+  | { type: "stopwatch/resume" }
+  | { type: "stopwatch/stop" }
   | { type: "timer/start"; endBy?: number; justFive?: boolean }
   | { type: "timer/pause" }
   | { type: "timer/resume" }
@@ -60,6 +64,10 @@ export async function sendCommand(cmd: Command): Promise<CommandResult> {
 }
 
 const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
+  "stopwatch/start",
+  "stopwatch/pause",
+  "stopwatch/resume",
+  "stopwatch/stop",
   "timer/start",
   "timer/pause",
   "timer/resume",

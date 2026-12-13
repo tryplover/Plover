@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const DEFAULT_LOCAL: LocalState = {
+  stopwatch: null,
   tasks: [],
   activeTaskId: null,
   timer: IDLE_TIMER,

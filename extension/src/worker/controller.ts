@@ -1,6 +1,6 @@
 import type { Command, CommandResult } from "@/shared/messages";
 import { isGated, isSignedIn } from "@/features/auth/session";
-import { setLocal } from "@/shared/storage";
+import { getLocal, setLocal } from "@/shared/storage";
 import { enqueue } from "@/worker/queue";
 
 export type Handler<T extends Command["type"]> = (
@@ -43,6 +43,13 @@ async function run(cmd: Command, queued: boolean): Promise<CommandResult> {
     await (queued ? mark() : enqueue(mark));
     return { ok: false, error: "not signed in" };
   }
+  if (
+    (cmd.type === "timer/start" ||
+      cmd.type === "task/startRecent" ||
+      cmd.type === "task/resume") &&
+    (await getLocal("stopwatch"))
+  )
+    return { ok: false, error: "Stop the stopwatch first." };
   const handler = handlers.get(cmd.type);
   if (!handler) return { ok: false, error: `Unknown command: ${cmd.type}` };
   let result: CommandResult;
