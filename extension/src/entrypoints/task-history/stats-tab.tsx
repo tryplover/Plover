@@ -354,14 +354,14 @@ export function StatsTab({
       />
       <section className="plover-card" ref={cyclesRef}>
         <h2 className="plover-card-title">Cycles</h2>
-        {!cycles.length && (
-          <p className="history-empty">No sessions in this period.</p>
-        )}
         <ul className="history-list">
           {pageOf.items.map((c) => (
             <CycleCard key={c.id} cycle={c} />
           ))}
         </ul>
+        {!cycles.length && (
+          <p className="history-empty">No sessions in this period.</p>
+        )}
         {pageOf.pages > 1 && (
           <nav className="pager" aria-label="Cycles pages">
             <button

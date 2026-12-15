@@ -139,6 +139,20 @@ body:has(> #root > .plover-surface-popup) {
     transparent
   );
 }
+.plover-steps-active.plover-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-secondary) transparent;
+}
+.plover-step-current label {
+  font-weight: 800;
+}
+.plover-breakdown .plover-row:has(> .plover-btn-brand) button {
+  padding-inline: 12px;
+}
+.plover-surface-popup .plover-card-fill:has(.plover-steps-active) {
+  padding-block: var(--space-2);
+  gap: var(--space-1);
+}
 .plover-steps-active > .plover-step {
   flex-shrink: 0;
 }
@@ -721,19 +735,4 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-popup .plover-idle:not([hidden]) {
   gap: 10px;
-}
-
-.plover-steps-active.plover-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-text-secondary) transparent;
-}
-.plover-step-current label {
-  font-weight: 800;
-}
-.plover-breakdown .plover-row:has(> .plover-btn-brand) button {
-  padding-inline: 12px;
-}
-.plover-surface-popup .plover-card-fill:has(.plover-steps-active) {
-  padding-block: var(--space-2);
-  gap: var(--space-1);
 }
