@@ -128,7 +128,7 @@ export function nextPlanState(
           ? "paid"
           : "free",
       checkedAt: nowMs,
-      trialEndsAt: fetched.trialEndsAt,
+      trialEndsAt: fetched.plan === "paid" ? null : fetched.trialEndsAt,
     };
   if (nowMs - prev.checkedAt <= PLAN_GRACE_MS) return prev;
   return { ...FREE_PLAN, checkedAt: prev.checkedAt };

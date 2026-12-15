@@ -142,6 +142,12 @@ describe("nextPlanState", () => {
     ).toEqual({ plan: "paid", checkedAt: T, trialEndsAt: null });
   });
 
+  it("a paid profile stores no trial end", () => {
+    expect(
+      nextPlanState(free, { kind: "ok", plan: "paid", trialEndsAt: T + 1 }, T),
+    ).toEqual({ plan: "paid", checkedAt: T, trialEndsAt: null });
+  });
+
   it("a free profile is paid while the trial runs and free after", () => {
     const fetched = { kind: "ok" as const, plan: "free" as const };
     expect(nextPlanState(free, { ...fetched, trialEndsAt: T + 1 }, T)).toEqual({
