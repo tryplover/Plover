@@ -6,6 +6,7 @@ import {
   FREE_LIMITS,
   clampWorkMinutes,
   isOverLimit,
+  isOnTrial,
   isPaid,
   PRO_PRICE,
 } from "@/features/plan/limits";
@@ -256,13 +257,17 @@ function checkedLabel(checkedAt: number): string {
 function PlanSection({
   plan,
   checkedAt,
+  trialEndsAt,
 }: {
   plan: "free" | "paid";
   checkedAt: number;
+  trialEndsAt: number | null;
 }) {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const paid = isPaid(plan);
+  const [now] = useState(Date.now);
+  const onTrial = isOnTrial(trialEndsAt, now);
+  const paid = isPaid(plan) && !onTrial;
 
   async function refresh() {
     setBusy(true);
@@ -278,12 +283,18 @@ function PlanSection({
         <div className="settings-row">
           <span className="settings-text">
             <span className="settings-title">
-              {paid ? "Plover Pro" : "Plover Free"}
+              {onTrial && trialEndsAt !== null
+                ? `Plover Pro trial · ends ${new Date(trialEndsAt).toLocaleDateString(undefined, { dateStyle: "medium" })}`
+                : paid
+                  ? "Plover Pro"
+                  : "Plover Free"}
             </span>
             <span className="settings-sub">
-              {paid
-                ? "Block as many sites as you like and set any block length."
-                : `Up to ${FREE_LIMITS.maxBlockedSites} blocked sites, and ${FREE_LIMITS.workMinutePresets.join(" or ")}-minute blocks. Plover Pro is ${PRO_PRICE.monthly} a month or ${PRO_PRICE.yearly} a year.`}
+              {onTrial
+                ? `Pro is free for now. After the trial: ${PRO_PRICE.monthly}/month or ${PRO_PRICE.yearly}/year.`
+                : paid
+                  ? "Block as many sites as you like and set any block length."
+                  : `Up to ${FREE_LIMITS.maxBlockedSites} blocked sites, and ${FREE_LIMITS.workMinutePresets.join(" or ")}-minute blocks. Plover Pro is ${PRO_PRICE.monthly}/month or ${PRO_PRICE.yearly}/year.`}
             </span>
           </span>
           <button
@@ -539,7 +550,11 @@ function Options() {
               </div>
             </Section>
 
-            <PlanSection plan={plan} checkedAt={local.plan.checkedAt} />
+            <PlanSection
+              plan={plan}
+              checkedAt={local.plan.checkedAt}
+              trialEndsAt={local.plan.trialEndsAt ?? null}
+            />
 
             <Section id="account" title="Account">
               <div className="settings-rows">

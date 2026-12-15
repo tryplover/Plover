@@ -34,7 +34,8 @@ const tabsUpdate = vi.fn(async () => undefined);
 const blockedDomains = () =>
   installed.flatMap((r) => r.condition.requestDomains ?? []);
 
-const setPlan = (plan: Plan) => setLocal({ plan: { plan, checkedAt: T0 } });
+const setPlan = (plan: Plan) =>
+  setLocal({ plan: { plan, checkedAt: T0, trialEndsAt: null } });
 
 async function fireAlarm(name: string) {
   const alarm = await fakeBrowser.alarms.get(name);
@@ -256,14 +257,20 @@ describe("blocked sites cap on free", () => {
 
   it("upgrading while blocking is on enforces every site at once", async () => {
     await dispatch({ type: "blocking/set", on: true });
-    await enqueue(() => storePlan({ plan: "paid", checkedAt: T0 }));
+    await enqueue(() =>
+      storePlan({ plan: "paid", checkedAt: T0, trialEndsAt: null }),
+    );
     expect(blockedDomains()).toEqual(SITES);
-    await enqueue(() => storePlan({ plan: "free", checkedAt: T0 }));
+    await enqueue(() =>
+      storePlan({ plan: "free", checkedAt: T0, trialEndsAt: null }),
+    );
     expect(blockedDomains()).toEqual(["a.com", "b.com", "c.com"]);
   });
 
   it("a plan change while blocking is off installs nothing", async () => {
-    await enqueue(() => storePlan({ plan: "paid", checkedAt: T0 }));
+    await enqueue(() =>
+      storePlan({ plan: "paid", checkedAt: T0, trialEndsAt: null }),
+    );
     expect(installed).toEqual([]);
   });
 
