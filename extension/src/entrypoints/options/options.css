@@ -43,6 +43,16 @@
 .options .settings-row > :first-child {
   min-width: 0;
 }
+.options .settings-row:has(+ .settings-upgrade) {
+  border-bottom: none;
+}
+.options .settings-upgrade {
+  min-height: 0;
+  padding-top: 0;
+}
+.options .settings-upgrade > .plover-upgrade {
+  flex: 1;
+}
 .options .settings-title {
   font-family: var(--font-display);
   font-size: 17px;
