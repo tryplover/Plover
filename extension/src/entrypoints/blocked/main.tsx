@@ -120,18 +120,23 @@ function Blocked() {
           </button>
           {confirming ? (
             <div className="blocked-confirm" role="group" aria-label="Confirm">
-              <p>This stops your block and unblocks all sites.</p>
+              <p>
+                {local.focus.on && local.focus.manualBlocking
+                  ? "Ending focus keeps manual blocking on. You can turn it off separately."
+                  : "This stops your block and unblocks all sites."}
+              </p>
               <div className="blocked-confirm-actions">
                 <button
                   type="button"
                   className="plover-btn-danger"
-                  onClick={() =>
+                  onClick={() => {
+                    setConfirming(false);
                     void sendCommand(
                       copy.action === "endFocus"
                         ? { type: "focus/set", on: false }
                         : { type: "blocking/set", on: false },
-                    )
-                  }
+                    );
+                  }}
                 >
                   {copy.action === "endFocus"
                     ? "End focus"

@@ -62,17 +62,6 @@ export function eventForCommand(
         event: "signed_up",
         props: { confirmEmail: data["confirmEmail"] === true },
       };
-    case "task/decompose": {
-      const steps = Array.isArray(data["steps"]) ? data["steps"].length : 0;
-      return {
-        event: "breakdown_requested",
-        props: {
-          aiFailed: data["aiFailed"] === true,
-          steps,
-          limited: typeof data["limitedFor"] === "number",
-        },
-      };
-    }
     case "task/save":
       if (data["created"] !== true) return null;
       return { event: "task_created", props: { steps: cmd.task.steps.length } };

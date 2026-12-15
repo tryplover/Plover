@@ -179,3 +179,33 @@ test("blocked page: shows the task and asks before ending focus", async ({
   await p.getByRole("button", { name: "End focus", exact: true }).click();
   await expect.poll(on).toBe(false);
 });
+
+test("ending focus keeps manual blocking until separately disabled", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    blockingOn: true,
+    focus: { on: true, startedAt: Date.now(), manualBlocking: true },
+  });
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+  await p.getByRole("button", { name: "End focus early" }).click();
+  await expect(
+    p.getByText(/Ending focus keeps manual blocking on/),
+  ).toBeVisible();
+  await p.getByRole("button", { name: "End focus", exact: true }).click();
+  await expect(
+    p.getByRole("heading", { name: "Blocked until you turn blocking off" }),
+  ).toBeVisible();
+  const off = p.getByRole("button", { name: "Turn blocking off" });
+  await off.click();
+  await p
+    .getByRole("group", { name: "Confirm" })
+    .getByRole("button", { name: "Turn blocking off" })
+    .click();
+  await expect(p.getByRole("link", { name: /Continue to/ })).toBeVisible();
+});

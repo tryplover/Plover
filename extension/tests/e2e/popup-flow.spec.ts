@@ -2,7 +2,7 @@ import { expect, shot, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 async function openStepEditor(p: Page, signIn: () => Promise<void>) {
-  await p.getByRole("button", { name: "Break it down" }).click();
+  await p.getByRole("button", { name: "Add steps" }).click();
   await expect(p.locator('input[aria-label="Step 1"]')).toBeAttached();
   await signIn();
   await expect(p.getByRole("textbox", { name: "Step 1" })).toBeVisible();
