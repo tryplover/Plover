@@ -1,0 +1,166 @@
+import { fakeBrowser } from "wxt/testing/fake-browser";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const sb = vi.hoisted(() => ({
+  getSession: vi.fn(),
+  maybeSingle: vi.fn(),
+  from: vi.fn(),
+  eq: vi.fn(),
+}));
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => {
+    const query = {
+      select: () => query,
+      eq: (col: string, val: string) => {
+        sb.eq(col, val);
+        return query;
+      },
+      abortSignal: () => query,
+      maybeSingle: sb.maybeSingle,
+    };
+    return {
+      auth: { getSession: sb.getSession },
+      from: (table: string) => {
+        sb.from(table);
+        return query;
+      },
+    };
+  },
+}));
+
+import { PLAN_GRACE_MS, PLAN_REFRESH_MINUTES } from "@/features/plan/limits";
+import {
+  PLAN_ALARM,
+  fetchPlan,
+  reconcilePlan,
+  registerPlanHandlers,
+} from "@/features/plan/worker";
+import { getLocal, setLocal } from "@/shared/storage";
+import { dispatch } from "@/worker/controller";
+
+const T0 = 1_700_000_000_000;
+
+async function signIn(on: boolean) {
+  await fakeBrowser.storage.local.remove("sb-x-auth-token");
+  if (on) await fakeBrowser.storage.local.set({ "sb-x-auth-token": "{}" });
+  await setLocal({ needsSignIn: !on });
+}
+
+function profile(plan: unknown) {
+  sb.maybeSingle.mockResolvedValue({ data: { plan }, error: null });
+}
+
+beforeEach(async () => {
+  fakeBrowser.reset();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(T0);
+  Object.values(sb).forEach((m) => m.mockReset());
+  sb.getSession.mockResolvedValue({
+    data: { session: { user: { id: "user-1" } } },
+    error: null,
+  });
+  registerPlanHandlers();
+  await signIn(true);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("fetchPlan", () => {
+  it("reads the signed-in user's profiles row", async () => {
+    profile("paid");
+    expect(await fetchPlan()).toEqual({ kind: "ok", plan: "paid" });
+    expect(sb.from).toHaveBeenCalledWith("profiles");
+    expect(sb.eq).toHaveBeenCalledWith("id", "user-1");
+  });
+
+  it("treats a missing row as free", async () => {
+    sb.maybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await fetchPlan()).toEqual({ kind: "ok", plan: "free" });
+  });
+
+  it("is signedOut without a session and never calls Supabase", async () => {
+    await signIn(false);
+    expect(await fetchPlan()).toEqual({ kind: "signedOut" });
+    expect(sb.getSession).not.toHaveBeenCalled();
+  });
+
+  it("is signedOut when Supabase has no session", async () => {
+    sb.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    expect(await fetchPlan()).toEqual({ kind: "signedOut" });
+  });
+
+  it("fails on a query error, a session error or a throw", async () => {
+    sb.maybeSingle.mockResolvedValue({ data: null, error: { message: "x" } });
+    expect(await fetchPlan()).toEqual({ kind: "failed" });
+    sb.getSession.mockResolvedValue({
+      data: { session: null },
+      error: { message: "offline" },
+    });
+    expect(await fetchPlan()).toEqual({ kind: "failed" });
+    sb.getSession.mockRejectedValue(new Error("network"));
+    expect(await fetchPlan()).toEqual({ kind: "failed" });
+  });
+});
+
+describe("plan/refresh", () => {
+  it("stores the fetched plan with checkedAt", async () => {
+    profile("paid");
+    const res = await dispatch({ type: "plan/refresh" });
+    expect(res).toEqual({ ok: true, data: { plan: "paid", checkedAt: T0 } });
+    expect(await getLocal("plan")).toEqual({ plan: "paid", checkedAt: T0 });
+  });
+
+  it("works while signed out and stores free", async () => {
+    await setLocal({ plan: { plan: "paid", checkedAt: T0 - 1 } });
+    await signIn(false);
+    expect((await dispatch({ type: "plan/refresh" })).ok).toBe(true);
+    expect(await getLocal("plan")).toEqual({ plan: "free", checkedAt: T0 });
+  });
+
+  it("keeps the last plan when the read fails within the grace period", async () => {
+    await setLocal({ plan: { plan: "paid", checkedAt: T0 - 1000 } });
+    sb.getSession.mockRejectedValue(new Error("offline"));
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("plan")).toEqual({
+      plan: "paid",
+      checkedAt: T0 - 1000,
+    });
+  });
+
+  it("falls back to free when the read fails after the grace period", async () => {
+    const old = T0 - PLAN_GRACE_MS - 1;
+    await setLocal({ plan: { plan: "paid", checkedAt: old } });
+    sb.getSession.mockRejectedValue(new Error("offline"));
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("plan")).toEqual({ plan: "free", checkedAt: old });
+  });
+
+  it("defaults to free before any check", async () => {
+    expect(await getLocal("plan")).toEqual({ plan: "free", checkedAt: 0 });
+  });
+});
+
+describe("refresh triggers", () => {
+  it("reconcilePlan arms the 6-hour alarm and refreshes", async () => {
+    profile("paid");
+    await reconcilePlan();
+    expect((await fakeBrowser.alarms.get(PLAN_ALARM))?.periodInMinutes).toBe(
+      PLAN_REFRESH_MINUTES,
+    );
+    expect((await getLocal("plan")).plan).toBe("paid");
+  });
+
+  it("the alarm refreshes the plan", async () => {
+    profile("paid");
+    await fakeBrowser.alarms.onAlarm.trigger({
+      name: PLAN_ALARM,
+      scheduledTime: T0,
+      persistAcrossSessions: false,
+    } as never);
+    await vi.waitFor(async () =>
+      expect((await getLocal("plan")).plan).toBe("paid"),
+    );
+  });
+});

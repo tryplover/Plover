@@ -42,10 +42,11 @@ async function fireAlarm(name: string) {
   );
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeBrowser.reset();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(T0);
+  await setLocal({ plan: { plan: "paid", checkedAt: T0 } });
   registerTimerHandlers();
   registerBadge();
 });

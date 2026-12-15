@@ -44,6 +44,7 @@ export type Command =
   | { type: "calendar/dismissHint" }
   | { type: "siteAccess/dismissBanner" }
   | { type: "buddy/dragHintSeen" }
+  | { type: "plan/refresh" }
   | { type: "usage/opened"; surface: UsageSurface };
 
 export type CommandResult =
@@ -91,6 +92,7 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "calendar/dismissHint",
   "siteAccess/dismissBanner",
   "buddy/dragHintSeen",
+  "plan/refresh",
   "usage/opened",
 ]);
 

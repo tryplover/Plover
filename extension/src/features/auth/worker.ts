@@ -3,6 +3,8 @@ import { getSupabase } from "@/features/auth/supabase";
 import type { CommandResult } from "@/shared/messages";
 import { setLocal } from "@/shared/storage";
 import { sessionKeys } from "@/features/auth/session";
+import { FREE_PLAN } from "@/features/plan/limits";
+import { refreshPlan, storePlan } from "@/features/plan/worker";
 import {
   googleSignInUrl,
   makeNonce,
@@ -12,12 +14,11 @@ import { registerHandler } from "@/worker/controller";
 import { flushUsage } from "@/features/usage/worker";
 import { enqueue } from "@/worker/queue";
 
-function signedIn(): Promise<CommandResult> {
-  return enqueue(async () => {
-    await setLocal({ needsSignIn: false });
-    void flushUsage();
-    return { ok: true };
-  });
+async function signedIn(): Promise<CommandResult> {
+  await enqueue(() => setLocal({ needsSignIn: false }));
+  void flushUsage();
+  await refreshPlan();
+  return { ok: true };
 }
 
 export function registerAuthHandlers(): void {
@@ -79,6 +80,7 @@ export function registerAuthHandlers(): void {
     return enqueue(async () => {
       await browser.storage.local.remove(await sessionKeys());
       await setLocal({ needsSignIn: true });
+      await storePlan(FREE_PLAN);
       return { ok: true };
     });
   });
