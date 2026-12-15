@@ -44,6 +44,28 @@ async function expectNoPageScroll(p: Page, name: string) {
     return Math.ceil(Math.max(0, ...bottoms) - limit);
   });
   expect(clipped).toBeLessThanOrEqual(0);
+  const tooClose = await p.evaluate(() =>
+    Array.from(document.querySelectorAll(".plover-card")).flatMap((card) => {
+      const c = card.getBoundingClientRect();
+      return Array.from(
+        card.querySelectorAll("button, input, label, h2, h3, p, li"),
+      )
+        .filter((el) => !el.closest(".plover-scroll"))
+        .map((el) => [el, el.getBoundingClientRect()] as const)
+        .filter(([, e]) => e.width > 0)
+        .filter(
+          ([, e]) =>
+            Math.min(
+              e.left - c.left,
+              c.right - e.right,
+              e.top - c.top,
+              c.bottom - e.bottom,
+            ) < 14,
+        )
+        .map(([el]) => el.textContent?.trim().slice(0, 30) ?? el.tagName);
+    }),
+  );
+  expect(tooClose).toEqual([]);
   await shot(p, `popup-no-scroll-${name}`);
 }
 
