@@ -8,7 +8,11 @@ import {
   requestToken,
   storeToken,
 } from "@/features/calendar/client";
-import { breakRunsInto, nextUpcoming } from "@/features/calendar/events";
+import {
+  breakRunsInto,
+  nextHeadsUpEvent,
+  nextUpcoming,
+} from "@/features/calendar/events";
 import {
   notifyCheckIn,
   onTimerEvent,
@@ -59,16 +63,19 @@ export async function scheduleHeadsUp(): Promise<void> {
   if (headsUpMinutes <= 0) return;
   const calendar = await getLocal("calendar");
   const now = Date.now();
-  const next = nextUpcoming(calendar.events, now);
+  const headsUpMs = headsUpMinutes * 60_000;
+  const next = nextHeadsUpEvent(calendar.events, now, headsUpMs);
   if (!next) return;
-  const when = next.start - headsUpMinutes * 60_000;
-  if (when <= now) return;
-  await browser.alarms.create(CALENDAR_HEADSUP_ALARM, { when });
+  await browser.alarms.create(CALENDAR_HEADSUP_ALARM, {
+    when: next.start - headsUpMs,
+  });
 }
 
 type FetchOutcome = CalendarEvent[] | "disconnect" | "skip";
 
-async function fetchEvents(): Promise<FetchOutcome> {
+let connectGeneration = 0;
+
+async function fetchEvents(gen: number): Promise<FetchOutcome> {
   let token = await getCalendarToken(false);
   if (!token) return "disconnect";
   try {
@@ -76,6 +83,7 @@ async function fetchEvents(): Promise<FetchOutcome> {
       return await fetchUpcoming(token, Date.now());
     } catch (e) {
       if (!(e instanceof CalendarAuthError)) throw e;
+      if (gen !== connectGeneration) return "skip";
       await clearToken();
       token = await getCalendarToken(false);
       if (!token) return "disconnect";
@@ -88,8 +96,10 @@ async function fetchEvents(): Promise<FetchOutcome> {
 
 async function refreshCalendar(): Promise<void> {
   if (!(await getLocal("calendarConnected"))) return;
-  const outcome = await fetchEvents();
+  const gen = connectGeneration;
+  const outcome = await fetchEvents(gen);
   await enqueue(async () => {
+    if (gen !== connectGeneration) return;
     if (!(await getLocal("calendarConnected"))) return clearToken();
     if (outcome === "disconnect") return clearConnection();
     if (outcome === "skip") return;
@@ -111,6 +121,7 @@ export function registerCalendarHandlers(): void {
     const token = await requestToken(true);
     if (!token) return { ok: false, error: "Calendar sign-in was cancelled" };
     await enqueue(async () => {
+      connectGeneration++;
       await storeToken(token);
       await setLocal({ calendarConnected: true });
       await browser.alarms.create(REFRESH_ALARM, {
@@ -135,12 +146,17 @@ export function registerCalendarHandlers(): void {
 
   onAlarm(CALENDAR_HEADSUP_ALARM, async () => {
     if (!(await headsUpWanted())) return;
-    const calendar = await getLocal("calendar");
-    const now = Date.now();
-    const next = nextUpcoming(calendar.events, now);
-    if (!next) return;
     const { headsUpMinutes } = await getSettings();
-    await showNudge(`${next.title} starts in ${headsUpMinutes} min`, now);
+    if (headsUpMinutes > 0) {
+      const calendar = await getLocal("calendar");
+      const now = Date.now();
+      const next = nextUpcoming(calendar.events, now);
+      if (next && next.start - now <= (headsUpMinutes + 1) * 60_000) {
+        const minutes = Math.ceil((next.start - now) / 60_000);
+        await showNudge(`${next.title} starts in ${minutes} min`, now);
+      }
+    }
+    await scheduleHeadsUp();
   });
   browser.storage.onChanged.addListener((changes, area) => {
     if (isSettingsChange(changes, area)) void enqueue(scheduleHeadsUp);

@@ -57,24 +57,6 @@ describe("eventForCommand", () => {
       { event: "signed_up", props: { confirmEmail: false } },
     ],
     [
-      "breakdown",
-      { type: "task/decompose", text: "private" },
-      ok({ steps: [{}, {}] }),
-      {
-        event: "breakdown_requested",
-        props: { aiFailed: false, steps: 2, limited: false },
-      },
-    ],
-    [
-      "breakdown failed and limited",
-      { type: "task/decompose", text: "private" },
-      ok({ steps: [], aiFailed: true, limitedFor: 30 }),
-      {
-        event: "breakdown_requested",
-        props: { aiFailed: true, steps: 0, limited: true },
-      },
-    ],
-    [
       "new task",
       {
         type: "task/save",

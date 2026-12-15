@@ -92,13 +92,11 @@ base of the stack first and let reviewers move up.
 **Plover** is a cute work buddy that ships as a
 **Chromium browser extension** (Manifest V3; the Electron desktop app was deleted 2026-10-26): a
 minimalist character with clean animations that floats on every web page, plus
-a toolbar popup. The MVP is five simple features: task breakdown, Pomodoro,
+a toolbar popup. The MVP is five simple features: task steps, Pomodoro,
 site/tab blocking, focus mode and read-only Google Calendar. Sign-in (Supabase)
 is required; tasks stay in `chrome.storage.local`, settings sync via
-`chrome.storage.sync`, and Gemini calls are proxied through `plover-server` to
-protect the developer API key. Launch is a public Chrome Web Store listing
-with open sign-up (no waitlist gate). The product lives in the `extension/` workspace package; the
-Gemini backend `plover-server` is a separate repo.
+`chrome.storage.sync`, and there are no AI calls (removed 2026-12-09). Launch is a public Chrome Web Store listing
+with open sign-up (no waitlist gate). The product lives in the `extension/` workspace package.
 
 - **Design doc (source of truth):** [docs/DESIGN.md](docs/DESIGN.md)
 - **Original product spec (superseded):** [docs/archive/specs/2026-05-24-task-tracker-agent-product-spec.md](docs/archive/specs/2026-05-24-task-tracker-agent-product-spec.md)
@@ -194,21 +192,17 @@ the design.
   the browser's own `chrome.storage.sync`. No Plover cloud sync.
 - **The content script reads nothing from the page.** It only draws the buddy.
   No browsing-history logging.
-- **Backend API Proxy.** Outbound Gemini API calls are proxied through a secure backend server to protect developer API keys in production.
-
-- **Outbound HTTP allowlist:** the `plover-server` Cloud Run URL (task
-  breakdown), the project's `*.supabase.co` (sign-in), `accounts.google.com`
+- **Outbound HTTP allowlist:** the project's `*.supabase.co` (sign-in), `accounts.google.com`
   (Google OAuth via `launchWebAuthFlow`) and `www.googleapis.com` (Calendar
   API). Fonts and assets are bundled. This is a documented constraint, not a
   runtime-enforced gate.
 - **Never capture keystroke content.** Counts only.
-- **Never upload screenshots** anywhere except (later) Gemini Vision with
-  explicit user consent surfaced in Settings.
+- **Never upload screenshots** anywhere.
 
 ## Scope (current: browser extension MVP, five features)
 
-MVP principle: simple and not reliant on AI. Timer, blocking and focus work
-without a model call; Gemini only suggests steps during task breakdown.
+MVP principle: simple, no AI. Nothing calls a model; the user writes their own
+task steps.
 
 **In the MVP** (`docs/DESIGN.md` §1.5 and §4; planned work is §9 — the desktop
 [mvp-five-features-roadmap](docs/archive/plans/mvp-five-features-roadmap.md) is superseded):
@@ -216,7 +210,7 @@ without a model call; Gemini only suggests steps during task breakdown.
 - Floating buddy on every page (content script, Shadow DOM) plus a toolbar
   popup with the same panel; drag to move, hide per site, hide everywhere,
   auto-hide in fullscreen; animation-state interface with placeholder art
-- Task breakdown: Gemini-suggested steps, fully editable, with a no-AI fallback
+- Task steps: the user writes their own steps in an editable list (or just starts)
 - Pomodoro timer with one self-reported check-in per work block (MV3:
   `chrome.alarms` + stored end timestamps, never a ticking worker)
 - Site/tab blocking built into the extension (`declarativeNetRequest`)
@@ -282,10 +276,10 @@ symptom — grep an error string or symptom and invoke the matching skill:
 | Skill                    | Covers                                                                                                                                                                                                                            |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `plover-pnpm-workspace`  | pnpm `--filter` form, colon-scripts, `--coverage`, `onlyBuiltDependencies`, corepack-vs-corporate-registry                                                                                                                        |
-| `plover-env-and-backend` | `WXT_*` env vars, backend port collision (404 on `/api/decompose`)                                                                                                                                                                |
+| `plover-env-and-backend` | `WXT_*` env vars                                                                                                                                                                |
 | `plover-testing`         | vitest `vi.hoisted`, `noUncheckedIndexedAccess` destructure pattern, no-empty-function in mock classes                                                                                                                            |
 | `plover-git-safety`      | subagent-worktree file tools, concurrent-checkout HEAD swaps, second checkout, PR base-branch                                                                                                                                     |
-| `plover-auth`            | Auth unified on Supabase (Bearer token to `plover-server`); 401 sequencing across repos                                                                                                                                           |
+| `plover-auth`            | Supabase sign-in, gated commands, website handoff                                                                                                                                           |
 | `plover-extension-wxt`   | WXT vitest plugin import path, tsconfig include breaking auto-imports/JSX, `wxt prepare` on first install, no-empty-function in background stub, storage.local access level + state port, fakeBrowser gaps, corepack pnpm timeout |
 | `plover-release`         | Cutting a store release: green-main check, next version, tag push, reading the Release run, store-secret warnings |
 | `plover-ui-styling`     | v8 page styling: links styled as buttons, `<dialog>` default border, ink-filter edge nick |

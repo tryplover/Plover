@@ -1,9 +1,9 @@
+import { createHash } from "node:crypto";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sb = vi.hoisted(() => ({
-  signInWithOAuth: vi.fn(),
-  exchangeCodeForSession: vi.fn(),
+  signInWithIdToken: vi.fn(),
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
   signOut: vi.fn(),
@@ -26,6 +26,7 @@ vi.mock("@supabase/supabase-js", () => ({
 import type { Command } from "@/shared/messages";
 import { registerAuthHandlers } from "@/features/auth/worker";
 import { dispatch } from "@/worker/controller";
+import { enqueue } from "@/worker/queue";
 import { registerTimerHandlers } from "@/features/timer/worker";
 import { getLocal, setLocal } from "@/shared/storage";
 
@@ -58,97 +59,80 @@ afterEach(() => {
 });
 
 describe("auth/google", () => {
-  it("runs the PKCE flow and clears needsSignIn", async () => {
+  function nonceFromAuthUrl(): string {
+    const url = new URL(launchWebAuthFlow.mock.calls[0]?.[0].url as string);
+    return url.searchParams.get("nonce") ?? "";
+  }
+
+  it("signs in with the Google id_token and clears needsSignIn", async () => {
     await setLocal({ needsSignIn: true });
-    sb.signInWithOAuth.mockResolvedValue({
-      data: { url: "https://sb.example/authorize" },
-      error: null,
-    });
-    launchWebAuthFlow.mockResolvedValue(`${REDIRECT}?code=CODE`);
-    sb.exchangeCodeForSession.mockResolvedValue({ error: null });
+    sb.signInWithIdToken.mockResolvedValue({ error: null });
+    launchWebAuthFlow.mockResolvedValue(`${REDIRECT}#id_token=ID_TOKEN`);
 
     const r = await dispatch({ type: "auth/google" });
 
-    expect(r.ok).toBe(true);
-    expect(sb.signInWithOAuth).toHaveBeenCalledWith({
-      provider: "google",
-      options: { redirectTo: REDIRECT, skipBrowserRedirect: true },
-    });
+    expect(r).toEqual({ ok: true });
     expect(launchWebAuthFlow).toHaveBeenCalledWith({
-      url: "https://sb.example/authorize",
+      url: expect.stringContaining(
+        "https://accounts.google.com/o/oauth2/v2/auth?",
+      ),
       interactive: true,
     });
-    expect(sb.exchangeCodeForSession).toHaveBeenCalledWith("CODE");
+    const url = new URL(launchWebAuthFlow.mock.calls[0]?.[0].url as string);
+    expect(url.searchParams.get("response_type")).toBe("id_token");
+    expect(url.searchParams.get("redirect_uri")).toBe(REDIRECT);
+    const args = sb.signInWithIdToken.mock.calls[0]?.[0];
+    expect(args).toMatchObject({ provider: "google", token: "ID_TOKEN" });
+    expect(
+      createHash("sha256")
+        .update(args?.nonce ?? "")
+        .digest("hex"),
+    ).toBe(nonceFromAuthUrl());
     expect(await getLocal("needsSignIn")).toBe(false);
   });
 
-  it("fails when the redirect has no code", async () => {
+  it("fails when the user closes the window (launchWebAuthFlow rejects)", async () => {
     await setLocal({ needsSignIn: true });
-    sb.signInWithOAuth.mockResolvedValue({
-      data: { url: "https://sb.example/authorize" },
-      error: null,
+    launchWebAuthFlow.mockRejectedValue(new Error("user closed window"));
+    expect(await dispatch({ type: "auth/google" })).toEqual({
+      ok: false,
+      error: "Sign-in was cancelled",
     });
-    launchWebAuthFlow.mockResolvedValue(`${REDIRECT}?error=access_denied`);
-
-    const r = await dispatch({ type: "auth/google" });
-
-    expect(r.ok).toBe(false);
-    expect(sb.exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(sb.signInWithIdToken).not.toHaveBeenCalled();
     expect(await getLocal("needsSignIn")).toBe(true);
   });
 
-  it("surfaces Supabase's error_description when the redirect carries one", async () => {
-    sb.signInWithOAuth.mockResolvedValue({
-      data: { url: "https://sb.example/authorize" },
-      error: null,
+  it("fails when the flow returns nothing", async () => {
+    launchWebAuthFlow.mockResolvedValue(undefined);
+    expect(await dispatch({ type: "auth/google" })).toEqual({
+      ok: false,
+      error: "Sign-in was cancelled",
     });
+    expect(sb.signInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it("surfaces Google's error_description when the redirect carries one", async () => {
     launchWebAuthFlow.mockResolvedValue(
       `${REDIRECT}#error=server_error&error_description=Provider+misconfigured`,
     );
-
     expect(await dispatch({ type: "auth/google" })).toEqual({
       ok: false,
       error: "Provider misconfigured",
     });
-    expect(sb.exchangeCodeForSession).not.toHaveBeenCalled();
-  });
-
-  it("fails when the user cancels the flow", async () => {
-    sb.signInWithOAuth.mockResolvedValue({
-      data: { url: "https://sb.example/authorize" },
-      error: null,
-    });
-    launchWebAuthFlow.mockResolvedValue(undefined);
-    expect((await dispatch({ type: "auth/google" })).ok).toBe(false);
-  });
-
-  it("fails when launchWebAuthFlow rejects", async () => {
-    sb.signInWithOAuth.mockResolvedValue({
-      data: { url: "https://sb.example/authorize" },
-      error: null,
-    });
-    launchWebAuthFlow.mockRejectedValue(new Error("user closed window"));
-    expect(await dispatch({ type: "auth/google" })).toEqual({
-      ok: false,
-      error: "user closed window",
-    });
+    expect(sb.signInWithIdToken).not.toHaveBeenCalled();
   });
 
   it("does not block the queue while the interactive flow is pending", async () => {
     await signedIn(true);
     await dispatch({ type: "timer/start" });
     const before = await getLocal("timer");
-    sb.signInWithOAuth.mockResolvedValue({
-      data: { url: "https://sb.example/authorize" },
-      error: null,
-    });
     let finish: (v: string) => void = () => undefined;
     launchWebAuthFlow.mockReturnValue(
       new Promise<string>((r) => {
         finish = r;
       }),
     );
-    sb.exchangeCodeForSession.mockResolvedValue({ error: null });
+    sb.signInWithIdToken.mockResolvedValue({ error: null });
     const pending = dispatch({ type: "auth/google" });
     await vi.waitFor(() => expect(launchWebAuthFlow).toHaveBeenCalled());
 
@@ -160,23 +144,20 @@ describe("auth/google", () => {
     });
     expect((await getLocal("timer")).phase).not.toBe("work");
 
-    finish(`${REDIRECT}?code=CODE`);
+    finish(`${REDIRECT}#id_token=ID_TOKEN`);
     expect((await pending).ok).toBe(true);
   });
 
-  it("surfaces exchange errors", async () => {
-    sb.signInWithOAuth.mockResolvedValue({
-      data: { url: "https://sb.example/authorize" },
-      error: null,
-    });
-    launchWebAuthFlow.mockResolvedValue(`${REDIRECT}?code=CODE`);
-    sb.exchangeCodeForSession.mockResolvedValue({
-      error: { message: "bad code" },
+  it("surfaces signInWithIdToken errors", async () => {
+    launchWebAuthFlow.mockResolvedValue(`${REDIRECT}#id_token=ID_TOKEN`);
+    sb.signInWithIdToken.mockResolvedValue({
+      error: { message: "Unacceptable audience" },
     });
     expect(await dispatch({ type: "auth/google" })).toEqual({
       ok: false,
-      error: "bad code",
+      error: "Unacceptable audience",
     });
+    expect(await getLocal("needsSignIn")).toBe(true);
   });
 });
 
@@ -339,7 +320,6 @@ describe("sign-in gate", () => {
   it.each([
     { type: "focus/set", on: true },
     { type: "blocking/set", on: true },
-    { type: "task/decompose", text: "x" },
     { type: "task/save", task: { id: "t" } },
     { type: "calendar/connect" },
   ] as unknown as Command[])("blocks $type when signed out", async (cmd) => {
@@ -370,6 +350,38 @@ describe("sign-in gate", () => {
     await signedIn(true);
     await setLocal({ needsSignIn: true });
     expect((await dispatch({ type: "timer/start" })).ok).toBe(false);
+  });
+
+  it("serializes needsSignIn write behind in-flight queued work for unqueued gated commands", async () => {
+    let release!: () => void;
+    let entered!: () => void;
+    const ready = new Promise<void>((r) => {
+      entered = r;
+    });
+    const inFlight = enqueue(async () => {
+      entered();
+      await new Promise<void>((r) => {
+        release = r;
+      });
+      await setLocal({ needsSignIn: false });
+    });
+    await ready;
+
+    let settled = false;
+    const pending = dispatch({ type: "calendar/connect" }).then((r) => {
+      settled = true;
+      return r;
+    });
+
+    try {
+      await new Promise((r) => setTimeout(r, 0));
+      expect(settled).toBe(false);
+    } finally {
+      release();
+    }
+    const [, res] = await Promise.all([inFlight, pending]);
+    expect(res).toEqual({ ok: false, error: "not signed in" });
+    expect(await getLocal("needsSignIn")).toBe(true);
   });
 });
 
