@@ -34,10 +34,10 @@ title) hold the brand and the highest-traffic term.
 ## Summary
 
 ```text
-Work next to a cute buddy, not alone. Plover is a little bird that acts as your Pomodoro timer, site blocker and task planner.
+Your cute focus buddy: a little bird that floats on every page with a Pomodoro timer, site blocker and task steps.
 ```
 
-126 characters.
+114 characters.
 
 ## Description
 
@@ -46,7 +46,7 @@ flag. Every claim matches `docs/DESIGN.md`; change this text when a feature it
 names changes.
 
 ```text
-Plover is a cute focus buddy that keeps you company while you work in your browser. Tell it what you need to do and it breaks the job into small steps, runs a Pomodoro timer and blocks the sites that pull you away.
+Plover is a cute focus buddy that keeps you company while you work in your browser. Tell it what you need to do, write a few small steps, and it runs a Pomodoro timer and blocks the sites that pull you away.
 
 PLOVER IS PRIVATE
 • Plover asks for no site access when you install it. You choose where the buddy appears.
@@ -57,7 +57,7 @@ PLOVER IS PRIVATE
 WHAT YOU GET
 
 ✦ Break big tasks into small steps
-Type "Write the intro of my history essay." You get a short, clear plan. Edit or delete any step, or write your own.
+Type "Write the intro of my history essay," then add the small steps in your own words. Reorder, edit or delete any step, or skip steps and just start.
 
 ✦ Pomodoro timer with a gentle check-in
 Work for 25 minutes, rest for 5, and take a 15-minute break after every 4 rounds. Easily editable inside of settings. When a session ends, Plover asks which step you finished, and one click ticks it off.
@@ -96,7 +96,7 @@ subline 28–32 px, one idea per slide, real UI only.
 | # | Headline | Subline | Image | File |
 | --- | --- | --- | --- | --- |
 | 1 | A cute focus buddy for your browser | Small steps, a Pomodoro timer and site blocking. | The popup during a focus block, with the bird peeking over the timer and the task's steps. | `store-assets/screenshot-1-buddy.png` |
-| 2 | Big task? Get small steps. | Plover suggests a plan. You edit every step. | The popup's Now view with **Break it down** and **Just start**. | `store-assets/screenshot-2-steps.png` |
+| 2 | Big task? Write small steps. | Add your own steps, tick them off as you go. | The popup's Now view with **Add steps** and **Just start**. | `store-assets/screenshot-2-steps.png` |
 | 3 | Distractions? Blocked. | One switch starts the timer and stops the sites you pick. | The blocked page: **Back to work**, **Turn blocking off**, **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
 | 4 | See what you got done. | Focus time and finished tasks, kept on your device. | The History page's stats and last seven days. | `store-assets/screenshot-4-history.png` |
 | 5 | Private by design | Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc. | The Settings page. | `store-assets/screenshot-5-private.png` |
@@ -129,7 +129,7 @@ look at the suggestions and the user counts of the top results.
 | ADHD focus | Medium | Medium | Description (once) |
 
 Plover's fastest wins are "cute", "buddy" and "body double": no large timer or
-blocker shows a character on the page or breaks tasks into steps.
+blocker shows a character on the page next to your task steps.
 
 **Rules:** never name a competitor in the listing (store keyword-spam policy).
 "Pomodoro" is a registered trademark; many listings use it, but it is a known

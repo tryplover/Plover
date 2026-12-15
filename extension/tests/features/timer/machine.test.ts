@@ -275,6 +275,14 @@ describe("pause and resume", () => {
     const resumed = resumeTimer(paused, T0 + 36 * MIN).state;
     expect(resumed.phaseEndsAt).toBe(T0 + 40 * MIN);
   });
+
+  it("does not move phaseEndsAt backward when the clock jumps backward while paused", () => {
+    const { state } = startTimer(config, T0);
+    const paused = pauseTimer(state, T0 + 5 * MIN).state;
+    const resumed = resumeTimer(paused, T0 + 2 * MIN).state;
+    expect(resumed.pausedAt).toBeNull();
+    expect(resumed.phaseEndsAt).toBe(paused.phaseEndsAt);
+  });
 });
 
 describe("skipPhase", () => {

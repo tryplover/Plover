@@ -225,6 +225,60 @@ describe("calendar-refresh", () => {
     expect(await getLocal("calendarConnected")).toBe(true);
     expect((await getLocal("calendar")).events).toHaveLength(1);
   });
+
+  it("does not wipe a newly completed connect when a stale refresh disconnects", async () => {
+    await connected();
+    let finishStale: (r: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((r) => {
+        finishStale = r;
+      }),
+    );
+
+    const refreshing = fireAlarm("calendar-refresh");
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    launchWebAuthFlow.mockResolvedValueOnce(redirectWith("fresh-tok"));
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ items: [apiEvent("b", "Fresh", T0 + 20 * MIN)] }),
+    );
+    expect(await dispatch({ type: "calendar/connect" })).toEqual({ ok: true });
+
+    launchWebAuthFlow.mockRejectedValueOnce(new Error("interaction required"));
+    finishStale(new Response("no", { status: 401 }));
+    await refreshing;
+
+    expect(await getLocal("calendarConnected")).toBe(true);
+    expect(await sessionToken()).toMatchObject({ accessToken: "fresh-tok" });
+    expect((await getLocal("calendar")).events[0]?.id).toBe("b");
+  });
+
+  it("does not wipe a newly completed connect when a stale silent re-auth fails", async () => {
+    await connected(60);
+    vi.setSystemTime(T0 + 10 * MIN);
+    let failSilent: (e: Error) => void = () => undefined;
+    launchWebAuthFlow.mockReturnValueOnce(
+      new Promise<string>((_, reject) => {
+        failSilent = reject;
+      }),
+    );
+
+    const refreshing = fireAlarm("calendar-refresh");
+    await vi.waitFor(() => expect(launchWebAuthFlow).toHaveBeenCalledTimes(1));
+
+    launchWebAuthFlow.mockResolvedValueOnce(redirectWith("fresh-tok"));
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ items: [apiEvent("c", "Fresh", T0 + 20 * MIN)] }),
+    );
+    expect(await dispatch({ type: "calendar/connect" })).toEqual({ ok: true });
+
+    failSilent(new Error("interaction required"));
+    await refreshing;
+
+    expect(await getLocal("calendarConnected")).toBe(true);
+    expect(await sessionToken()).toMatchObject({ accessToken: "fresh-tok" });
+    expect((await getLocal("calendar")).events[0]?.id).toBe("c");
+  });
 });
 
 describe("calendar/disconnect", () => {
@@ -278,6 +332,16 @@ describe("heads-up", () => {
     const t = await getLocal("transient");
     expect(t.nudgeText).toBe("Stand-up starts in 5 min");
     expect(t.nudgeUntil).toBe(T0 + 16 * MIN);
+  });
+
+  it("shows time remaining when the five-minute alert fires three minutes late", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await connectWithEvent(20 * MIN);
+    vi.setSystemTime(T0 + 18 * MIN);
+    await fireAlarm("calendar-headsup");
+    expect((await getLocal("transient")).nudgeText).toBe(
+      "Stand-up starts in 2 min",
+    );
   });
 
   it("uses the heads-up lead from settings", async () => {
@@ -348,6 +412,62 @@ describe("heads-up", () => {
     expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined();
     await connectWithEvent(0, true);
     expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined();
+  });
+
+  it("does not nudge for a far-future event when the alarm fires late, and reschedules for it", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
+    respondWith([
+      apiEvent("a", "Morning Stand-up", T0 + 20 * MIN),
+      apiEvent("b", "Afternoon Sync", T0 + 260 * MIN),
+    ]);
+    await dispatch({ type: "calendar/connect" });
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 15 * MIN);
+
+    // Alarm fires late after Event A has already started (Event B is 4 hours away)
+    vi.setSystemTime(T0 + 20 * MIN);
+    await fireAlarm("calendar-headsup");
+    expect((await getLocal("transient")).nudgeText).toBeNull();
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 255 * MIN);
+  });
+
+  it("skips an event already inside the heads-up window and schedules the next one", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
+    respondWith([
+      apiEvent("a", "Soon", T0 + 2 * MIN),
+      apiEvent("b", "Next", T0 + 10 * MIN),
+    ]);
+    await dispatch({ type: "calendar/connect" });
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 5 * MIN);
+  });
+
+  it("nudges for the current event and schedules the next heads-up alarm", async () => {
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
+    respondWith([
+      apiEvent("a", "First", T0 + 20 * MIN),
+      apiEvent("b", "Second", T0 + 50 * MIN),
+    ]);
+    await dispatch({ type: "calendar/connect" });
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 15 * MIN);
+
+    vi.setSystemTime(T0 + 15 * MIN);
+    await fireAlarm("calendar-headsup");
+    expect((await getLocal("transient")).nudgeText).toBe(
+      "First starts in 5 min",
+    );
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 45 * MIN);
   });
 });
 

@@ -317,6 +317,27 @@ describe("focus mode", () => {
 });
 
 describe("manual blocking", () => {
+  it("preserves manual rules across focus sessions until explicitly disabled", async () => {
+    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
+    await reconcileFocus();
+    await dispatch({ type: "focus/set", on: false });
+    expect(await getLocal("blockingOn")).toBe(true);
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "timer/stop" });
+    expect(await getLocal("blockingOn")).toBe(true);
+    expect(installed).toHaveLength(2);
+    await dispatch({ type: "blocking/set", on: false });
+    expect(installed).toHaveLength(0);
+  });
+
+  it("repeated focus starts do not turn temporary rules into manual rules", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "focus/set", on: false });
+    expect(await getLocal("blockingOn")).toBe(false);
+  });
+
   it("works without a timer", async () => {
     await dispatch({ type: "blocking/set", on: true });
     expect(await getLocal("blockingOn")).toBe(true);
@@ -353,5 +374,13 @@ describe("manual blocking", () => {
     await updateSettings({ blocklist: ["twitter.com"] });
     await new Promise((r) => setTimeout(r, 20));
     expect(updateDynamicRules).not.toHaveBeenCalled();
+  });
+
+  it("stays on when a timer stops while focus mode is off", async () => {
+    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "timer/start" });
+    await dispatch({ type: "timer/stop" });
+    expect(await getLocal("blockingOn")).toBe(true);
+    expect(installed).toHaveLength(2);
   });
 });

@@ -1,26 +1,19 @@
 ---
 name: plover-env-and-backend
-description: Use when task breakdown from the extension fails with "Server responded with status 404" against a local plover-server, or the extension talks to the wrong backend port, or when adding/moving WXT_* env var reads in extension/.
+description: Use when adding/moving WXT_* env var reads in extension/, when a build is missing Supabase or Google client values, or when someone proposes calling plover-server (AI) from the extension again.
 ---
 
-# Plover env and backend URL wiring
+# Plover env vars and the (paused) backend
 
 ## Overview
 
-The extension reads `WXT_*` vars from `extension/.env` (see `extension/.env.example`); `WXT_PLOVER_BACKEND_URL` is the `plover-server` base URL.
+The extension reads `WXT_*` vars from `extension/.env` (see `extension/.env.example`): `WXT_SUPABASE_URL`, `WXT_SUPABASE_ANON_KEY`, `WXT_GOOGLE_CLIENT_ID`. WXT bakes them in at build time, so restart `pnpm dev` after editing `.env`.
+
+AI step suggestions and the `plover-server` call were removed on 2026-12-09 (compute cost), together with `WXT_PLOVER_BACKEND_URL` and the `task/decompose` command. The extension makes no Plover-backend calls today.
 
 ## Quick reference
 
-| Symptom / error                                                                     | Fix                                                                                                                                                     |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task breakdown fails with `Server responded with status 404` against a local server | Port 3000 is occupied by another local service; move `plover-server` to another port and set `WXT_PLOVER_BACKEND_URL` to match, then restart `pnpm dev` |
-
-## Details
-
-### Port 3000 collisions break task breakdown
-
-**Symptom:** `POST /api/decompose` fails with `Server responded with status 404`.
-
-**Root cause:** `plover-server` defaults to port `3000`. If another local service (e.g. a Next.js dev server) already occupies it, requests hit the other service and return 404.
-
-**Fix:** Set `PORT=3001` (or another free port) in the `plover-server` checkout's `.env`, set `WXT_PLOVER_BACKEND_URL=http://localhost:3001` in `extension/.env`, and restart both. WXT bakes `WXT_*` vars at build time, so restart `pnpm dev` after editing `extension/.env`.
+| Symptom / error                                              | Fix                                                                                                                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edited `extension/.env` but the running extension ignores it | WXT bakes `WXT_*` vars at build time; restart `pnpm dev` (or rebuild).                                                                                              |
+| Asked to bring back AI or any `plover-server` call           | It is a design change: re-add the host to DESIGN §6 and the CLAUDE.md allowlist, un-pause DESIGN §7, add the env var to `.env.example`, `ci.yml` and `release.yml`. |

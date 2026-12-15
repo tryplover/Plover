@@ -65,6 +65,19 @@ export function nextUpcoming(
   return events.find((e) => !e.allDay && e.start > nowMs) ?? null;
 }
 
+export function nextHeadsUpEvent(
+  events: CalendarEvent[],
+  nowMs: number,
+  headsUpMs: number,
+): CalendarEvent | null {
+  let earliest: CalendarEvent | null = null;
+  for (const e of events) {
+    if (e.allDay || e.start - headsUpMs <= nowMs) continue;
+    if (!earliest || e.start < earliest.start) earliest = e;
+  }
+  return earliest;
+}
+
 export function breakRunsInto(
   events: CalendarEvent[],
   breakStartedAt: number,
