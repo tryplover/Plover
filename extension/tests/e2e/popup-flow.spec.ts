@@ -74,9 +74,7 @@ test("popup: start, pause, skip, mark done, undo", async ({
   await p.getByRole("button", { name: "Undo" }).first().click();
   await expect(p.getByText("Your tasks")).toBeVisible();
   await expect(p.getByText(title).first()).toBeVisible();
-  await expect(
-    p.getByRole("button", { name: `Resume ${title}` }),
-  ).toBeFocused();
+  await expect(p.getByRole("button", { name: `Start ${title}` })).toBeFocused();
   await expect(p.locator(".plover-sr")).toHaveText(`Restored “${title}”.`);
 });
 
@@ -173,7 +171,7 @@ test("popup: repeated Undo of the same task is announced each time", async ({
     await p.getByRole("button", { name: "Undo" }).click();
     await expect(status).toHaveText(message);
     await expect(
-      p.getByRole("button", { name: "Resume Plan the science fair project" }),
+      p.getByRole("button", { name: "Start Plan the science fair project" }),
     ).toBeFocused();
   }
   const seen = await p.evaluate(
@@ -184,7 +182,7 @@ test("popup: repeated Undo of the same task is announced each time", async ({
   expect(changes).toContain("");
 });
 
-test("popup: Just start begins a block with the title only", async ({
+test("popup: Start 25 min begins a block with the title only", async ({
   context,
   extensionId,
   serviceWorker,
@@ -195,11 +193,11 @@ test("popup: Just start begins a block with the title only", async ({
   await p.setViewportSize({ width: 420, height: 720 });
   await p.goto(`chrome-extension://${extensionId}/popup.html`);
   const input = p.getByRole("textbox", { name: "What are you working on?" });
-  await p.getByRole("button", { name: "Just start" }).click();
+  await p.getByRole("button", { name: "Start 25 min" }).click();
   await expect(p.getByText("Type what you're working on first.")).toBeVisible();
   await expect(input).toBeFocused();
   await input.fill("Read the paper");
-  await p.getByRole("button", { name: "Just start" }).click();
+  await p.getByRole("button", { name: "Start 25 min" }).click();
   await expect(
     p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
   ).toBeVisible();

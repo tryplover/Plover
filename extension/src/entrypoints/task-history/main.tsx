@@ -9,14 +9,18 @@ import { Room } from "@/ui/components/Room";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { tabKeyTarget } from "@/ui/tab-keys";
 import { applyStoredTheme } from "@/ui/theme";
+import { Insights } from "./Insights";
 import { StatsTab } from "./stats-tab";
 import { TasksTab } from "./tasks-tab";
 import "@/ui/base.css";
 import "./task-history.css";
 
-type Tab = "stats" | "tasks";
+type Tab = "stats" | "tasks" | "insights";
 
-const TABS: readonly Tab[] = ["stats", "tasks"];
+const TABS: readonly Tab[] =
+  import.meta.env.WXT_PRO_PREVIEW === "true"
+    ? ["stats", "tasks", "insights"]
+    : ["stats", "tasks"];
 
 const FLOOR_Y = 118;
 
@@ -112,14 +116,18 @@ function History() {
                   onClick={() => setTab(value)}
                   onKeyDown={(e) => onTabKeyDown(e, value)}
                 >
-                  {value === "stats" ? "Stats" : "Tasks"}
+                  {value === "stats"
+                    ? "Stats"
+                    : value === "tasks"
+                      ? "Tasks"
+                      : "Insights"}
                 </button>
               ))}
             </div>
           }
         >
           <header className="history-header">
-            <p className="plover-eyebrow">History</p>
+            <p className="plover-eyebrow">History · All time</p>
             <h1 className="plover-page-title">What you've done</h1>
             <p className="history-summary">
               {`${plural(totals.tasksDone, "task")} finished · ${plural(totals.pomodoros, "focus block")} · ${formatDuration(totals.focusMs)} focused`}
@@ -131,7 +139,13 @@ function History() {
             id="history-panel"
             aria-labelledby={`tab-${tab}`}
           >
-            {tab === "stats" ? (
+            {tab === "insights" ? (
+              <Insights
+                sessions={local.sessions}
+                tasks={local.tasks}
+                now={now}
+              />
+            ) : tab === "stats" ? (
               <StatsTab
                 sessions={local.sessions}
                 tasks={local.tasks}

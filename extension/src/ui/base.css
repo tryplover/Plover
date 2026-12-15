@@ -564,33 +564,10 @@ button.plover-chip {
   min-height: var(--size-control);
 }
 .plover-blocklist li > span {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
   min-width: 0;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 4px 16px 4px 30px;
-  border: 3px solid var(--color-border-control);
-  border-radius: 9px 15px 15px 9px;
-  background: var(--color-bg-plank);
-  color: var(--color-text-plank);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
   overflow-wrap: anywhere;
-}
-.plover-blocklist li > span::before {
-  content: "";
-  position: absolute;
-  left: 11px;
-  top: 50%;
-  width: 9px;
-  height: 9px;
-  margin-top: -4.5px;
-  border-radius: 50%;
-  background: var(--color-bg-surface);
-  box-shadow: 0 0 0 2px var(--color-border-control);
+  color: var(--color-text-primary);
+  font-weight: 700;
 }
 .plover-blocklist .plover-btn-secondary {
   flex: none;
