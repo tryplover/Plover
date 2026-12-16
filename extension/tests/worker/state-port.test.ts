@@ -166,34 +166,36 @@ describe("registerStatePort", () => {
   });
 
   it("re-posts when a nudge window expires so the blob calms down", async () => {
-    await fakeBrowser.storage.local.set({
-      transient: {
-        ...DEFAULT_LOCAL.transient,
-        nudgeText: "Still on it?",
-        nudgeUntil: Date.now() + 300,
-      },
-    });
-    registerStatePort();
-    const { port, posted } = connect();
-    onConnect(port as unknown as chrome.runtime.Port);
-    await vi.waitFor(() => expect(posted).toHaveLength(1));
-    expect((posted[0] as { buddyState: string }).buddyState).toBe("nudging");
-    // A timer can fire a moment before Date.now() passes nudgeUntil, which
-    // re-posts "nudging" once more before the calm snapshot.
-    await vi.waitFor(
-      () =>
-        expect(posted.at(-1)).toEqual({
-          buddyState: "idle",
-          nudgeText: null,
-          checkInPending: false,
-          awaitingStart: false,
-          dragHintSeen: false,
-          clock: null,
-        }),
-      { timeout: 2000 },
-    );
-    for (const snap of posted.slice(0, -1))
-      expect((snap as { buddyState: string }).buddyState).toBe("nudging");
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1_000_000);
+      await fakeBrowser.storage.local.set({
+        transient: {
+          ...DEFAULT_LOCAL.transient,
+          nudgeText: "Still on it?",
+          nudgeUntil: 1_000_300,
+        },
+      });
+      registerStatePort();
+      const { port, posted } = connect();
+      onConnect(port as unknown as chrome.runtime.Port);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(posted).toHaveLength(1);
+      expect((posted[0] as { buddyState: string }).buddyState).toBe("nudging");
+
+      await vi.advanceTimersByTimeAsync(300);
+      expect(posted).toHaveLength(2);
+      expect(posted[1]).toEqual({
+        buddyState: "idle",
+        nudgeText: null,
+        checkInPending: false,
+        awaitingStart: false,
+        dragHintSeen: false,
+        clock: null,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ignores ports with other names", async () => {
