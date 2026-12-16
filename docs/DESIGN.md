@@ -549,5 +549,5 @@ Users can stop a running watch after sign-out or a change of build.
 Select an open task or leave the stopwatch unassigned. Stop saves one
 local work session with the original task title after at least one second
 of active time. Stopwatch time contributes to focus totals and task time.
-It does not increase Pomodoro or Pomodoro cycle counts. The CSV phase for
+It does not increase Pomodoro, Pomodoro cycle or "By task" block counts; a task with only stopwatch time shows its time alone. The CSV phase for
 these sessions is `stopwatch`.
