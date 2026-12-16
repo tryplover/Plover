@@ -166,7 +166,7 @@ test("blocking view keeps the controls in view", async ({
     p.getByRole("textbox", { name: "Add a site to block" }),
   ).toBeInViewport({ ratio: 1 });
   await expect(
-    p.getByRole("checkbox", { name: "Block sites now" }),
+    p.getByRole("switch", { name: "Block sites now" }),
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(p, "blocking-empty");
 
@@ -182,7 +182,7 @@ test("blocking view keeps the controls in view", async ({
     p.getByRole("textbox", { name: "Add a site to block" }),
   ).toBeInViewport({ ratio: 1 });
   await expect(
-    p.getByRole("checkbox", { name: "Block sites now" }),
+    p.getByRole("switch", { name: "Block sites now" }),
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(p, "blocking-12");
 });
