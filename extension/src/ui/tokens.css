@@ -36,6 +36,7 @@
   --color-progress-fill: light-dark(#6a8472, #a8c9b3);
   --color-phase-focus: light-dark(#506a5b, #a8c9b3);
   --color-ring-fill: light-dark(#93a898, #a8c9b3);
+  --color-ring-track: light-dark(#e6dece, #4e5b4d);
   --color-text-on-brand: light-dark(#3f4e44, #f3eee1);
   --color-status-error: light-dark(#9a453c, #e7b6ae);
   --color-focus: light-dark(#3f4e44, #f3eee1);
