@@ -185,8 +185,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--color-bg-quiet);
-  color: var(--color-text-primary);
+  background: #fff;
+  color: #000;
   font-size: 15px;
 }
 .welcome-site__name {

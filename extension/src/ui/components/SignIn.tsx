@@ -1,7 +1,13 @@
-import { useState, type ElementType, type FormEvent } from "react";
+import {
+  useState,
+  type ElementType,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { browser } from "wxt/browser";
 import { CONNECT_URL } from "@/shared/links";
 import { sendCommand, type CommandResult } from "@/shared/messages";
+import { tabKeyTarget } from "@/ui/tab-keys";
 import "./SignIn.css";
 
 type Mode = "signIn" | "signUp";
@@ -72,6 +78,16 @@ export function SignIn({
     setNotice(null);
   }
 
+  function onTabKey(e: KeyboardEvent<HTMLButtonElement>) {
+    const next = tabKeyTarget(e.key, MODES.indexOf(mode), MODES.length);
+    const target = next === null ? undefined : MODES[next];
+    if (!target) return;
+    e.preventDefault();
+    pick(target);
+    const tabs = e.currentTarget.parentElement?.children;
+    (tabs?.[next ?? 0] as HTMLElement | undefined)?.focus();
+  }
+
   return (
     <div className="signin">
       <div className="signin-switch" role="tablist" aria-label="Account">
@@ -81,8 +97,10 @@ export function SignIn({
             type="button"
             role="tab"
             aria-selected={mode === m}
+            tabIndex={mode === m ? 0 : -1}
             className="signin-tab"
             onClick={() => pick(m)}
+            onKeyDown={onTabKey}
           >
             {COPY[m].action}
           </button>

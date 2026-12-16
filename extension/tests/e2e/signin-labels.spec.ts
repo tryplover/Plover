@@ -31,4 +31,11 @@ test("sign-in fields keep their names after entry and switching to create accoun
   await expect(email).toHaveAccessibleName("Email");
   await expect(password).toHaveAccessibleName("Password");
   await expect(email).toHaveValue("reader@example.com");
+
+  await popup.getByRole("tab", { name: "Create account" }).press("ArrowRight");
+  await expect(popup.getByRole("tab", { name: "Sign in" })).toBeFocused();
+  await expect(popup.getByRole("tab", { name: "Sign in" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
