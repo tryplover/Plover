@@ -355,16 +355,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           />
         </div>
       )}
-      {showSignIn && (
-        <>
-          <h2 className="plover-task signin-hello">Hi, I'm Plover.</h2>
-          <p className="signin-muted">
-            Sign in and I'll help you break down tasks, time your focus and
-            block distractions.
-          </p>
-          <SignIn />
-        </>
-      )}
+      {showSignIn && <SignIn />}
       {local.needsSignIn && !idle && (
         <div className="plover-banner">
           <button
@@ -374,7 +365,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           >
             Sign in again
           </button>
-          {reauth && <SignIn />}
+          {reauth && <SignIn intro={false} />}
         </div>
       )}
       <CalendarNext

@@ -21,8 +21,11 @@ context, conventions, and known footguns.
    the code yourself in this session. First write an implementation plan to
    `docs/plans/<short-kebab-name>.md` (use the `writing-plans` skill), then
    dispatch subagents to implement it (`subagent-driven-development` /
-   `executing-plans`). Default implementation subagents to **Haiku**; escalate
-   to Sonnet/Opus only when a task is genuinely tricky. Trivial edits (typos,
+   `executing-plans`). Default implementation subagents to **Sonnet at medium
+   effort**. Pick per task: Haiku for tightly specified, mechanical work (named
+   files, exact changes, a clear check); Opus at high effort for vague,
+   cross-cutting or subtle work, or after a Sonnet attempt failed. Name the
+   model you picked and why. Trivial edits (typos,
    one-line fixes, doc tweaks) may be made directly. The orchestrating session
    stays focused on design, dispatch, and review.
 4. **Verify before claiming.** Run `pnpm typecheck && pnpm lint && pnpm test`
@@ -36,7 +39,7 @@ context, conventions, and known footguns.
 For any non-trivial changes, follow this structured cycle:
 
 - **Write the plan** → Create a plan under `docs/plans/<name>.md` covering context, file-by-file changes, reuse of existing utilities, and verification steps. Use the `writing-plans` skill.
-- **Delegate implementation** → Dispatch Haiku subagent(s) (or Sonnet/Opus for tricky tasks) to implement the plan, using one agent per independent task. Use the `subagent-driven-development` / `executing-plans` flow.
+- **Delegate implementation** → Dispatch Sonnet-medium subagent(s) (Haiku for tightly specified tasks, Opus for vague or subtle ones) to implement the plan, using one agent per independent task. Use the `subagent-driven-development` / `executing-plans` flow.
 - **Review + verify** → The orchestrator reviews the subagent diffs and runs `pnpm typecheck && pnpm lint && pnpm test` before claiming completion.
 
 Note: `docs/plans/` contains _generated implementation plans_ used as input to subagents. They are short-lived: delete a plan in the PR that finishes its work, and move anything worth keeping into `docs/DESIGN.md`.
@@ -125,6 +128,7 @@ invent art.
 │   ├── RUNNING.md, RELEASING.md    # run locally; cut a store release
 │   ├── plans/                      # generated implementation plans (input to subagents)
 │   ├── DESIGN.md                   # the design doc (authoritative): product, architecture, features, planned
+│   ├── ROADMAP.md                  # status: open PRs, next steps, owner decisions (edit it; no new catch-up files)
 │   └── archive/                    # desktop-era plans and specs, history only
 ├── reports/, research_notes/       # background research (progress visibility, competitors)
 └── extension/                      # Chromium MV3 extension (WXT + React), the product

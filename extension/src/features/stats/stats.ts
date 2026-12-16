@@ -161,18 +161,19 @@ export function focusByTask(
   for (const s of sessions) {
     if (s.phase !== "work") continue;
     if (s.startedAt < dayStart || s.startedAt >= dayEnd) continue;
+    const block = s.mode === "stopwatch" ? 0 : 1;
     const g = groups.get(s.taskId);
     if (!g) {
       groups.set(s.taskId, {
         taskId: s.taskId,
         focusMs: focusMs(s),
-        blocks: 1,
+        blocks: block,
         latest: s,
       });
       continue;
     }
     g.focusMs += focusMs(s);
-    g.blocks += 1;
+    g.blocks += block;
     if (s.startedAt >= g.latest.startedAt) g.latest = s;
   }
   return [...groups.values()]

@@ -4,8 +4,10 @@
   cursor: grab;
   touch-action: none;
 }
-.plover-buddy canvas {
+.plover-buddy canvas,
+.plover-buddy img {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
