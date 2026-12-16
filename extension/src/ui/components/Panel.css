@@ -151,10 +151,6 @@ body:has(> #root > .plover-surface-popup) {
 .plover-breakdown .plover-row:has(> .plover-btn-brand) button {
   padding-inline: 12px;
 }
-.plover-surface-popup .plover-card-fill:has(.plover-steps-active) {
-  padding-block: var(--space-2);
-  gap: var(--space-1);
-}
 .plover-steps-active > .plover-step {
   flex-shrink: 0;
 }
