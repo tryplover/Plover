@@ -326,7 +326,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
                 aria-pressed={!showWatch}
                 onClick={() => setWatchMode(false)}
               >
-                Pomodoro
+                Timer
               </button>
               <button
                 type="button"
