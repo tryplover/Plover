@@ -138,6 +138,16 @@ body:has(> #root > .plover-surface-popup) {
     transparent
   );
 }
+.plover-steps-active.plover-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-secondary) transparent;
+}
+.plover-step-current label {
+  font-weight: 800;
+}
+.plover-breakdown .plover-row:has(> .plover-btn-brand) button {
+  padding-inline: 12px;
+}
 .plover-steps-active > .plover-step {
   flex-shrink: 0;
 }
@@ -479,16 +489,8 @@ body:has(> #root > .plover-surface-popup) {
   flex-direction: column;
   gap: var(--space-2);
 }
-.plover-saved-task {
-  border: 1px solid var(--color-border-decorative);
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-}
-.plover-saved-task:hover {
-  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
-}
-.plover-saved-task .plover-saved-row:hover {
-  background: transparent;
+.plover-saved-task + .plover-saved-task {
+  border-top: 2px dashed var(--color-border-decorative);
 }
 .plover-saved-row {
   display: flex;
@@ -497,7 +499,7 @@ body:has(> #root > .plover-surface-popup) {
   gap: 12px;
   box-sizing: border-box;
   min-height: 48px;
-  padding: 12px;
+  padding: 8px 4px;
   border-radius: var(--radius-control);
 }
 .plover-saved-row:hover {
@@ -550,7 +552,7 @@ body:has(> #root > .plover-surface-popup) {
 @container (max-width: 340px) {
   .plover-saved-row {
     flex-wrap: wrap;
-    row-gap: 12px;
+    row-gap: 6px;
   }
   .plover-saved-text {
     flex-basis: 100%;

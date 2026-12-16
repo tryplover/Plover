@@ -131,7 +131,7 @@ test("tasks view scrolls its list inside the card", async ({
   await open(p, extensionId);
   await p.getByRole("tab", { name: "Tasks" }).click();
   await expect(p.getByText(/^Your tasks/)).toBeInViewport({ ratio: 1 });
-  const last = p.getByRole("button", { name: "Resume Saved task number 8" });
+  const last = p.getByRole("button", { name: "Start Saved task number 8" });
   await expect(last).not.toBeInViewport();
   await expectNoPageScroll(p, "tasks");
   await last.scrollIntoViewIfNeeded();

@@ -3,7 +3,6 @@ import type { KeyboardEvent } from "react";
 import { firstOpenStep } from "@/features/tasks/active-step";
 import { sendCommand } from "@/shared/messages";
 import type { Task } from "@/shared/types";
-import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 
 function onKeyDown(e: KeyboardEvent<HTMLUListElement>) {
   if (e.key === "Enter") {
@@ -37,8 +36,7 @@ function onKeyDown(e: KeyboardEvent<HTMLUListElement>) {
 export function ActiveSteps({ task }: { task: Task }) {
   const nowRef = useRef<HTMLLIElement>(null);
   const currentId = firstOpenStep(task)?.id;
-  const { ref: listRef, className: edgeClass } =
-    useScrollEdges<HTMLUListElement>(`${currentId}:${task.steps.length}`);
+  const listRef = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
@@ -46,10 +44,8 @@ export function ActiveSteps({ task }: { task: Task }) {
       const now = nowRef.current;
       if (!now) return;
       // Not scrollIntoView: it would also scroll the page around the list.
-      // FADE keeps the row clear of the 24px edge fades.
-      const FADE = 24;
-      const top = now.offsetTop - FADE;
-      const bottom = now.offsetTop + now.offsetHeight + FADE;
+      const top = now.offsetTop;
+      const bottom = now.offsetTop + now.offsetHeight;
       if (top < list.scrollTop) list.scrollTop = top;
       else if (bottom > list.scrollTop + list.clientHeight)
         list.scrollTop = Math.min(top, bottom - list.clientHeight);
@@ -64,7 +60,7 @@ export function ActiveSteps({ task }: { task: Task }) {
   return (
     <ul
       ref={listRef}
-      className={"plover-steps plover-steps-active plover-scroll" + edgeClass}
+      className="plover-steps plover-steps-active plover-scroll"
       onKeyDown={onKeyDown}
     >
       {task.steps.map((s) => {

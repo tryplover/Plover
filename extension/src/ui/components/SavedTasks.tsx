@@ -73,6 +73,7 @@ export function SavedTasks({
       >
         {open.map((task) => {
           const stepsDone = task.steps.filter((s) => s.done).length;
+          const action = task.parked ? "Resume" : "Start";
           const caption = savedTaskCaption(task, blocksPerLongBreak, now);
           return (
             <div
@@ -110,11 +111,11 @@ export function SavedTasks({
                     <button
                       type="button"
                       className="plover-btn-compact"
-                      aria-label={`Resume ${task.title}`}
+                      aria-label={`${action} ${task.title}`}
                       data-focus-target={`resume-${task.id}`}
                       onClick={() => tryResume(task)}
                     >
-                      Resume
+                      {action}
                     </button>
                     <button
                       ref={(el) => {

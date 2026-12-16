@@ -38,6 +38,7 @@ ode_modules`. To clean up such a copy, delete the junctions without recursion (P
 | `git checkout --ours <file>` after `git apply --3way` reports conflicts, and edits from the same patch vanish | `--ours` resets the whole file to the index, so it also drops the patch's hunks that applied cleanly in that file. Re-apply those hunks by hand. Do not use `--ours` or `--theirs` on a file that the patch also changed cleanly |
 | `gh pr create` exits with code 4 and prints nothing | The PR may still have been created. Run `gh pr list --head <branch> --state all` before retrying, or you open a duplicate |
 | On Windows, right after a commit (lint-staged ran prettier), `git status` still shows the committed files as modified and `git rebase` fails with "cannot rebase: You have unstaged changes" | The leftover diff is CRLF/LF only: confirm with `git diff --ignore-cr-at-eol --stat` (empty output), then `git checkout -- <paths>` and rebase. Don't stash it or make a second commit |
+| Splitting a stacked PR's non-paywall hunks onto `main` | `git diff origin/<parent>...origin/<pr> -- <paths> > x.patch` for the popup/UI paths only, check `git diff --stat origin/<parent> origin/main -- <paths>` is empty for them, then `git apply --3way x.patch` on a branch cut from `origin/main`. Review the result for helpers the PR imported from plan-only modules (e.g. `dayOffset` from `features/stats/insights`) and move them into a main-side module; hand-port files where main differs (here `popup-no-scroll.spec.ts`, `Panel.css` padding) |
 
 ## Details
 
