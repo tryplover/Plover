@@ -177,7 +177,7 @@ float partId(vec3 p){
 // March a neighbouring ray, starting a little before the main hit. Returns (depth, part id); id 0 = miss.
 vec2 marchId(vec3 ro, float t0){
   float t=t0;
-  for(int i=0;i<56;i++){
+  for(int i=0;i<40;i++){
     vec3 q=ro+vec3(0.,0.,-1.)*t;
     float d=map(q);
     if(d<.001) return vec2(t,partId(q));
@@ -193,7 +193,7 @@ void main(){
   vec3 ro=vec3(uv,6.), rd=vec3(0.,0.,-1.);
   float t=0., md=1e9, tm=0.;
   bool hit=false;
-  for(int i=0;i<150;i++){
+  for(int i=0;i<96;i++){
     float d=map(ro+rd*t);
     if(d<md){md=d;tm=t;}
     if(d<.001){hit=true;break;}
