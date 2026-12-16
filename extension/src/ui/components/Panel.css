@@ -732,3 +732,9 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup .plover-idle:not([hidden]) {
   gap: 10px;
 }
+.plover-surface-popup
+  .plover-view:has(.signin)
+  .plover-buddy-large
+  .plover-buddy {
+  width: 76px;
+}

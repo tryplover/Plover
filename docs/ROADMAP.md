@@ -111,7 +111,8 @@ To do:
 
 1. **Stripe test prices:** owner tests on 2026-12-17 (§3 step 4).
 2. **Issues waiting on a yes/no (later, not for 0.4.0):** #617 blocked-site attempts in History, #618
-   buddy bond, #623 new-tab companion, #646 shorter onboarding.
+   buddy bond, #623 new-tab companion. (#646 shorter onboarding: three-step welcome
+   built in the onboarding-revamp PR; the step motion follows.)
 3. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
    in the Web Store dashboard (the toolbar icon is already merged).
 
