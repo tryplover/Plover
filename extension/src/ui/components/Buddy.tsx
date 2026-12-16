@@ -91,6 +91,7 @@ export function Buddy({
           )}
           alt=""
           aria-hidden="true"
+          draggable={false}
         />
       ) : (
         <canvas key={placement} ref={canvasRef} aria-hidden="true" />
