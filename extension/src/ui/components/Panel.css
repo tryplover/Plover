@@ -58,10 +58,13 @@ body:has(> #root > .plover-surface-popup) {
   gap: 8px;
 }
 .plover-surface-popup .plover-run {
-  padding-top: 58px;
+  padding-top: 50px;
 }
 .plover-surface-popup .plover-peek {
-  top: -26px;
+  top: -34px;
+}
+.plover-surface-popup .plover-steps-active > .plover-step {
+  min-height: 32px;
 }
 .plover-surface-popup .plover-card-fill > .plover-scroll {
   flex-shrink: 1;
@@ -748,4 +751,25 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-popup .plover-idle:not([hidden]) {
   gap: 10px;
+}
+.plover-card > .plover-steps-more {
+  position: relative;
+  align-self: flex-start;
+  flex-shrink: 0;
+  margin-top: -4px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  line-height: 16px;
+}
+.plover-steps-more::before {
+  content: "";
+  position: absolute;
+  inset: -2px -8px -14px;
 }

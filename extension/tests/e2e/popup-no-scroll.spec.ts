@@ -153,7 +153,42 @@ test("running with 4 short steps shows at least 3 fully inside the task card", a
     expect(box.y).toBeGreaterThanOrEqual(cardBox.y);
     expect(box.y + box.height).toBeLessThanOrEqual(cardBox.y + cardBox.height);
   }
+  const more = p.getByRole("button", { name: /^\d+ more steps? ↓$/ });
+  await expect(more).toHaveText("1 more step ↓");
+  await expect(more).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(p, "running-4-steps");
+  await more.click();
+  await expect(
+    p.getByRole("checkbox", { name: "Step 4 of Fix the login bug" }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(more).toHaveCount(0);
+});
+
+test("running with 3 steps shows no more-steps cue, with 10 it counts the rest", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  const running = {
+    activeTaskId: "t1",
+    timer: {
+      phase: "work",
+      phaseEndsAt: now() + 25 * 60_000,
+      blocksCompleted: 0,
+      pausedAt: null,
+    },
+    phaseStartedAt: now(),
+    cycleId: "c1",
+  };
+  await seed({ tasks: [task("t1", "Fix the login bug", 3)], ...running });
+  const p = await context.newPage();
+  await open(p, extensionId);
+  await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(p.locator(".plover-steps-more")).toHaveCount(0);
+  await seed({ tasks: [task("t1", "Fix the login bug", 10)], ...running });
+  await expect(p.locator(".plover-steps-more")).toHaveText("7 more steps ↓");
 });
 
 test("tasks view scrolls its list inside the card", async ({
