@@ -18,6 +18,8 @@ them in git history for the full investigation notes).
 | Free | Pomodoro, focus mode, buddy, Calendar, History, export, up to 3 blocked sites, 15 or 25 min work blocks, last 7 days of Insights |
 | Pro | Unlimited blocked sites, any work-block length (5–90 min), stopwatch, full Insights history |
 | Trial | 7 days of Pro from sign-up (`auth user.created_at`), no card. Built in the extension (#751), no database change. |
+| Presets (#741) | Pro, like custom work-block lengths. (2026-12-16) |
+| #746 | Split: popup refinements go to main in their own PR; Insights stays on the paywall stack. (2026-12-16) |
 | Plan source of truth | `public.profiles.plan` (`'free' \| 'paid'`), written only by the Stripe webhook in plover-website. The worker caches it in `local.plan` and enforces limits; the UI only explains them. |
 
 The design for this goes into DESIGN.md §4.16 when #726 merges (it is on the
@@ -34,7 +36,6 @@ flowchart LR
   P731 --> P746["#746 popup + Insights"]
   P731 --> P737["#737 Pro stopwatch"]
   main --> P739["#739 stopwatch"] --> P740["#740 task time"] --> P741["#741 presets"] --> P742["#742 test builds"] --> P743["#743 design pass"]
-  main --> P735["#735 design review doc"]
 ```
 
 Known conflicts: #737 × #743 (9 files, two stopwatches); #743 × #746 and
@@ -109,12 +110,12 @@ To do:
 ## 5. Owner decisions needed
 
 1. **Stopwatch:** #737 (on the paywall stack) or #739–#743?
-2. **Presets (#741):** Pro (consistent with custom lengths) or free?
-3. **Close #735** (design review; most items merged, the rest are in §7)?
-4. **Close #662** (pricing research; prices are decided)?
-5. **Issues waiting on a yes/no:** #617 blocked-site attempts in History, #618
+   Comparison: https://claude.ai/artifact/MoJbEimwfcKAzhNrTtJmsb
+   (recommendation: keep #739 + #740, port #737's worker Pro check).
+2. **Stripe test prices:** owner tests on 2026-12-17 (§3 step 4).
+3. **Issues waiting on a yes/no (later, not for 0.4.0):** #617 blocked-site attempts in History, #618
    buddy bond, #623 new-tab companion, #646 shorter onboarding.
-6. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
+4. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
    in the Web Store dashboard (the toolbar icon is already merged).
 
 ## 6. Known issues
@@ -143,7 +144,7 @@ To do:
 
 - Planned features with an issue: #622 (finish "Just 5 min" buttons), #621
   (weekly goal, recap, wrap-up), #619 (store listing presence).
-- From #735: split `Panel.tsx` by view; merge `base.css` and `Panel.css`;
+- From #735 (closed 2026-12-16): split `Panel.tsx` by view; merge `base.css` and `Panel.css`;
   separate timer transitions from alarm and storage effects.
 - Pricing: student discount, free blocklist 3 → 5 if users complain, lifetime
   plan.
