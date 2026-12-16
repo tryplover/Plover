@@ -326,7 +326,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
               label="Timer mode"
               value={showWatch ? "stopwatch" : "pomodoro"}
               options={[
-                { label: "Pomodoro", value: "pomodoro" },
+                { label: "Timer", value: "pomodoro" },
                 { label: "Stopwatch", value: "stopwatch" },
               ]}
               onChange={(mode) => setWatchMode(mode === "stopwatch")}
