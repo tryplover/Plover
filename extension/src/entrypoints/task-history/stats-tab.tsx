@@ -188,7 +188,7 @@ function DayChart({
       {sel && (
         <p className="day-detail" aria-live="polite">
           <span className="day-detail-date">{fullDate}</span>
-          {` · ${formatDuration(sel.focusMs)} focus · ${plural(pomodoros, "pomodoro")}`}
+          {` · ${formatDuration(sel.focusMs)} focus · ${plural(pomodoros, "Pomodoro")}`}
         </p>
       )}
       {sel && (
