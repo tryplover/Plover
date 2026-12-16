@@ -20,7 +20,8 @@ import "./welcome.css";
 const STEP_COUNT = 3;
 const CELEBRATE_MS = 1800;
 const FLOOR_Y = 24 + 160;
-const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const SLIDE_MS = 300;
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -76,55 +77,126 @@ function Welcome() {
   const { settings, local, ready } = useExtensionState();
   const siteAccess = useSiteAccess();
   const [step, setStep] = useState(0);
-  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const { party, active, celebrate } = useCelebration();
   const buddyRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
+  const stepRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
   const cardHeight = useRef<number | null>(null);
+  const stepNo = useRef(0);
+  const busy = useRef(false);
+  const leaving = useRef<{
+    node: HTMLElement;
+    dir: 1 | -1;
+    from: number;
+  } | null>(null);
+  const sliding = useRef(false);
 
-  const next = useCallback(() => {
-    setDirection("forward");
-    setStep((s) => Math.min(s + 1, STEP_COUNT - 1));
+  const go = useCallback((dir: 1 | -1) => {
+    const to = stepNo.current + dir;
+    const old = stepRef.current;
+    if (busy.current || !old || to < 0 || to >= STEP_COUNT) return;
+    const node = old.cloneNode(true) as HTMLElement;
+    node.setAttribute("inert", "");
+    node.setAttribute("aria-hidden", "true");
+    leaving.current = { node, dir, from: cardRef.current?.offsetHeight ?? 0 };
+    busy.current = true;
+    stepNo.current = to;
+    setStep(to);
   }, []);
-  const back = useCallback(() => {
-    setDirection("back");
-    setStep((s) => Math.max(s - 1, 0));
-  }, []);
+  const next = useCallback(() => go(1), [go]);
+  const back = useCallback(() => go(-1), [go]);
 
   useBecameTrue(ready && !local.needsSignIn, celebrate);
   useBecameTrue(siteAccess, celebrate);
 
   useEffect(() => {
-    if (step === 0) celebrate();
-  }, [step, celebrate]);
+    celebrate();
+  }, [celebrate]);
 
-  useEffect(() => {
-    const el = buddyRef.current;
-    if (!el || reducedMotion()) return;
-    el.animate(
-      [
-        { transform: "translateY(0) scale(1, 1)" },
-        { transform: "translateY(0) scale(1.06, 0.9)", offset: 0.15 },
-        { transform: "translateY(-16px) scale(0.96, 1.05)", offset: 0.5 },
-        { transform: "translateY(0) scale(1.05, 0.93)", offset: 0.85 },
-        { transform: "none" },
-      ],
-      { duration: 520, easing: "ease-out" },
-    );
+  useLayoutEffect(() => {
+    const out = leaving.current;
+    const card = cardRef.current;
+    const stepEl = stepRef.current;
+    if (!out || !card || !stepEl) return;
+    leaving.current = null;
+    const track = stepEl.parentElement;
+    const to = card.offsetHeight;
+    cardHeight.current = to;
+    if (!track) {
+      busy.current = false;
+      return;
+    }
+    const anims: Animation[] = [];
+    if (reducedMotion()) {
+      out.node.classList.add("welcome-step--leaving");
+      track.append(out.node);
+      anims.push(
+        out.node.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 60,
+          fill: "forwards",
+        }),
+        stepEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 120,
+          delay: 60,
+          fill: "backwards",
+        }),
+      );
+    } else {
+      sliding.current = true;
+      viewRef.current?.classList.add("welcome-viewport--sliding");
+      if (out.dir > 0) stepEl.before(out.node);
+      else stepEl.after(out.node);
+      const shift = out.dir > 0 ? ["0", "-100%"] : ["-100%", "0"];
+      const timing = {
+        duration: SLIDE_MS,
+        easing: EASE,
+        fill: "forwards" as const,
+      };
+      anims.push(
+        track.animate(
+          [
+            { transform: `translateX(${shift[0]})` },
+            { transform: `translateX(${shift[1]})` },
+          ],
+          timing,
+        ),
+      );
+      if (out.from && out.from !== to) {
+        anims.push(
+          card.animate(
+            [{ height: `${out.from}px` }, { height: `${to}px` }],
+            timing,
+          ),
+        );
+      }
+    }
+    let live = true;
+    const done = () => {
+      if (!live) return;
+      live = false;
+      out.node.remove();
+      for (const a of anims) a.cancel();
+      viewRef.current?.classList.remove("welcome-viewport--sliding");
+      sliding.current = false;
+      busy.current = false;
+    };
+    void Promise.allSettled(anims.map((a) => a.finished)).then(done);
+    return done;
   }, [step]);
 
   useLayoutEffect(() => {
     const el = cardRef.current;
-    if (!el) return;
+    if (!el || sliding.current) return;
     const to = el.offsetHeight;
     const from = cardHeight.current;
     cardHeight.current = to;
     if (from === null || from === to || reducedMotion()) return;
     el.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-      duration: 320,
+      duration: SLIDE_MS,
       easing: EASE,
     });
-  }, [step, ready, local.needsSignIn, settings.blocklist.length, siteAccess]);
+  }, [ready, local.needsSignIn, settings.blocklist.length, siteAccess]);
 
   if (!ready) return null;
 
@@ -143,20 +215,24 @@ function Welcome() {
             </div>
           </div>
           <section ref={cardRef} className="plover-card welcome-card">
-            <div key={step} className="welcome-step" data-direction={direction}>
-              {step === 0 && (
-                <SignInStep needsSignIn={local.needsSignIn} onNext={next} />
-              )}
-              {step === 1 && (
-                <BlockStep
-                  blocklist={settings.blocklist}
-                  onNext={next}
-                  onCelebrate={celebrate}
-                />
-              )}
-              {step === 2 && (
-                <PinStep buddyRef={buddyRef} onCelebrate={celebrate} />
-              )}
+            <div ref={viewRef} className="welcome-viewport">
+              <div className="welcome-track">
+                <div key={step} ref={stepRef} className="welcome-step">
+                  {step === 0 && (
+                    <SignInStep needsSignIn={local.needsSignIn} onNext={next} />
+                  )}
+                  {step === 1 && (
+                    <BlockStep
+                      blocklist={settings.blocklist}
+                      onNext={next}
+                      onCelebrate={celebrate}
+                    />
+                  )}
+                  {step === 2 && (
+                    <PinStep buddyRef={buddyRef} onCelebrate={celebrate} />
+                  )}
+                </div>
+              </div>
             </div>
             {step > 0 && (
               <button
