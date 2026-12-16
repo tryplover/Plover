@@ -1,6 +1,20 @@
+import type { Worker } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 const READY = "Ready for the next block?";
+
+// The seeded break is long so a slow runner can't let it run out before the
+// popup renders; the test ends it on demand instead.
+async function endBreak(serviceWorker: Worker) {
+  await serviceWorker.evaluate(async () => {
+    const { timer } = (await chrome.storage.local.get("timer")) as {
+      timer: Record<string, unknown>;
+    };
+    const now = Date.now();
+    await chrome.storage.local.set({ timer: { ...timer, phaseEndsAt: now } });
+    await chrome.alarms.create("timer-phase", { when: now + 50 });
+  });
+}
 
 test.describe("after a break", () => {
   test.beforeEach(async ({ signIn, seed, serviceWorker }) => {
@@ -9,7 +23,7 @@ test.describe("after a break", () => {
     await seed({
       timer: {
         phase: "shortBreak",
-        phaseEndsAt: now + 8000,
+        phaseEndsAt: now + 60_000,
         blocksCompleted: 1,
         pausedAt: null,
       },
@@ -18,20 +32,22 @@ test.describe("after a break", () => {
     });
     await serviceWorker.evaluate(
       (when) => chrome.alarms.create("timer-phase", { when }),
-      now + 8000,
+      now + 60_000,
     );
   });
 
   test("waits for Start by default, then counts", async ({
     context,
     extensionId,
+    serviceWorker,
   }) => {
     const p = await context.newPage();
     await p.setViewportSize({ width: 380, height: 600 });
     await p.goto(`chrome-extension://${extensionId}/popup.html`);
     await expect(p.getByText("Short break", { exact: true })).toBeVisible();
 
-    await expect(p.getByText(READY)).toBeVisible({ timeout: 15_000 });
+    await endBreak(serviceWorker);
+    await expect(p.getByText(READY)).toBeVisible();
     const start = p.getByRole("button", { name: "Start" });
     await expect(start).toBeVisible();
     await expect(p.getByRole("button", { name: "Skip" })).toHaveCount(0);
@@ -56,11 +72,11 @@ test.describe("after a break", () => {
     const p = await context.newPage();
     await p.setViewportSize({ width: 380, height: 600 });
     await p.goto(`chrome-extension://${extensionId}/popup.html`);
+    await expect(p.getByText("Short break", { exact: true })).toBeVisible();
+    await endBreak(serviceWorker);
     await expect(
       p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
-    ).toBeVisible({
-      timeout: 10_000,
-    });
+    ).toBeVisible();
     await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();
     await expect(p.getByText(READY)).toHaveCount(0);
   });
