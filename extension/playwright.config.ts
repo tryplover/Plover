@@ -16,6 +16,7 @@ export default defineConfig({
   outputDir: "test-results",
   reporter: [
     ["list"],
+    ...(process.env.GITHUB_ACTIONS ? [["github"] as ["github"]] : []),
     ["html", { open: "never", outputFolder: "playwright-report" }],
   ],
 });

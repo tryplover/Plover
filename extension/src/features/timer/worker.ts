@@ -32,6 +32,7 @@ const JUST_FIVE_MS = 5 * 60_000;
 const CHECKIN_NOTIFICATION = "checkin";
 
 export async function notifyCheckIn(): Promise<void> {
+  if (!(await getLocal("transient")).checkInPending) return;
   const [tab] = await browser.tabs.query({
     active: true,
     lastFocusedWindow: true,
@@ -255,6 +256,8 @@ async function openCheckIn(): Promise<void> {
 }
 
 export function registerTimerHandlers(): void {
+  listeners.length = 0;
+
   browser.notifications.onClicked.addListener((id) => {
     if (id !== CHECKIN_NOTIFICATION) return;
     void browser.notifications.clear(CHECKIN_NOTIFICATION);
@@ -268,6 +271,7 @@ export function registerTimerHandlers(): void {
 
   registerHandler("timer/pause", async () => {
     const now = Date.now();
+    if (await settleOverdue(now)) return { ok: true };
     await applyTransition(pauseTimer(await getLocal("timer"), now), now);
     return { ok: true };
   });
