@@ -468,6 +468,10 @@ The blocked page is in the room (2026-12-08). The rest, one PR each:
 
 - **Welcome:** built (2026-12-08).
 
+### 9.19 Forgot password
+
+The sign-in box (§4.9) has no way to recover a forgotten password; a user who signed up with email and password is locked out. Plan: a **Forgot password?** text button under the password field opens a one-field form (email, prefilled) with **Send reset link**. It sends `auth/resetPassword { email }`; the worker calls Supabase `auth.resetPasswordForEmail(email, { redirectTo: "https://tryplover.com/reset-password" })` and always answers "If an account exists for that email, we sent a reset link" (no account probing). The user sets the new password on the website, then signs in again in the extension. The command is unqueued and ungated, like the other auth commands. No new host: the request goes to the project's Supabase. **Depends on plover-website:** a `/reset-password` page that handles Supabase's recovery link and calls `auth.updateUser({ password })`, and `https://tryplover.com/reset-password` in Supabase → Authentication → URL configuration → Redirect URLs.
+
 ---
 
 ## 10. Open questions
