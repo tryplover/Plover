@@ -15,9 +15,6 @@ export interface BirdHandle {
   redraw(): void;
 }
 
-const none = (): void => undefined;
-const NOOP: BirdHandle = { stop: none, poke: none, redraw: none };
-
 const UNIFORMS = [
   "VIEWX",
   "PITCH",
@@ -118,6 +115,7 @@ function webgl(canvas: HTMLCanvasElement): WebGLRenderingContext | null {
       antialias: false,
       premultipliedAlpha: true,
       alpha: true,
+      failIfMajorPerformanceCaveat: true,
     });
   } catch {
     return null;
@@ -127,9 +125,9 @@ function webgl(canvas: HTMLCanvasElement): WebGLRenderingContext | null {
 export function startBird(
   canvas: HTMLCanvasElement,
   opts: BirdOptions,
-): BirdHandle {
+): BirdHandle | null {
   const gl = webgl(canvas);
-  if (!gl) return NOOP;
+  if (!gl) return null;
   const ctx = gl;
 
   const pr = ctx.createProgram();
@@ -321,6 +319,7 @@ export function startBird(
   return {
     stop() {
       cancelAnimationFrame(raf);
+      ctx.getExtension("WEBGL_lose_context")?.loseContext();
     },
     poke() {
       const now = performance.now();
