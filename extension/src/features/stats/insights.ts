@@ -1,3 +1,9 @@
+import {
+  FREE_LIMITS,
+  insightsSince,
+  isPaid,
+  type Plan,
+} from "@/features/plan/limits";
 import type { Session, Task } from "@/shared/types";
 import {
   dailyFocus,
@@ -16,14 +22,30 @@ export function dayOffset(time: number, offset: number) {
   ).getTime();
 }
 
-export function insights(sessions: Session[], tasks: Task[], today: number) {
-  const since = dayOffset(today, -27);
-  const until = dayOffset(today, 1);
+export const INSIGHTS_PORT = "plover-insights";
+export type InsightsSnapshot = ReturnType<typeof insights>;
+export function insights(
+  plan: Plan,
+  sessions: Session[],
+  tasks: Task[],
+  now: number,
+  page = 0,
+) {
+  const today = dayOffset(now, 0);
+  const paid = isPaid(plan);
+  const length = paid ? 28 : FREE_LIMITS.insightsDays;
+  const end = paid ? dayOffset(today, -page * length) : today;
+  const since = paid ? dayOffset(end, 1 - length) : insightsSince(plan, now);
+  const until = dayOffset(end, 1);
+  const cutoff = paid ? 0 : since;
+  let hasEarlier = tasks.some((t) => t.doneAt !== null && t.doneAt < since);
   const dates = new Set<number>();
   const hours = new Map<number, number>();
   const recent: Session[] = [];
   for (const s of sessions) {
     if (s.startedAt >= until || !focusMs(s)) continue;
+    if (s.startedAt < since) hasEarlier = true;
+    if (s.startedAt < cutoff) continue;
     dates.add(dayOffset(s.startedAt, 0));
     if (s.startedAt < since) continue;
     recent.push(s);
@@ -36,17 +58,21 @@ export function insights(sessions: Session[], tasks: Task[], today: number) {
     first && first[1] >= 3 && first[1] > (ranked[1]?.[1] ?? 0)
       ? first[0]
       : null;
-  const last = dates.has(today) ? today : dayOffset(today, -1);
+  const last = dates.has(end) ? end : dayOffset(end, -1);
   let streak = 0;
   while (dates.has(dayOffset(last, -streak))) streak++;
-  const days = dailyFocus(recent, today, 28);
+  const days = dailyFocus(recent, end, length);
   const active = days.filter((d) => d.focusMs > 0);
-  const monday = rangeStart("week", today);
-  const weeks = Array.from({ length: 4 }, (_, i) => {
+  const monday = rangeStart("week", end);
+  const weeks = Array.from({ length: paid ? 4 : 0 }, (_, i) => {
     const from = dayOffset(monday, (i - 4) * 7);
     return { from, ...summarize(sessions, tasks, from, dayOffset(from, 7)) };
   });
   return {
+    paid,
+    hasEarlier,
+    since,
+    end,
     days,
     weeks,
     streak,

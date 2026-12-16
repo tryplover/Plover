@@ -126,13 +126,21 @@ function History() {
             </div>
           }
         >
-          <header className="history-header">
-            <p className="plover-eyebrow">History · All time</p>
-            <h1 className="plover-page-title">What you've done</h1>
-            <p className="history-summary">
-              {`${plural(totals.tasksDone, "task")} finished · ${plural(totals.pomodoros, "focus block")} · ${formatDuration(totals.focusMs)} focused`}
-            </p>
-          </header>
+          {tab === "insights" ? (
+            <header className="history-header">
+              <p className="plover-eyebrow">History</p>
+              <h1 className="plover-page-title">Productivity insights</h1>
+              <p className="history-summary">Focus time on this device</p>
+            </header>
+          ) : (
+            <header className="history-header">
+              <p className="plover-eyebrow">History · All time</p>
+              <h1 className="plover-page-title">What you've done</h1>
+              <p className="history-summary">
+                {`${plural(totals.tasksDone, "task")} finished · ${plural(totals.pomodoros, "focus block")} · ${formatDuration(totals.focusMs)} focused`}
+              </p>
+            </header>
+          )}
           <div
             className="history-panel"
             role="tabpanel"
@@ -141,9 +149,12 @@ function History() {
           >
             {tab === "insights" ? (
               <Insights
+                key={local.plan.plan + stamp}
+                quiet={
+                  local.timer.phase === "work" || local.transient.checkInPending
+                }
                 sessions={local.sessions}
                 tasks={local.tasks}
-                now={now}
               />
             ) : tab === "stats" ? (
               <StatsTab

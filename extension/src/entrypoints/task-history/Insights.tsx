@@ -1,6 +1,12 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
-import { dayOffset, insights } from "@/features/stats/insights";
-import { rangeStart } from "@/features/stats/stats";
+import { useEffect, useState, type KeyboardEvent } from "react";
+import {
+  dayOffset,
+  INSIGHTS_PORT,
+  type InsightsSnapshot,
+} from "@/features/stats/insights";
+import { browser } from "wxt/browser";
+import { UpgradeNote } from "@/ui/components/UpgradeNote";
+import { FREE_LIMITS } from "@/features/plan/limits";
 import { formatDuration } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
 import type { Session, Task } from "@/shared/types";
@@ -17,14 +23,18 @@ function duration(ms: number) {
   return ms > 0 && ms < 60000 ? "<1 m" : formatDuration(ms);
 }
 
-function selectDay(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+function selectDay(
+  event: KeyboardEvent<HTMLButtonElement>,
+  index: number,
+  length: number,
+) {
   const offsets: Record<string, number> = {
     ArrowRight: 1,
     ArrowLeft: -1,
     ArrowUp: -7,
     ArrowDown: 7,
     Home: -index,
-    End: 27 - index,
+    End: length - 1 - index,
   };
   const offset = offsets[event.key];
   if (typeof offset !== "number") return;
@@ -40,17 +50,58 @@ function selectDay(event: KeyboardEvent<HTMLButtonElement>, index: number) {
 export function Insights({
   sessions,
   tasks,
-  now,
+  quiet,
 }: {
   sessions: Session[];
   tasks: Task[];
-  now: number;
+  quiet: boolean;
 }) {
-  const today = rangeStart("today", now);
-  const data = useMemo(
-    () => insights(sessions, tasks, today),
-    [sessions, tasks, today],
-  );
+  const [page, setPage] = useState(0);
+  const [result, setResult] = useState<{
+    page: number;
+    data: InsightsSnapshot;
+  } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const port = browser.runtime.connect({ name: INSIGHTS_PORT });
+    let pending = true;
+    port.onMessage.addListener((data: InsightsSnapshot) => {
+      if (!pending) return;
+      pending = false;
+      setFailed(false);
+      setResult({ page: data.paid ? page : 0, data });
+      port.disconnect();
+    });
+    port.onDisconnect.addListener(() => {
+      if (pending) setFailed(true);
+    });
+    port.postMessage(page);
+    return () => {
+      pending = false;
+      port.disconnect();
+    };
+  }, [page, sessions, tasks]);
+  if (failed)
+    return (
+      <p role="alert">Could not load insights. Reload History to try again.</p>
+    );
+  if (!result) return <p role="status">Loading insights…</p>;
+  return <Period {...result} quiet={quiet} setPage={setPage} />;
+}
+
+function Period({
+  page,
+  data,
+  quiet,
+  setPage,
+}: {
+  page: number;
+  data: InsightsSnapshot;
+  quiet: boolean;
+  setPage: (page: number) => void;
+}) {
+  const period =
+    page === 0 ? "Last " + data.days.length + " days" : "Focus activity";
   const {
     days,
     weeks,
@@ -65,8 +116,8 @@ export function Insights({
   const current = days.find((d) => d.dayStart === selected) ?? days.at(-1);
   const last = weeks.at(-1);
   const previous = weeks.at(-2);
-  if (!current || !last || !previous) return null;
-  const change = last.focusMs - previous.focusMs;
+  if (!current) return null;
+  const change = last && previous ? last.focusMs - previous.focusMs : 0;
   const scale = Math.max(...weeks.map((w) => w.focusMs), 1);
   const hour =
     peakHour === null
@@ -78,9 +129,10 @@ export function Insights({
     <>
       <section className="plover-card insight" aria-label="Focus activity">
         <div className="insight-heading">
-          <h2 className="plover-card-title">Last 28 days</h2>
+          <h2 className="plover-card-title">{period}</h2>
           <span className="history-summary">
-            {date(dayOffset(today, -27))} – {date(today)}
+            {new Date(data.since).toLocaleDateString()} –{" "}
+            {new Date(data.end).toLocaleDateString()}
           </span>
         </div>
         <div className="insight-totals">
@@ -88,10 +140,14 @@ export function Insights({
             <p className="stat-value">{duration(totalMs)}</p>Focus time
           </div>
           <div>
-            <p className="stat-value">{activeDays} / 28</p>Active days
+            <p className="stat-value">
+              {activeDays} / {days.length}
+            </p>
+            Active days
           </div>
           <div>
-            <p className="stat-value">{duration(totalMs / 28)}</p>Daily average
+            <p className="stat-value">{duration(totalMs / days.length)}</p>Daily
+            average
           </div>
         </div>
         {bestDay ? (
@@ -115,7 +171,7 @@ export function Insights({
                     aria-label={label}
                     title={label}
                     tabIndex={current.dayStart === d.dayStart ? 0 : -1}
-                    onKeyDown={(e) => selectDay(e, index)}
+                    onKeyDown={(e) => selectDay(e, index, days.length)}
                     data-level={
                       d.focusMs === 0
                         ? 0
@@ -160,52 +216,82 @@ export function Insights({
           </>
         ) : (
           <p className="history-empty">
-            Start a focus session to see your activity here.
+            {page
+              ? "No focus time in this period."
+              : "Start a focus session to see your activity here."}
           </p>
         )}
         <p>
-          Current streak across all days ·{" "}
+          {page ? "Streak at the end of this period" : "Current streak"} ·{" "}
           <strong>{plural(streak, "day")}</strong>
         </p>
         <p className="history-meta">
-          A day counts when you record focus time. You have until midnight to
-          continue your streak.
+          A day counts when you record focus time.{" "}
+          {page === 0 && "You have until midnight to continue your streak."}
         </p>
+        {data.paid && (data.hasEarlier || page > 0) && (
+          <div className="insight-heading">
+            <button
+              type="button"
+              className="plover-btn-secondary"
+              disabled={!data.hasEarlier}
+              onClick={() => setPage(page + 1)}
+            >
+              Earlier 28 days
+            </button>
+            <button
+              type="button"
+              className="plover-btn-secondary"
+              disabled={!page}
+              onClick={() => setPage(page - 1)}
+            >
+              Later 28 days
+            </button>
+          </div>
+        )}
+        {!data.paid && data.hasEarlier && !quiet && (
+          <UpgradeNote
+            message={`Free shows the last ${FREE_LIMITS.insightsDays} days. Get Plover Pro for your full history.`}
+          />
+        )}
       </section>
-      <section className="plover-card insight">
-        <h2 className="plover-card-title">
-          Last week · {date(last.from)} – {date(dayOffset(last.from, 6))}
-        </h2>
-        <p className="history-summary">
-          {duration(last.focusMs)} focused · {plural(last.tasksDone, "task")}{" "}
-          finished
-        </p>
-        <p>
-          {previous.focusMs === 0
-            ? "No focus time recorded the week before."
-            : change === 0
-              ? "Same focus time as the week before."
-              : duration(Math.abs(change)) +
-                (change > 0 ? " more" : " less") +
-                " than the week before."}
-        </p>
-        <ol className="insight-weeks" aria-label="Last four complete weeks">
-          {weeks.map((w) => (
-            <li key={w.from}>
-              <span>
-                {date(w.from)} – {date(dayOffset(w.from, 6))}
-              </span>
-              <span className="week-track">
-                <span style={{ width: (w.focusMs / scale) * 100 + "%" }} />
-              </span>
-              <strong>{duration(w.focusMs)}</strong>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {last && previous && (
+        <section className="plover-card insight">
+          <h2 className="plover-card-title">
+            {page ? "Complete week" : "Last week"} · {date(last.from)} –{" "}
+            {date(dayOffset(last.from, 6))}
+          </h2>
+          <p className="history-summary">
+            {duration(last.focusMs)} focused · {plural(last.tasksDone, "task")}{" "}
+            finished
+          </p>
+          <p>
+            {previous.focusMs === 0
+              ? "No focus time recorded the week before."
+              : change === 0
+                ? "Same focus time as the week before."
+                : duration(Math.abs(change)) +
+                  (change > 0 ? " more" : " less") +
+                  " than the week before."}
+          </p>
+          <ol className="insight-weeks" aria-label="Last four complete weeks">
+            {weeks.map((w) => (
+              <li key={w.from}>
+                <span>
+                  {date(w.from)} – {date(dayOffset(w.from, 6))}
+                </span>
+                <span className="week-track">
+                  <span style={{ width: (w.focusMs / scale) * 100 + "%" }} />
+                </span>
+                <strong>{duration(w.focusMs)}</strong>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {topTasks.length > 0 && (
         <section className="plover-card insight">
-          <h2 className="plover-card-title">Top tasks · Last 28 days</h2>
+          <h2 className="plover-card-title">Top tasks · {period}</h2>
           <ol className="by-task">
             {topTasks.map((row) => (
               <li key={row.taskId ?? "unassigned"}>
