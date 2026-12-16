@@ -132,6 +132,8 @@ To do:
 - **Website copy:** the FAQ still says "AI only suggests steps…" (AI removed
   2026-12-09); the `PlanPreview` placeholder says "work blocks up to 15
   minutes".
+- **Store screenshot:** regenerate `docs/launch/store-assets/screenshot-2-steps.png`
+  from `source/store.html`; it still shows the AI-era caption and button.
 - **Privacy notice:** check the published notice covers usage reporting
   (#730) before public claims.
 - **Dependabot:** #744 and #745 were closed unmerged (dev tools only). Check
