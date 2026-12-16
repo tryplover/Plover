@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plover road to 0.4.0</title>
+<meta name="claude:search" content="A kanban board of the Plover browser extension roadmap up to the 0.4.0 Pro release. Cards sit in columns for waiting on the owner, to do, in progress, ready to merge and done, each tagged with its workstream and target release. It looks like a Trello or project board.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--tray:light-dark(#e2d9c7,#1b241e);--wall:light-dark(#efe9dd,#243329);--card:light-dark(#f6f1e6,#2c3b30);
+--ink:light-dark(#3a2f27,#efe9dd);--soft:light-dark(#6b5f54,#b9b3a6);--line:light-dark(#6b5545,#8a9a88);
+--moss:light-dark(#bccdbf,#5d7563);--forest:#4e5f53;--beak:#e8a33d;--brick:light-dark(#b8452c,#ff8a6b);--dash:light-dark(#cbbfa8,#4e5b4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--tray);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:24px;margin-bottom:14px}
+.lede{max-width:66ch;margin:12px 0 0;color:var(--soft);font-weight:700}
+.sheet{background:var(--wall);border:3px solid var(--line);border-radius:26px;padding:clamp(14px,2.4vw,26px);margin-top:24px}
+.board{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.col{flex:1 0 min(80vw,208px);align-self:flex-start;scroll-snap-align:start;background:var(--tray);border:2px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.col h3{font-size:17px;display:flex;justify-content:space-between;align-items:center;padding:4px 4px 6px;border-bottom:2px dashed var(--dash)}
+.col h3 span{font-family:Nunito;font-size:13px;font-weight:700;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:0 8px}
+.col.you h3{color:var(--brick)}
+.col.new{background:light-dark(#eadfcb,#26332a)}.col.new h3{color:var(--forest)}
+.it{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 10px 9px;font-size:14px;line-height:1.35;font-weight:700}
+.it b{display:block;font-family:Fredoka;font-weight:600;font-size:15px;margin-bottom:2px}
+.it i{font-style:normal;font-size:13px;color:var(--soft);font-weight:700;display:block}
+.it.ready{background:var(--moss)}
+.it.run{border-style:dashed}
+.it.you{border-color:var(--beak);box-shadow:inset 5px 0 0 var(--beak)}
+.it.done{opacity:.75}
+.tg{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tg span{font-size:13px;font-weight:700;padding:0 7px;border-radius:999px;border:1.5px solid var(--dash);color:var(--soft)}
+.tg .v3{background:var(--forest);border-color:var(--forest);color:#f6f1e6}
+.tg .v4{background:var(--beak);border-color:var(--beak);color:#3a2f27}
+.nav{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
+.nav button{font:600 15px Fredoka,sans-serif;min-height:44px;min-width:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.nav button:focus-visible{outline:3px solid var(--beak);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;font-weight:700;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:22px;height:14px;border-radius:5px;border:2px solid var(--line);background:var(--card)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.box{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:18px 20px}
+ol,ul{margin:0;padding-left:1.2em}li{margin:6px 0}
+li strong{font-family:Fredoka;font-weight:600}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:0 8px;border-radius:999px;background:var(--beak);color:#3a2f27;margin-left:4px}
+.note{font-size:13px;color:var(--soft);margin-top:12px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Plover road to 0.4.0</h1>
+<p class="lede">Ship the bird-freeze patch first, then the Pro release: paywall, trial, Insights and one stopwatch. One owner step still blocks work: the Stripe test prices on 17 Dec.</p>
+
+<div class="sheet">
+<div class="nav"><button id="pv" aria-label="Scroll left">‹</button><button id="nx" aria-label="Scroll right">›</button></div>
+<div class="board" id="g" tabindex="0" aria-label="Roadmap board"></div>
+<div class="key">
+<span><i class="sw" style="background:var(--forest);border-color:var(--forest)"></i>Release v0.3.2</span>
+<span><i class="sw" style="background:var(--beak);border-color:var(--beak)"></i>Release v0.4.0</span>
+</div>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+<div class="box">
+<h2>Decisions that unblock work</h2>
+<ol>
+<li><strong>Stripe test prices:</strong> owner tests on 17 Dec. <span class="tag">blocks website lane</span></li>
+<li><strong>Issues #617, #618, #623, #646:</strong> later; none block 0.4.0.</li>
+</ol>
+</div>
+<div class="box">
+<h2>Not in 0.4.0</h2>
+<ul>
+<li>Dark mode follow-ups: softer outlines, a token for break bars, primary button contrast.</li>
+<li>Client issues #568 (Skip and Stop) and #586 (Settings steppers).</li>
+<li>"Just 5 min" buttons (#622), weekly goal and recap (#621), store presence (#619).</li>
+<li>Code cleanup from #735: split <code>Panel.tsx</code>, merge <code>base.css</code> and <code>Panel.css</code>.</li>
+<li>Two rare e2e flakes in <code>blocked.spec.ts</code> and <code>buddy-keyboard.spec.ts</code>.</li>
+</ul>
+<p class="note">Source: docs/ROADMAP.md and live PR states on 16 Dec 2026. "0.4.0" is taken to mean the first Pro release.</p>
+</div>
+</div></section>
+
+<script>
+{
+const C=[
+ ['you','Waits on you',[
+  ['Stripe test prices','Testing on 17 Dec','Stripe and site','v4'],
+  ['Go live in Stripe','Live keys, webhook, PRICING_ENABLED','Stripe and site','v4']]],
+ ['new','New issues (16 Dec)',[
+  ['Settings: one page per section','Replace the scroll-to-section nav with separate section pages','Settings','v4'],
+  ['Preview build with Insights + stopwatch','The test zip had Insights (History → Insights) but no stopwatch: it is on #739–#743. Make one build with both','Preview build','v4']]],
+['','To do',[
+  ['Onboarding motion','Sliding track chosen (reduced motion: fade); PR stacked on #756','Onboarding','v4'],
+  ['Tag v0.3.2','13 merged fixes + #750','Fixes','v3'],
+  ['Windows check','First bird draw on a real GPU','Fixes','v3'],
+  ['Env vars','Render and Cloudflare price IDs','Stripe and site','v4'],
+  ['Merge site #191','Server fixes, pricing page','Stripe and site','v4'],
+  ['Test-mode run','Trial, card 4242, Refresh, cancel','Stripe and site','v4'],
+  ['Merge #726 → #751','Up to date with main; after the Stripe test','Paywall','v4'],
+  ['Sign-up email','No confirmation email arrived; check Supabase SMTP','Auth','v4'],
+  ['Paywall manual checks','Offline grace, downgrade, account switch','Paywall','v4'],
+  ['Plan gate for Insights','Free 7 days, Pro all history; drop WXT_PRO_PREVIEW','Popup + Insights','v4'],
+  ['Stopwatch Pro check','Port #737 gate and long-run tests, after #726','Stopwatch','v4'],
+  ['Forgot password','Reset link in sign-in; needs a website /reset-password page (DESIGN §9.19)','Auth',''],
+  ['Release gate','Full CI + e2e, light and dark, real Google sign-in','Release','v4'],
+  ['Tag v0.4.0','First Pro release','Release','v4']]],
+ ['run','In progress',[
+  ['#756 onboarding revamp','Draft: 3 steps (Account, Block distractions, Pin); sign-up and sign-in modes differ; Calendar, Meet buddy, How and AI copy removed; 639 tests, 58 e2e','Onboarding','v4'],
+  ['#753 → #754','Popup refinements; running step list + "N more steps"; CI rerunning after main merge','Popup + Insights','v4'],
+  ['#755','Forgot password plan, sign-up email issue, handoff file','Auth','']]],
+ ['ready','Ready to merge',[
+  ['#743 stack','Stopwatch, Timer label, preview e2e fixed; CI green','Stopwatch','v4']]],
+ ['done','Done (16 Dec)',[
+  ['13 PRs merged','Timer, blocklist, a11y, CI, face icon','Fixes','v3'],
+  ['#747 and #748','Popup edge spacing, dark ring','Fixes','v3'],
+  ['#744 and #745 closed','Dev-only Dependabot bumps','Cleanup',''],
+  ['#735 and #662 closed','Superseded review and pricing research','Cleanup',''],
+  ['Presets are Pro','Decision for #741','Stopwatch','v4'],
+  ['Stopwatch picked','#739 + #740 kept, #737 closed; label reads Timer','Stopwatch','v4'],
+  ['#749 and #752 merged','e2e race fix; one roadmap file','Cleanup',''],
+  ['Insights fixes on #746','Top tasks by title, total first, day/week controls','Popup + Insights','v4'],
+  ['#750 merged','Bird freeze fix, WebGL-off e2e, fallback drag bug','Fixes','v3'],
+  ['Old plans removed','drop-ai, v8-full-pages, gcp-setup-details','Cleanup','']]]
+];
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const V={v3:'v0.3.2',v4:'v0.4.0'};
+const card=k=>([t,d,l,v])=>`<div class="it ${k}"><b>${esc(t)}</b><i>${esc(d)}</i><div class="tg"><span>${l}</span>${v?`<span class="${v}">${V[v]}</span>`:''}</div></div>`;
+const g=document.getElementById('g');
+g.innerHTML=C.map(([k,h,x])=>`<section class="col ${k}"><h3>${h}<span>${x.length}</span></h3>${x.map(card(k)).join('')}</section>`).join('');
+const go=d=>g.scrollBy({left:d*246,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+document.getElementById('pv').onclick=()=>go(-1);
+document.getElementById('nx').onclick=()=>go(1);
+g.addEventListener('keydown',e=>{if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(-1)});
+}
+</script>
+</body>
+</html>
