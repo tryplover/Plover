@@ -478,7 +478,7 @@ The locked bird renderer and the bird peeking over the timer card shipped on top
 
 ### 9.18 v8 on the full pages
 
-The blocked page is in the room (2026-12-08). The rest, one PR each (plan: `docs/plans/v8-full-pages.md`):
+The blocked page is in the room (2026-12-08). The rest, one PR each:
 
 - **Settings:** built (2026-12-08).
 
