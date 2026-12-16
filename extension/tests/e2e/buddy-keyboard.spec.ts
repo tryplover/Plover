@@ -29,6 +29,11 @@ test("buddy: Tab reaches it, Enter and Space open, Escape closes", async ({
   await p.keyboard.press("Enter");
   await expect(panel).toBeVisible();
 
+  const taskInput = panel
+    .contentFrame()
+    .getByRole("textbox", { name: "What are you working on?" });
+  await taskInput.focus();
+  await expect(taskInput).toBeFocused();
   await p.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect
