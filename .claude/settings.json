@@ -1,0 +1,22 @@
+{
+  "extraKnownMarketplaces": {
+    "cursor-plugins": {
+      "source": { "source": "github", "repo": "cursor/plugins" }
+    }
+  },
+  "enabledPlugins": {
+    "pstack@cursor-plugins": true
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

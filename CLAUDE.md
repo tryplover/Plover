@@ -31,6 +31,21 @@ context, conventions, and known footguns.
    should be enough to start a session. Open code only when you need a specific
    detail.
 
+## Skills: gstack and pstack
+
+Use these in every session in this repo. `.claude/settings.json` enables pstack
+(`pstack@cursor-plugins`), and `.claude/hooks/session-start.sh` installs gstack and
+pstack in cloud sessions. On a local machine, install gstack yourself (see
+github.com/garrytan/gstack).
+
+- Start rigorous engineering work (bug fix, feature, refactor, perf) with
+  `/pstack:poteto-mode`.
+- Use gstack for the rest of the cycle: `/office-hours` for a new idea,
+  `/autoplan` or `/plan-eng-review` to review a plan in `docs/plans/`, `/review`
+  on a diff, `/qa` to test, `/gstack-ship` to open a PR.
+- They work inside the rules of this file: the design doc, plan-then-delegate and
+  `pnpm typecheck && pnpm lint && pnpm test` still apply.
+
 ## Plan-then-delegate workflow
 
 For any non-trivial changes, follow this structured cycle:
