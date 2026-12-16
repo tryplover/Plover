@@ -333,7 +333,10 @@ describe("timer commands", () => {
 describe("check-in notification", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  async function run(url: string | undefined) {
+  async function run(url: string | undefined, pending = true) {
+    await setLocal({
+      transient: { ...(await getLocal("transient")), checkInPending: pending },
+    });
     const create = vi.spyOn(fakeBrowser.notifications, "create");
     const tabs = (url === undefined ? [] : [{ url }]) as chrome.tabs.Tab[];
     vi.spyOn(fakeBrowser.tabs, "query").mockImplementation(
@@ -359,6 +362,31 @@ describe("check-in notification", () => {
   it("is created when there is no active tab", async () => {
     const create = await run(undefined);
     expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not created when no check-in is pending", async () => {
+    const create = await run(undefined, false);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("is not created when a block with no open step ends", async () => {
+    let active = true;
+    onTimerEvent(async (e) => {
+      if (active && e.type === "work-block-completed") await notifyCheckIn();
+    });
+    try {
+      const create = vi.spyOn(fakeBrowser.notifications, "create");
+      vi.spyOn(fakeBrowser.tabs, "query").mockImplementation(
+        (async () => []) as never,
+      );
+      await dispatch({ type: "timer/start" });
+      vi.setSystemTime(T0 + 25 * MIN);
+      await fireAlarm("timer-phase");
+      expect((await getLocal("timer")).phase).toBe("shortBreak");
+      expect(create).not.toHaveBeenCalled();
+    } finally {
+      active = false;
+    }
   });
 });
 

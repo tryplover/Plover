@@ -23,6 +23,7 @@ const JUST_FIVE_MS = 5 * 60_000;
 const CHECKIN_NOTIFICATION = "checkin";
 
 export async function notifyCheckIn(): Promise<void> {
+  if (!(await getLocal("transient")).checkInPending) return;
   const [tab] = await browser.tabs.query({
     active: true,
     lastFocusedWindow: true,
