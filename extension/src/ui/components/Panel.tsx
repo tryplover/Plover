@@ -18,7 +18,6 @@ import { CheckIn } from "@/ui/components/CheckIn";
 import { EmptyState } from "@/ui/components/EmptyState";
 import { InkFilter } from "@/ui/components/InkFilter";
 import { floorPath } from "@/ui/components/Room";
-import { Icon } from "@/ui/components/Icon";
 import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
 import { SavedTasks } from "@/ui/components/SavedTasks";
 import { SiteAccess } from "@/ui/components/SiteAccess";
@@ -289,19 +288,6 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       ) : (
         activeTask && <ActiveSteps task={activeTask} />
       )}
-      {activeTask && !local.transient.checkInPending && (
-        <>
-          <hr className="plover-divider" />
-          <button
-            type="button"
-            className="plover-btn-secondary"
-            onClick={() => markDone(activeTask)}
-          >
-            <Icon name="check" />
-            Mark task done
-          </button>
-        </>
-      )}
     </div>
   );
 
@@ -377,6 +363,11 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             timing={local}
             now={now}
             canPark={activeTask !== undefined}
+            onDone={
+              activeTask && !local.transient.checkInPending
+                ? () => markDone(activeTask)
+                : undefined
+            }
             autoFocusPause={justStarted && arrived}
             focusStart={arrived && !local.transient.checkInPending}
             awaitingStart={local.transient.awaitingStart}

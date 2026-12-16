@@ -54,6 +54,7 @@ export function TimerControls({
   now,
   buddy,
   canPark = false,
+  onDone,
   autoFocusPause = false,
   focusStart = true,
   awaitingStart = false,
@@ -63,6 +64,7 @@ export function TimerControls({
   now: number;
   buddy?: ReactNode;
   canPark?: boolean;
+  onDone?: () => void;
   autoFocusPause?: boolean;
   focusStart?: boolean;
   awaitingStart?: boolean;
@@ -170,6 +172,16 @@ export function TimerControls({
               <Icon name="stop" size={17} strokeWidth={2.6} />
             </button>
           </div>
+          {onDone && (
+            <button
+              type="button"
+              className="plover-btn-secondary"
+              onClick={onDone}
+            >
+              <Icon name="check" />
+              Mark task done
+            </button>
+          )}
           {canPark && (
             <button
               type="button"

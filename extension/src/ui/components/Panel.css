@@ -237,7 +237,7 @@ body:has(> #root > .plover-surface-popup) {
   gap: var(--space-4);
 }
 .plover-surface-popup .plover-timer {
-  --ring-size: 136px;
+  --ring-size: 132px;
 }
 .plover-surface-popup .plover-timer.plover-card {
   flex-direction: row;
@@ -246,21 +246,36 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup .plover-timer-side {
   flex: 1;
   min-width: 0;
-  gap: 12px;
+  gap: 8px;
 }
 .plover-surface-popup .plover-timer-controls {
   gap: 6px;
 }
 .plover-surface-popup .plover-timer-controls .plover-btn-round {
-  --size-round-button: 54px;
+  --size-round-button: 46px;
 }
 .plover-surface-popup .plover-timer-controls .plover-btn-icon {
   width: 44px;
   height: 44px;
   min-height: 44px;
 }
-.plover-surface-popup .plover-timer-side > .plover-btn-secondary {
+.plover-panel.plover-surface-popup
+  .plover-card.plover-timer
+  .plover-timer-side
+  > .plover-btn-secondary {
   padding: 0 12px;
+  position: relative;
+  min-height: 36px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.plover-panel.plover-surface-popup
+  .plover-card.plover-timer
+  .plover-timer-side
+  > .plover-btn-secondary::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 .plover-surface-buddy .plover-timer {
   --ring-size: 148px;
