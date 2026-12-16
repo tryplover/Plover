@@ -163,8 +163,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--color-bg-wood);
-  color: var(--color-text-wood);
+  background: var(--color-bg-quiet);
+  color: var(--color-text-primary);
   font-size: 15px;
 }
 .welcome-site__name {
@@ -176,10 +176,6 @@
 .welcome-site[aria-pressed="true"] {
   background: var(--color-action-compact-bg);
   color: var(--color-action-compact-fg);
-}
-.welcome-site[aria-pressed="true"] .welcome-site__tile {
-  background: var(--color-action-compact-fg);
-  color: var(--color-action-compact-bg);
 }
 .welcome-add {
   width: 100%;

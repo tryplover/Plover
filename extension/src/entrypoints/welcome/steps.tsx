@@ -11,6 +11,7 @@ import {
 import { updateSettings } from "@/shared/storage";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { SignIn } from "@/ui/components/SignIn";
+import { SiteLogo, hasSiteLogo } from "./site-logos";
 
 function Heading({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -152,7 +153,11 @@ export function BlockStep({
                 onClick={() => setSite(domain, !on)}
               >
                 <span className="welcome-site__tile" aria-hidden="true">
-                  {name.charAt(0).toUpperCase()}
+                  {hasSiteLogo(domain) ? (
+                    <SiteLogo domain={domain} />
+                  ) : (
+                    name.charAt(0).toUpperCase()
+                  )}
                 </span>
                 <span className="welcome-site__name">{name}</span>
               </button>

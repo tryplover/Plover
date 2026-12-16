@@ -40,6 +40,7 @@ Footguns specific to writing Vitest tests in this repo: mocking pitfalls and Typ
 | A CSS `stroke-dasharray: 4 6` on the timer ring draws a solid or empty arc | The ring circle uses `pathLength={1}`, so dash units are fractions of the circle. Compute dashes in path units in TSX (`pausedDashes` in `TimerControls.tsx`) |
 | e2e `getByText('Done: "<title>"')` fails only sometimes with "strict mode violation ... resolved to 2 elements" | The toast message is also announced in the panel's `.plover-sr` live region until the next phase change clears it. Scope to the toast: `p.locator(".plover-toast").getByText(...)` |
 | e2e cannot find the mini player's buttons with `getByRole` (the page shows the player) | The content script mounts in a **closed** shadow root, so locators cannot see inside it. Click by geometry with `playerBox(w, h, { mode, corner, scale })` from `tests/e2e/fixtures.ts`; keep its widths and offsets in step with `entrypoints/content/buddy.css` |
+| `pnpm exec playwright test tests/e2e/x.spec.ts` (or `pnpm e2e -- welcome` from the root) prints "No tests found" or runs all 58 tests on Windows | Playwright matches the filter against the Windows path (`testse2ex.spec.ts`), so a `/` path never matches, and `pnpm e2e -- <arg>` passes `--` through. From `extension/`, run `pnpm exec playwright test x.spec` (a bare file-name fragment). A file that fails to compile also shows only "No tests found": check `playwright test --list` for a SyntaxError. |
 
 ## Details
 
