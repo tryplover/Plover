@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { browser } from "wxt/browser";
 import type { BuddyAnimationState } from "@/shared/types";
 import { moodFor, type BirdMood } from "@/ui/bird/motion";
 import { startBird, type BirdHandle } from "@/ui/bird/renderer";
@@ -15,6 +16,22 @@ const LABEL: Record<BuddyAnimationState, string> = {
 
 export type BuddyPlacement = "stand" | "peek" | "face";
 
+function startOrNull(
+  canvas: HTMLCanvasElement,
+  placement: BuddyPlacement,
+  mood: () => BirdMood,
+): BirdHandle | null {
+  try {
+    return startBird(canvas, {
+      mood,
+      framing: placement === "face" ? "face" : "full",
+      still: placement === "face" ? true : undefined,
+    });
+  } catch {
+    return null;
+  }
+}
+
 export function Buddy({
   state,
   onClick,
@@ -26,18 +43,26 @@ export function Buddy({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handleRef = useRef<BirdHandle | null>(null);
+  const [fallback, setFallback] = useState(false);
   const mood: BirdMood = placement === "peek" ? "peek" : moodFor(state);
   const moodRef = useRef(mood);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const handle = startBird(canvas, {
-      mood: () => moodRef.current,
-      framing: placement === "face" ? "face" : "full",
-    });
+    const handle = startOrNull(canvas, placement, () => moodRef.current);
+    if (!handle) {
+      setFallback(true);
+      return;
+    }
+    const lost = () => {
+      handle.stop();
+      setFallback(true);
+    };
+    canvas.addEventListener("webglcontextlost", lost);
     handleRef.current = handle;
     return () => {
+      canvas.removeEventListener("webglcontextlost", lost);
       handle.stop();
       handleRef.current = null;
     };
@@ -59,7 +84,17 @@ export function Buddy({
       aria-label={LABEL[state]}
       title={LABEL[state]}
     >
-      <canvas ref={canvasRef} aria-hidden="true" />
+      {fallback ? (
+        <img
+          src={browser.runtime.getURL(
+            placement === "face" ? "/bird-face-still.png" : "/bird-still.png",
+          )}
+          alt=""
+          aria-hidden="true"
+        />
+      ) : (
+        <canvas key={placement} ref={canvasRef} aria-hidden="true" />
+      )}
     </div>
   );
 }

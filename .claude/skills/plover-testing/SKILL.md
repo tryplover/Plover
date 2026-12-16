@@ -79,7 +79,7 @@ When `r0` is undefined, `r0?.kind` is `undefined` and the `toBe(...)` assertion 
 
 ### Cloud sandbox e2e and WebGL
 
-The cloud container's Chromium (`/opt/pw-browsers/chromium-*`) can lag the `@playwright/test` pin. `fixtures.ts` reads `PW_CHROMIUM_PATH` as `executablePath`, so set it instead of installing a browser. Headless Chromium there renders WebGL through SwiftShader, so the buddy canvas does draw in e2e screenshots (`shot()` writes to `tests/e2e/.screens/`, git-ignored).
+The cloud container's Chromium (`/opt/pw-browsers/chromium-*`) can lag the `@playwright/test` pin. `fixtures.ts` reads `PW_CHROMIUM_PATH` as `executablePath`, so set it instead of installing a browser. Headless Chromium there renders WebGL through SwiftShader, so the buddy canvas does draw in e2e screenshots (`shot()` writes to `tests/e2e/.screens/`, git-ignored). SwiftShader as the main backend does not trip `failIfMajorPerformanceCaveat`, so e2e still draws the canvas; to test the still-image fallback, stub `getContext` with `context.addInitScript`.
 
 ### Writing refs during render
 
