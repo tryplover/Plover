@@ -52,6 +52,10 @@ describe("isBlockedUrl", () => {
 });
 
 describe("siteFromInput", () => {
+  it("only expands explicitly defined shorthands", () => {
+    expect(siteFromInput("constructor")).toBe("constructor.com");
+    expect(siteFromInput("__proto__")).toBeNull();
+  });
   it.each([
     ["youtube", "youtube.com"],
     ["  YouTube ", "youtube.com"],
