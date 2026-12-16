@@ -56,7 +56,9 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-popup .plover-card {
   gap: 8px;
-  padding: 14px;
+}
+.plover-surface-popup .plover-card-fill {
+  padding-block: 14px;
 }
 .plover-surface-popup .plover-run {
   padding-top: 58px;
@@ -242,12 +244,11 @@ body:has(> #root > .plover-surface-popup) {
   gap: var(--space-4);
 }
 .plover-surface-popup .plover-timer {
-  --ring-size: 152px;
+  --ring-size: 136px;
 }
 .plover-surface-popup .plover-timer.plover-card {
   flex-direction: row;
   gap: 10px;
-  padding: 12px;
 }
 .plover-surface-popup .plover-timer-side {
   flex: 1;
@@ -255,7 +256,10 @@ body:has(> #root > .plover-surface-popup) {
   gap: 12px;
 }
 .plover-surface-popup .plover-timer-controls {
-  gap: 8px;
+  gap: 6px;
+}
+.plover-surface-popup .plover-timer-controls .plover-btn-round {
+  --size-round-button: 54px;
 }
 .plover-surface-popup .plover-timer-controls .plover-btn-icon {
   width: 44px;
@@ -282,7 +286,7 @@ body:has(> #root > .plover-surface-popup) {
   fill: none;
 }
 .plover-ring-track {
-  stroke: var(--color-bg-quiet);
+  stroke: var(--color-ring-track);
   stroke-width: 18;
 }
 .plover-ring-fill {
@@ -302,7 +306,7 @@ body:has(> #root > .plover-surface-popup) {
   filter: url(#ink8s);
 }
 .plover-ring-inner {
-  fill: var(--color-bg-page);
+  fill: var(--color-bg-surface);
   stroke: var(--color-border-control);
   stroke-width: 3;
   filter: url(#ink8s);
@@ -710,6 +714,7 @@ body:has(> #root > .plover-surface-popup) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-inline: 18px 6px;
   font-size: 13px;
   color: var(--color-text-secondary);
 }
