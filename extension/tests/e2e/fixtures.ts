@@ -109,6 +109,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       args: [
         `--disable-extensions-except=${extensionDir}`,
         `--load-extension=${extensionDir}`,
+        // Software WebGL compiles the bird shader on the page's main thread for seconds, which
+        // starves the panel render; with no GPU the bird falls back to its still image.
+        "--disable-gpu",
+        "--disable-software-rasterizer",
       ],
     });
     await use(context);

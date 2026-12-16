@@ -151,7 +151,9 @@ function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
                     {row.title}
                   </span>
                   <span className="by-task-value">
-                    {`${formatDuration(row.focusMs)} · ${plural(row.blocks, "block")}`}
+                    {row.blocks > 0
+                      ? `${formatDuration(row.focusMs)} · ${plural(row.blocks, "block")}`
+                      : formatDuration(row.focusMs)}
                   </span>
                 </li>
               ))}

@@ -29,7 +29,10 @@ describe("manifest", () => {
 
   it("keeps blocked.html static for DNR and panel.html and buddy css dynamic", () => {
     expect(manifest.web_accessible_resources).toEqual([
-      { resources: ["blocked.html"], matches: ["<all_urls>"] },
+      {
+        resources: ["blocked.html", "bird-face-still.png"],
+        matches: ["<all_urls>"],
+      },
       {
         resources: ["panel.html"],
         matches: ["<all_urls>"],
