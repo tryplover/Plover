@@ -68,8 +68,10 @@ test("welcome walks account, block distractions and pin", async ({
     page.getByRole("heading", { name: "Pin me so I'm one click away" }),
   ).toBeVisible();
   await expect(page.getByRole("group", { name: "Step 3 of 3" })).toBeAttached();
+  await expect(page.locator(".welcome-step")).toHaveCount(1);
   await page.getByRole("button", { name: "Back" }).click();
   await expect(
     page.getByRole("heading", { name: "What pulls you off track?" }),
   ).toBeVisible();
+  await expect(page.locator(".welcome-step")).toHaveCount(1);
 });

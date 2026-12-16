@@ -27,21 +27,13 @@
   background: var(--color-progress-fill);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .welcome-seg--on .welcome-seg__fill {
   transform: scaleX(1);
 }
-.welcome-seg--now {
-  animation: welcome-seg-pop 0.42s ease-out 0.2s;
-}
-@keyframes welcome-seg-pop {
-  40% {
-    transform: scaleY(1.6);
-  }
-}
 .welcome-seg--now .welcome-seg__fill {
-  animation: welcome-seg-fill 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: welcome-seg-fill 0.28s cubic-bezier(0.23, 1, 0.32, 1);
 }
 @keyframes welcome-seg-fill {
   from {
@@ -76,41 +68,27 @@
   gap: 0;
   padding: 24px;
 }
+.welcome-track {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+}
+.welcome-viewport--sliding {
+  overflow: hidden;
+}
+.welcome-step--leaving {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
 .welcome-step {
+  flex: 0 0 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
-}
-.welcome-step > * {
-  animation: welcome-in-forward 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-.welcome-step[data-direction="back"] > * {
-  animation-name: welcome-in-back;
-}
-.welcome-step > :nth-child(2) {
-  animation-delay: 45ms;
-}
-.welcome-step > :nth-child(3) {
-  animation-delay: 90ms;
-}
-.welcome-step > :nth-child(4) {
-  animation-delay: 135ms;
-}
-.welcome-step > :nth-child(n + 5) {
-  animation-delay: 180ms;
-}
-@keyframes welcome-in-forward {
-  from {
-    opacity: 0;
-    transform: translate(16px, 8px);
-  }
-}
-@keyframes welcome-in-back {
-  from {
-    opacity: 0;
-    transform: translate(-16px, 8px);
-  }
 }
 .welcome-step > * {
   margin-top: 0;
@@ -406,9 +384,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-seg--now,
   .welcome-seg--now .welcome-seg__fill,
-  .welcome-step > *,
   .welcome-chrome__slot--on,
   .welcome-chrome__slot--on img,
   .welcome-chrome__puzzle--bump,
