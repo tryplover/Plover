@@ -34,6 +34,7 @@ Footguns specific to writing Vitest tests in this repo: mocking pitfalls and Typ
 | A CSS `stroke-dasharray: 4 6` on the timer ring draws a solid or empty arc | The ring circle uses `pathLength={1}`, so dash units are fractions of the circle. Compute dashes in path units in TSX (`pausedDashes` in `TimerControls.tsx`) |
 | e2e `getByText('Done: "<title>"')` fails only sometimes with "strict mode violation ... resolved to 2 elements" | The toast message is also announced in the panel's `.plover-sr` live region until the next phase change clears it. Scope to the toast: `p.locator(".plover-toast").getByText(...)` |
 | e2e cannot find the mini player's buttons with `getByRole` (the page shows the player) | The content script mounts in a **closed** shadow root, so locators cannot see inside it. Click by geometry with `playerBox(w, h, { mode, corner, scale })` from `tests/e2e/fixtures.ts`; keep its widths and offsets in step with `entrypoints/content/buddy.css` |
+| e2e `popup-no-scroll` "idle Now" and "tasks view scrolls" fail with `Ready when you are.` not found, only when `WXT_PRO_PREVIEW=true` is set | The preview build swaps the tagline for the Timer / Stopwatch selector. Run the popup e2e specs on a normal `pnpm build`; use the preview build only for the stopwatch screenshots. Also set `PW_CHROMIUM_PATH` in the same shell as the test command (it is not kept between Bash calls) |
 
 ## Details
 
