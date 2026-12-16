@@ -136,18 +136,21 @@ function Period({
           </span>
         </div>
         <div className="insight-totals">
-          <div>
-            <p className="stat-value">{duration(totalMs)}</p>Focus time
+          <div className="insight-main">
+            <p className="insight-main-value">{duration(totalMs)}</p>
+            Total focus time
           </div>
-          <div>
-            <p className="stat-value">
+          <div className="insight-sub">
+            <p className="insight-sub-value">
               {activeDays} / {days.length}
             </p>
             Active days
           </div>
-          <div>
-            <p className="stat-value">{duration(totalMs / days.length)}</p>Daily
-            average
+          <div className="insight-sub">
+            <p className="insight-sub-value">
+              {duration(totalMs / days.length)}
+            </p>
+            Daily average
           </div>
         </div>
         {bestDay ? (

@@ -16,8 +16,29 @@
   padding: var(--space-4);
   border-radius: var(--radius-control);
 }
-.insight-totals .stat-value {
+.insight-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  justify-content: stretch;
+}
+.insight-main {
+  grid-column: 1 / -1;
+}
+.insight-main-value {
   color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: var(--font-size-heading);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.insight-sub-value {
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .activity-map {
   display: grid;

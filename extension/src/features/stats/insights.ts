@@ -5,13 +5,7 @@ import {
   type Plan,
 } from "@/features/plan/limits";
 import type { Session, Task } from "@/shared/types";
-import {
-  dailyFocus,
-  focusByTask,
-  focusMs,
-  rangeStart,
-  summarize,
-} from "./stats";
+import { dailyFocus, focusMs, rangeStart, summarize } from "./stats";
 
 export function dayOffset(time: number, offset: number) {
   const d = new Date(time);
@@ -20,6 +14,41 @@ export function dayOffset(time: number, offset: number) {
     d.getMonth(),
     d.getDate() + offset,
   ).getTime();
+}
+
+function titleKey(title: string) {
+  return title.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function topTasks(sessions: Session[], from: number, to: number) {
+  const groups = new Map<
+    string,
+    { taskId: string | null; title: string; focusMs: number; at: number }
+  >();
+  for (const s of sessions) {
+    if (s.phase !== "work" || s.startedAt < from || s.startedAt >= to) continue;
+    const title = s.taskId === null ? "" : (s.taskTitle?.trim() ?? "");
+    const key = s.taskId === null ? "\0" : titleKey(title);
+    const g = groups.get(key);
+    if (!g) {
+      groups.set(key, {
+        taskId: s.taskId,
+        title: title.replace(/\s+/g, " ") || "Untitled task",
+        focusMs: focusMs(s),
+        at: s.startedAt,
+      });
+      continue;
+    }
+    g.focusMs += focusMs(s);
+    if (s.startedAt >= g.at) {
+      g.at = s.startedAt;
+      g.taskId = s.taskId;
+      g.title = title.replace(/\s+/g, " ") || g.title;
+    }
+  }
+  return [...groups.values()]
+    .map(({ taskId, title, focusMs }) => ({ taskId, title, focusMs }))
+    .sort((a, b) => b.focusMs - a.focusMs || a.title.localeCompare(b.title));
 }
 
 export const INSIGHTS_PORT = "plover-insights";
@@ -80,6 +109,6 @@ export function insights(
     activeDays: active.length,
     totalMs: active.reduce((sum, d) => sum + d.focusMs, 0),
     bestDay: active.sort((a, b) => b.focusMs - a.focusMs)[0],
-    topTasks: focusByTask(recent, since, until).slice(0, 5),
+    topTasks: topTasks(recent, since, until).slice(0, 5),
   };
 }

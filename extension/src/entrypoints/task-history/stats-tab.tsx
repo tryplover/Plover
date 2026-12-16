@@ -92,18 +92,18 @@ function DayChart({
     <section className="plover-card">
       <h2 className="plover-card-title">Daily focus</h2>
       {range === "all" && (
-        <div className="pager">
+        <nav className="pager week-pager" aria-label="Week">
           <button
             type="button"
-            className="day-nav"
-            aria-label="Earlier week"
+            className="plover-btn-secondary"
             disabled={!hasEarlier}
             onClick={() => {
               setOffset(offset + 7);
               setSelected(6);
             }}
           >
-            ‹
+            <Icon name="chevron-up" />
+            Previous week
           </button>
           <span className="history-summary">
             {new Date(first).toLocaleDateString()} –{" "}
@@ -111,25 +111,26 @@ function DayChart({
           </span>
           <button
             type="button"
-            className="day-nav"
-            aria-label="Later week"
+            className="plover-btn-secondary"
             disabled={!offset}
             onClick={() => {
               setOffset(offset - 7);
               setSelected(6);
             }}
           >
-            ›
+            Next week
+            <Icon name="chevron-down" />
           </button>
-        </div>
+        </nav>
       )}
       {count > 1 && (
         <>
-          <div className="day-chart-nav">
+          <div className="day-chart-nav" role="group" aria-label="Day">
             <button
               type="button"
               className="day-nav"
               aria-label="Previous day"
+              title="Previous day"
               disabled={selected === 0}
               onClick={() => move(selected - 1)}
             >
@@ -175,6 +176,7 @@ function DayChart({
               type="button"
               className="day-nav"
               aria-label="Next day"
+              title="Next day"
               disabled={selected === days.length - 1}
               onClick={() => move(selected + 1)}
             >

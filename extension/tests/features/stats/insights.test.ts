@@ -108,3 +108,17 @@ it("lets paid users reach sessions older than the initial calendar", () => {
   ).toBe(true);
   expect(insights("free", [work(-65)], [], today).totalMs).toBe(0);
 });
+it("groups top tasks by title, ignoring case and spacing, newest spelling", () => {
+  const a = { ...work(5), taskId: "a", taskTitle: "write  report" };
+  const b = { ...work(6), taskId: "b", taskTitle: " Write Report " };
+  const c = { ...work(4, 50), taskId: "c", taskTitle: "Email" };
+  const loose = { ...work(3, 5), taskId: null, taskTitle: null };
+  const data = insights("paid", [a, b, c, loose], [], today);
+  expect(
+    data.topTasks.map((t) => [t.title, t.focusMs / 60000, t.taskId]),
+  ).toEqual([
+    ["Email", 50, "c"],
+    ["Write Report", 50, "b"],
+    ["Untitled task", 5, null],
+  ]);
+});
