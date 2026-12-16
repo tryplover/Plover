@@ -13,18 +13,11 @@ import { Room } from "@/ui/components/Room";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
-import {
-  CalendarStep,
-  HelloStep,
-  HowStep,
-  PinStep,
-  SignInStep,
-  SiteAccessStep,
-} from "./steps";
+import { BlockStep, PinStep, SignInStep } from "./steps";
 import "@/ui/base.css";
 import "./welcome.css";
 
-const STEP_COUNT = 6;
+const STEP_COUNT = 3;
 const CELEBRATE_MS = 1800;
 const FLOOR_Y = 24 + 160;
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -80,7 +73,7 @@ function useBecameTrue(value: boolean, onTrue: () => void) {
 }
 
 function Welcome() {
-  const { local, ready } = useExtensionState();
+  const { settings, local, ready } = useExtensionState();
   const siteAccess = useSiteAccess();
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<"forward" | "back">("forward");
@@ -100,7 +93,6 @@ function Welcome() {
 
   useBecameTrue(ready && !local.needsSignIn, celebrate);
   useBecameTrue(siteAccess, celebrate);
-  useBecameTrue(ready && local.calendarConnected, celebrate);
 
   useEffect(() => {
     if (step === 0) celebrate();
@@ -132,7 +124,7 @@ function Welcome() {
       duration: 320,
       easing: EASE,
     });
-  }, [step, ready, local.needsSignIn, local.calendarConnected, siteAccess]);
+  }, [step, ready, local.needsSignIn, settings.blocklist.length, siteAccess]);
 
   if (!ready) return null;
 
@@ -152,20 +144,17 @@ function Welcome() {
           </div>
           <section ref={cardRef} className="plover-card welcome-card">
             <div key={step} className="welcome-step" data-direction={direction}>
-              {step === 0 && <HelloStep onNext={next} />}
-              {step === 1 && (
+              {step === 0 && (
                 <SignInStep needsSignIn={local.needsSignIn} onNext={next} />
               )}
-              {step === 2 && <SiteAccessStep onNext={next} />}
-              {step === 3 && <HowStep onNext={next} />}
-              {step === 4 && (
-                <CalendarStep
-                  connected={local.calendarConnected}
-                  needsSignIn={local.needsSignIn}
+              {step === 1 && (
+                <BlockStep
+                  blocklist={settings.blocklist}
                   onNext={next}
+                  onCelebrate={celebrate}
                 />
               )}
-              {step === 5 && (
+              {step === 2 && (
                 <PinStep buddyRef={buddyRef} onCelebrate={celebrate} />
               )}
             </div>
