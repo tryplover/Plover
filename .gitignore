@@ -1,0 +1,46 @@
+# dependencies
+node_modules
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+out/
+build/
+.vite/
+
+# test / coverage
+coverage/
+*.lcov
+
+# env
+.env
+.env.*
+!.env.example
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# subagent-driven-development scratch
+.superpowers/
+
+# agent scratch / investigation artifacts
+.firecrawl/
+.claude/worktrees/
+origin/
+
+# extension
+extension/.output
+extension/.wxt
+extension/.env

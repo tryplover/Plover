@@ -1,0 +1,106 @@
+import { browser } from "wxt/browser";
+import { IDLE_TIMER } from "@/features/timer/machine";
+import type { TimerConfig } from "@/features/timer/types";
+import type { LocalState, Settings } from "@/shared/types";
+
+export const DEFAULT_SETTINGS: Settings = {
+  workMinutes: 25,
+  shortBreakMinutes: 5,
+  longBreakMinutes: 15,
+  blocksPerLongBreak: 4,
+  focusNudgeMinutes: 15,
+  headsUpMinutes: 5,
+  blocklist: [],
+  buddyCorner: "bottom-right",
+  buddySize: "medium",
+  hiddenSites: [],
+  hideEverywhere: false,
+  theme: "system",
+  autoStartWork: false,
+  shareUsage: true,
+};
+
+export const DEFAULT_LOCAL: LocalState = {
+  tasks: [],
+  activeTaskId: null,
+  timer: IDLE_TIMER,
+  phaseStartedAt: null,
+  cycleId: null,
+  phasePausedMs: 0,
+  sessions: [],
+  focus: { on: false, startedAt: null },
+  blockingOn: false,
+  transient: {
+    checkInPending: false,
+    checkInTaskId: null,
+    nudgeText: null,
+    nudgeUntil: 0,
+    celebrateUntil: 0,
+    extendOffer: false,
+    awaitingStart: false,
+  },
+  justFiveUntil: null,
+  needsSignIn: true,
+  calendar: { events: [], fetchedAt: 0 },
+  calendarConnected: false,
+  siteBannerDismissedUntil: 0,
+  peeks: {},
+  calendarHintDismissed: false,
+  dragHintSeen: false,
+  usage: { outbox: [], lastOpened: {} },
+};
+
+const SETTINGS_KEY = "settings";
+
+export function isSettingsChange(
+  changes: Record<string, unknown>,
+  area: string,
+): boolean {
+  return area === "sync" && SETTINGS_KEY in changes;
+}
+
+export async function getSettings(): Promise<Settings> {
+  const stored = await browser.storage.sync.get(SETTINGS_KEY);
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(stored[SETTINGS_KEY] as Partial<Settings> | undefined),
+  };
+}
+
+export async function updateSettings(
+  patch: Partial<Settings>,
+): Promise<Settings> {
+  const next = { ...(await getSettings()), ...patch };
+  await browser.storage.sync.set({ [SETTINGS_KEY]: next });
+  return next;
+}
+
+export async function getLocal<K extends keyof LocalState>(
+  key: K,
+): Promise<LocalState[K]> {
+  const stored = await browser.storage.local.get(key);
+  return (stored[key] as LocalState[K] | undefined) ?? DEFAULT_LOCAL[key];
+}
+
+export async function loadLocalState(): Promise<LocalState> {
+  const keys = Object.keys(DEFAULT_LOCAL) as (keyof LocalState)[];
+  const stored = (await browser.storage.local.get(keys)) as Partial<LocalState>;
+  const out = { ...DEFAULT_LOCAL } as Record<string, unknown>;
+  for (const key of keys) {
+    if (stored[key] !== undefined) out[key] = stored[key];
+  }
+  return out as unknown as LocalState;
+}
+
+export async function setLocal(patch: Partial<LocalState>): Promise<void> {
+  await browser.storage.local.set(patch);
+}
+
+export function timerConfig(s: Settings): TimerConfig {
+  return {
+    workMinutes: s.workMinutes,
+    shortBreakMinutes: s.shortBreakMinutes,
+    longBreakMinutes: s.longBreakMinutes,
+    blocksPerLongBreak: s.blocksPerLongBreak,
+  };
+}

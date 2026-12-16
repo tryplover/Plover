@@ -1,0 +1,198 @@
+.options {
+  display: flex;
+  justify-content: center;
+}
+.options-layout {
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+}
+.options .settings-nav {
+  display: none;
+}
+.options-room {
+  padding: 24px;
+  gap: 18px;
+}
+.options .settings-main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.options .settings-card {
+  scroll-margin-top: 16px;
+}
+.options .settings-rows {
+  display: flex;
+  flex-direction: column;
+}
+.options .settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  box-sizing: border-box;
+  border-bottom: 2px dashed var(--color-border-decorative);
+}
+.options .settings-row:last-child {
+  border-bottom: none;
+}
+.options .settings-row > :first-child {
+  min-width: 0;
+}
+.options .settings-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.options .settings-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.options .settings-sub {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.options .settings-subhead {
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 2px dashed var(--color-border-decorative);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+.options .settings-card .plover-btn-secondary {
+  flex: none;
+}
+.options .settings-card .plover-toggle {
+  min-height: 56px;
+}
+@media (min-width: 900px) {
+  .options-layout {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 640px);
+    column-gap: 32px;
+    max-width: none;
+    width: auto;
+    align-items: start;
+  }
+  .options .settings-nav {
+    position: sticky;
+    top: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .options .settings-nav a {
+    padding: 8px 12px;
+    border-radius: var(--radius-control);
+    color: var(--color-text-wood);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .options .settings-nav a:hover,
+  .options .settings-nav a:focus-visible {
+    background: var(--color-bg-plank);
+  }
+}
+.options .stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.options .stepper-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+.options .stepper-btn:disabled {
+  opacity: 0.35;
+}
+.options .stepper input {
+  box-sizing: border-box;
+  width: 52px;
+  height: 40px;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.options .stepper input:focus {
+  border-color: var(--color-border-control);
+}
+.options .stepper-unit {
+  width: 28px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.options [role="alert"] {
+  margin: 4px 0;
+}
+.options .segmented {
+  display: inline-flex;
+  flex: none;
+  border: 3px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.options .segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 0 16px;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.options .segment + .segment {
+  border-left: 2px solid var(--color-border-control);
+}
+.options .segment:has(input:checked) {
+  background: var(--color-action-brand-bg);
+  color: var(--color-text-on-brand);
+}
+.options .segment:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -6px;
+}
+.options .segment input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .options .settings-row:has(.segmented) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

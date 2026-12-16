@@ -1,0 +1,11 @@
+.plover-buddy {
+  width: var(--plover-buddy-w, 64px);
+  height: var(--plover-buddy-h, 83px);
+  cursor: grab;
+  touch-action: none;
+}
+.plover-buddy canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

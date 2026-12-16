@@ -1,0 +1,8 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<canvas id="c" style="width:900px;height:900px;display:block"></canvas>
+<script src="plover-bird.js"></script>
+<script>
+const q=new URLSearchParams(location.search);
+const ov=JSON.parse(q.get('p')||'{}');
+startBird2(document.getElementById('c'),{line:()=>+(q.get('line')||1),still:true,ink:()=>'#6B5545',mood:()=>q.get('mood')||'idle',params:()=>Object.assign({},window.PLOVER,ov)});
+</script></body></html>
