@@ -57,6 +57,9 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup .plover-card {
   gap: 8px;
 }
+.plover-surface-popup .plover-card-fill {
+  padding-block: 14px;
+}
 .plover-surface-popup .plover-run {
   padding-top: 58px;
 }
