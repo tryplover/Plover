@@ -44,6 +44,28 @@ async function expectNoPageScroll(p: Page, name: string) {
     return Math.ceil(Math.max(0, ...bottoms) - limit);
   });
   expect(clipped).toBeLessThanOrEqual(0);
+  const tooClose = await p.evaluate(() =>
+    Array.from(document.querySelectorAll(".plover-card")).flatMap((card) => {
+      const c = card.getBoundingClientRect();
+      return Array.from(
+        card.querySelectorAll("button, input, label, h2, h3, p, li"),
+      )
+        .filter((el) => !el.closest(".plover-scroll"))
+        .map((el) => [el, el.getBoundingClientRect()] as const)
+        .filter(([, e]) => e.width > 0)
+        .filter(
+          ([, e]) =>
+            Math.min(
+              e.left - c.left,
+              c.right - e.right,
+              e.top - c.top,
+              c.bottom - e.bottom,
+            ) < 14,
+        )
+        .map(([el]) => el.textContent?.trim().slice(0, 30) ?? el.tagName);
+    }),
+  );
+  expect(tooClose).toEqual([]);
   await shot(p, `popup-no-scroll-${name}`);
 }
 
@@ -145,7 +167,7 @@ test("blocking controls stay in view across a downgrade with 12 sites", async ({
     p.getByRole("textbox", { name: "Add a site to block" }),
   ).toBeInViewport({ ratio: 1 });
   await expect(
-    p.getByRole("checkbox", { name: "Block sites now" }),
+    p.getByRole("switch", { name: "Block sites now" }),
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(p, "blocking-empty");
 
@@ -162,7 +184,7 @@ test("blocking controls stay in view across a downgrade with 12 sites", async ({
     p.getByRole("textbox", { name: "Add a site to block" }),
   ).toBeInViewport({ ratio: 1 });
   await expect(
-    p.getByRole("checkbox", { name: "Block sites now" }),
+    p.getByRole("switch", { name: "Block sites now" }),
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(p, "blocking-12");
 

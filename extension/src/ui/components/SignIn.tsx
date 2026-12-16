@@ -75,6 +75,7 @@ export function SignIn() {
           <form onSubmit={onSubmit}>
             <input
               type="email"
+              aria-label="Email"
               placeholder="Email"
               autoComplete="email"
               value={email}
@@ -83,6 +84,7 @@ export function SignIn() {
             />
             <input
               type="password"
+              aria-label="Password"
               placeholder="Password"
               autoComplete={
                 mode === "signIn" ? "current-password" : "new-password"
