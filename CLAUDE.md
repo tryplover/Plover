@@ -125,6 +125,7 @@ invent art.
 │   ├── RUNNING.md, RELEASING.md    # run locally; cut a store release
 │   ├── plans/                      # generated implementation plans (input to subagents)
 │   ├── DESIGN.md                   # the design doc (authoritative): product, architecture, features, planned
+│   ├── ROADMAP.md                  # status: open PRs, next steps, owner decisions (edit it; no new catch-up files)
 │   └── archive/                    # desktop-era plans and specs, history only
 ├── reports/, research_notes/       # background research (progress visibility, competitors)
 └── extension/                      # Chromium MV3 extension (WXT + React), the product
