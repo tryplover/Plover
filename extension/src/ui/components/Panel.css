@@ -269,7 +269,7 @@ body:has(> #root > .plover-surface-popup) {
   fill: none;
 }
 .plover-ring-track {
-  stroke: var(--color-bg-quiet);
+  stroke: var(--color-ring-track);
   stroke-width: 18;
 }
 .plover-ring-fill {
@@ -289,7 +289,7 @@ body:has(> #root > .plover-surface-popup) {
   filter: url(#ink8s);
 }
 .plover-ring-inner {
-  fill: var(--color-bg-page);
+  fill: var(--color-bg-surface);
   stroke: var(--color-border-control);
   stroke-width: 3;
   filter: url(#ink8s);
