@@ -18,6 +18,7 @@ them in git history for the full investigation notes).
 | Free | Pomodoro, focus mode, buddy, Calendar, History, export, up to 3 blocked sites, 15 or 25 min work blocks, last 7 days of Insights |
 | Pro | Unlimited blocked sites, any work-block length (5–90 min), stopwatch, full Insights history |
 | Trial | 7 days of Pro from sign-up (`auth user.created_at`), no card. Built in the extension (#751), no database change. |
+| Stopwatch | #739 + #740 (pause, task time, History); #737 closed. The selector reads Timer / Stopwatch. Port #737's worker Pro check and long-run tests after #726 lands. (2026-12-16) |
 | Presets (#741) | Pro, like custom work-block lengths. (2026-12-16) |
 | #746 | Split: popup refinements go to main in their own PR; Insights stays on the paywall stack. (2026-12-16) |
 | Plan source of truth | `public.profiles.plan` (`'free' \| 'paid'`), written only by the Stripe webhook in plover-website. The worker caches it in `local.plan` and enforces limits; the UI only explains them. |
@@ -34,11 +35,10 @@ flowchart LR
   main --> P726["#726 plan model"] --> P727["#727 enforce limits"] --> P731["#731 upsell UI"]
   P731 --> P751["#751 7-day trial"]
   P731 --> P746["#746 popup + Insights"]
-  P731 --> P737["#737 Pro stopwatch"]
   main --> P739["#739 stopwatch"] --> P740["#740 task time"] --> P741["#741 presets"] --> P742["#742 test builds"] --> P743["#743 design pass"]
 ```
 
-Known conflicts: #737 × #743 (9 files, two stopwatches); #743 × #746 and
+Known conflicts: #743 × #746 and
 #731 × #743 in `extension/src/entrypoints/options/main.tsx`.
 
 Website: plover-website #191 (Stripe server hardening, new pricing page).
@@ -69,8 +69,8 @@ Website: plover-website #191 (Stripe server hardening, new pricing page).
       `customer.subscription.updated`, `customer.subscription.deleted`), keys;
       then `PRICING_ENABLED = true`.
 5. **Finish #746 (popup + Insights)**, see §4.
-6. **One stopwatch.** Keep #739–#743 or #737; close the other. Add a worker Pro
-   check after the paywall lands. Update #742's "Just start" assertion for the
+6. **Stopwatch #739 → #743.** Selector label renamed to Timer / Stopwatch.
+   After the paywall lands, add the worker Pro check and #737's long-run tests. Update #742's "Just start" assertion for the
    "Start 25 min" label from #746.
 7. **Release gate for Pro:** full CI and Playwright on the combined branch;
    manual popup, Settings and History check in light and dark; real Google
@@ -109,13 +109,10 @@ To do:
 
 ## 5. Owner decisions needed
 
-1. **Stopwatch:** #737 (on the paywall stack) or #739–#743?
-   Comparison: https://claude.ai/artifact/MoJbEimwfcKAzhNrTtJmsb
-   (recommendation: keep #739 + #740, port #737's worker Pro check).
-2. **Stripe test prices:** owner tests on 2026-12-17 (§3 step 4).
-3. **Issues waiting on a yes/no (later, not for 0.4.0):** #617 blocked-site attempts in History, #618
+1. **Stripe test prices:** owner tests on 2026-12-17 (§3 step 4).
+2. **Issues waiting on a yes/no (later, not for 0.4.0):** #617 blocked-site attempts in History, #618
    buddy bond, #623 new-tab companion, #646 shorter onboarding.
-4. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
+3. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
    in the Web Store dashboard (the toolbar icon is already merged).
 
 ## 6. Known issues
