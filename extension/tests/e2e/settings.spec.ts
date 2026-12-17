@@ -9,7 +9,7 @@ test("settings: stepper and the free work-length choice", async ({
   await signIn();
   const p = await context.newPage();
   await p.goto(`chrome-extension://${extensionId}/options.html`);
-  const field = p.getByRole("textbox", { name: "Short break" });
+  const field = p.getByRole("spinbutton", { name: "Short break" });
   await field.fill("");
   await field.press("Enter");
   await expect(field).toHaveValue("1");
@@ -24,6 +24,17 @@ test("settings: stepper and the free work-length choice", async ({
   ).toBeDisabled();
   await p.getByRole("button", { name: "Increase short break" }).click();
   await expect(field).toHaveValue("2");
+  await expect(field).toHaveAttribute("aria-valuetext", "2 minutes");
+  await expect(field.locator("..").locator(".plover-sr")).toHaveText(
+    "2 minutes",
+  );
+  await field.press("ArrowUp");
+  await expect(field).toHaveValue("3");
+  await field.press("Home");
+  await expect(field).toHaveValue("1");
+  await expect(
+    p.getByRole("button", { name: "Increase short break" }),
+  ).toHaveAttribute("tabindex", "-1");
 
   const work = p.getByRole("radiogroup", { name: "Work block" });
   await expect(work.getByRole("radio", { name: "25 min" })).toBeChecked();
