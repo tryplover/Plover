@@ -162,26 +162,28 @@ export function TimerControls({
                 strokeWidth={paused ? 2 : 3.4}
               />
             </button>
-            <button
-              type="button"
-              className="plover-btn-icon is-outlined"
-              aria-label="Stop"
-              title="Stop"
-              onClick={() => void sendCommand({ type: "timer/stop" })}
-            >
-              <Icon name="stop" size={17} strokeWidth={2.6} />
-            </button>
+            {onDone ? (
+              <button
+                type="button"
+                className="plover-btn-icon is-outlined"
+                aria-label="Mark task done"
+                title="Mark task done"
+                onClick={onDone}
+              >
+                <Icon name="check" size={18} strokeWidth={2.8} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="plover-btn-icon is-outlined"
+                aria-label="Stop"
+                title="Stop"
+                onClick={() => void sendCommand({ type: "timer/stop" })}
+              >
+                <Icon name="stop" size={17} strokeWidth={2.6} />
+              </button>
+            )}
           </div>
-          {onDone && (
-            <button
-              type="button"
-              className="plover-btn-secondary"
-              onClick={onDone}
-            >
-              <Icon name="check" />
-              Mark task done
-            </button>
-          )}
           {canPark && (
             <button
               type="button"
