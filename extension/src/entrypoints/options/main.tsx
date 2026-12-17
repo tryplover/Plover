@@ -1,8 +1,16 @@
 import { Segmented } from "@/ui/components/Segmented";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
+import {
+  FREE_LIMITS,
+  clampWorkMinutes,
+  isOverLimit,
+  isOnTrial,
+  isPaid,
+  PRO_PRICE,
+} from "@/features/plan/limits";
 import { ALL_SITES, siteOrigin } from "@/features/site-access/origins";
 import { sendCommand } from "@/shared/messages";
 import { clampInput, SETTING_RANGES } from "@/shared/number-input";
@@ -11,6 +19,11 @@ import type { BuddySize, Settings, Theme } from "@/shared/types";
 import { BlockList } from "@/ui/components/BlockList";
 import { Icon } from "@/ui/components/Icon";
 import { Room } from "@/ui/components/Room";
+import {
+  UpgradeNote,
+  blockLimitProps,
+  openPricing,
+} from "@/ui/components/UpgradeNote";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
@@ -174,6 +187,9 @@ const SIZES: { value: BuddySize; label: string }[] = [
   { value: "large", label: "Large" },
 ];
 
+const WORK_PRESETS: { value: number; label: string }[] =
+  FREE_LIMITS.workMinutePresets.map((m) => ({ value: m, label: `${m} min` }));
+
 const HEADS_UP: { value: number; label: string }[] = [
   { value: 5, label: "5 min" },
   { value: 10, label: "10 min" },
@@ -189,6 +205,7 @@ const SECTIONS = [
   { id: "calendar", title: "Calendar" },
   { id: "appearance", title: "Appearance" },
   { id: "shortcut", title: "Keyboard shortcut" },
+  { id: "plan", title: "Plan" },
   { id: "account", title: "Account" },
 ] as const;
 
@@ -222,6 +239,88 @@ function useShortcut(): string | null {
   return shortcut;
 }
 
+function checkedLabel(checkedAt: number): string {
+  if (checkedAt === 0) return "Not checked yet.";
+  return `Checked ${new Date(checkedAt).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  })}.`;
+}
+
+function PlanSection({
+  plan,
+  checkedAt,
+  trialEndsAt,
+  active,
+}: {
+  plan: "free" | "paid";
+  checkedAt: number;
+  trialEndsAt: number | null;
+  active: boolean;
+}) {
+  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [now] = useState(Date.now);
+  const onTrial = isOnTrial(trialEndsAt, now);
+  const paid = isPaid(plan) && !onTrial;
+
+  async function refresh() {
+    setBusy(true);
+    setStatus("Checking…");
+    const result = await sendCommand({ type: "plan/refresh" });
+    setBusy(false);
+    setStatus(result.ok ? "Up to date." : "Couldn't check. Try again later.");
+  }
+
+  return (
+    <Section id="plan" title="Plan" active={active}>
+      <div className="settings-rows">
+        <div className="settings-row">
+          <span className="settings-text">
+            <span className="settings-title">
+              {onTrial && trialEndsAt !== null
+                ? `Plover Pro trial · ends ${new Date(trialEndsAt).toLocaleDateString(undefined, { dateStyle: "medium" })}`
+                : paid
+                  ? "Plover Pro"
+                  : "Plover Free"}
+            </span>
+            <span className="settings-sub">
+              {onTrial
+                ? `Pro is free for now. After the trial: ${PRO_PRICE.monthly}/month or ${PRO_PRICE.yearly}/year.`
+                : paid
+                  ? "Block as many sites as you like and set any block length."
+                  : `Up to ${FREE_LIMITS.maxBlockedSites} blocked sites, and ${FREE_LIMITS.workMinutePresets.join(" or ")}-minute blocks. Plover Pro is ${PRO_PRICE.monthly}/month or ${PRO_PRICE.yearly}/year.`}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            onClick={openPricing}
+          >
+            {paid ? "Manage plan" : "Upgrade"}
+          </button>
+        </div>
+        <div className="settings-row">
+          <span className="settings-text">
+            <span className="settings-title">Just upgraded?</span>
+            <span className="settings-sub" aria-live="polite">
+              {status ?? checkedLabel(checkedAt)}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            disabled={busy}
+            onClick={() => void refresh()}
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 function Options() {
   const { settings, local, ready } = useExtensionState();
   const allSites = useSiteAccess();
@@ -241,7 +340,16 @@ function Options() {
     }
     shownBefore.current = section;
   }, [ready, section]);
+  useEffect(() => {
+    void sendCommand({ type: "plan/refresh" });
+  }, []);
   if (!ready) return null;
+
+  const { plan } = local.plan;
+  const workCapped = isOverLimit(plan, {
+    blocklist: settings.blocklist,
+    workMinutes: settings.workMinutes,
+  }).workMinutes;
 
   const save = (patch: Partial<Settings>) => void updateSettings(patch);
 
@@ -274,17 +382,41 @@ function Options() {
           <main className="settings-main">
             <Section id="focus" title="Focus" active={section === "focus"}>
               <div className="settings-rows">
-                {NUMBER_FIELDS.map(({ key, label, unit }) => (
-                  <Stepper
-                    key={key}
-                    label={label}
-                    unit={unit}
-                    value={settings[key]}
-                    min={SETTING_RANGES[key].min}
-                    max={SETTING_RANGES[key].max}
-                    onChange={(n) => save({ [key]: n })}
-                  />
-                ))}
+                {NUMBER_FIELDS.map(({ key, label, unit }) =>
+                  key === "workMinutes" && !isPaid(plan) ? (
+                    <Fragment key={key}>
+                      <div className="settings-row">
+                        <span className="settings-title">{label}</span>
+                        <Segmented
+                          name="workMinutes"
+                          label={label}
+                          options={WORK_PRESETS}
+                          value={clampWorkMinutes(plan, settings.workMinutes)}
+                          onChange={(workMinutes) => save({ workMinutes })}
+                        />
+                      </div>
+                      <div className="settings-row settings-upgrade">
+                        <UpgradeNote
+                          message={
+                            workCapped
+                              ? `Custom lengths with Plover Pro. Your ${settings.workMinutes}-min setting runs as ${FREE_LIMITS.defaultWorkMinutes} min on Free and comes back when you upgrade.`
+                              : "Custom lengths with Plover Pro."
+                          }
+                        />
+                      </div>
+                    </Fragment>
+                  ) : (
+                    <Stepper
+                      key={key}
+                      label={label}
+                      unit={unit}
+                      value={settings[key]}
+                      min={SETTING_RANGES[key].min}
+                      max={SETTING_RANGES[key].max}
+                      onChange={(n) => save({ [key]: n })}
+                    />
+                  ),
+                )}
                 <Toggle
                   label="Start the next block automatically"
                   description={
@@ -314,8 +446,8 @@ function Options() {
               <BlockList
                 id="blocked-sites"
                 inputLabel="Blocked sites"
-                hint="Blocks the site and its subdomains."
                 items={settings.blocklist}
+                {...blockLimitProps(plan, settings.blocklist.length)}
                 onChange={(blocklist) => save({ blocklist })}
                 onAdd={(d) =>
                   void browser.permissions.request({ origins: [siteOrigin(d)] })
@@ -456,6 +588,13 @@ function Options() {
                 </div>
               </div>
             </Section>
+
+            <PlanSection
+              plan={plan}
+              checkedAt={local.plan.checkedAt}
+              trialEndsAt={local.plan.trialEndsAt ?? null}
+              active={section === "plan"}
+            />
 
             <Section
               id="account"

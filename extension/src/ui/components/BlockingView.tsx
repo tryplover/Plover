@@ -6,15 +6,19 @@ import { updateSettings } from "@/shared/storage";
 import { Buddy } from "@/ui/components/Buddy";
 import { BlockList } from "@/ui/components/BlockList";
 import { ToggleRow } from "@/ui/components/ToggleRow";
+import { blockLimitProps } from "@/ui/components/UpgradeNote";
+import type { Plan } from "@/features/plan/limits";
 
 const BLOCK_INPUT_ID = "plover-block-input";
 
 export function BlockingView({
   blocklist,
+  plan,
   blockingOn,
   focusOn,
 }: {
   blocklist: string[];
+  plan: Plan;
   blockingOn: boolean;
   focusOn: boolean;
 }) {
@@ -53,8 +57,8 @@ export function BlockingView({
       <BlockList
         id={BLOCK_INPUT_ID}
         inputLabel="Add a site to block"
-        hint="Blocks the site and its subdomains."
         items={blocklist}
+        {...blockLimitProps(plan, blocklist.length)}
         onChange={(next) => void updateSettings({ blocklist: next })}
         suggestions={suggestedSites(blocklist)}
         currentSite={currentTabDomain(tabUrl, blocklist)}
