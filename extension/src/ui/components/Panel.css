@@ -404,7 +404,7 @@ body:has(> #root > .plover-surface-popup) {
   aspect-ratio: 150 / 195;
 }
 .plover-surface-popup .plover-buddy-large .plover-buddy {
-  width: 96px;
+  width: 60px;
 }
 .plover-surface-popup .plover-buddy-small .plover-buddy {
   width: 48px;
@@ -672,6 +672,13 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-breakdown .plover-row:not(:has(> .plover-btn-brand)) {
   flex-wrap: nowrap;
+}
+.plover-breakdown .plover-row-end {
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+.plover-breakdown .plover-row-end > .plover-btn-secondary {
+  flex: none;
 }
 .plover-surface-buddy .plover-breakdown .plover-row button {
   min-height: 46px;

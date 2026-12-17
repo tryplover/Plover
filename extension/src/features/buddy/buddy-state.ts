@@ -2,6 +2,7 @@ import type { TimerPhase } from "@/features/timer/types";
 import type { BuddyAnimationState, LocalState } from "@/shared/types";
 
 export const STATE_PORT = "plover-state";
+export const EXTEND_OFFER_TEXT = "5 minutes done. Keep going?";
 
 export interface BuddySnapshot {
   buddyState: BuddyAnimationState;
@@ -21,7 +22,11 @@ export function deriveBuddyState(
   nowMs: number,
 ): BuddyAnimationState {
   if (s.transient.celebrateUntil > nowMs) return "celebrating";
-  if (s.transient.nudgeUntil > nowMs || s.transient.checkInPending)
+  if (
+    s.transient.nudgeUntil > nowMs ||
+    s.transient.checkInPending ||
+    s.transient.extendOffer
+  )
     return "nudging";
   if (s.transient.awaitingStart) return "idle";
   const { phase } = s.timer;
