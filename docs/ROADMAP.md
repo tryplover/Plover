@@ -131,6 +131,15 @@ To do:
 - **Website copy:** the FAQ still says "AI only suggests steps…" (AI removed
   2026-12-09); the `PlanPreview` placeholder says "work blocks up to 15
   minutes".
+- **Sign-up email did not arrive** (owner, 2026-12-16): creating an account in
+  the extension sent no confirmation email. Likely cause: the project uses
+  Supabase's built-in email sender, which only delivers to the project team's
+  addresses and allows a few emails an hour. If so, open sign-up with email and
+  password is broken for real users. Check Supabase → Authentication → Emails
+  (SMTP settings) in Plover Labs and set up a custom SMTP provider before launch.
+- **No password reset:** the extension's sign-in has no "Forgot password?"; an
+  email/password user who forgets it is locked out. Design: DESIGN.md §9.19.
+  Needs a `/reset-password` page on plover-website first.
 - **Store screenshot:** regenerate `docs/launch/store-assets/screenshot-2-steps.png`
   from `source/store.html`; it still shows the AI-era caption and button.
 - **Privacy notice:** check the published notice covers usage reporting
