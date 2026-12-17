@@ -535,3 +535,37 @@ The blocked page is in the room (2026-12-08). The rest, one PR each:
 - 2026-12-10: new extension icon: a flat, front-on Plover face filling the tile (hairline traced from the 3D bird, teardrop beak) replaces the bird on a forest tile, in the toolbar, notifications, the welcome "Pin me" step, the store icon and the logo; source in `docs/launch/store-assets/source/face-icon/`.
 - 2026-12-16: onboarding revamp (#646): three welcome steps (Account, Block distractions with the site-access grant, Pin me); Hello, Meet your buddy, How I'll help and Calendar removed; the shared sign-in UI gets distinct Create account and Sign in modes (§4.9, §4.12, §5.2).
 - 2026-12-16: bird GPU safety: the bird never stalls Chrome. Software WebGL (no context under `failIfMajorPerformanceCaveat`), a compile failure or a lost context shows a still image; the web-page mini player is one still frame; a stopped bird frees its context; shader march steps lowered to 96/40 (§5.1).
+
+### Stopwatch preview
+
+Build with `WXT_PRO_PREVIEW=true pnpm build` to enable the timer selector.
+The worker accepts one active timer at a time. The stopwatch uses local
+timestamps, includes browser downtime and excludes paused time. Focus mode
+can block sites until stop. Manual blocking remains independent.
+Users can stop a running watch after sign-out or a change of build.
+
+### Stopwatch history
+
+Select an open task or leave the stopwatch unassigned. Stop saves one
+local work session with the original task title after at least one second
+of active time. Stopwatch time contributes to focus totals and task time.
+It does not increase Pomodoro, Pomodoro cycle or "By task" block counts; a task with only stopwatch time shows its time alone. The CSV phase for
+these sessions is `stopwatch`.
+
+### Timer presets
+
+In preview builds, use Settings → Focus to save named timer presets locally.
+Applying one while the Pomodoro timer is idle changes the four timer settings
+in Chrome settings sync. Names remain local. Deleting a preset leaves the
+current settings unchanged.
+
+The GitHub test ZIP on main enables the preview. Standard builds and store
+releases leave the flag unset. Browser tests check both configurations.
+
+### Phase 1 controls
+
+The popup shares the Settings segmented radio control and the existing
+timer typography. Preset names use the standard text field. The task
+picker uses the same field and focus styles with a native select. This
+keeps keyboard navigation and type-ahead for long lists. Chrome draws the
+open menu. The stopwatch has no progress ring because it has no end time.

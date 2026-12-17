@@ -11,7 +11,7 @@ export function taskStats(task: Task, sessions: Session[]): TaskStats {
   for (const s of sessions) {
     if (s.taskId !== task.id || s.phase !== "work") continue;
     focusMs += Math.max(0, s.endedAt - s.startedAt - (s.pausedMs ?? 0));
-    if (s.completed) blocks += 1;
+    if (s.completed && s.mode !== "stopwatch") blocks += 1;
   }
   return { blocks, focusMs };
 }
