@@ -8,6 +8,29 @@
   min-width: 0;
 }
 .options .settings-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 24px 24px 0;
+}
+.options .settings-nav a {
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  color: var(--color-text-wood);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.options .settings-nav a:hover,
+.options .settings-nav a:focus-visible {
+  background: var(--color-bg-plank);
+}
+.options .settings-nav a[aria-current="page"] {
+  background: var(--color-action-brand-bg);
+  color: var(--color-text-on-brand);
+}
+.options .settings-card[hidden] {
   display: none;
 }
 .options-room {
@@ -87,22 +110,10 @@
   .options .settings-nav {
     position: sticky;
     top: 32px;
-    display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
     gap: 2px;
-  }
-  .options .settings-nav a {
-    padding: 8px 12px;
-    border-radius: var(--radius-control);
-    color: var(--color-text-wood);
-    font-family: var(--font-display);
-    font-size: 16px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .options .settings-nav a:hover,
-  .options .settings-nav a:focus-visible {
-    background: var(--color-bg-plank);
+    padding: 0;
   }
 }
 .options .stepper {
