@@ -11,7 +11,9 @@ test("standard builds hide preview controls", async ({
   await signIn();
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
   await expect(page.getByText("Just start", { exact: true })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Timer mode" })).toHaveCount(0);
+  await expect(
+    page.getByRole("radiogroup", { name: "Timer mode" }),
+  ).toHaveCount(0);
   await page.goto(`chrome-extension://${extensionId}/options.html`);
   await expect(page.getByLabel("Work block", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Preset name")).toHaveCount(0);
@@ -40,7 +42,7 @@ test("pause survives reopening the popup and stop saves the selected task", asyn
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await button("Stopwatch").click();
+  await page.getByText("Stopwatch", { exact: true }).click();
   await page.getByLabel("Stopwatch task").selectOption("draft");
   await button("Start stopwatch").click();
   await expect(button("Pause")).toBeVisible();

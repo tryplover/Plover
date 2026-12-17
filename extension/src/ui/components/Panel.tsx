@@ -1,3 +1,4 @@
+import { Segmented } from "@/ui/components/Segmented";
 import { useEffect, useRef, useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
@@ -320,22 +321,16 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         <div className="plover-buddy-large">
           <Buddy state={buddy} />
           {proPreview && !showSignIn && !local.stopwatch ? (
-            <div className="plover-mode" role="group" aria-label="Timer mode">
-              <button
-                type="button"
-                aria-pressed={!showWatch}
-                onClick={() => setWatchMode(false)}
-              >
-                Timer
-              </button>
-              <button
-                type="button"
-                aria-pressed={showWatch}
-                onClick={() => setWatchMode(true)}
-              >
-                Stopwatch
-              </button>
-            </div>
+            <Segmented
+              name="timerMode"
+              label="Timer mode"
+              value={showWatch ? "stopwatch" : "pomodoro"}
+              options={[
+                { label: "Timer", value: "pomodoro" },
+                { label: "Stopwatch", value: "stopwatch" },
+              ]}
+              onChange={(mode) => setWatchMode(mode === "stopwatch")}
+            />
           ) : (
             surface === "popup" &&
             !showSignIn &&
