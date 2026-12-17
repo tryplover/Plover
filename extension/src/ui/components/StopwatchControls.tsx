@@ -40,7 +40,7 @@ export function StopwatchControls({
           </select>
         )
       )}
-      <strong role="timer" aria-label="Elapsed time">
+      <strong className="plover-clock" role="timer" aria-label="Elapsed time">
         {formatStopwatch(watch, now)}
       </strong>
       {watch ? (

@@ -226,7 +226,7 @@ body:has(> #root > .plover-surface-popup) {
   align-items: center;
   gap: var(--space-4);
 }
-.plover-surface-popup .plover-timer {
+.plover-surface-popup :is(.plover-timer, .plover-watch) {
   --ring-size: 136px;
 }
 .plover-surface-popup .plover-timer.plover-card {
@@ -252,7 +252,7 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup .plover-timer-side > .plover-btn-secondary {
   padding: 0 12px;
 }
-.plover-surface-buddy .plover-timer {
+.plover-surface-buddy :is(.plover-timer, .plover-watch) {
   --ring-size: 148px;
   gap: var(--space-3);
 }
@@ -742,41 +742,8 @@ body:has(> #root > .plover-surface-popup) {
 .plover-panel .plover-preview {
   overflow-y: auto;
 }
-.plover-mode {
-  display: flex;
-  padding: 3px;
-  border-radius: var(--radius-control);
-  background: var(--color-bg-quiet);
-}
-.plover-mode button {
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: 0;
-  font: inherit;
-  font-weight: 600;
-  border-radius: var(--radius-control);
-  padding: 6px 12px;
-  cursor: pointer;
-}
-.plover-mode button[aria-pressed="true"] {
-  background: var(--color-action-brand-bg);
-  color: var(--color-text-on-brand);
-}
 .plover-watch {
   align-items: center;
-}
-.plover-watch strong {
-  font-size: 36px;
-  font-variant-numeric: tabular-nums;
-}
-.plover-watch select {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-control);
-  background: var(--color-bg-page);
-  color: inherit;
-  font: inherit;
 }
 .plover-watch p {
   max-width: 100%;
