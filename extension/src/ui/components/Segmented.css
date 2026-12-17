@@ -1,0 +1,39 @@
+:is(.options, .plover-panel) .segmented {
+  display: inline-flex;
+  flex: none;
+  border: 3px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+:is(.options, .plover-panel) .segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 0 16px;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+:is(.options, .plover-panel) .segment + .segment {
+  border-left: 2px solid var(--color-border-control);
+}
+:is(.options, .plover-panel) .segment:has(input:checked) {
+  background: var(--color-action-brand-bg);
+  color: var(--color-text-on-brand);
+}
+:is(.options, .plover-panel) .segment:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -6px;
+}
+:is(.options, .plover-panel) .segment input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+}

@@ -1,4 +1,6 @@
 export interface Stopwatch {
+  taskId: string | null;
+  taskTitle: string | null;
   startedAt: number;
   pausedAt: number | null;
   pausedMs: number;

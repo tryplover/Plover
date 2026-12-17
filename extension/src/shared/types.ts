@@ -48,6 +48,7 @@ export interface Task {
 }
 
 export interface Session {
+  mode?: "stopwatch";
   id: string;
   taskId: string | null;
   phase: RunningPhase;
@@ -84,7 +85,13 @@ export interface CalendarEvent {
   allDay: boolean;
 }
 
+export interface TimerPreset {
+  id: string;
+  name: string;
+  config: import("@/features/timer/types").TimerConfig;
+}
 export interface LocalState {
+  presets: TimerPreset[];
   stopwatch: import("@/features/stopwatch/time").Stopwatch | null;
   tasks: Task[];
   activeTaskId: string | null;

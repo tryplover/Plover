@@ -543,3 +543,29 @@ The worker accepts one active timer at a time. The stopwatch uses local
 timestamps, includes browser downtime and excludes paused time. Focus mode
 can block sites until stop. Manual blocking remains independent.
 Users can stop a running watch after sign-out or a change of build.
+
+### Stopwatch history
+
+Select an open task or leave the stopwatch unassigned. Stop saves one
+local work session with the original task title after at least one second
+of active time. Stopwatch time contributes to focus totals and task time.
+It does not increase Pomodoro, Pomodoro cycle or "By task" block counts; a task with only stopwatch time shows its time alone. The CSV phase for
+these sessions is `stopwatch`.
+
+### Timer presets
+
+In preview builds, use Settings → Focus to save named timer presets locally.
+Applying one while the Pomodoro timer is idle changes the four timer settings
+in Chrome settings sync. Names remain local. Deleting a preset leaves the
+current settings unchanged.
+
+The GitHub test ZIP on main enables the preview. Standard builds and store
+releases leave the flag unset. Browser tests check both configurations.
+
+### Phase 1 controls
+
+The popup shares the Settings segmented radio control and the existing
+timer typography. Preset names use the standard text field. The task
+picker uses the same field and focus styles with a native select. This
+keeps keyboard navigation and type-ahead for long lists. Chrome draws the
+open menu. The stopwatch has no progress ring because it has no end time.
