@@ -5,6 +5,7 @@ import {
   paginate,
   cycleTaskTitles,
   dailyFocus,
+  dayOffset,
   focusByTask,
   focusMs,
   groupCycles,
@@ -425,5 +426,14 @@ describe("clockLabel", () => {
         minute: "2-digit",
       }),
     );
+  });
+});
+
+describe("dayOffset", () => {
+  it("moves by local calendar days to local midnight", () => {
+    const noon = new Date(2026, 11, 16, 12, 30).getTime();
+    expect(dayOffset(noon, 0)).toBe(new Date(2026, 11, 16).getTime());
+    expect(dayOffset(noon, -7)).toBe(new Date(2026, 11, 9).getTime());
+    expect(dayOffset(noon, 1)).toBe(new Date(2026, 11, 17).getTime());
   });
 });

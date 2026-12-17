@@ -281,3 +281,12 @@ export function paginate<T>(
     pages,
   };
 }
+
+export function dayOffset(time: number, offset: number): number {
+  const d = new Date(time);
+  return new Date(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate() + offset,
+  ).getTime();
+}

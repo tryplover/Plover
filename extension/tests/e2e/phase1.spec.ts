@@ -10,7 +10,7 @@ test("standard builds hide preview controls", async ({
   test.skip(preview);
   await signIn();
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  await expect(page.getByText("Just start", { exact: true })).toBeVisible();
+  await expect(page.getByText("Start timer", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("radiogroup", { name: "Timer mode" }),
   ).toHaveCount(0);
