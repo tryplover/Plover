@@ -1,3 +1,4 @@
+import { registerStopwatchHandlers } from "@/features/stopwatch/worker";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -384,3 +385,18 @@ describe("manual blocking", () => {
     expect(installed).toHaveLength(2);
   });
 });
+
+it.each([true, false])(
+  "restores manual blocking (%s) after stopwatch focus",
+  async (manual) => {
+    registerStopwatchHandlers();
+    if (manual) await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "stopwatch/start" });
+    expect((await dispatch({ type: "focus/set", on: true })).ok).toBe(true);
+    expect((await getLocal("timer")).phase).toBe("idle");
+    expect(await getLocal("blockingOn")).toBe(true);
+    await dispatch({ type: "stopwatch/stop" });
+    expect((await getLocal("focus")).on).toBe(false);
+    expect(await getLocal("blockingOn")).toBe(manual);
+  },
+);

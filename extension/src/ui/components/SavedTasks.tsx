@@ -1,11 +1,10 @@
 import { useRef, useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
-import { savedTaskCaption, sortSavedTasks } from "@/features/tasks/parking";
+import { sortSavedTasks } from "@/features/tasks/parking";
 import { sendCommand } from "@/shared/messages";
 import type { CalendarEvent, Task } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { Icon } from "@/ui/components/Icon";
-import { Progress } from "@/ui/components/Progress";
 import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 import { formatClock } from "@/ui/components/TimerControls";
 
@@ -14,7 +13,6 @@ export function SavedTasks({
   activeTaskId,
   events,
   workMinutes,
-  blocksPerLongBreak,
   now,
   onMarkDone,
   onDelete,
@@ -24,7 +22,6 @@ export function SavedTasks({
   activeTaskId: string | null;
   events: CalendarEvent[];
   workMinutes: number;
-  blocksPerLongBreak: number;
   now: number;
   onMarkDone: (task: Task) => void;
   onDelete: (task: Task) => void;
@@ -73,7 +70,8 @@ export function SavedTasks({
       >
         {open.map((task) => {
           const stepsDone = task.steps.filter((s) => s.done).length;
-          const caption = savedTaskCaption(task, blocksPerLongBreak, now);
+          const action = task.parked ? "Resume" : "Start";
+          const next = task.steps.find((s) => !s.done);
           return (
             <div
               key={task.id}
@@ -87,21 +85,28 @@ export function SavedTasks({
             >
               <div className="plover-saved-row">
                 <div className="plover-saved-text">
-                  <p className="plover-saved-title" title={task.title}>
-                    {task.title}
-                  </p>
-                  {caption && <p className="plover-saved-meta">{caption}</p>}
                   {task.steps.length > 0 && (
-                    <Progress
-                      value={stepsDone}
-                      max={task.steps.length}
-                      label={`Progress on ${task.title}`}
-                      valueText={`${stepsDone} of ${task.steps.length} steps done`}
-                    />
+                    <StepRing done={stepsDone} total={task.steps.length} />
                   )}
+                  <div className="plover-saved-words">
+                    <p className="plover-saved-title" title={task.title}>
+                      {task.title}
+                    </p>
+                    {task.steps.length > 0 && (
+                      <p className="plover-saved-next">
+                        {next ? (
+                          <>
+                            <span>Next:</span> {next.title}
+                          </>
+                        ) : (
+                          "All steps done"
+                        )}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="plover-saved-side">
-                  <p className="plover-saved-meta">
+                  <p className="plover-saved-time">
                     {task.parked
                       ? `${formatClock(Math.ceil(task.parked.remainingMs / 1000))} left`
                       : `${workMinutes} min block`}
@@ -110,11 +115,11 @@ export function SavedTasks({
                     <button
                       type="button"
                       className="plover-btn-compact"
-                      aria-label={`Resume ${task.title}`}
+                      aria-label={`${action} ${task.title}`}
                       data-focus-target={`resume-${task.id}`}
                       onClick={() => tryResume(task)}
                     >
-                      Resume
+                      {action}
                     </button>
                     <button
                       ref={(el) => {
@@ -174,5 +179,34 @@ export function SavedTasks({
         })}
       </div>
     </div>
+  );
+}
+
+const RING_R = 15;
+const RING_C = 2 * Math.PI * RING_R;
+
+function StepRing({ done, total }: { done: number; total: number }) {
+  return (
+    <svg
+      className="plover-saved-ring"
+      viewBox="0 0 38 38"
+      role="img"
+      aria-label={`${done} of ${total} steps done`}
+    >
+      <circle className="track" cx="19" cy="19" r={RING_R} />
+      {done > 0 && (
+        <circle
+          className="fill"
+          cx="19"
+          cy="19"
+          r={RING_R}
+          strokeDasharray={`${(done / total) * RING_C} ${RING_C}`}
+          transform="rotate(-90 19 19)"
+        />
+      )}
+      <text x="19" y="23" textAnchor="middle" aria-hidden="true">
+        {done}/{total}
+      </text>
+    </svg>
   );
 }
