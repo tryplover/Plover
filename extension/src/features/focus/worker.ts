@@ -26,14 +26,15 @@ async function scheduleFocusNudge(restart: boolean): Promise<void> {
   });
 }
 
-async function setFocus(on: boolean, endBy?: number): Promise<void> {
+export async function setFocus(on: boolean, endBy?: number): Promise<void> {
   const focus = await getLocal("focus");
   if (on) {
     const manualBlocking = focus.on
       ? focus.manualBlocking === true
       : await getLocal("blockingOn");
     const timer = await getLocal("timer");
-    if (timer.phase === "idle") await startRecentNow(endBy);
+    if (timer.phase === "idle" && !(await getLocal("stopwatch")))
+      await startRecentNow(endBy);
     else if (timer.pausedAt !== null) await resumeTimerNow();
     await setBlocking(true);
     await setLocal({

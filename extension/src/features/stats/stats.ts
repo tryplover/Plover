@@ -92,6 +92,7 @@ export function summarize(
     if (s.startedAt < from || s.startedAt >= to) continue;
     if (s.phase === "work") {
       summary.focusMs += focusMs(s);
+      if (s.mode === "stopwatch") continue;
       if (s.completed) summary.pomodoros += 1;
       cycles.add(s.cycleId ?? s.id);
     } else if (s.phase === "shortBreak") {
@@ -132,7 +133,8 @@ export function dailyFocus(
       dayStart: day.getTime(),
       dayEnd: next.getTime(),
       focusMs: inDay.reduce((sum, s) => sum + focusMs(s), 0),
-      pomodoros: inDay.filter((s) => s.completed).length,
+      pomodoros: inDay.filter((s) => s.completed && s.mode !== "stopwatch")
+        .length,
     });
   }
   return out;
@@ -159,18 +161,19 @@ export function focusByTask(
   for (const s of sessions) {
     if (s.phase !== "work") continue;
     if (s.startedAt < dayStart || s.startedAt >= dayEnd) continue;
+    const block = s.mode === "stopwatch" ? 0 : 1;
     const g = groups.get(s.taskId);
     if (!g) {
       groups.set(s.taskId, {
         taskId: s.taskId,
         focusMs: focusMs(s),
-        blocks: 1,
+        blocks: block,
         latest: s,
       });
       continue;
     }
     g.focusMs += focusMs(s);
-    g.blocks += 1;
+    g.blocks += block;
     if (s.startedAt >= g.latest.startedAt) g.latest = s;
   }
   return [...groups.values()]
@@ -199,8 +202,9 @@ export function groupCycles(sessions: Session[]): Cycle[] {
       startedAt: Math.min(...segments.map((s) => s.startedAt)),
       endedAt: Math.max(...segments.map((s) => s.endedAt)),
       focusMs: segments.reduce((sum, s) => sum + focusMs(s), 0),
-      pomodoros: segments.filter((s) => s.phase === "work" && s.completed)
-        .length,
+      pomodoros: segments.filter(
+        (s) => s.phase === "work" && s.completed && s.mode !== "stopwatch",
+      ).length,
       breaks: segments.filter((s) => s.phase !== "work").length,
       segments,
     });
@@ -224,7 +228,7 @@ export function toCsv(sessions: Session[]): string {
   const rows = sessions.map((s) =>
     [
       s.cycleId ?? s.id,
-      s.phase,
+      s.mode ?? s.phase,
       s.taskTitle ?? "",
       new Date(s.startedAt).toISOString(),
       new Date(s.endedAt).toISOString(),

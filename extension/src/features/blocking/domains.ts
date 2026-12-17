@@ -50,7 +50,7 @@ export function cleanBlocklist(blocklist: string[]): string[] {
   });
 }
 
-const STARTER_SITES = [
+export const STARTER_SITES = [
   "youtube.com",
   "reddit.com",
   "x.com",
