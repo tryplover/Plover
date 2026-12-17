@@ -4,7 +4,7 @@ import type { CommandResult } from "@/shared/messages";
 import { setLocal } from "@/shared/storage";
 import { sessionKeys } from "@/features/auth/session";
 import { FREE_PLAN } from "@/features/plan/limits";
-import { refreshPlan } from "@/features/plan/worker";
+import { refreshPlan, storePlan } from "@/features/plan/worker";
 import {
   googleSignInUrl,
   makeNonce,
@@ -79,7 +79,8 @@ export function registerAuthHandlers(): void {
     }
     return enqueue(async () => {
       await browser.storage.local.remove(await sessionKeys());
-      await setLocal({ needsSignIn: true, plan: FREE_PLAN });
+      await setLocal({ needsSignIn: true });
+      await storePlan(FREE_PLAN);
       return { ok: true };
     });
   });

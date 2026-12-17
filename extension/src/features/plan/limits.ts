@@ -1,8 +1,11 @@
+import type { TimerState } from "@/features/timer/types";
+
 export type Plan = "free" | "paid";
 
 export interface PlanState {
   plan: Plan;
   checkedAt: number;
+  trialEndsAt: number | null;
 }
 
 export const FREE_LIMITS = {
@@ -11,10 +14,17 @@ export const FREE_LIMITS = {
   defaultWorkMinutes: 25,
 } as const;
 
+export const PRO_PRICE = { monthly: "$1.99", yearly: "$14.99" } as const;
+
 export const PLAN_REFRESH_MINUTES = 6 * 60;
+export const TRIAL_MS = 7 * 24 * 60 * 60_000;
 export const PLAN_GRACE_MS = 7 * 24 * 60 * 60_000;
 
-export const FREE_PLAN: PlanState = { plan: "free", checkedAt: 0 };
+export const FREE_PLAN: PlanState = {
+  plan: "free",
+  checkedAt: 0,
+  trialEndsAt: null,
+};
 
 export function isPaid(plan: Plan): boolean {
   return plan === "paid";
@@ -55,6 +65,27 @@ export function clampWorkMs(plan: Plan, ms: number): number {
   return Math.min(ms, maxWorkMinutes(plan) * 60_000);
 }
 
+export function clampTimerConfig<T extends { workMinutes: number }>(
+  plan: Plan,
+  config: T,
+): T {
+  return { ...config, workMinutes: clampWorkMinutes(plan, config.workMinutes) };
+}
+
+export function clampEndBy(plan: Plan, endBy: number, nowMs: number): number {
+  return nowMs + clampWorkMs(plan, endBy - nowMs);
+}
+
+export function clampRunningWork(
+  plan: Plan,
+  state: TimerState,
+  nowMs: number,
+): TimerState {
+  if (state.phase !== "work" || state.pausedAt !== null) return state;
+  const phaseEndsAt = clampEndBy(plan, state.phaseEndsAt, nowMs);
+  return phaseEndsAt === state.phaseEndsAt ? state : { ...state, phaseEndsAt };
+}
+
 export function isOverLimit(
   plan: Plan,
   usage: { blocklist: string[]; workMinutes: number },
@@ -69,18 +100,38 @@ export function parsePlan(raw: unknown): Plan {
   return raw === "paid" ? "paid" : "free";
 }
 
+export function isOnTrial(trialEndsAt: number | null, nowMs: number): boolean {
+  return trialEndsAt !== null && nowMs < trialEndsAt;
+}
+
+export function trialEndsFrom(createdAt: unknown): number | null {
+  const created = typeof createdAt === "string" ? Date.parse(createdAt) : NaN;
+  return Number.isNaN(created) ? null : created + TRIAL_MS;
+}
+
 export type PlanFetch =
-  { kind: "signedOut" } | { kind: "ok"; plan: Plan } | { kind: "failed" };
+  | { kind: "signedOut" }
+  | { kind: "ok"; plan: Plan; trialEndsAt: number | null }
+  | { kind: "failed" };
 
 export function nextPlanState(
   prev: PlanState,
   fetched: PlanFetch,
   nowMs: number,
 ): PlanState {
-  if (fetched.kind === "signedOut") return { plan: "free", checkedAt: nowMs };
-  if (fetched.kind === "ok") return { plan: fetched.plan, checkedAt: nowMs };
+  if (fetched.kind === "signedOut") return { ...FREE_PLAN, checkedAt: nowMs };
+  if (fetched.kind === "ok")
+    return {
+      // ponytail: a trial ending between refreshes lasts up to PLAN_REFRESH_MINUTES (6 h) longer.
+      plan:
+        fetched.plan === "paid" || isOnTrial(fetched.trialEndsAt, nowMs)
+          ? "paid"
+          : "free",
+      checkedAt: nowMs,
+      trialEndsAt: fetched.plan === "paid" ? null : fetched.trialEndsAt,
+    };
   if (nowMs - prev.checkedAt <= PLAN_GRACE_MS) return prev;
-  return { plan: "free", checkedAt: prev.checkedAt };
+  return { ...FREE_PLAN, checkedAt: prev.checkedAt };
 }
 
 export function devPlanOverride(dev: boolean, raw: unknown): Plan | null {

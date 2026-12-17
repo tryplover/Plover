@@ -3,6 +3,9 @@ import {
   FREE_LIMITS,
   PLAN_GRACE_MS,
   canAddBlockedSite,
+  clampEndBy,
+  clampRunningWork,
+  clampTimerConfig,
   clampWorkMinutes,
   isFreeWorkMinutes,
   clampWorkMs,
@@ -13,7 +16,10 @@ import {
   lockedSites,
   maxBlockedSites,
   maxWorkMinutes,
+  isOnTrial,
   nextPlanState,
+  trialEndsFrom,
+  TRIAL_MS,
   parsePlan,
 } from "@/features/plan/limits";
 
@@ -112,27 +118,48 @@ describe("parsePlan", () => {
 
 describe("nextPlanState", () => {
   const T = 1_700_000_000_000;
-  const paid = { plan: "paid" as const, checkedAt: T };
+  const paid = { plan: "paid" as const, checkedAt: T, trialEndsAt: null };
+  const free = { plan: "free" as const, checkedAt: 0, trialEndsAt: null };
 
   it("signed out is free at once", () => {
     expect(nextPlanState(paid, { kind: "signedOut" }, T + 1)).toEqual({
       plan: "free",
       checkedAt: T + 1,
+      trialEndsAt: null,
     });
   });
 
   it("a successful read replaces the plan and stamps checkedAt", () => {
-    expect(nextPlanState(paid, { kind: "ok", plan: "free" }, T + 5)).toEqual({
-      plan: "free",
-      checkedAt: T + 5,
-    });
     expect(
       nextPlanState(
-        { plan: "free", checkedAt: 0 },
-        { kind: "ok", plan: "paid" },
-        T,
+        paid,
+        { kind: "ok", plan: "free", trialEndsAt: null },
+        T + 5,
       ),
-    ).toEqual({ plan: "paid", checkedAt: T });
+    ).toEqual({ plan: "free", checkedAt: T + 5, trialEndsAt: null });
+    expect(
+      nextPlanState(free, { kind: "ok", plan: "paid", trialEndsAt: null }, T),
+    ).toEqual({ plan: "paid", checkedAt: T, trialEndsAt: null });
+  });
+
+  it("a paid profile stores no trial end", () => {
+    expect(
+      nextPlanState(free, { kind: "ok", plan: "paid", trialEndsAt: T + 1 }, T),
+    ).toEqual({ plan: "paid", checkedAt: T, trialEndsAt: null });
+  });
+
+  it("a free profile is paid while the trial runs and free after", () => {
+    const fetched = { kind: "ok" as const, plan: "free" as const };
+    expect(nextPlanState(free, { ...fetched, trialEndsAt: T + 1 }, T)).toEqual({
+      plan: "paid",
+      checkedAt: T,
+      trialEndsAt: T + 1,
+    });
+    expect(nextPlanState(free, { ...fetched, trialEndsAt: T }, T)).toEqual({
+      plan: "free",
+      checkedAt: T,
+      trialEndsAt: T,
+    });
   });
 
   it("a failed read keeps the last plan within the grace period", () => {
@@ -144,7 +171,22 @@ describe("nextPlanState", () => {
   it("a failed read after the grace period falls back to free", () => {
     expect(
       nextPlanState(paid, { kind: "failed" }, T + PLAN_GRACE_MS + 1),
-    ).toEqual({ plan: "free", checkedAt: T });
+    ).toEqual({ plan: "free", checkedAt: T, trialEndsAt: null });
+  });
+});
+
+describe("trial", () => {
+  it("ends TRIAL_MS after sign-up", () => {
+    const created = "2026-12-01T00:00:00.000Z";
+    expect(trialEndsFrom(created)).toBe(Date.parse(created) + TRIAL_MS);
+    expect(trialEndsFrom(undefined)).toBeNull();
+    expect(trialEndsFrom("nope")).toBeNull();
+  });
+
+  it("is on only before the end", () => {
+    expect(isOnTrial(10, 9)).toBe(true);
+    expect(isOnTrial(10, 10)).toBe(false);
+    expect(isOnTrial(null, 0)).toBe(false);
   });
 });
 
@@ -155,5 +197,57 @@ describe("devPlanOverride", () => {
     expect(devPlanOverride(true, "pro")).toBeNull();
     expect(devPlanOverride(true, undefined)).toBeNull();
     expect(devPlanOverride(false, "paid")).toBeNull();
+  });
+});
+
+describe("timer clamps", () => {
+  const T = 1_700_000_000_000;
+  const config = {
+    workMinutes: 40,
+    shortBreakMinutes: 5,
+    longBreakMinutes: 20,
+    blocksPerLongBreak: 4,
+  };
+
+  it("clampTimerConfig turns a custom work length into 25 on free", () => {
+    expect(clampTimerConfig("free", config)).toEqual({
+      ...config,
+      workMinutes: 25,
+    });
+    expect(clampTimerConfig("paid", config)).toEqual(config);
+    expect(clampTimerConfig("free", { ...config, workMinutes: 10 })).toEqual({
+      ...config,
+      workMinutes: 25,
+    });
+    expect(clampTimerConfig("free", { ...config, workMinutes: 15 })).toEqual({
+      ...config,
+      workMinutes: 15,
+    });
+  });
+
+  it("clampEndBy keeps an end within 25 minutes on free", () => {
+    expect(clampEndBy("free", T + 40 * MIN, T)).toBe(T + 25 * MIN);
+    expect(clampEndBy("free", T + 9 * MIN, T)).toBe(T + 9 * MIN);
+    expect(clampEndBy("paid", T + 40 * MIN, T)).toBe(T + 40 * MIN);
+  });
+
+  it("clampRunningWork shortens a running work block only", () => {
+    const work = {
+      phase: "work" as const,
+      phaseEndsAt: T + 30 * MIN,
+      blocksCompleted: 1,
+      pausedAt: null,
+    };
+    expect(clampRunningWork("free", work, T)).toEqual({
+      ...work,
+      phaseEndsAt: T + 25 * MIN,
+    });
+    expect(clampRunningWork("paid", work, T)).toBe(work);
+    const short = { ...work, phaseEndsAt: T + 3 * MIN };
+    expect(clampRunningWork("free", short, T)).toBe(short);
+    const paused = { ...work, pausedAt: T };
+    expect(clampRunningWork("free", paused, T)).toBe(paused);
+    const brk = { ...work, phase: "longBreak" as const };
+    expect(clampRunningWork("free", brk, T)).toBe(brk);
   });
 });
