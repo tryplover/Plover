@@ -444,7 +444,6 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         activeTaskId={local.activeTaskId}
         events={local.calendar.events}
         workMinutes={settings.workMinutes}
-        blocksPerLongBreak={settings.blocksPerLongBreak}
         now={now}
         onMarkDone={markDone}
         onDelete={deleteTask}
