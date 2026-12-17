@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plover stopwatch options</title>
+<meta name="claude:search" content="A side-by-side comparison of two stopwatch designs for the Plover browser extension popup. Two sketched popups show where each stopwatch lives, followed by a table of how each behaves and a recommendation. It reads like a product decision brief or design option comparison.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--tray:light-dark(#e2d9c7,#1b241e);--wall:light-dark(#efe9dd,#243329);--floor:light-dark(#e6dbc6,#202d24);--card:light-dark(#f6f1e6,#2c3b30);
+--ink:light-dark(#3a2f27,#efe9dd);--soft:light-dark(#6b5f54,#b9b3a6);--line:light-dark(#6b5545,#8a9a88);
+--moss:light-dark(#bccdbf,#5d7563);--onmoss:light-dark(#3f4e44,#f6f1e6);--forest:#4e5f53;--beak:#e8a33d;--dash:light-dark(#cbbfa8,#4e5b4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--tray);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3,.f{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:26px;margin-bottom:14px}
+.lede{max-width:68ch;margin:12px 0 0;color:var(--soft);font-weight:700}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px;margin-top:26px}
+.opt{background:var(--wall);border:3px solid var(--line);border-radius:26px;padding:20px}
+.opt h2{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.opt h2 small{font:700 14px Nunito,sans-serif;color:var(--soft)}
+.pick{font:700 13px Nunito,sans-serif;background:var(--beak);color:#3a2f27;border-radius:999px;padding:2px 10px}
+.stage{display:flex;justify-content:center;padding:14px 0 6px}
+.pop{overflow:hidden;width:300px;max-width:100%;background:var(--floor);border:3px solid var(--line);border-radius:22px;padding:12px;position:relative}
+.bar{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.tab{font:600 14px Fredoka;padding:5px 11px;border:2px solid var(--line);border-radius:12px 12px 4px 4px;background:var(--card)}
+.tab.on{background:var(--wall)}
+.ic{margin-left:auto;display:flex;gap:6px}
+.ic span{width:32px;height:32px;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--card);font:600 13px Fredoka;position:relative}
+.ic .hot{outline:3px solid var(--beak);outline-offset:2px}
+.dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:var(--beak);border:2px solid var(--card)}
+.c{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}
+.clock{font:600 34px Fredoka;letter-spacing:.5px;text-align:center}
+.mut{font-size:13px;color:var(--soft);font-weight:700;text-align:center}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.b{font:600 14px Fredoka;border-radius:999px;padding:7px 16px;border:2px solid var(--line);background:var(--card)}
+.b.m{background:var(--moss);color:var(--onmoss)}
+.b.f{background:var(--forest);color:#f6f1e6;border-color:var(--forest)}
+.seg{display:flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.seg span{flex:1;text-align:center;font:600 14px Fredoka;padding:6px}
+.seg .on{background:var(--moss);color:var(--onmoss)}
+.sel{font-size:14px;font-weight:700;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--wall);margin-top:8px}
+.dlg{position:absolute;inset:56px 10px auto;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 0 0 999px light-dark(#3a2f2733,#00000066)}
+.ghost{opacity:.35}
+.cap{font-size:14px;color:var(--soft);font-weight:700;margin:10px 0 0}
+ul{margin:10px 0 0;padding-left:1.2em}li{margin:5px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:3px solid var(--line);border-radius:20px;overflow:hidden}
+th,td{padding:11px 14px;text-align:left;vertical-align:top;border-top:2px dashed var(--dash)}
+thead th{font:600 16px Fredoka;border-top:0;background:var(--wall)}
+tbody th{font:600 15px Fredoka;width:20%}
+td.w{background:light-dark(#dfe8dd,#33463a)}
+.rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.box{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:18px 20px}
+.box h3{font-size:20px;margin-bottom:6px}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:2px dashed var(--dash)}.stack th,.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;width:auto}.stack td::before,.stack th::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font:600 13px Fredoka;color:var(--soft)}.stack tbody th{padding-inline-start:12px;font-size:17px}.stack tbody th::before{display:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Two stopwatches, one slot</h1>
+<p class="lede">#737 is a small Pro-only count-up timer in a dialog. #739 + #740 is a stopwatch that sits in place of the Pomodoro, pauses, links to a task and counts in History. They change the same files, so only one can merge.</p>
+
+<div class="duo">
+<section class="opt">
+<h2>#737 Pro stopwatch <small>stacked on paywall #731 · 17 files, +324</small></h2>
+<div class="stage"><div class="pop">
+<div class="bar ghost"><span class="tab on">Now</span><span class="tab">Tasks</span><span class="tab">Blocking</span></div>
+<div class="bar" style="position:absolute;top:12px;right:12px;margin:0"><div class="ic"><span class="hot">⏱<i class="dot"></i></span><span>H</span><span>S</span></div></div>
+<div class="c ghost"><div class="clock">25:00</div><div class="row"><span class="b f">Start 25 min</span></div></div>
+<div class="c ghost" style="height:60px"></div>
+<div class="dlg">
+<div class="f" style="font-size:18px">Stopwatch</div>
+<div class="clock">01:12:48</div>
+<div class="mut">Keeps counting when you close Plover.</div>
+<div class="row"><span class="b f">Stop</span><span class="b">Close</span></div>
+</div>
+</div></div>
+<p class="cap">Icon in the top bar opens a dialog. A dot shows it is running.</p>
+<ul>
+<li>Start, Stop, Start over. No pause.</li>
+<li>Runs next to the Pomodoro; they never interact.</li>
+<li>Result is shown, then thrown away. Nothing goes to History.</li>
+<li>Worker checks the plan: only Pro can start.</li>
+</ul>
+</section>
+
+<section class="opt">
+<h2>#739 + #740 Phase 1 stopwatch <span class="pick">recommended</span> <small>on main · 17 + 12 files</small></h2>
+<div class="stage"><div class="pop">
+<div class="bar"><span class="tab on">Now</span><span class="tab">Tasks</span><span class="tab">Blocking</span></div>
+<div class="seg"><span>Pomodoro</span><span class="on">Stopwatch</span></div>
+<div class="c">
+<div class="clock">00:42:10</div>
+<div class="mut">Write report outline</div>
+<div class="row"><span class="b m">Pause</span><span class="b">Stop</span></div>
+</div>
+<div class="c"><div class="f" style="font-size:15px">Focus mode</div><div class="mut" style="text-align:left">Blocks sites until you stop.</div></div>
+<div class="sel">Task: Write report outline ▾</div>
+</div></div>
+<p class="cap">A Pomodoro / Stopwatch choice in the Now view. Layout sketched from the PR code.</p>
+<ul>
+<li>Start, Pause, Resume, Stop. Paused time does not count.</li>
+<li>One timer at a time: the worker refuses the other.</li>
+<li>Stop saves a session to a task (#740). It adds to focus time, not to the Pomodoro count.</li>
+<li>Focus mode can run with it. Manual blocking comes back after Stop.</li>
+<li>No plan check yet: a build flag hides it.</li>
+</ul>
+</section>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>How they differ</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Question</th><th>#737</th><th>#739 + #740</th></tr></thead>
+<tbody></tbody>
+</table></div>
+<p class="note">Green cell: the better answer for Plover. Sources: PR diffs and descriptions, read 16 Dec 2026. The popups are sketches, not screenshots.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap rec">
+<div class="box"><h3>Recommendation: keep #739 + #740</h3>
+<p>It does more of what a Pro user pays for: pause, task time and History. It also keeps the "one timer at a time" rule, so the buddy and blocking never get two conflicting clocks.</p></div>
+<div class="box"><h3>What to take from #737</h3>
+<p>Its Pro gate in the worker (three lines with <code>isPaid</code>), and its tests for a 25-hour run and a clock that moves backwards. Then close #737.</p></div>
+<div class="box"><h3>Before it goes into Insights</h3>
+<p>Agree how a run that crosses midnight is counted, and that pauses never count. #740 already excludes pauses and runs under one second.</p></div>
+</div></section>
+
+<script>
+{
+const R=[
+ ['Where it lives','Icon in the top bar, then a dialog','Pomodoro / Stopwatch choice in the Now view',0],
+ ['Pause','No','Yes, paused time excluded',2],
+ ['With the Pomodoro','Both can run at once','One at a time; the worker refuses the other',2],
+ ['Saves to History','No; only the last run, until Start over','Yes, as a session on a task; focus time, not Pomodoros',2],
+ ['Link to a task','No','Optional, any open task',2],
+ ['Focus mode','Not touched','Can block sites until Stop; manual blocking restored',2],
+ ['Pro check','In the worker, today',"Build flag only; needs the worker check",1],
+ ['Depends on','Paywall stack (#726 → #731)','Main; continues to presets #741, test builds #742, design #743',2],
+ ['Tests','Worker gating, 25-hour run, clock rollback, e2e spec','Worker, focus and history tests; no e2e yet',1],
+ ['After downgrade','Running watch can still be stopped','Running watch can still be stopped',0]
+];
+document.querySelector('tbody').innerHTML=R.map(([q,a,b,w])=>`<tr><th data-l="Question">${q}</th><td data-l="#737"${w==1?' class="w"':''}>${a}</td><td data-l="#739 + #740"${w==2?' class="w"':''}>${b}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

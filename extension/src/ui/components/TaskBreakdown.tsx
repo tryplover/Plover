@@ -199,18 +199,18 @@ export function TaskBreakdown({
           <div className="plover-row">
             <button
               type="submit"
-              className="plover-btn-compact"
+              className="plover-btn-secondary"
               disabled={busy}
             >
               Add steps
             </button>
             <button
               type="button"
-              className="plover-btn-secondary"
+              className="plover-btn-compact"
               disabled={busy}
               onClick={justStart}
             >
-              Just start
+              Start timer
             </button>
           </div>
         )}
@@ -282,7 +282,7 @@ export function TaskBreakdown({
               className="plover-btn-brand"
               disabled={busy || !title.trim()}
             >
-              Start
+              Start timer
             </button>
           </div>
         </form>

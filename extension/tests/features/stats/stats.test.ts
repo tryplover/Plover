@@ -5,6 +5,7 @@ import {
   paginate,
   cycleTaskTitles,
   dailyFocus,
+  dayOffset,
   focusByTask,
   focusMs,
   groupCycles,
@@ -329,6 +330,18 @@ describe("focusByTask", () => {
     ]);
   });
 
+  it("adds stopwatch time to focus without counting it as a block", () => {
+    const sessions = [
+      work("a1", "t1", 9, 25, { taskTitle: "Write" }),
+      work("w1", "t1", 10, 40, { taskTitle: "Write", mode: "stopwatch" }),
+      work("w2", "t2", 11, 15, { taskTitle: "Read", mode: "stopwatch" }),
+    ];
+    expect(focusByTask(sessions, dayStart, dayEnd)).toEqual([
+      { taskId: "t1", title: "Write", focusMs: 65 * MIN, blocks: 1 },
+      { taskId: "t2", title: "Read", focusMs: 15 * MIN, blocks: 0 },
+    ]);
+  });
+
   it("excludes paused time from focus", () => {
     const sessions = [
       work("a1", "t1", 9, 25, { taskTitle: "Write", pausedMs: 5 * MIN }),
@@ -413,5 +426,14 @@ describe("clockLabel", () => {
         minute: "2-digit",
       }),
     );
+  });
+});
+
+describe("dayOffset", () => {
+  it("moves by local calendar days to local midnight", () => {
+    const noon = new Date(2026, 11, 16, 12, 30).getTime();
+    expect(dayOffset(noon, 0)).toBe(new Date(2026, 11, 16).getTime());
+    expect(dayOffset(noon, -7)).toBe(new Date(2026, 11, 9).getTime());
+    expect(dayOffset(noon, 1)).toBe(new Date(2026, 11, 17).getTime());
   });
 });

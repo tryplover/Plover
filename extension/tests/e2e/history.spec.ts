@@ -195,6 +195,7 @@ test("history: By task lists focus per task for the selected day", async ({
   const p = await context.newPage();
   await p.goto(`chrome-extension://${extensionId}/task-history.html`);
 
+  await p.getByText("All time", { exact: true }).click();
   const list = p.locator(".by-task li");
   await expect(p.getByRole("heading", { name: "By task" })).toBeVisible();
   await expect(list).toHaveCount(2);
@@ -209,4 +210,37 @@ test("history: By task lists focus per task for the selected day", async ({
   await expect(list).toHaveCount(0);
   await p.getByRole("button", { name: "Next day" }).click();
   await expect(list).toHaveCount(2);
+});
+
+test("History applies the selected period to sessions and daily focus", async ({
+  page,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  const past = new Date();
+  past.setDate(past.getDate() - 8);
+  const startedAt = past.getTime();
+  await seed({
+    sessions: [
+      {
+        id: "past",
+        phase: "work",
+        taskId: null,
+        startedAt,
+        endedAt: startedAt + 1500000,
+        completed: true,
+      },
+    ],
+  });
+  await page.goto(`chrome-extension://${extensionId}/task-history.html`);
+  await page.getByText("Today", { exact: true }).click();
+  await expect(page.locator(".history-row")).toHaveCount(0);
+  await expect(page.getByText("No focus this day.")).toBeVisible();
+  await page.getByText("All time", { exact: true }).click();
+  await expect(page.locator(".history-row")).toHaveCount(1);
+  await page.getByLabel("Earlier week").click();
+  await page.getByLabel("Previous day").click();
+  await expect(page.locator(".by-task li")).toContainText("25 m");
 });
