@@ -253,7 +253,7 @@ test("History applies the selected period to sessions and daily focus", async ({
   await expect(page.getByText("No focus this day.")).toBeVisible();
   await page.getByText("All time", { exact: true }).click();
   await expect(page.locator(".history-row")).toHaveCount(1);
-  await page.getByRole("button", { name: "Previous week" }).click();
+  await page.getByLabel("Earlier week").click();
   await page.getByLabel("Previous day").click();
   await expect(page.locator(".by-task li")).toContainText("25 m");
 });
