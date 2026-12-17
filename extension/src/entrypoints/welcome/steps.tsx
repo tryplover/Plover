@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { browser } from "wxt/browser";
 import { ALL_SITES } from "@/features/site-access/origins";
-import { sendCommand } from "@/shared/messages";
-import { Buddy } from "@/ui/components/Buddy";
+import {
+  STARTER_SITES,
+  cleanBlocklist,
+  normalizeDomain,
+  siteFromInput,
+} from "@/features/blocking/domains";
+import { updateSettings } from "@/shared/storage";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { SignIn } from "@/ui/components/SignIn";
+import { SiteLogo, hasSiteLogo } from "./site-logos";
 
 function Heading({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -16,21 +22,6 @@ function Heading({ children }: { children: ReactNode }) {
     <h1 ref={ref} tabIndex={-1} className="plover-heading welcome-heading">
       {children}
     </h1>
-  );
-}
-
-export function HelloStep({ onNext }: { onNext: () => void }) {
-  return (
-    <>
-      <p className="plover-eyebrow">Welcome</p>
-      <Heading>Hi, I&apos;m Plover.</Heading>
-      <p className="welcome-body">
-        I&apos;m a small work buddy. I help you start, one step at a time.
-      </p>
-      <button type="button" className="plover-btn-brand" onClick={onNext}>
-        Let&apos;s get set up
-      </button>
-    </>
   );
 }
 
@@ -49,80 +40,163 @@ export function SignInStep({
     return () => clearTimeout(id);
   }, [arrivedSignedOut, needsSignIn, onNext]);
 
+  if (needsSignIn) return <SignIn defaultMode="signUp" Heading={Heading} />;
   return (
     <>
-      <Heading>First, let&apos;s sign you in</Heading>
-      <p className="welcome-body">
-        Sign in so I can keep your tasks and settings safe. I&apos;ll move on by
-        myself once you&apos;re in.
+      <Heading>You&apos;re all set up</Heading>
+      <p className="welcome-done">
+        <span aria-hidden="true" className="welcome-tick">
+          ✓
+        </span>
+        You&apos;re signed in.
       </p>
-      {needsSignIn ? (
-        <SignIn />
-      ) : (
-        <>
-          <p className="welcome-done">
-            <span aria-hidden="true" className="welcome-tick">
-              ✓
-            </span>
-            You&apos;re signed in.
-          </p>
-          <button type="button" className="plover-btn-brand" onClick={onNext}>
-            Continue
-          </button>
-        </>
-      )}
+      <button type="button" className="plover-btn-brand" onClick={onNext}>
+        Continue
+      </button>
     </>
   );
 }
 
-export function SiteAccessStep({ onNext }: { onNext: () => void }) {
+const SITE_NAMES: Record<string, string> = {
+  "youtube.com": "YouTube",
+  "reddit.com": "Reddit",
+  "x.com": "X",
+  "instagram.com": "Instagram",
+  "tiktok.com": "TikTok",
+  "facebook.com": "Facebook",
+  "netflix.com": "Netflix",
+  "twitch.tv": "Twitch",
+};
+
+const BLOCK_CHOICES = [
+  ...STARTER_SITES,
+  ...["netflix.com", "twitch.tv"].filter((d) => !STARTER_SITES.includes(d)),
+];
+
+function countLine(n: number) {
+  if (n === 0) return "No sites added yet";
+  return n === 1 ? "1 site added" : `${n} sites added`;
+}
+
+export function BlockStep({
+  blocklist,
+  onNext,
+  onCelebrate,
+}: {
+  blocklist: string[];
+  onNext: () => void;
+  onCelebrate: () => void;
+}) {
   const granted = useSiteAccess();
-  const [declined, setDeclined] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const listed = cleanBlocklist(blocklist);
+  const choices = [
+    ...BLOCK_CHOICES,
+    ...listed.filter((d) => !BLOCK_CHOICES.includes(d)),
+  ];
+  const wasEmpty = useRef(listed.length === 0);
+
+  useEffect(() => {
+    if (wasEmpty.current && listed.length > 0) onCelebrate();
+    wasEmpty.current = listed.length === 0;
+  }, [listed.length, onCelebrate]);
+
+  function setSite(domain: string, on: boolean) {
+    const next = on
+      ? [...blocklist, domain]
+      : blocklist.filter((d) => normalizeDomain(d) !== domain);
+    void updateSettings({ blocklist: next });
+  }
+
+  function addDraft() {
+    const domain = siteFromInput(draft);
+    if (!domain) {
+      setError("Enter a site like youtube or example.com");
+      return;
+    }
+    setError(null);
+    setDraft("");
+    if (!listed.includes(domain)) setSite(domain, true);
+  }
+
+  async function allowAndContinue() {
+    setBusy(true);
+    try {
+      await browser.permissions.request({ origins: [ALL_SITES] });
+    } finally {
+      setBusy(false);
+    }
+    onNext();
+  }
+
+  const needsAccess = listed.length > 0 && !granted;
 
   return (
     <>
-      <Heading>I&apos;ll sit in the corner of your pages</Heading>
+      <Heading>What pulls you off track?</Heading>
       <p className="welcome-body">
-        I only draw myself. I never read the page or your history.
+        Pick the sites I should block while you focus. You can change them any
+        time.
       </p>
-      <div className="welcome-browser" aria-hidden="true">
-        <div className="welcome-browser__bar">
-          <span className="welcome-browser__dot" />
-          <span className="welcome-browser__dot" />
-          <span className="welcome-browser__dot" />
-          <span className="welcome-browser__address" />
-        </div>
-        <div className="welcome-browser__page">
-          <span className="welcome-browser__line" />
-          <span className="welcome-browser__line" />
-          <span className="welcome-browser__line welcome-browser__line--short" />
-        </div>
-        {granted && (
-          <div className="welcome-browser__buddy">
-            <Buddy state="working" />
-          </div>
-        )}
-      </div>
-      {granted ? (
-        <button type="button" className="plover-btn-brand" onClick={onNext}>
-          Continue
+      <ul className="welcome-sites" aria-label="Sites to block">
+        {choices.map((domain) => {
+          const on = listed.includes(domain);
+          const name = SITE_NAMES[domain] ?? domain;
+          return (
+            <li key={domain}>
+              <button
+                type="button"
+                className="welcome-site"
+                aria-pressed={on}
+                onClick={() => setSite(domain, !on)}
+              >
+                <span className="welcome-site__tile" aria-hidden="true">
+                  {hasSiteLogo(domain) ? (
+                    <SiteLogo domain={domain} />
+                  ) : (
+                    name.charAt(0).toUpperCase()
+                  )}
+                </span>
+                <span className="welcome-site__name">{name}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="plover-row plover-blocklist-add welcome-add">
+        <input
+          type="text"
+          value={draft}
+          aria-label="Add another site"
+          placeholder="Add another site, like example.com"
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && addDraft()}
+        />
+        <button type="button" className="plover-btn-compact" onClick={addDraft}>
+          Add
         </button>
-      ) : (
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <p className="welcome-count" role="status" aria-live="polite">
+        {countLine(listed.length)}
+      </p>
+      {needsAccess && (
+        <p className="welcome-note">
+          Chrome will ask to let me read and change sites. I only use it to
+          block and to sit in the corner.
+        </p>
+      )}
+      {needsAccess ? (
         <>
-          <p className="welcome-note">
-            Chrome will say I can &ldquo;read and change&rdquo; your sites.
-            That&apos;s its standard warning for anything that draws on a page.
-          </p>
           <button
             type="button"
             className="plover-btn-brand"
-            onClick={() =>
-              void browser.permissions
-                .request({ origins: [ALL_SITES] })
-                .then((ok) => setDeclined(!ok))
-            }
+            disabled={busy}
+            onClick={() => void allowAndContinue()}
           >
-            Put me on your pages
+            Allow and continue
           </button>
           <button
             type="button"
@@ -131,116 +205,11 @@ export function SiteAccessStep({ onNext }: { onNext: () => void }) {
           >
             Not now
           </button>
-          {declined && (
-            <p role="status" className="welcome-note">
-              No problem. You can add me one site at a time from my popup.
-            </p>
-          )}
-        </>
-      )}
-    </>
-  );
-}
-
-const HOW_IT_WORKS = [
-  {
-    title: "You tell me what's on your plate",
-    line: "Big or fuzzy is fine. I'll break it into small steps, and you can change any of them.",
-  },
-  {
-    title: "We focus together",
-    line: "I'll start a 25-minute timer, block the sites you pick, and stay quiet in my corner.",
-  },
-  {
-    title: "I'll check in",
-    line: "When the timer ends, I'll ask what you got done. Then we both take a break.",
-  },
-];
-
-export function HowStep({ onNext }: { onNext: () => void }) {
-  return (
-    <>
-      <Heading>Here&apos;s how I&apos;ll help</Heading>
-      <ol className="welcome-rows">
-        {HOW_IT_WORKS.map((row, i) => (
-          <li
-            key={row.title}
-            className="welcome-row"
-            style={{ "--i": i } as CSSProperties}
-          >
-            <span className="welcome-row__badge" aria-hidden="true">
-              {i + 1}
-            </span>
-            <div>
-              <p className="welcome-row__title">{row.title}</p>
-              <p className="welcome-row__line">{row.line}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <button type="button" className="plover-btn-brand" onClick={onNext}>
-        Continue
-      </button>
-    </>
-  );
-}
-
-export function CalendarStep({
-  connected,
-  needsSignIn,
-  onNext,
-}: {
-  connected: boolean;
-  needsSignIn: boolean;
-  onNext: () => void;
-}) {
-  const [error, setError] = useState<string | null>(null);
-
-  async function connect() {
-    setError(null);
-    const result = await sendCommand({ type: "calendar/connect" });
-    if (!result.ok) setError(result.error);
-  }
-
-  return (
-    <>
-      <Heading>Want a heads-up before meetings?</Heading>
-      <p className="welcome-body">
-        Connect Google Calendar and I&apos;ll warn you if a focus block would
-        run into an event. I only read your calendar.
-      </p>
-      {connected ? (
-        <>
-          <p className="welcome-done">
-            <span aria-hidden="true" className="welcome-tick">
-              ✓
-            </span>
-            Calendar connected.
-          </p>
-          <button type="button" className="plover-btn-brand" onClick={onNext}>
-            Continue
-          </button>
         </>
       ) : (
-        <>
-          <button
-            type="button"
-            className="plover-btn-brand"
-            disabled={needsSignIn}
-            onClick={() => void connect()}
-          >
-            Connect Google Calendar
-          </button>
-          {needsSignIn && <p className="welcome-note">Sign in first.</p>}
-          {error && <p role="alert">{error}</p>}
-          <button
-            type="button"
-            className="plover-btn-secondary"
-            onClick={onNext}
-          >
-            Skip
-          </button>
-        </>
+        <button type="button" className="plover-btn-brand" onClick={onNext}>
+          {listed.length > 0 ? "Continue" : "Skip for now"}
+        </button>
       )}
     </>
   );

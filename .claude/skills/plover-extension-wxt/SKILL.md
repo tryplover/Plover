@@ -136,7 +136,7 @@ Footguns specific to `extension/` (package `plover-extension`, WXT 0.21, Vitest 
 ### Refused suggested shortcut
 **Symptom:** "Press Alt+Shift+P to open me" does nothing. `chrome.commands.getAll()` in the worker returns `{"name":"_execute_action","shortcut":""}`, while WXT's dev-only `wxt:reload-extension` (Alt+R) is assigned.
 **Root cause:** Chrome skips a `suggested_key` it won't assign, with no warning. On Chrome 156 (Windows) it refused Alt+Shift+P on a brand-new profile; Alt+Shift+O and Ctrl+Shift+Y registered.
-**Fix:** pick a key that registers, check it in a clean profile (load the build with Puppeteer `enableExtensions` + `browser.installExtension(path)`, then `worker.evaluate(() => chrome.commands.getAll())` after the worker starts), and update any copy that names the key (welcome step 6, DESIGN §4.5).
+**Fix:** pick a key that registers, check it in a clean profile (load the build with Puppeteer `enableExtensions` + `browser.installExtension(path)`, then `worker.evaluate(() => chrome.commands.getAll())` after the worker starts), and update any copy that names the key (welcome Pin step, DESIGN §4.5).
 
 ### Popup tab views and focus
 

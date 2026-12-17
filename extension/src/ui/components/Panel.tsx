@@ -1,3 +1,4 @@
+import { Segmented } from "@/ui/components/Segmented";
 import { useEffect, useRef, useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
@@ -28,6 +29,8 @@ import { TimerControls } from "@/ui/components/TimerControls";
 import { Toast } from "@/ui/components/Toast";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useTimerAnnouncement } from "@/ui/hooks/useTimerAnnouncement";
+import { proPreview } from "@/shared/preview";
+import { StopwatchControls } from "./StopwatchControls";
 import "./Panel.css";
 
 function eyebrowFor(
@@ -131,6 +134,10 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   }, [focusTick, local.tasks, timerKey, activeView]);
 
   const idle = local.timer.phase === "idle";
+  const [watchMode, setWatchMode] = useState(false);
+  const showWatch =
+    !!local.stopwatch ||
+    (proPreview && watchMode && idle && !local.needsSignIn);
   const arrivalKey = `${idle}:${local.transient.awaitingStart}`;
   const [prevArrival, setPrevArrival] = useState(arrivalKey);
   const [arrived, setArrived] = useState(true);
@@ -156,7 +163,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   const titledTask = local.transient.checkInPending
     ? (checkInTask ?? activeTask)
     : activeTask;
-  const signedOutIdle = local.needsSignIn && idle;
+  const signedOutIdle = local.needsSignIn && idle && !local.stopwatch;
   const buddy = signedOutIdle ? "working" : deriveBuddyState(local, now);
   const { open: openTasks } = sortSavedTasks(local.tasks, local.activeTaskId);
 
@@ -204,7 +211,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
   }
 
   function toggleFocus() {
-    if (!local.focus.on && idle) {
+    if (!local.focus.on && idle && !local.stopwatch) {
       const clash = conflictDuring(
         local.calendar.events,
         Date.now(),
@@ -231,7 +238,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       <ToggleRow
         label="Focus mode"
         description={
-          idle && !local.focus.on
+          idle && !local.focus.on && !local.stopwatch
             ? "Runs the timer, blocks your sites and keeps me quiet."
             : undefined
         }
@@ -264,7 +271,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     </div>
   );
 
-  const showSignIn = local.needsSignIn && idle;
+  const showSignIn = signedOutIdle;
   const nudge =
     local.transient.nudgeUntil > now ? local.transient.nudgeText : null;
   const eyebrow = eyebrowFor(
@@ -299,8 +306,23 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
       {idle && (
         <div className="plover-buddy-large">
           <Buddy state={buddy} />
-          {surface === "popup" && !showSignIn && (
-            <p className="plover-tagline">Ready when you are.</p>
+          {proPreview && !showSignIn && !local.stopwatch ? (
+            <Segmented
+              name="timerMode"
+              label="Timer mode"
+              value={showWatch ? "stopwatch" : "pomodoro"}
+              options={[
+                { label: "Timer", value: "pomodoro" },
+                { label: "Stopwatch", value: "stopwatch" },
+              ]}
+              onChange={(mode) => setWatchMode(mode === "stopwatch")}
+            />
+          ) : (
+            surface === "popup" &&
+            !showSignIn &&
+            !local.stopwatch && (
+              <p className="plover-tagline">Ready when you are.</p>
+            )
           )}
         </div>
       )}
@@ -314,16 +336,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           />
         </div>
       )}
-      {showSignIn && (
-        <>
-          <h2 className="plover-task signin-hello">Hi, I'm Plover.</h2>
-          <p className="signin-muted">
-            Sign in and I'll help you break down tasks, time your focus and
-            block distractions.
-          </p>
-          <SignIn />
-        </>
-      )}
+      {showSignIn && <SignIn />}
       {local.needsSignIn && !idle && (
         <div className="plover-banner">
           <button
@@ -333,7 +346,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           >
             Sign in again
           </button>
-          {reauth && <SignIn />}
+          {reauth && <SignIn intro={false} />}
         </div>
       )}
       <CalendarNext
@@ -341,7 +354,16 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         connected={local.calendarConnected}
         now={now}
       />
-      {idle ? (
+      {showWatch ? (
+        <>
+          <StopwatchControls
+            tasks={local.tasks}
+            watch={local.stopwatch}
+            now={now}
+          />
+          {local.stopwatch && !local.needsSignIn && focusSwitch}
+        </>
+      ) : idle ? (
         <div className="plover-idle" hidden={showSignIn}>
           <TaskBreakdown
             events={local.calendar.events}
@@ -467,7 +489,10 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         showSettings={!local.needsSignIn}
       />
       <div
-        className="plover-view plover-sheet"
+        className={
+          "plover-view plover-sheet" +
+          (proPreview && idle && activeView === "now" ? " plover-preview" : "")
+        }
         id={VIEW_PANEL_ID}
         role={surface === "popup" ? "tabpanel" : undefined}
         aria-labelledby={

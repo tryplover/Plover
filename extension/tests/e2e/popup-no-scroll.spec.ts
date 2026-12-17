@@ -2,6 +2,7 @@ import { expect, shot, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const now = () => Date.now();
+const preview = process.env.WXT_PRO_PREVIEW === "true";
 
 function task(id: string, title: string, steps: number, extra = {}) {
   return {
@@ -83,7 +84,11 @@ test("idle Now with the calendar hint fits the frame", async ({
   await signIn();
   const p = await context.newPage();
   await open(p, extensionId);
-  await expect(p.getByText("Ready when you are.")).toBeVisible();
+  await expect(
+    preview
+      ? p.getByRole("radiogroup", { name: "Timer mode" })
+      : p.getByText("Ready when you are."),
+  ).toBeVisible();
   await expect(p.locator(".plover-hint")).toBeVisible();
   await expectNoPageScroll(p, "idle");
 });
