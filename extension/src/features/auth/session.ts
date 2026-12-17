@@ -3,6 +3,9 @@ import type { Command } from "@/shared/messages";
 import { getLocal } from "@/shared/storage";
 
 export const GATED_COMMANDS: Command["type"][] = [
+  "preset/save",
+  "preset/apply",
+  "preset/delete",
   "stopwatch/start",
   "timer/start",
   "focus/set",
