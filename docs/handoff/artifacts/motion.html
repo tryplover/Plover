@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plover onboarding motion</title>
+<meta name="claude:search" content="An interactive demo that compares four step-transition animations for the Plover extension's onboarding card. Pick a style, click Next and Back, slow it down or turn on reduced motion to feel each one. It looks like a motion design playground or animation comparison bench.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--tray:light-dark(#e2d9c7,#1b241e);--wall:light-dark(#efe9dd,#243329);--floor:light-dark(#e6dbc6,#202d24);--card:light-dark(#f6f1e6,#2c3b30);
+--ink:light-dark(#3a2f27,#efe9dd);--soft:light-dark(#6b5f54,#b9b3a6);--line:light-dark(#6b5545,#8a9a88);
+--moss:light-dark(#bccdbf,#5d7563);--onmoss:light-dark(#3f4e44,#f6f1e6);--forest:#4e5f53;--beak:#e8a33d;--wood:light-dark(#d6c3a0,#4a5a49);--fill:light-dark(#6b8a74,#9cc2a6);--input:light-dark(#faf6ee,#223026)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--tray);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3,.f{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.6vw,46px)}
+.lede{max-width:66ch;margin:10px 0 0;color:var(--soft);font-weight:700}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:28px;margin-top:24px;align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}.panel{order:2}}
+.panel{display:flex;flex-direction:column;gap:12px}
+.opt{display:block;text-align:left;width:100%;font:inherit;color:inherit;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px 16px;cursor:pointer;min-height:44px}
+.opt b{font-family:Fredoka;font-weight:600;font-size:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.opt span{display:block;font-size:14px;color:var(--soft);font-weight:700;margin-top:2px}
+.opt[aria-pressed=true]{background:var(--moss);color:var(--onmoss)}.opt[aria-pressed=true] span{color:var(--onmoss)}
+.opt:focus-visible,.ctl button:focus-visible,.stage button:focus-visible,.tog input:focus-visible+i{outline:3px solid var(--beak);outline-offset:3px}
+.tag{font:700 12px Nunito;background:var(--beak);color:#3a2f27;border-radius:999px;padding:1px 8px}
+.tag.old{background:var(--wood);color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl button{font:600 16px Fredoka;min-height:44px;padding:0 18px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.p{background:var(--forest);color:#f6f1e6;border-color:var(--forest)}
+.tog{display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;min-height:44px}
+.tog input{position:absolute;opacity:0;width:1px;height:1px}
+.tog i{width:48px;height:28px;border-radius:999px;border:3px solid var(--line);background:var(--card);position:relative;flex:none}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--line);transition:transform .15s}
+.tog input:checked+i{background:var(--moss)}.tog input:checked+i::after{transform:translateX(20px)}
+.note{font-size:14px;color:var(--soft);font-weight:700}
+/* room */
+.room{background:var(--wall);border:3px solid var(--line);border-radius:28px;overflow:hidden;position:relative}
+.segs{display:flex;gap:6px;padding:14px 18px 0}
+.seg{flex:1;height:6px;border-radius:999px;background:var(--wood);overflow:hidden;transform-origin:center}
+.seg i{display:block;height:100%;background:var(--fill);transform-origin:left;transform:scaleX(0)}
+.seg.on i{transform:scaleX(1)}
+.wall{height:150px;display:grid;place-items:end center;position:relative}
+.bird{width:84px;height:110px;transform-origin:50% 100%;margin-bottom:-6px;position:relative;z-index:1}
+.floor{background:var(--floor);padding:0 18px 22px;margin-top:-10px;border-top:3px solid transparent}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;overflow:hidden;position:relative}
+.track{display:flex;align-items:flex-start}
+.stage{padding:20px 22px 22px;flex:0 0 100%}
+.stage>*{margin:0 0 12px}.stage>*:last-child{margin-bottom:0}
+.stage h2{font-size:24px}
+.stage p{color:var(--soft);font-weight:700;font-size:15px}
+.seg2{display:flex;border:3px solid var(--line);border-radius:999px;overflow:hidden}
+.seg2 span{flex:1;text-align:center;font:600 15px Fredoka;padding:8px}
+.seg2 .on{background:var(--moss);color:var(--onmoss)}
+.g{display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px Fredoka;border:3px solid var(--line);border-radius:999px;min-height:46px;background:var(--card)}
+.in{border:3px solid var(--line);border-radius:999px;min-height:46px;background:var(--input);padding:9px 18px;color:var(--soft);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:700 14px Nunito;border:2px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--wood);color:var(--ink);cursor:pointer;min-height:36px}
+.chips button[aria-pressed=true]{background:var(--forest);color:#f6f1e6;border-color:var(--forest)}
+.small{font-size:13px!important}
+.bar{display:flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--input)}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--wood)}.bar b{flex:1;height:12px;border-radius:999px;background:var(--wood)}
+.pin{width:26px;height:26px;border-radius:7px;background:var(--forest)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.acts button{font:600 16px Fredoka;min-height:46px;padding:0 22px;border-radius:999px;border:3px solid var(--line);cursor:pointer;color:var(--ink);background:var(--card)}
+.acts .m{background:var(--moss);color:var(--onmoss)}
+.what{margin-top:12px;font-size:14px;color:var(--soft);font-weight:700;min-height:44px}
+.sample{font-size:13px;color:var(--soft);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+<h1>Pick the step motion</h1>
+<p class="lede">Click Next and Back on the card. Try each style, slow it down, and turn on reduced motion. The card shows the proposed 3-step flow: sign in, block sites, pin.</p>
+
+<div class="lab">
+<div class="panel">
+<div id="opts"></div>
+<div class="ctl">
+<label class="tog"><input type="checkbox" id="slow"><i></i>Slow motion ×4</label>
+<label class="tog"><input type="checkbox" id="rm"><i></i>Reduced motion</label>
+</div>
+<div class="ctl"><button class="p" id="play">Play through</button></div>
+<p class="note">Bird hops: "Current" hops on every step. The others hop only on a real success: tap a site chip in step 2.</p>
+</div>
+
+<div>
+<div class="room">
+<div class="segs" id="segs"></div>
+<div class="wall"><svg class="bird" id="bird" viewBox="0 0 84 110" aria-hidden="true">
+<ellipse cx="42" cy="104" rx="22" ry="4" fill="currentColor" opacity=".12"/>
+<path d="M18 62c0-24 10-40 24-40s24 16 24 40-10 36-24 36-24-12-24-36z" fill="#dccfbb" stroke="#6b5545" stroke-width="3"/>
+<path d="M28 66c0-14 6-24 14-24s14 10 14 24-6 26-14 26-14-12-14-26z" fill="#f4f1ea"/>
+<circle cx="42" cy="30" r="20" fill="#f4f1ea" stroke="#6b5545" stroke-width="3"/>
+<path d="M24 26c4-10 12-14 18-14s14 4 18 14c-8-4-28-4-36 0z" fill="#dccfbb"/>
+<ellipse cx="35" cy="31" rx="2.4" ry="3.4" fill="#6b5545"/><ellipse cx="49" cy="31" rx="2.4" ry="3.4" fill="#6b5545"/>
+<path d="M39 36h6l-3 5z" fill="#e8a33d"/><circle cx="29" cy="37" r="3" fill="#f2b8ae" opacity=".8"/><circle cx="55" cy="37" r="3" fill="#f2b8ae" opacity=".8"/>
+<path d="M36 98v6m-4 0h8M48 98v6m-4 0h8" stroke="#6b5545" stroke-width="3" stroke-linecap="round"/>
+</svg></div>
+<div class="floor"><div class="card" id="card"><div class="track" id="track"></div></div>
+<p class="what" id="what" aria-live="polite"></p>
+</div>
+</div>
+<p class="sample">Sample screens for the motion test; the real copy and layout come with the onboarding plan.</p>
+</div>
+</div>
+</div></div>
+
+<template id="s0"><div class="stage">
+<div class="seg2" aria-hidden="true"><span class="on">Create account</span><span>Sign in</span></div>
+<h2>Hi, I'm Plover</h2>
+<p>Make a free account so I can keep your tasks and settings safe.</p>
+<div class="g">Continue with Google</div>
+<div class="in">Email</div>
+<div class="acts"><button class="m" data-go="1">Next</button></div>
+</div></template>
+<template id="s1"><div class="stage">
+<h2>What pulls you off track?</h2>
+<p>Pick up to 3 sites. I'll block them while you focus.</p>
+<div class="chips"><button aria-pressed="false">YouTube</button><button aria-pressed="false">Reddit</button><button aria-pressed="false">X</button><button aria-pressed="false">Instagram</button><button aria-pressed="false">TikTok</button><button aria-pressed="false">Netflix</button></div>
+<div class="in">Add another site</div>
+<p class="small">Chrome will ask to let me read and change sites. I only use it to block and to sit in the corner.</p>
+<div class="acts"><button class="m" data-go="1">Next</button><button data-go="-1">Back</button></div>
+</div></template>
+<template id="s2"><div class="stage">
+<h2>Pin me to your toolbar</h2>
+<p>Click the puzzle piece, then the pin next to Plover.</p>
+<div class="bar"><i></i><i></i><i></i><b></b><span class="pin"></span></div>
+<div class="acts"><button class="m" data-go="1">Start my first task</button><button data-go="-1">Back</button></div>
+</div></template>
+
+<script>
+{
+const V=[
+ {id:'cur',n:'Current',t:'old',d:'Diagonal stagger in, no exit, bird hops every step, segment pops.'},
+ {id:'rec',n:'Recommended',t:'pick',d:'Card stays. Old fades out 120 ms, new slides in 10 px over 220 ms. Back is quieter.'},
+ {id:'fade',n:'Fade only',t:'',d:'160 ms cross-fade. Calmest, but no sense of direction.'},
+ {id:'slide',n:'Sliding track',t:'',d:'Whole step slides like a carousel, 300 ms. Clear direction, more movement.'}
+];
+let v='rec',step=0,busy=false;
+const $=id=>document.getElementById(id);
+const card=$('card'),track=$('track'),bird=$('bird'),segs=$('segs'),what=$('what');
+const N=3,slow=()=>$('slow').checked?4:1,rm=()=>$('rm').checked||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ms=x=>x*slow();
+const OUT='cubic-bezier(0.23,1,0.32,1)',OLD='cubic-bezier(0.2,0.8,0.2,1)';
+$('opts').innerHTML=V.map(o=>`<button class="opt" data-v="${o.id}" aria-pressed="${o.id==v}"><b>${o.n}${o.t?`<i class="tag ${o.t=='old'?'old':''}">${o.t=='old'?'today':'recommended'}</i>`:''}</b><span>${o.d}</span></button>`).join('');
+segs.innerHTML=Array.from({length:N},()=>'<div class="seg"><i></i></div>').join('');
+const make=i=>$('s'+i).content.firstElementChild.cloneNode(true);
+function paintSegs(pop){[...segs.children].forEach((s,i)=>{s.classList.toggle('on',i<=step);if(pop&&i==step&&!rm()){s.firstChild.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:ms(v=='cur'?500:280),easing:v=='cur'?OLD:OUT});if(v=='cur')s.animate([{transform:'scaleY(1)'},{transform:'scaleY(1.6)'},{transform:'scaleY(1)'}],{duration:ms(420),delay:ms(200)})}})}
+function hop(){if(rm())return;bird.animate([{transform:'translateY(0) scale(1.06,.9)'},{transform:'translateY(-16px) scale(.96,1.05)',offset:.45},{transform:'translateY(0) scale(1.05,.93)',offset:.8},{transform:'none'}],{duration:ms(520),easing:'ease-out'})}
+function heightTo(from,dur,ease){const to=card.offsetHeight;if(rm()||from==to)return;card.animate([{height:from+'px'},{height:to+'px'}],{duration:ms(dur),easing:ease})}
+function mount(i){track.innerHTML='';track.append(make(i));track.style.transform='';}
+async function go(dir){
+ if(busy)return;const next=step+dir;
+ if(next<0)return; if(next>=N){what.textContent='Done: the popup would open here.';return}
+ busy=true;const from=card.offsetHeight,old=track.firstElementChild;
+ const label=V.find(o=>o.id==v).n;
+ if(rm()){ // reduced motion: short cross-fade only
+  await old.animate([{opacity:1},{opacity:0}],{duration:ms(60),fill:'forwards'}).finished;
+  step=next;mount(step);track.firstElementChild.animate([{opacity:0},{opacity:1}],{duration:ms(120)});
+ } else if(v=='cur'){
+  step=next;mount(step);
+  [...track.firstElementChild.children].forEach((c,k)=>c.animate([{opacity:0,transform:`translate(${16*dir}px,8px)`},{opacity:1,transform:'none'}],{duration:ms(300),delay:ms(Math.min(k,4)*45),easing:OLD,fill:'backwards'}));
+  heightTo(from,320,OLD);hop();
+ } else if(v=='rec'){
+  const back=dir<0;
+  await old.animate(back?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-8*dir}px)`}],{duration:ms(120),easing:'ease-in',fill:'forwards'}).finished;
+  step=next;mount(step);
+  track.firstElementChild.animate([{opacity:0,transform:`translateX(${(back?8:10)*dir}px)`},{opacity:1,transform:'none'}],{duration:ms(back?180:220),easing:OUT});
+  heightTo(from,240,OUT);
+ } else if(v=='fade'){
+  await old.animate([{opacity:1},{opacity:0}],{duration:ms(80),fill:'forwards'}).finished;
+  step=next;mount(step);track.firstElementChild.animate([{opacity:0},{opacity:1}],{duration:ms(160),easing:'ease-out'});heightTo(from,200,OUT);
+ } else {
+  const nw=make(next);
+  if(dir>0){track.append(nw)}else{track.prepend(nw)}
+  const to=nw.offsetHeight;
+  card.animate([{height:from+'px'},{height:Math.max(to,0)+'px'}],{duration:ms(300),easing:OUT});
+  const a=track.animate(dir>0?[{transform:'translateX(0)'},{transform:'translateX(-100%)'}]:[{transform:'translateX(-100%)'},{transform:'translateX(0)'}],{duration:ms(300),easing:OUT});
+  await a.finished;step=next;mount(step);
+ }
+ paintSegs(true);
+ what.textContent=`${label}: step ${step+1} of ${N}${rm()?' (reduced motion)':''}`;
+ const h=track.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
+ busy=false;
+}
+card.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.go){go(+b.dataset.go);return}
+ if(b.closest('.chips')){const on=b.getAttribute('aria-pressed')!='true';b.setAttribute('aria-pressed',on);if(on&&v!='cur')hop();what.textContent=on?b.textContent+' added — a real success, so the bird hops.':''}
+});
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;v=b.dataset.v;[...$('opts').children].forEach(o=>o.setAttribute('aria-pressed',o==b));step=0;mount(0);paintSegs(false);what.textContent=b.querySelector('b').firstChild.textContent+' selected. Click Next on the card.'});
+$('play').addEventListener('click',async()=>{step=0;mount(0);paintSegs(false);const wait=t=>new Promise(r=>setTimeout(r,t));for(const d of [1,1,-1,-1]){await wait(ms(900));await go(d)}});
+mount(0);paintSegs(false);what.textContent='Recommended selected. Click Next on the card.';
+}
+</script>
+</body>
+</html>

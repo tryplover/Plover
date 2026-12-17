@@ -6,9 +6,10 @@ import { updateSettings } from "@/shared/storage";
 import { Buddy } from "@/ui/components/Buddy";
 import { BlockList } from "@/ui/components/BlockList";
 import { ToggleRow } from "@/ui/components/ToggleRow";
-import { EmptyState } from "@/ui/components/EmptyState";
 import { blockLimitProps } from "@/ui/components/UpgradeNote";
 import type { Plan } from "@/features/plan/limits";
+
+const BLOCK_INPUT_ID = "plover-block-input";
 
 export function BlockingView({
   blocklist,
@@ -54,6 +55,7 @@ export function BlockingView({
       )}
       <hr className="plover-divider" />
       <BlockList
+        id={BLOCK_INPUT_ID}
         inputLabel="Add a site to block"
         items={blocklist}
         {...blockLimitProps(plan, blocklist.length)}
@@ -61,14 +63,16 @@ export function BlockingView({
         suggestions={suggestedSites(blocklist)}
         currentSite={currentTabDomain(tabUrl, blocklist)}
         emptyState={
-          <EmptyState
-            buddy={
-              <div className="plover-buddy-small">
-                <Buddy state="idle" />
-              </div>
-            }
-            message="No sites blocked yet."
-          />
+          <button
+            type="button"
+            className="plover-blocklist-empty"
+            onClick={() => document.getElementById(BLOCK_INPUT_ID)?.focus()}
+          >
+            <span className="plover-blocklist-empty-face">
+              <Buddy state="idle" placement="face" />
+            </span>
+            No sites blocked yet.
+          </button>
         }
       />
     </div>

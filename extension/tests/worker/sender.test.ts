@@ -47,6 +47,8 @@ describe("isExtensionPageSender", () => {
 
 describe("commandAllowedFrom", () => {
   const cmdsOnlyForPages: Command[] = [
+    { type: "stopwatch/start" },
+    { type: "stopwatch/stop" },
     { type: "task/delete", taskId: "t1" },
     { type: "stats/clear" },
     { type: "blocking/set", on: false },

@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useId, useState } from "react";
+import { Segmented } from "@/ui/components/Segmented";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
@@ -27,6 +28,8 @@ import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
 import "@/ui/base.css";
+import { proPreview } from "@/shared/preview";
+import { Presets } from "./Presets";
 import "./options.css";
 
 type NumberKey = keyof typeof SETTING_RANGES;
@@ -109,37 +112,6 @@ function Stepper({
   );
 }
 
-function Segmented<T extends string | number>({
-  name,
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  name: string;
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <label key={o.value} className="segment">
-          <input
-            type="radio"
-            name={name}
-            value={o.value}
-            checked={value === o.value}
-            onChange={() => onChange(o.value)}
-          />
-          {o.label}
-        </label>
-      ))}
-    </div>
-  );
-}
-
 function Toggle({
   label,
   description,
@@ -180,10 +152,12 @@ function Toggle({
 function Section({
   id,
   title,
+  active,
   children,
 }: {
-  id: string;
+  id: SectionId;
   title: string;
+  active: boolean;
   children: ReactNode;
 }) {
   return (
@@ -191,8 +165,9 @@ function Section({
       id={id}
       className="plover-card settings-card"
       aria-labelledby={`${id}-title`}
+      hidden={!active}
     >
-      <h2 id={`${id}-title`} className="plover-card-title">
+      <h2 id={`${id}-title`} className="plover-card-title" tabIndex={-1}>
         {title}
       </h2>
       {children}
@@ -232,7 +207,25 @@ const SECTIONS = [
   { id: "shortcut", title: "Keyboard shortcut" },
   { id: "plan", title: "Plan" },
   { id: "account", title: "Account" },
-];
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+function sectionFromHash(): SectionId {
+  const id = location.hash.slice(1);
+  if (id === "blocked-sites") return "blocking";
+  return SECTIONS.find((s) => s.id === id)?.id ?? "focus";
+}
+
+function useSection(): SectionId {
+  const [section, setSection] = useState(sectionFromHash);
+  useEffect(() => {
+    const onChange = () => setSection(sectionFromHash());
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return section;
+}
 
 function useShortcut(): string | null {
   const [shortcut, setShortcut] = useState<string | null>(null);
@@ -258,10 +251,12 @@ function PlanSection({
   plan,
   checkedAt,
   trialEndsAt,
+  active,
 }: {
   plan: "free" | "paid";
   checkedAt: number;
   trialEndsAt: number | null;
+  active: boolean;
 }) {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -278,7 +273,7 @@ function PlanSection({
   }
 
   return (
-    <Section id="plan" title="Plan">
+    <Section id="plan" title="Plan" active={active}>
       <div className="settings-rows">
         <div className="settings-row">
           <span className="settings-text">
@@ -330,7 +325,21 @@ function Options() {
   const { settings, local, ready } = useExtensionState();
   const allSites = useSiteAccess();
   const shortcut = useShortcut();
+  const section = useSection();
+  const shownBefore = useRef<SectionId | null>(null);
   const [calendarError, setCalendarError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const title = SECTIONS.find((s) => s.id === section)?.title;
+    document.title = `${title} · Plover settings`;
+    if (shownBefore.current && shownBefore.current !== section) {
+      window.scrollTo(0, 0);
+      document
+        .getElementById(`${section}-title`)
+        ?.focus({ preventScroll: true });
+    }
+    shownBefore.current = section;
+  }, [ready, section]);
   useEffect(() => {
     void sendCommand({ type: "plan/refresh" });
   }, []);
@@ -359,7 +368,11 @@ function Options() {
       <div className="options-layout">
         <nav className="settings-nav" aria-label="Settings sections">
           {SECTIONS.map(({ id, title }) => (
-            <a key={id} href={`#${id}`}>
+            <a
+              key={id}
+              href={`#${id}`}
+              aria-current={id === section ? "page" : undefined}
+            >
               {title}
             </a>
           ))}
@@ -367,7 +380,7 @@ function Options() {
         <Room floorY={FLOOR_Y} className="options-room">
           <h1 className="plover-page-title">Settings</h1>
           <main className="settings-main">
-            <Section id="focus" title="Focus">
+            <Section id="focus" title="Focus" active={section === "focus"}>
               <div className="settings-rows">
                 {NUMBER_FIELDS.map(({ key, label, unit }) =>
                   key === "workMinutes" && !isPaid(plan) ? (
@@ -417,9 +430,19 @@ function Options() {
                   }
                 />
               </div>
+              {proPreview && !local.needsSignIn && (
+                <Presets
+                  items={local.presets}
+                  idle={local.timer.phase === "idle"}
+                />
+              )}
             </Section>
 
-            <Section id="blocking" title="Blocking">
+            <Section
+              id="blocking"
+              title="Blocking"
+              active={section === "blocking"}
+            >
               <BlockList
                 id="blocked-sites"
                 inputLabel="Blocked sites"
@@ -432,7 +455,11 @@ function Options() {
               />
             </Section>
 
-            <Section id="appears" title="Where Plover appears">
+            <Section
+              id="appears"
+              title="Where Plover appears"
+              active={section === "appears"}
+            >
               <div className="settings-rows">
                 <Toggle
                   label="Show Plover on all sites"
@@ -469,7 +496,11 @@ function Options() {
               />
             </Section>
 
-            <Section id="calendar" title="Calendar">
+            <Section
+              id="calendar"
+              title="Calendar"
+              active={section === "calendar"}
+            >
               <div className="settings-rows">
                 <div className="settings-row">
                   <span className="settings-text">
@@ -504,7 +535,11 @@ function Options() {
               {calendarError && <p role="alert">{calendarError}</p>}
             </Section>
 
-            <Section id="appearance" title="Appearance">
+            <Section
+              id="appearance"
+              title="Appearance"
+              active={section === "appearance"}
+            >
               <div className="settings-rows">
                 <div className="settings-row">
                   <span className="settings-text">
@@ -526,7 +561,11 @@ function Options() {
               </div>
             </Section>
 
-            <Section id="shortcut" title="Keyboard shortcut">
+            <Section
+              id="shortcut"
+              title="Keyboard shortcut"
+              active={section === "shortcut"}
+            >
               <div className="settings-rows">
                 <div className="settings-row">
                   <span className="settings-text">
@@ -554,9 +593,14 @@ function Options() {
               plan={plan}
               checkedAt={local.plan.checkedAt}
               trialEndsAt={local.plan.trialEndsAt ?? null}
+              active={section === "plan"}
             />
 
-            <Section id="account" title="Account">
+            <Section
+              id="account"
+              title="Account"
+              active={section === "account"}
+            >
               <div className="settings-rows">
                 <div className="settings-row">
                   {local.needsSignIn ? (

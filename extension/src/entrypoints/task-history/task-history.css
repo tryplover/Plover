@@ -377,3 +377,42 @@
 .history-card .plover-progress {
   margin-top: 8px;
 }
+
+.history .segment:has(input:checked) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 540px) {
+  .history-room {
+    padding: 12px;
+  }
+  .history .segment {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .history .plover-card {
+    padding: 14px;
+  }
+  .day-chart-nav {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .day-chart-nav .day-chart {
+    order: -1;
+    flex-basis: 100%;
+    gap: 4px;
+  }
+  .day-value {
+    display: none;
+  }
+  .stat-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat-tile {
+    padding: 10px;
+  }
+  .stat-value {
+    white-space: normal;
+    font-size: 19px;
+  }
+}
