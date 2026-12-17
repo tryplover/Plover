@@ -19,6 +19,7 @@ const PATHS = {
   expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
   collapse: "M4 14h6v6M3 21l7-7M20 10h-6V4M21 3l-7 7",
   undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+  lock: "M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

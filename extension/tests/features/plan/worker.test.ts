@@ -28,7 +28,11 @@ vi.mock("@supabase/supabase-js", () => ({
   },
 }));
 
-import { PLAN_GRACE_MS, PLAN_REFRESH_MINUTES } from "@/features/plan/limits";
+import {
+  PLAN_GRACE_MS,
+  PLAN_REFRESH_MINUTES,
+  TRIAL_MS,
+} from "@/features/plan/limits";
 import {
   PLAN_ALARM,
   fetchPlan,
@@ -70,14 +74,22 @@ afterEach(() => {
 describe("fetchPlan", () => {
   it("reads the signed-in user's profiles row", async () => {
     profile("paid");
-    expect(await fetchPlan()).toEqual({ kind: "ok", plan: "paid" });
+    expect(await fetchPlan()).toEqual({
+      kind: "ok",
+      plan: "paid",
+      trialEndsAt: null,
+    });
     expect(sb.from).toHaveBeenCalledWith("profiles");
     expect(sb.eq).toHaveBeenCalledWith("id", "user-1");
   });
 
   it("treats a missing row as free", async () => {
     sb.maybeSingle.mockResolvedValue({ data: null, error: null });
-    expect(await fetchPlan()).toEqual({ kind: "ok", plan: "free" });
+    expect(await fetchPlan()).toEqual({
+      kind: "ok",
+      plan: "free",
+      trialEndsAt: null,
+    });
   });
 
   it("is signedOut without a session and never calls Supabase", async () => {
@@ -104,41 +116,83 @@ describe("fetchPlan", () => {
   });
 });
 
+describe("trial", () => {
+  it("reads the end from the account's created_at", async () => {
+    profile("free");
+    const created = "2026-12-01T00:00:00.000Z";
+    sb.getSession.mockResolvedValue({
+      data: { session: { user: { id: "user-1", created_at: created } } },
+      error: null,
+    });
+    expect(await fetchPlan()).toEqual({
+      kind: "ok",
+      plan: "free",
+      trialEndsAt: Date.parse(created) + TRIAL_MS,
+    });
+  });
+});
+
 describe("plan/refresh", () => {
   it("stores the fetched plan with checkedAt", async () => {
     profile("paid");
     const res = await dispatch({ type: "plan/refresh" });
-    expect(res).toEqual({ ok: true, data: { plan: "paid", checkedAt: T0 } });
-    expect(await getLocal("plan")).toEqual({ plan: "paid", checkedAt: T0 });
+    expect(res).toEqual({
+      ok: true,
+      data: { plan: "paid", checkedAt: T0, trialEndsAt: null },
+    });
+    expect(await getLocal("plan")).toEqual({
+      plan: "paid",
+      checkedAt: T0,
+      trialEndsAt: null,
+    });
   });
 
   it("works while signed out and stores free", async () => {
-    await setLocal({ plan: { plan: "paid", checkedAt: T0 - 1 } });
+    await setLocal({
+      plan: { plan: "paid", checkedAt: T0 - 1, trialEndsAt: null },
+    });
     await signIn(false);
     expect((await dispatch({ type: "plan/refresh" })).ok).toBe(true);
-    expect(await getLocal("plan")).toEqual({ plan: "free", checkedAt: T0 });
+    expect(await getLocal("plan")).toEqual({
+      plan: "free",
+      checkedAt: T0,
+      trialEndsAt: null,
+    });
   });
 
   it("keeps the last plan when the read fails within the grace period", async () => {
-    await setLocal({ plan: { plan: "paid", checkedAt: T0 - 1000 } });
+    await setLocal({
+      plan: { plan: "paid", checkedAt: T0 - 1000, trialEndsAt: null },
+    });
     sb.getSession.mockRejectedValue(new Error("offline"));
     await dispatch({ type: "plan/refresh" });
     expect(await getLocal("plan")).toEqual({
       plan: "paid",
       checkedAt: T0 - 1000,
+      trialEndsAt: null,
     });
   });
 
   it("falls back to free when the read fails after the grace period", async () => {
     const old = T0 - PLAN_GRACE_MS - 1;
-    await setLocal({ plan: { plan: "paid", checkedAt: old } });
+    await setLocal({
+      plan: { plan: "paid", checkedAt: old, trialEndsAt: null },
+    });
     sb.getSession.mockRejectedValue(new Error("offline"));
     await dispatch({ type: "plan/refresh" });
-    expect(await getLocal("plan")).toEqual({ plan: "free", checkedAt: old });
+    expect(await getLocal("plan")).toEqual({
+      plan: "free",
+      checkedAt: old,
+      trialEndsAt: null,
+    });
   });
 
   it("defaults to free before any check", async () => {
-    expect(await getLocal("plan")).toEqual({ plan: "free", checkedAt: 0 });
+    expect(await getLocal("plan")).toEqual({
+      plan: "free",
+      checkedAt: 0,
+      trialEndsAt: null,
+    });
   });
 });
 

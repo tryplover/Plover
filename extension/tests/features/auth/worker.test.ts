@@ -260,7 +260,7 @@ describe("plan on sign-in and sign-out", () => {
 
   it("signing out drops to free", async () => {
     await signedIn(true);
-    await setLocal({ plan: { plan: "paid", checkedAt: 1 } });
+    await setLocal({ plan: { plan: "paid", checkedAt: 1, trialEndsAt: null } });
     sb.signOut.mockResolvedValue({ error: null });
     await dispatch({ type: "auth/signOut" });
     expect((await getLocal("plan")).plan).toBe("free");
