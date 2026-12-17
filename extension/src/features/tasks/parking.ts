@@ -1,4 +1,3 @@
-import { lastWorkedLabel } from "@/features/tasks/history";
 import type { TimerConfig, TimerState } from "@/features/timer/types";
 import type { ParkedTimer, Task } from "@/shared/types";
 
@@ -55,24 +54,4 @@ export function sortSavedTasks(
         (b.lastActiveAt ?? b.createdAt) - (a.lastActiveAt ?? a.createdAt),
     );
   return { open };
-}
-
-export function savedTaskCaption(
-  task: Task,
-  blocksPerLongBreak: number,
-  now: number,
-): string {
-  const parts: string[] = [];
-  if (task.steps.length > 0) {
-    const done = task.steps.filter((s) => s.done).length;
-    parts.push(`${done} of ${plural(task.steps.length, "step")}`);
-  }
-  if (task.parked) {
-    parts.push(
-      `Block ${(task.parked.blocksCompleted % blocksPerLongBreak) + 1} of ${blocksPerLongBreak}`,
-    );
-    const last = lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now);
-    if (last !== "today") parts.push(`parked ${last}`);
-  }
-  return parts.join(" · ");
 }

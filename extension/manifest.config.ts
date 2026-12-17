@@ -22,7 +22,10 @@ export const manifest = {
     },
   },
   web_accessible_resources: [
-    { resources: ["blocked.html"], matches: ["<all_urls>"] },
+    {
+      resources: ["blocked.html", "bird-face-still.png"],
+      matches: ["<all_urls>"],
+    },
     {
       resources: ["panel.html"],
       matches: ["<all_urls>"],
