@@ -489,7 +489,7 @@ body:has(> #root > .plover-surface-popup) {
   flex-direction: column;
   gap: var(--space-2);
 }
-.plover-saved-task + .plover-saved-task {
+.plover-saved-task {
   border-top: 2px dashed var(--color-border-decorative);
 }
 .plover-saved-row {
@@ -590,7 +590,7 @@ body:has(> #root > .plover-surface-popup) {
 }
 
 .plover-breakdown .plover-row button {
-  min-height: 50px;
+  min-height: 46px;
   white-space: nowrap;
   padding: 0 16px 2px;
   font-size: 18px;

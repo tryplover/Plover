@@ -210,7 +210,7 @@ export function TaskBreakdown({
               disabled={busy}
               onClick={justStart}
             >
-              Start {workMinutes} min
+              Start timer
             </button>
           </div>
         )}
@@ -282,7 +282,7 @@ export function TaskBreakdown({
               className="plover-btn-brand"
               disabled={busy || !title.trim()}
             >
-              Start {workMinutes} min
+              Start timer
             </button>
           </div>
         </form>

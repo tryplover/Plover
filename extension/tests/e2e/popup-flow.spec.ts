@@ -182,7 +182,7 @@ test("popup: repeated Undo of the same task is announced each time", async ({
   expect(changes).toContain("");
 });
 
-test("popup: Start 25 min begins a block with the title only", async ({
+test("popup: Start timer begins a block with the title only", async ({
   context,
   extensionId,
   serviceWorker,
@@ -193,11 +193,11 @@ test("popup: Start 25 min begins a block with the title only", async ({
   await p.setViewportSize({ width: 420, height: 720 });
   await p.goto(`chrome-extension://${extensionId}/popup.html`);
   const input = p.getByRole("textbox", { name: "What are you working on?" });
-  await p.getByRole("button", { name: "Start 25 min" }).click();
+  await p.getByRole("button", { name: "Start timer" }).click();
   await expect(p.getByText("Type what you're working on first.")).toBeVisible();
   await expect(input).toBeFocused();
   await input.fill("Read the paper");
-  await p.getByRole("button", { name: "Start 25 min" }).click();
+  await p.getByRole("button", { name: "Start timer" }).click();
   await expect(
     p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
   ).toBeVisible();
