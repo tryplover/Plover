@@ -184,11 +184,12 @@ export function BlockList({
                   <li key={site}>
                     <button
                       type="button"
-                      className="plover-chip"
+                      className="plover-chip is-add"
                       aria-label={`Add ${site}`}
                       onClick={() => addDomain(site)}
                     >
-                      + {site}
+                      <Icon name="plus" />
+                      {site}
                     </button>
                   </li>
                 ))}

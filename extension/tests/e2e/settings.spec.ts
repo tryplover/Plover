@@ -46,12 +46,14 @@ test("settings: layout, heads-up lead and shortcut", async ({
   const nav = p.getByRole("navigation", { name: "Settings sections" });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole("link")).toHaveCount(8);
+  await nav.getByRole("link", { name: "Keyboard shortcut" }).click();
   await expect(p.getByText("Alt+Shift+O")).toBeVisible();
   await expect(
     p.getByRole("button", { name: "Change shortcut" }),
   ).toBeVisible();
   await shot(p, "settings-3-wide");
 
+  await nav.getByRole("link", { name: "Calendar" }).click();
   await p.locator("label.segment", { hasText: "10 min" }).click();
   await expect(p.getByRole("radio", { name: "10 min" })).toBeChecked();
   await expect
@@ -65,7 +67,7 @@ test("settings: layout, heads-up lead and shortcut", async ({
     .toBe(10);
 
   await p.setViewportSize({ width: 700, height: 1100 });
-  await expect(nav).toBeHidden();
+  await expect(nav).toBeVisible();
   await shot(p, "settings-4-narrow");
 
   await p.setViewportSize({ width: 1280, height: 1100 });
@@ -80,7 +82,7 @@ test("settings: site list names, focus and announcements", async ({
 }) => {
   await signIn();
   const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/options.html`);
+  await p.goto(`chrome-extension://${extensionId}/options.html#blocking`);
   const input = p.getByRole("textbox", { name: "Blocked sites" });
   for (const site of ["youtube.com", "reddit.com"]) {
     await input.fill(site);
@@ -102,6 +104,69 @@ test("settings: site list names, focus and announcements", async ({
   );
   await p.getByRole("button", { name: "Remove reddit.com" }).click();
   await expect(input).toBeFocused();
+});
+
+test("settings: each nav link shows one section, survives reload and Back", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.goto(`chrome-extension://${extensionId}/options.html`);
+  const nav = p.getByRole("navigation", { name: "Settings sections" });
+  const titles = [
+    "Focus",
+    "Blocking",
+    "Where Plover appears",
+    "Calendar",
+    "Appearance",
+    "Keyboard shortcut",
+    "Account",
+  ];
+  for (const title of titles) {
+    const link = nav.getByRole("link", { name: title, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(nav.locator("[aria-current]")).toHaveCount(1);
+    await expect(p.locator("section.settings-card:visible")).toHaveCount(1);
+    await expect(p.locator("section.settings-card:visible h2")).toHaveText(
+      title,
+    );
+    await expect(p).toHaveTitle(`${title} · Plover settings`);
+    if (title !== "Focus") {
+      await expect(
+        p.getByRole("heading", { name: title, level: 2 }),
+      ).toBeFocused();
+    }
+  }
+  await p.reload();
+  await expect(
+    p.getByRole("heading", { name: "Account", level: 2 }),
+  ).toBeVisible();
+  await expect(p.locator("section.settings-card:visible")).toHaveCount(1);
+  await p.goBack();
+  await expect(
+    p.getByRole("heading", { name: "Keyboard shortcut", level: 2 }),
+  ).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: "Keyboard shortcut" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("settings: #blocked-sites opens Blocking and focuses its input", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${extensionId}/options.html#blocked-sites`);
+  await expect(p.getByRole("textbox", { name: "Blocked sites" })).toBeFocused();
+  await expect(
+    p.getByRole("navigation").getByRole("link", { name: "Blocking" }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 test("popup: Blocking view adds by typing and by suggestion, removes, and leaves the switch for the user", async ({
@@ -198,7 +263,7 @@ test("settings: blocked site says when a path was dropped", async ({
 }) => {
   await signIn();
   const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/options.html`);
+  await p.goto(`chrome-extension://${extensionId}/options.html#blocking`);
   const input = p.getByRole("textbox", { name: "Blocked sites" });
   await expect(input).toHaveAccessibleDescription(
     "Blocks the site and its subdomains. The free plan blocks up to 3 sites.",
@@ -229,7 +294,7 @@ test("settings: the free plan blocks 3 sites and offers Upgrade", async ({
   );
   const p = await context.newPage();
   await p.setViewportSize({ width: 1280, height: 1100 });
-  await p.goto(`chrome-extension://${extensionId}/options.html`);
+  await p.goto(`chrome-extension://${extensionId}/options.html#blocking`);
   const blocking = p.locator("#blocking");
   await expect(blocking.getByRole("textbox")).toHaveCount(0);
   await expect(
@@ -241,15 +306,18 @@ test("settings: the free plan blocks 3 sites and offers Upgrade", async ({
   await expect(
     blocking.getByRole("button", { name: /Upgrade to Plover Pro/ }),
   ).toBeVisible();
-  await expect(p.getByText("Plover Free")).toBeVisible();
+  await shot(p, "settings-plan-free");
+  const nav = p.getByRole("navigation", { name: "Settings sections" });
+  await nav.getByRole("link", { name: "Focus" }).click();
   await expect(
     p
       .getByRole("radiogroup", { name: "Work block" })
       .getByRole("radio", { name: "25 min" }),
   ).toBeChecked();
-  await shot(p, "settings-plan-free");
-  await p.locator("#plan").scrollIntoViewIfNeeded();
+  await nav.getByRole("link", { name: "Plan" }).click();
+  await expect(p.getByText("Plover Free")).toBeVisible();
   await shot(p, "settings-plan-section");
+  await nav.getByRole("link", { name: "Blocking" }).click();
 
   await blocking.getByRole("button", { name: "Remove d.com" }).click();
   await expect(blocking.getByRole("textbox")).toHaveCount(0);

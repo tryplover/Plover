@@ -23,7 +23,7 @@ describe("BlockList on the free plan", () => {
     const html = render("free", ["a.com", "b.com"]);
     expect(html).toContain("<input");
     expect(html).toContain("Block y.com");
-    expect(html).toContain("+ x.com");
+    expect(html).toContain('aria-label="Add x.com"');
     expect(html).toContain("The free plan blocks up to 3 sites.");
     expect(html).not.toContain("Upgrade");
   });
@@ -32,7 +32,7 @@ describe("BlockList on the free plan", () => {
     const html = render("free", ["a.com", "b.com", "c.com"]);
     expect(html).not.toContain("<input");
     expect(html).not.toContain("Block y.com");
-    expect(html).not.toContain("+ x.com");
+    expect(html).not.toContain('aria-label="Add x.com"');
     expect(html).toContain(
       "The free plan blocks up to 3 sites. Get Plover Pro for unlimited.",
     );

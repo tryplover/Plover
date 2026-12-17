@@ -132,7 +132,7 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
   await expect(frame.getByText(/^\d\d:\d\d$/).first()).toBeInViewport({
     ratio: 1,
   });
-  for (const name of ["Skip", "Save for later", "Stop"])
+  for (const name of ["Skip", "Save for later", "Mark task done"])
     await expect(frame.getByRole("button", { name })).toBeInViewport({
       ratio: 1,
     });

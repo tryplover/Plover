@@ -3,6 +3,7 @@ import type { KeyboardEvent } from "react";
 import { formatDuration } from "@/features/tasks/history";
 import {
   clockLabel,
+  dayOffset,
   cycleRangeLabel,
   cycleTaskTitles,
   dailyFocus,
@@ -38,8 +39,22 @@ function segmentDuration(s: Session): number {
   return Math.max(0, s.endedAt - s.startedAt - (s.pausedMs ?? 0));
 }
 
-function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
-  const days = dailyFocus(sessions, now);
+function DayChart({
+  sessions,
+  now,
+  range,
+}: {
+  sessions: Session[];
+  now: number;
+  range: StatsRange;
+}) {
+  const [offset, setOffset] = useState(0);
+  const end = dayOffset(now, -offset);
+  const count =
+    range === "today" ? 1 : range === "week" ? new Date(now).getDay() || 7 : 7;
+  const days = dailyFocus(sessions, end, count);
+  const first = dayOffset(end, 1 - count);
+  const hasEarlier = sessions.some((s) => s.startedAt < first);
   const max = Math.max(...days.map((d) => d.focusMs), MIN_CHART_SCALE_MS);
   const [selected, setSelected] = useState(days.length - 1);
   const colRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -75,62 +90,99 @@ function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
 
   return (
     <section className="plover-card">
-      <h2 className="plover-card-title">Last 7 days</h2>
-      <div className="day-chart-nav">
-        <button
-          type="button"
-          className="day-nav"
-          aria-label="Previous day"
-          disabled={selected === 0}
-          onClick={() => move(selected - 1)}
-        >
-          ‹
-        </button>
-        <div
-          className="day-chart"
-          role="group"
-          aria-label="Focus time per day"
-          onKeyDown={onKeyDown}
-        >
-          {days.map((d, i) => (
-            <button
-              key={d.dayStart}
-              type="button"
-              ref={(el) => {
-                colRefs.current[i] = el;
-              }}
-              className={`day-col${i === selected ? " day-col-selected" : ""}`}
-              aria-pressed={i === selected}
-              aria-label={`${d.label}: ${formatDuration(d.focusMs)}`}
-              onClick={() => setSelected(i)}
-            >
-              <div className="day-bar-area">
-                {d.focusMs >= 60_000 && (
-                  <span className="day-value" aria-hidden="true">
-                    {formatDuration(d.focusMs)}
-                  </span>
-                )}
-                <div
-                  className={`day-bar${i === selected ? " day-bar-selected" : ""}`}
-                  style={{
-                    height: d.focusMs === 0 ? 2 : `${(d.focusMs / max) * 82}%`,
-                  }}
-                />
-              </div>
-              <span className="day-label">{d.label}</span>
-            </button>
-          ))}
+      <h2 className="plover-card-title">Daily focus</h2>
+      {range === "all" && (
+        <div className="pager">
+          <button
+            type="button"
+            className="day-nav"
+            aria-label="Earlier week"
+            disabled={!hasEarlier}
+            onClick={() => {
+              setOffset(offset + 7);
+              setSelected(6);
+            }}
+          >
+            ‹
+          </button>
+          <span className="history-summary">
+            {new Date(first).toLocaleDateString()} –{" "}
+            {new Date(end).toLocaleDateString()}
+          </span>
+          <button
+            type="button"
+            className="day-nav"
+            aria-label="Later week"
+            disabled={!offset}
+            onClick={() => {
+              setOffset(offset - 7);
+              setSelected(6);
+            }}
+          >
+            ›
+          </button>
         </div>
-        <button
-          type="button"
-          className="day-nav"
-          aria-label="Next day"
-          disabled={selected === days.length - 1}
-          onClick={() => move(selected + 1)}
-        >
-          ›
-        </button>
-      </div>
+      )}
+      {count > 1 && (
+        <>
+          <div className="day-chart-nav">
+            <button
+              type="button"
+              className="day-nav"
+              aria-label="Previous day"
+              disabled={selected === 0}
+              onClick={() => move(selected - 1)}
+            >
+              ‹
+            </button>
+            <div
+              className="day-chart"
+              role="group"
+              aria-label="Focus time per day"
+              onKeyDown={onKeyDown}
+            >
+              {days.map((d, i) => (
+                <button
+                  key={d.dayStart}
+                  type="button"
+                  ref={(el) => {
+                    colRefs.current[i] = el;
+                  }}
+                  className={`day-col${i === selected ? " day-col-selected" : ""}`}
+                  aria-pressed={i === selected}
+                  aria-label={`${d.label}: ${formatDuration(d.focusMs)}`}
+                  onClick={() => setSelected(i)}
+                >
+                  <div className="day-bar-area">
+                    {d.focusMs >= 60_000 && (
+                      <span className="day-value" aria-hidden="true">
+                        {formatDuration(d.focusMs)}
+                      </span>
+                    )}
+                    <div
+                      className={`day-bar${i === selected ? " day-bar-selected" : ""}`}
+                      style={{
+                        height:
+                          d.focusMs === 0 ? 2 : `${(d.focusMs / max) * 82}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="day-label">{d.label}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="day-nav"
+              aria-label="Next day"
+              disabled={selected === days.length - 1}
+              onClick={() => move(selected + 1)}
+            >
+              ›
+            </button>
+          </div>
+        </>
+      )}
       {sel && (
         <p className="day-detail" aria-live="polite">
           <span className="day-detail-date">{fullDate}</span>
@@ -151,7 +203,9 @@ function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
                     {row.title}
                   </span>
                   <span className="by-task-value">
-                    {`${formatDuration(row.focusMs)} · ${plural(row.blocks, "block")}`}
+                    {row.blocks > 0
+                      ? `${formatDuration(row.focusMs)} · ${plural(row.blocks, "block")}`
+                      : formatDuration(row.focusMs)}
                   </span>
                 </li>
               ))}
@@ -176,6 +230,21 @@ function DayChart({ sessions, now }: { sessions: Session[]; now: number }) {
 
 function CycleCard({ cycle }: { cycle: Cycle }) {
   const range = cycleRangeLabel(cycle.startedAt, cycle.endedAt);
+  const watch = cycle.segments[0];
+  if (watch?.mode === "stopwatch")
+    return (
+      <li className="history-row">
+        <p className="history-title">{range}</p>
+        <p className="history-meta">
+          Stopwatch ·{" "}
+          {cycle.focusMs < 60000
+            ? Math.floor(cycle.focusMs / 1000) + " s"
+            : formatDuration(cycle.focusMs)}{" "}
+          focus
+        </p>
+        <p className="history-meta">{watch.taskTitle ?? "Unassigned"}</p>
+      </li>
+    );
   const titles = cycleTaskTitles(cycle);
   const total = cycle.segments.reduce(
     (sum, s) => sum + Math.max(s.endedAt - s.startedAt, 1),
@@ -226,13 +295,13 @@ export function StatsTab({
   const [range, setRange] = useState<StatsRange>("week");
   const [page, setPage] = useState(1);
   const cyclesRef = useRef<HTMLElement>(null);
-  const summary = summarize(
-    sessions,
-    tasks,
-    rangeStart(range, now),
-    Number.POSITIVE_INFINITY,
+  const from = rangeStart(range, now);
+  const to = dayOffset(now, 1);
+  const visible = sessions.filter(
+    (s) => s.startedAt >= from && s.startedAt < to,
   );
-  const cycles = groupCycles(sessions);
+  const summary = summarize(visible, tasks, from, to);
+  const cycles = groupCycles(visible);
   const pageOf = paginate(cycles, page, PAGE_SIZE);
 
   function goTo(next: number) {
@@ -240,7 +309,7 @@ export function StatsTab({
     cyclesRef.current?.scrollIntoView({ block: "start" });
   }
 
-  if (sessions.length === 0) {
+  if (sessions.length === 0 && !tasks.some((task) => task.doneAt !== null)) {
     return (
       <div className="plover-card">
         <p className="history-empty">
@@ -262,7 +331,10 @@ export function StatsTab({
                 name="range"
                 value={value}
                 checked={range === value}
-                onChange={() => setRange(value)}
+                onChange={() => {
+                  setRange(value);
+                  setPage(1);
+                }}
               />
               {label}
             </label>
@@ -291,14 +363,26 @@ export function StatsTab({
           {`${plural(summary.tasksDone, "task")} finished`}
         </p>
       </section>
-      <DayChart sessions={sessions} now={now} />
+      <DayChart
+        key={range + rangeStart("today", now)}
+        range={range}
+        sessions={visible}
+        now={now}
+      />
       <section className="plover-card" ref={cyclesRef}>
-        <h2 className="plover-card-title">Cycles</h2>
+        <h2 className="plover-card-title">
+          {sessions.some((s) => s.mode === "stopwatch")
+            ? "Cycles and stopwatch sessions"
+            : "Cycles"}
+        </h2>
         <ul className="history-list">
           {pageOf.items.map((c) => (
             <CycleCard key={c.id} cycle={c} />
           ))}
         </ul>
+        {!cycles.length && (
+          <p className="history-empty">No sessions in this period.</p>
+        )}
         {pageOf.pages > 1 && (
           <nav className="pager" aria-label="Cycles pages">
             <button
