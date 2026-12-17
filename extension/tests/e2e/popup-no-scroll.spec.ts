@@ -233,7 +233,8 @@ test("tasks view empty fits the frame", async ({
   await expectNoPageScroll(p, "tasks-empty");
 });
 
-test("blocking view keeps the controls in view", async ({
+test("blocking controls stay in view across a downgrade with 12 sites", async ({
+  seed,
   context,
   extensionId,
   signIn,
@@ -251,6 +252,7 @@ test("blocking view keeps the controls in view", async ({
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(p, "blocking-empty");
 
+  await seed({ plan: { plan: "paid", checkedAt: now() } });
   await serviceWorker.evaluate(() =>
     chrome.storage.sync.set({
       settings: {
@@ -266,6 +268,19 @@ test("blocking view keeps the controls in view", async ({
     p.getByRole("switch", { name: "Block sites now" }),
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(p, "blocking-12");
+
+  await seed({ plan: { plan: "free", checkedAt: now() } });
+  await expect(
+    p.getByRole("button", { name: /Upgrade to Plover Pro/ }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(
+    p.getByRole("textbox", { name: "Add a site to block" }),
+  ).toHaveCount(0);
+  await expect(p.getByText("(not blocked on the free plan)")).toHaveCount(9);
+  await expect(
+    p.getByRole("button", { name: "Remove site12.com" }),
+  ).toBeAttached();
+  await expectNoPageScroll(p, "blocking-12-downgrade");
 });
 
 test("check-in while the timer waits keeps its steps inside the card", async ({

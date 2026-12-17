@@ -66,9 +66,11 @@ test("restore and remove a saved timer preset", async ({
   page,
   extensionId,
   signIn,
+  seed,
 }) => {
   test.skip(!preview);
   await signIn();
+  await seed({ plan: { plan: "paid", checkedAt: Date.now() } });
   await page.goto(`chrome-extension://${extensionId}/options.html`);
   const work = page.getByLabel("Work block", { exact: true });
   await expect(work).toHaveValue("25");

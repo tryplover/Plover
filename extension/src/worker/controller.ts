@@ -23,6 +23,7 @@ const UNQUEUED_COMMANDS: ReadonlySet<Command["type"]> = new Set([
   "auth/handoff",
   "auth/resetPassword",
   "calendar/connect",
+  "plan/refresh",
 ]);
 
 type CommandListener = (cmd: Command, result: CommandResult) => Promise<void>;

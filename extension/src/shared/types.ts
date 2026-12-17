@@ -1,3 +1,4 @@
+import type { PlanState } from "@/features/plan/limits";
 import type { UsageEvent } from "@/features/usage/events";
 import type { RunningPhase, TimerState } from "@/features/timer/types";
 
@@ -111,6 +112,7 @@ export interface LocalState {
   peeks: Record<string, number>;
   calendarHintDismissed: boolean;
   dragHintSeen: boolean;
+  plan: PlanState;
   usage: { outbox: UsageEvent[]; lastOpened: Record<string, number> };
 }
 
