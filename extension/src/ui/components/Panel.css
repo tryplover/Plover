@@ -58,10 +58,13 @@ body:has(> #root > .plover-surface-popup) {
   gap: 8px;
 }
 .plover-surface-popup .plover-run {
-  padding-top: 58px;
+  padding-top: 50px;
 }
 .plover-surface-popup .plover-peek {
-  top: -26px;
+  top: -34px;
+}
+.plover-surface-popup .plover-steps-active > .plover-step {
+  min-height: 32px;
 }
 .plover-surface-popup .plover-card-fill > .plover-scroll {
   flex-shrink: 1;
@@ -237,7 +240,7 @@ body:has(> #root > .plover-surface-popup) {
   gap: var(--space-4);
 }
 .plover-surface-popup :is(.plover-timer, .plover-watch) {
-  --ring-size: 136px;
+  --ring-size: 132px;
 }
 .plover-surface-popup .plover-timer.plover-card {
   flex-direction: row;
@@ -246,21 +249,36 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup .plover-timer-side {
   flex: 1;
   min-width: 0;
-  gap: 12px;
+  gap: 8px;
 }
 .plover-surface-popup .plover-timer-controls {
   gap: 6px;
 }
 .plover-surface-popup .plover-timer-controls .plover-btn-round {
-  --size-round-button: 54px;
+  --size-round-button: 46px;
 }
 .plover-surface-popup .plover-timer-controls .plover-btn-icon {
   width: 44px;
   height: 44px;
   min-height: 44px;
 }
-.plover-surface-popup .plover-timer-side > .plover-btn-secondary {
+.plover-panel.plover-surface-popup
+  .plover-card.plover-timer
+  .plover-timer-side
+  > .plover-btn-secondary {
   padding: 0 12px;
+  position: relative;
+  min-height: 36px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.plover-panel.plover-surface-popup
+  .plover-card.plover-timer
+  .plover-timer-side
+  > .plover-btn-secondary::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 .plover-surface-buddy :is(.plover-timer, .plover-watch) {
   --ring-size: 148px;
@@ -781,6 +799,27 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-popup .plover-idle:not([hidden]) {
   gap: 10px;
+}
+.plover-card > .plover-steps-more {
+  position: relative;
+  align-self: flex-start;
+  flex-shrink: 0;
+  margin-top: -4px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  line-height: 16px;
+}
+.plover-steps-more::before {
+  content: "";
+  position: absolute;
+  inset: -2px -8px -14px;
 }
 .plover-surface-popup
   .plover-view:has(.signin)
