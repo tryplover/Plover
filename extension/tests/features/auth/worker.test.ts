@@ -9,6 +9,7 @@ const sb = vi.hoisted(() => ({
   signOut: vi.fn(),
   verifyOtp: vi.fn(),
   getSession: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
 }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: sb }),
@@ -396,5 +397,26 @@ describe("auth network calls run outside the queue", () => {
     finish({ error: null });
     expect((await pending).ok).toBe(true);
     expect(await getLocal("needsSignIn")).toBe(true);
+  });
+});
+
+describe("auth/resetPassword", () => {
+  it("requests a reset link while signed out and keeps needsSignIn", async () => {
+    sb.resetPasswordForEmail.mockResolvedValue({ error: null });
+    const r = await dispatch({ type: "auth/resetPassword", email: "a@b.co" });
+    expect(r).toEqual({ ok: true });
+    expect(sb.resetPasswordForEmail).toHaveBeenCalledWith("a@b.co", {
+      redirectTo: "https://tryplover.com/reset-password",
+    });
+    expect(await getLocal("needsSignIn")).toBe(true);
+  });
+
+  it("returns a supabase error", async () => {
+    sb.resetPasswordForEmail.mockResolvedValue({
+      error: { message: "rate limited" },
+    });
+    expect(
+      await dispatch({ type: "auth/resetPassword", email: "a@b.co" }),
+    ).toEqual({ ok: false, error: "rate limited" });
   });
 });
