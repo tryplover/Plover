@@ -61,15 +61,14 @@ export function TrialEndedNotice({
   if (!trialEndedNoticeVisible(local, now)) return null;
   const dismiss = () => void run({ type: "plan/dismissTrialNotice" });
   return (
-    <div className="plover-hint" role="region" aria-label="Pro trial">
-      <p>
-        Your Pro trial ended. You&apos;re on Free.{" "}
-        <PricingLink label="See Plover Pro" onOpen={dismiss} />
-      </p>
+    <div className="plover-trial-line" role="region" aria-label="Pro trial">
+      You&apos;re on Free ·{" "}
+      <PricingLink label="See Plover Pro" onOpen={dismiss} />
       <button
         type="button"
-        className="plover-btn-text"
+        className="plover-btn-text plover-trial-close"
         aria-label="Dismiss"
+        title="Dismiss"
         onClick={dismiss}
       >
         ×

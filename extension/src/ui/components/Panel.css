@@ -884,13 +884,8 @@ body:has(> #root > .plover-surface-popup) {
   flex: none;
   width: 40px;
 }
-.plover-hint p .plover-trial-link {
-  position: relative;
-  color: inherit;
-  font-weight: inherit;
-}
-.plover-hint p .plover-trial-link:hover,
-.plover-trial-line .plover-trial-link:hover {
+.plover-trial-line .plover-trial-link:hover,
+.plover-trial-line .plover-trial-close:hover {
   color: var(--color-text-primary);
 }
 .plover-trial-link:hover {
@@ -907,6 +902,22 @@ body:has(> #root > .plover-surface-popup) {
   line-height: 1.5;
   color: var(--color-text-secondary);
   text-align: center;
+}
+.plover-trial-line .plover-trial-close {
+  position: relative;
+  display: inline;
+  min-height: 0;
+  margin-left: 8px;
+  padding: 0 4px;
+  color: inherit;
+  font-size: 15px;
+  line-height: inherit;
+  text-decoration: none;
+}
+.plover-trial-close::before {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
 }
 .plover-trial-line .plover-trial-link {
   position: relative;
