@@ -32,6 +32,7 @@ export function SavedTasks({
   const [conflict, setConflict] = useState<{
     task: Task;
     event: CalendarEvent;
+    justFive: boolean;
   } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -40,22 +41,25 @@ export function SavedTasks({
     open.length,
   );
 
-  function resume(task: Task, endBy?: number) {
+  function resume(task: Task, endBy?: number, justFive?: boolean) {
     setConflict(null);
     setNotice(null);
-    void sendCommand({ type: "task/resume", taskId: task.id, endBy }).then(
-      (res) => {
-        if (res.ok) onResumed();
-        else setNotice(res.error);
-      },
-    );
+    void sendCommand({
+      type: "task/resume",
+      taskId: task.id,
+      endBy,
+      justFive,
+    }).then((res) => {
+      if (res.ok) onResumed();
+      else setNotice(res.error);
+    });
   }
 
-  function tryResume(task: Task) {
+  function tryResume(task: Task, justFive = false) {
     const remaining = task.parked?.remainingMs ?? workMinutes * 60_000;
     const event = conflictDuring(events, now, now + remaining);
-    if (event) setConflict({ task, event });
-    else resume(task);
+    if (event) setConflict({ task, event, justFive });
+    else resume(task, undefined, justFive);
   }
 
   return (
@@ -149,6 +153,15 @@ export function SavedTasks({
                     type="button"
                     onClick={() => {
                       setMenuId(null);
+                      tryResume(task, true);
+                    }}
+                  >
+                    Just 5 min
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuId(null);
                       onMarkDone(task);
                     }}
                   >
@@ -170,8 +183,8 @@ export function SavedTasks({
                 <ConflictOffer
                   event={conflict.event}
                   now={now}
-                  onShorten={(endBy) => resume(task, endBy)}
-                  onAnyway={() => resume(task)}
+                  onShorten={(endBy) => resume(task, endBy, conflict.justFive)}
+                  onAnyway={() => resume(task, undefined, conflict.justFive)}
                 />
               )}
             </div>

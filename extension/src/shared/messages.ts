@@ -43,6 +43,7 @@ export type Command =
     }
   | { type: "auth/signOut" }
   | { type: "auth/handoff"; tokenHash: string }
+  | { type: "auth/resetPassword"; email: string }
   | { type: "focus/set"; on: boolean; endBy?: number }
   | { type: "blocking/set"; on: boolean }
   | { type: "blocking/peek"; domain: string; minutes: number }
@@ -98,6 +99,7 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
   "auth/password",
   "auth/signOut",
   "auth/handoff",
+  "auth/resetPassword",
   "focus/set",
   "blocking/set",
   "blocking/peek",
