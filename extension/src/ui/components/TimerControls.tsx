@@ -88,6 +88,7 @@ export function TimerControls({
       ? "Paused"
       : PHASE_LABEL[timer.phase];
   const playLabel = awaitingStart ? "Start" : paused ? "Resume" : "Pause";
+  const skipLabel = isBreak ? "Skip break" : "Skip to break";
   return (
     <div className="plover-run">
       {buddy && <div className="plover-peek">{buddy}</div>}
@@ -135,8 +136,8 @@ export function TimerControls({
               <button
                 type="button"
                 className="plover-btn-icon is-outlined"
-                aria-label="Skip"
-                title="Skip"
+                aria-label={skipLabel}
+                title={skipLabel}
                 onClick={() => void sendCommand({ type: "timer/skip" })}
               >
                 <Icon name="skip" size={17} strokeWidth={2.6} />
