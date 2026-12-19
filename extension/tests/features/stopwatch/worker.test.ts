@@ -1,9 +1,6 @@
-import {
-  summarize,
-  dailyFocus,
-  groupCycles,
-  toCsv,
-} from "@/features/stats/stats";
+import { groupCycles } from "@/features/stats/cycles";
+import { toCsv } from "@/features/stats/export-csv";
+import { summarize, dailyFocus } from "@/features/stats/stats";
 import { taskStats } from "@/features/tasks/history";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

@@ -6,7 +6,7 @@ import {
   taskStats,
 } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
-import { inProgressTasks, vaultSearch } from "@/features/stats/stats";
+import { inProgressTasks, vaultSearch } from "@/features/tasks/search";
 import { sendCommand } from "@/shared/messages";
 import type { Session, Task } from "@/shared/types";
 import { Icon } from "@/ui/components/Icon";
