@@ -27,10 +27,7 @@ import {
   registerTimerHandlers,
 } from "@/features/timer/worker";
 
-export default defineBackground(() => {
-  browser.storage.local
-    .setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })
-    .catch((error: unknown) => console.error("setAccessLevel failed", error));
+function registerAllHandlers() {
   registerStatePort();
   registerTimerHandlers();
   registerPresetHandlers();
@@ -45,12 +42,9 @@ export default defineBackground(() => {
   registerBuddyHandlers();
   registerBadge();
   registerUsageHandlers();
+}
 
-  onTimerEvent(async (event) => {
-    if (event.type !== "work-block-completed") return;
-    await notifyCheckIn();
-  });
-
+function registerLifecycleListeners() {
   browser.runtime.onStartup.addListener(() => void reconcile());
   browser.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
     void reconcile();
@@ -61,7 +55,9 @@ export default defineBackground(() => {
       void recordUsage("updated", { from: previousVersion ?? "unknown" });
     }
   });
+}
 
+function registerCommandListener() {
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!isCommand(message)) return false;
     if (
@@ -78,7 +74,9 @@ export default defineBackground(() => {
     void dispatch(message).then(sendResponse);
     return true;
   });
+}
 
+function registerWebsiteListener() {
   browser.runtime.onMessageExternal.addListener(
     (message, sender, sendResponse) => {
       if (!isTrustedWebsiteSender(sender, import.meta.env.DEV)) return false;
@@ -100,4 +98,20 @@ export default defineBackground(() => {
       return true;
     },
   );
+}
+
+export default defineBackground(() => {
+  browser.storage.local
+    .setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })
+    .catch((error: unknown) => console.error("setAccessLevel failed", error));
+  registerAllHandlers();
+
+  onTimerEvent(async (event) => {
+    if (event.type !== "work-block-completed") return;
+    await notifyCheckIn();
+  });
+
+  registerLifecycleListeners();
+  registerCommandListener();
+  registerWebsiteListener();
 });

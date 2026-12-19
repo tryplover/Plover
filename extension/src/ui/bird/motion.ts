@@ -35,12 +35,7 @@ interface BirdFrame {
   frameY: number;
 }
 
-export function birdFrame(
-  params: BirdParams,
-  input: BirdFrameInput,
-): BirdFrame {
-  const { mood, ts, sinceSquash: sq, framing } = input;
-  const calm = mood === "focus" || mood === "peek" ? 0.6 : 1;
+function squashWobble(mood: BirdMood, sq: number) {
   const duck =
     mood === "peek" && sq < 0.7 ? -0.26 * Math.sin((Math.PI * sq) / 0.7) : 0;
   const js = mood === "peek" ? sq - 0.55 : sq;
@@ -52,34 +47,59 @@ export function birdFrame(
     js > 0.07 && js < 1.7
       ? Math.sin((js - 0.07) * Math.PI * 2 * 1.7) * Math.exp(-(js - 0.07) * 3.4)
       : 0;
-  const hop =
-    mood === "done" ? Math.pow(Math.abs(Math.sin(ts * 3.2)), 1.6) * 0.12 : 0;
-  const hopLag =
-    mood === "done"
-      ? Math.pow(Math.abs(Math.sin(ts * 3.2 - 0.35)), 1.6) * 0.12
-      : 0;
+  return { duck, jel, jelLag };
+}
+
+function hopHeights(mood: BirdMood, ts: number) {
+  if (mood !== "done") return { hop: 0, hopLag: 0 };
+  return {
+    hop: Math.pow(Math.abs(Math.sin(ts * 3.2)), 1.6) * 0.12,
+    hopLag: Math.pow(Math.abs(Math.sin(ts * 3.2 - 0.35)), 1.6) * 0.12,
+  };
+}
+
+function peekLook(mood: BirdMood, ts: number) {
+  if (mood !== "peek") return 0;
+  const cycle = ts % 11;
+  const look =
+    cycle > 6 && cycle < 9.5 ? Math.sin((Math.PI * (cycle - 6)) / 3.5) : 0;
+  return look * look * (3 - 2 * look);
+}
+
+function isBlinking(mood: BirdMood, ts: number, blinkEvery: number) {
+  return ts % blinkEvery > blinkEvery - 0.15 ||
+    (mood === "focus" && ts % 9 > 6.5)
+    ? 1
+    : 0;
+}
+
+function frameCenterY(
+  params: BirdParams,
+  mood: BirdMood,
+  framing: BirdFraming,
+  headY: number,
+) {
+  if (framing === "face") return headY + FACE_FRAME_DROP;
+  return params.frameY + (mood === "peek" ? headY - 0.5 : 0);
+}
+
+export function birdFrame(
+  params: BirdParams,
+  input: BirdFrameInput,
+): BirdFrame {
+  const { mood, ts, sinceSquash: sq, framing } = input;
+  const calm = mood === "focus" || mood === "peek" ? 0.6 : 1;
+  const { duck, jel, jelLag } = squashWobble(mood, sq);
+  const { hop, hopLag } = hopHeights(mood, ts);
   const br = Math.sin(ts * 1.7 * calm);
   const brLag = Math.sin(ts * 1.7 * calm - 0.9);
   const sw = Math.sin(ts * 0.5);
   const swLag = Math.sin(ts * 0.5 - 0.8);
-  let look = 0;
-  if (mood === "peek") {
-    const cycle = ts % 11;
-    look =
-      cycle > 6 && cycle < 9.5 ? Math.sin((Math.PI * (cycle - 6)) / 3.5) : 0;
-    look = look * look * (3 - 2 * look);
-  }
+  const look = peekLook(mood, ts);
   const geometry = birdGeometry(params);
-  const frameY =
-    framing === "face"
-      ? geometry.headY + FACE_FRAME_DROP
-      : params.frameY + (mood === "peek" ? geometry.headY - 0.5 : 0);
   const yaw = params.yaw * DEG + sw * params.sway * calm - look * 0.45;
   const zFront = params.headZ + params.headR + 0.1;
   const zBack = params.bodyZ - params.tailLen;
-  const bl = params.blinkEvery;
-  const blink =
-    ts % bl > bl - 0.15 || (mood === "focus" && ts % 9 > 6.5) ? 1 : 0;
   return {
     yaw,
     pitch: params.pitch * DEG,
@@ -95,9 +115,9 @@ export function birdFrame(
         (mood === "focus" ? -0.02 : 0),
       0,
     ],
-    blink,
+    blink: isBlinking(mood, ts, params.blinkEvery),
     sq: (1 + br * params.breathe * calm) * (1 - params.jelly * jel),
     zoom: framing === "face" ? params.zoom * FACE_ZOOM : params.zoom,
-    frameY,
+    frameY: frameCenterY(params, mood, framing, geometry.headY),
   };
 }
