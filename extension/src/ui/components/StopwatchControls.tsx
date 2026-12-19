@@ -1,7 +1,7 @@
 import type { Task } from "@/shared/types";
 import { useState } from "react";
 import { formatStopwatch, type Stopwatch } from "@/features/stopwatch/time";
-import { sendCommand, type Command } from "@/shared/messages";
+import { useCommand } from "@/ui/hooks/useCommand";
 
 export function StopwatchControls({
   tasks,
@@ -15,11 +15,7 @@ export function StopwatchControls({
   const [selected, setSelected] = useState("");
   const open = tasks.filter((task) => task.doneAt === null);
   const taskId = open.find((task) => task.id === selected)?.id;
-  const [error, setError] = useState("");
-  async function run(command: Command) {
-    const result = await sendCommand(command);
-    setError(result.ok ? "" : result.error);
-  }
+  const { run, error } = useCommand();
   return (
     <div className="plover-card plover-watch">
       {watch ? (
