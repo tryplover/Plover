@@ -205,6 +205,31 @@ test("a short window scales the idle panel down as one block", async ({
   await expect(frame.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
+test("a very short window still shows the whole panel", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed({ calendarHintDismissed: true });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 250 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const face = playerBox(1280, 250).face;
+  await page.mouse.click(face.x, face.y);
+  const iframe = page.locator('iframe[src*="panel.html"]');
+  await expect(iframe).toBeVisible();
+  await expect
+    .poll(async () => (await iframe.boundingBox())?.y ?? -1)
+    .toBeGreaterThanOrEqual(0);
+  const box = await iframe.boundingBox();
+  if (!box) throw new Error("panel not shown");
+  expect(box.y + box.height).toBeLessThanOrEqual(250);
+});
+
 for (const scheme of ["light", "dark"] as const) {
   test(`the panel's corners show the page, not the tray colour (${scheme})`, async ({
     context,

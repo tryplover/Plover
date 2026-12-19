@@ -13,7 +13,11 @@ describe("panelScale", () => {
     expect(panelScale(600, 616, 100, 16)).toBeCloseTo(500 / 600);
   });
 
-  it("never goes below 0.5", () => {
-    expect(panelScale(500, 200, 130, 16)).toBe(0.5);
+  it("keeps shrinking so a very short window still shows the whole panel", () => {
+    expect(panelScale(544, 250, 130, 16)).toBeCloseTo(104 / 544);
+  });
+
+  it("is 0 when there is no space beside the buddy", () => {
+    expect(panelScale(544, 100, 130, 16)).toBe(0);
   });
 });
