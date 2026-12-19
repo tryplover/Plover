@@ -7,12 +7,12 @@ export const PEEK_MIN_MINUTES = 1;
 export const PEEK_MAX_MINUTES = 15;
 export const PEEK_DEFAULT_MINUTES = 5;
 
-export function isPeekMinutes(n: unknown): n is number {
+export function isPeekMinutes(value: unknown): value is number {
   return (
-    typeof n === "number" &&
-    Number.isInteger(n) &&
-    n >= PEEK_MIN_MINUTES &&
-    n <= PEEK_MAX_MINUTES
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= PEEK_MIN_MINUTES &&
+    value <= PEEK_MAX_MINUTES
   );
 }
 
@@ -28,13 +28,15 @@ export function nextPeekEnd(peeks: Peeks): number | null {
 }
 
 export function peekDomainsFor(host: string, blocklist: string[]): string[] {
-  const h = host.toLowerCase();
-  return cleanBlocklist(blocklist).filter((d) => hostMatchesDomain(h, d));
+  const lowerHost = host.toLowerCase();
+  return cleanBlocklist(blocklist).filter((domain) =>
+    hostMatchesDomain(lowerHost, domain),
+  );
 }
 
 export function withoutPeeked(
   blocklist: string[],
   peeked: readonly string[],
 ): string[] {
-  return cleanBlocklist(blocklist).filter((d) => !peeked.includes(d));
+  return cleanBlocklist(blocklist).filter((domain) => !peeked.includes(domain));
 }

@@ -109,11 +109,11 @@ export async function setLocal(patch: Partial<LocalState>): Promise<void> {
   await browser.storage.local.set(patch);
 }
 
-export function timerConfig(s: Settings): TimerConfig {
+export function timerConfig(settings: Settings): TimerConfig {
   return {
-    workMinutes: s.workMinutes,
-    shortBreakMinutes: s.shortBreakMinutes,
-    longBreakMinutes: s.longBreakMinutes,
-    blocksPerLongBreak: s.blocksPerLongBreak,
+    workMinutes: settings.workMinutes,
+    shortBreakMinutes: settings.shortBreakMinutes,
+    longBreakMinutes: settings.longBreakMinutes,
+    blocksPerLongBreak: settings.blocksPerLongBreak,
   };
 }

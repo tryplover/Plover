@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { InkFilter } from "@/ui/components/InkFilter";
 
-export function floorPath(y: number): string {
-  return `M0 ${y + 6}C40 ${y - 2} 70 ${y + 9} 112 ${y + 4}S190 ${y - 3} 236 ${y + 5}S310 ${y + 8} 360 ${y + 1}V1400H0Z`;
+export function floorPath(baseY: number): string {
+  return `M0 ${baseY + 6}C40 ${baseY - 2} 70 ${baseY + 9} 112 ${baseY + 4}S190 ${baseY - 3} 236 ${baseY + 5}S310 ${baseY + 8} 360 ${baseY + 1}V1400H0Z`;
 }
 
 export function Room({

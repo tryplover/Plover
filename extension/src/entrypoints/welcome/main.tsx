@@ -33,14 +33,14 @@ function Progress({ step }: { step: number }) {
       role="group"
       aria-label={`Step ${step + 1} of ${STEP_COUNT}`}
     >
-      {Array.from({ length: STEP_COUNT }, (_, i) => (
+      {Array.from({ length: STEP_COUNT }, (_, index) => (
         <span
-          key={i === step ? `now-${step}` : i}
+          key={index === step ? `now-${step}` : index}
           aria-hidden="true"
           className={
             "welcome-seg" +
-            (i <= step ? " welcome-seg--on" : "") +
-            (i === step ? " welcome-seg--now" : "")
+            (index <= step ? " welcome-seg--on" : "") +
+            (index === step ? " welcome-seg--now" : "")
           }
         >
           <span className="welcome-seg__fill" />
@@ -54,7 +54,7 @@ function useCelebration() {
   const [party, setParty] = useState(0);
   const [active, setActive] = useState(false);
   const celebrate = useCallback(() => {
-    setParty((n) => n + 1);
+    setParty((count) => count + 1);
     setActive(true);
   }, []);
   useEffect(() => {
@@ -176,12 +176,14 @@ function Welcome() {
       if (!live) return;
       live = false;
       out.node.remove();
-      for (const a of anims) a.cancel();
+      for (const animation of anims) animation.cancel();
       viewRef.current?.classList.remove("welcome-viewport--sliding");
       sliding.current = false;
       busy.current = false;
     };
-    void Promise.allSettled(anims.map((a) => a.finished)).then(done);
+    void Promise.allSettled(anims.map((animation) => animation.finished)).then(
+      done,
+    );
     return done;
   }, [step]);
 

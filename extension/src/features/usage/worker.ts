@@ -67,7 +67,7 @@ export async function flushUsage(): Promise<void> {
         ignoreDuplicates: true,
       });
     if (error) return;
-    const sent = batch.map((e) => e.id);
+    const sent = batch.map((entry) => entry.id);
     await enqueue(async () => {
       const usage = await getLocal("usage");
       await setLocal({
@@ -103,10 +103,10 @@ export function registerUsageHandlers(): void {
     if (mapped) await recordUsage(mapped.event, mapped.props);
   });
 
-  onTimerEvent(async (e) => {
-    if (e.type === "work-block-completed")
+  onTimerEvent(async (event) => {
+    if (event.type === "work-block-completed")
       void recordUsage("pomodoro_completed", {
-        blocksCompleted: e.blocksCompleted,
+        blocksCompleted: event.blocksCompleted,
       });
   });
 

@@ -1,7 +1,9 @@
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 
 export type GoogleIdTokenRedirect =
-  { idToken: string } | { error: string } | { cancelled: true };
+  | { idToken: string }
+  | { error: string }
+  | { cancelled: true };
 
 export function googleSignInUrl(
   clientId: string,
@@ -19,7 +21,9 @@ export function googleSignInUrl(
 }
 
 function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
 }
 
 export async function makeNonce(): Promise<{ raw: string; hashed: string }> {

@@ -8,9 +8,9 @@ interface RawEvent {
   end?: { dateTime?: unknown; date?: unknown };
 }
 
-function toMs(v: unknown): number | null {
-  if (typeof v !== "string") return null;
-  const ms = Date.parse(v);
+function toMs(raw: unknown): number | null {
+  if (typeof raw !== "string") return null;
+  const ms = Date.parse(raw);
   return Number.isNaN(ms) ? null : ms;
 }
 
@@ -44,7 +44,7 @@ export function nextEvent(
   events: CalendarEvent[],
   nowMs: number,
 ): CalendarEvent | null {
-  return events.find((e) => !e.allDay && e.end > nowMs) ?? null;
+  return events.find((event) => !event.allDay && event.end > nowMs) ?? null;
 }
 
 export function conflictDuring(
@@ -53,8 +53,9 @@ export function conflictDuring(
   endMs: number,
 ): CalendarEvent | null {
   return (
-    events.find((e) => !e.allDay && e.start > startMs && e.start < endMs) ??
-    null
+    events.find(
+      (event) => !event.allDay && event.start > startMs && event.start < endMs,
+    ) ?? null
   );
 }
 
@@ -62,7 +63,7 @@ export function nextUpcoming(
   events: CalendarEvent[],
   nowMs: number,
 ): CalendarEvent | null {
-  return events.find((e) => !e.allDay && e.start > nowMs) ?? null;
+  return events.find((event) => !event.allDay && event.start > nowMs) ?? null;
 }
 
 export function nextHeadsUpEvent(
@@ -71,9 +72,9 @@ export function nextHeadsUpEvent(
   headsUpMs: number,
 ): CalendarEvent | null {
   let earliest: CalendarEvent | null = null;
-  for (const e of events) {
-    if (e.allDay || e.start - headsUpMs <= nowMs) continue;
-    if (!earliest || e.start < earliest.start) earliest = e;
+  for (const event of events) {
+    if (event.allDay || event.start - headsUpMs <= nowMs) continue;
+    if (!earliest || event.start < earliest.start) earliest = event;
   }
   return earliest;
 }
@@ -85,7 +86,10 @@ export function breakRunsInto(
 ): CalendarEvent | null {
   return (
     events.find(
-      (e) => !e.allDay && e.start >= breakStartedAt && e.start < breakEndsAt,
+      (event) =>
+        !event.allDay &&
+        event.start >= breakStartedAt &&
+        event.start < breakEndsAt,
     ) ?? null
   );
 }

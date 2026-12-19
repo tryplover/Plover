@@ -93,8 +93,8 @@ export function ConflictOffer({
   }, [takeFocus]);
 
   function shorten() {
-    const r = resolveShorten(event, Date.now());
-    if ("endBy" in r) onShorten(r.endBy);
+    const shortened = resolveShorten(event, Date.now());
+    if ("endBy" in shortened) onShorten(shortened.endBy);
     else setTooClose(true);
   }
 

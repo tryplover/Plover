@@ -13,8 +13,8 @@ export function StopwatchControls({
   now: number;
 }) {
   const [selected, setSelected] = useState("");
-  const open = tasks.filter((t) => t.doneAt === null);
-  const taskId = open.find((t) => t.id === selected)?.id;
+  const open = tasks.filter((task) => task.doneAt === null);
+  const taskId = open.find((task) => task.id === selected)?.id;
   const [error, setError] = useState("");
   async function run(command: Command) {
     const result = await sendCommand(command);
@@ -29,7 +29,7 @@ export function StopwatchControls({
           <select
             aria-label="Stopwatch task"
             value={taskId ?? ""}
-            onChange={(e) => setSelected(e.target.value)}
+            onChange={(event) => setSelected(event.target.value)}
           >
             <option value="">No task</option>
             {open.map((task) => (

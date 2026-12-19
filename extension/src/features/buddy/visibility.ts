@@ -8,17 +8,17 @@ export function isBuddyVisible(
   if (!url || settings.hideEverywhere) return false;
   const host = httpHostname(url);
   if (!host) return false;
-  return !settings.hiddenSites.some((d) => hostMatchesDomain(host, d));
+  return !settings.hiddenSites.some((site) => hostMatchesDomain(host, site));
 }
 
 export function nearestCorner(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
+  pointX: number,
+  pointY: number,
+  width: number,
+  height: number,
 ): Settings["buddyCorner"] {
-  const vertical = y < h / 2 ? "top" : "bottom";
-  const horizontal = x < w / 2 ? "left" : "right";
+  const vertical = pointY < height / 2 ? "top" : "bottom";
+  const horizontal = pointX < width / 2 ? "left" : "right";
   return `${vertical}-${horizontal}`;
 }
 

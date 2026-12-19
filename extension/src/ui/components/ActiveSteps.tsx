@@ -4,32 +4,32 @@ import { firstOpenStep } from "@/features/tasks/active-step";
 import { sendCommand } from "@/shared/messages";
 import type { Task } from "@/shared/types";
 
-function onKeyDown(e: KeyboardEvent<HTMLUListElement>) {
-  if (e.key === "Enter") {
+function onKeyDown(event: KeyboardEvent<HTMLUListElement>) {
+  if (event.key === "Enter") {
     const active = document.activeElement;
     if (active instanceof HTMLInputElement && active.type === "checkbox") {
-      e.preventDefault();
+      event.preventDefault();
       active.click();
     }
     return;
   }
   const nav = ["ArrowDown", "ArrowUp", "Home", "End", "j", "k"];
-  if (!nav.includes(e.key)) return;
+  if (!nav.includes(event.key)) return;
   const boxes = Array.from(
-    e.currentTarget.querySelectorAll<HTMLInputElement>(
+    event.currentTarget.querySelectorAll<HTMLInputElement>(
       'input[type="checkbox"]',
     ),
   );
   if (boxes.length === 0) return;
-  e.preventDefault();
-  const i = boxes.findIndex((b) => b === document.activeElement);
+  event.preventDefault();
+  const index = boxes.findIndex((box) => box === document.activeElement);
   const last = boxes.length - 1;
   let next: number;
-  if (e.key === "Home") next = 0;
-  else if (e.key === "End") next = last;
-  else if (e.key === "ArrowDown" || e.key === "j")
-    next = i < 0 ? 0 : Math.min(i + 1, last);
-  else next = i < 0 ? last : Math.max(i - 1, 0);
+  if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = last;
+  else if (event.key === "ArrowDown" || event.key === "j")
+    next = index < 0 ? 0 : Math.min(index + 1, last);
+  else next = index < 0 ? last : Math.max(index - 1, 0);
   boxes[next]?.focus();
 }
 
@@ -100,31 +100,31 @@ export function ActiveSteps({ task }: { task: Task }) {
         onPointerDown={pin}
         onTouchMove={pin}
       >
-        {task.steps.map((s) => {
-          const current = s.id === currentId;
+        {task.steps.map((step) => {
+          const current = step.id === currentId;
           return (
             <li
-              key={s.id}
+              key={step.id}
               ref={current ? nowRef : undefined}
               className={
                 "plover-step" +
                 (current ? " plover-step-current" : "") +
-                (s.done ? " plover-step-done" : "")
+                (step.done ? " plover-step-done" : "")
               }
             >
               <label>
                 <input
                   type="checkbox"
-                  checked={s.done}
+                  checked={step.done}
                   onChange={() =>
                     void sendCommand({
                       type: "step/toggle",
                       taskId: task.id,
-                      stepId: s.id,
+                      stepId: step.id,
                     })
                   }
                 />
-                {s.title}
+                {step.title}
               </label>
               {current && <span className="plover-now">Now</span>}
             </li>

@@ -12,8 +12,8 @@ import "./panel.css";
 
 applyStoredTheme();
 void sendCommand({ type: "usage/opened", surface: "panel" });
-window.addEventListener("keydown", (e) => {
-  if (isCloseKey(e.key) && window.parent !== window)
+window.addEventListener("keydown", (event) => {
+  if (isCloseKey(event.key) && window.parent !== window)
     window.parent.postMessage({ type: PANEL_CLOSE_MESSAGE }, "*");
 });
 const root = document.getElementById("root");

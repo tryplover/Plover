@@ -1,33 +1,36 @@
 import type { Session } from "@/shared/types";
 
 export function weekStart(now: number): number {
-  const d = new Date(now);
-  const sinceMonday = (d.getDay() + 6) % 7;
+  const date = new Date(now);
+  const sinceMonday = (date.getDay() + 6) % 7;
   return new Date(
-    d.getFullYear(),
-    d.getMonth(),
-    d.getDate() - sinceMonday,
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() - sinceMonday,
   ).getTime();
 }
 
 export function focusedDays(sessions: Session[], now: number): boolean[] {
   const start = new Date(weekStart(now));
   const days = Array.from({ length: 7 }, () => false);
-  for (const s of sessions) {
-    if (s.phase !== "work" || !s.completed) continue;
-    for (let i = 0; i < 7; i++) {
+  for (const session of sessions) {
+    if (session.phase !== "work" || !session.completed) continue;
+    for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
       const from = new Date(
         start.getFullYear(),
         start.getMonth(),
-        start.getDate() + i,
+        start.getDate() + dayIndex,
       );
       const to = new Date(
         start.getFullYear(),
         start.getMonth(),
-        start.getDate() + i + 1,
+        start.getDate() + dayIndex + 1,
       );
-      if (s.startedAt >= from.getTime() && s.startedAt < to.getTime()) {
-        days[i] = true;
+      if (
+        session.startedAt >= from.getTime() &&
+        session.startedAt < to.getTime()
+      ) {
+        days[dayIndex] = true;
         break;
       }
     }

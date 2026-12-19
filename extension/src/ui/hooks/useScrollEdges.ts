@@ -9,8 +9,10 @@ export function useScrollEdges<T extends HTMLElement>(deps: unknown) {
     const update = () => {
       const above = el.scrollTop > 1;
       const below = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
-      setEdges((e) =>
-        e.above === above && e.below === below ? e : { above, below },
+      setEdges((previous) =>
+        previous.above === above && previous.below === below
+          ? previous
+          : { above, below },
       );
     };
     update();

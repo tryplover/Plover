@@ -56,13 +56,15 @@ export function BlockList({
     (next ?? inputRef.current)?.focus();
   }, [items]);
 
-  function remove(i: number) {
-    const domain = items[i];
+  function remove(index: number) {
+    const domain = items[index];
     if (domain === undefined) return;
-    focusAfter.current = { domain: items[i + 1] ?? items[i - 1] ?? null };
+    focusAfter.current = {
+      domain: items[index + 1] ?? items[index - 1] ?? null,
+    };
     setNotice(false);
     setAnnouncement(`Removed ${domain}`);
-    onChange(items.filter((x) => x !== domain));
+    onChange(items.filter((entry) => entry !== domain));
   }
 
   function addDomain(domain: string, wholeSite = false) {
@@ -102,16 +104,16 @@ export function BlockList({
           ref={listRef}
           className={"plover-blocklist plover-scroll" + edgeClass}
         >
-          {items.map((d, i) => {
-            const locked = limit !== undefined && i >= limit;
+          {items.map((domain, index) => {
+            const locked = limit !== undefined && index >= limit;
             return (
               <li
-                key={d}
+                key={domain}
                 className={locked ? "plover-blocklist-locked" : undefined}
               >
                 <span>
                   {locked && <Icon name="lock" size={16} />}
-                  {d}
+                  {domain}
                   {locked && (
                     <span className="plover-sr">
                       {" "}
@@ -121,13 +123,13 @@ export function BlockList({
                 </span>
                 <button
                   ref={(el) => {
-                    if (el) removeRefs.current.set(d, el);
-                    else removeRefs.current.delete(d);
+                    if (el) removeRefs.current.set(domain, el);
+                    else removeRefs.current.delete(domain);
                   }}
                   type="button"
                   className="plover-btn-secondary"
-                  aria-label={`Remove ${d}`}
-                  onClick={() => remove(i)}
+                  aria-label={`Remove ${domain}`}
+                  onClick={() => remove(index)}
                 >
                   Remove
                 </button>
@@ -154,8 +156,8 @@ export function BlockList({
               aria-label={inputLabel}
               aria-describedby={hint ? hintId : undefined}
               placeholder="example.com"
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addDraft()}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => event.key === "Enter" && addDraft()}
             />
             <button
               type="button"

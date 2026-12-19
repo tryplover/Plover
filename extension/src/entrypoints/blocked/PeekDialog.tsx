@@ -23,8 +23,8 @@ export function PeekButton({
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const clamp = (n: number) =>
-    Math.min(PEEK_MAX_MINUTES, Math.max(PEEK_MIN_MINUTES, n));
+  const clamp = (value: number) =>
+    Math.min(PEEK_MAX_MINUTES, Math.max(PEEK_MIN_MINUTES, value));
   const commit = (raw: string) => {
     setDraft(null);
     setMinutes(clampInput(raw, PEEK_MIN_MINUTES, PEEK_MAX_MINUTES));
@@ -32,13 +32,13 @@ export function PeekButton({
 
   const open = async () => {
     setBusy(true);
-    const res = await sendCommand({
+    const response = await sendCommand({
       type: "blocking/peek",
       domain: site,
       minutes,
     });
     setBusy(false);
-    if (res.ok) location.replace(destination);
+    if (response.ok) location.replace(destination);
     else setFailed(true);
   };
 
@@ -72,7 +72,7 @@ export function PeekButton({
             className="plover-btn-icon is-outlined"
             aria-label="Fewer minutes"
             disabled={minutes <= PEEK_MIN_MINUTES}
-            onClick={() => setMinutes((m) => clamp(m - 1))}
+            onClick={() => setMinutes((current) => clamp(current - 1))}
           >
             −
           </button>
@@ -81,18 +81,20 @@ export function PeekButton({
             type="text"
             inputMode="numeric"
             value={draft ?? String(minutes)}
-            onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
-            onBlur={(e) => commit(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                e.preventDefault();
+            onChange={(event) =>
+              setDraft(event.target.value.replace(/\D/g, ""))
+            }
+            onBlur={(event) => commit(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                event.preventDefault();
                 const base =
                   draft !== null
                     ? clampInput(draft, PEEK_MIN_MINUTES, PEEK_MAX_MINUTES)
                     : minutes;
                 setDraft(null);
-                setMinutes(clamp(base + (e.key === "ArrowUp" ? 1 : -1)));
+                setMinutes(clamp(base + (event.key === "ArrowUp" ? 1 : -1)));
               }
             }}
           />
@@ -101,7 +103,7 @@ export function PeekButton({
             className="plover-btn-icon is-outlined"
             aria-label="More minutes"
             disabled={minutes >= PEEK_MAX_MINUTES}
-            onClick={() => setMinutes((m) => clamp(m + 1))}
+            onClick={() => setMinutes((current) => clamp(current + 1))}
           >
             +
           </button>

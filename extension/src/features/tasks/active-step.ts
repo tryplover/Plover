@@ -4,9 +4,9 @@ export function findActiveTask(
   tasks: Task[],
   activeTaskId: string | null,
 ): Task | undefined {
-  return tasks.find((t) => t.id === activeTaskId);
+  return tasks.find((task) => task.id === activeTaskId);
 }
 
 export function firstOpenStep(task: Task | undefined): Step | undefined {
-  return task?.steps.find((s) => !s.done);
+  return task?.steps.find((step) => !step.done);
 }

@@ -55,9 +55,9 @@ export async function effectiveTimerConfig(): Promise<TimerConfig> {
   return clampTimerConfig(plan, timerConfig(settings));
 }
 
-const listeners: ((e: TimerEvent) => Promise<void>)[] = [];
+const listeners: ((event: TimerEvent) => Promise<void>)[] = [];
 
-export function onTimerEvent(fn: (e: TimerEvent) => Promise<void>): void {
+export function onTimerEvent(fn: (event: TimerEvent) => Promise<void>): void {
   listeners.push(fn);
 }
 
@@ -74,25 +74,28 @@ async function waitForStart(): Promise<boolean> {
   );
 }
 
-function startsWaiting(t: TimerTransition): boolean {
+function startsWaiting(transition: TimerTransition): boolean {
   return (
-    t.state.phase === "work" &&
-    t.state.pausedAt !== null &&
-    t.events.some((e) => e.type === "phase-started")
+    transition.state.phase === "work" &&
+    transition.state.pausedAt !== null &&
+    transition.events.some((event) => event.type === "phase-started")
   );
 }
 
-function awaitingAfter(t: TimerTransition, before: Transient): boolean {
-  if (startsWaiting(t)) return true;
+function awaitingAfter(
+  transition: TimerTransition,
+  before: Transient,
+): boolean {
+  if (startsWaiting(transition)) return true;
   return (
     before.awaitingStart &&
-    t.state.phase === "work" &&
-    t.state.pausedAt !== null
+    transition.state.phase === "work" &&
+    transition.state.pausedAt !== null
   );
 }
 
 async function applyTransition(
-  t: TimerTransition,
+  transition: TimerTransition,
   nowMs: number,
   reason?: "skip",
 ): Promise<void> {
@@ -117,11 +120,11 @@ async function applyTransition(
   ]);
   const activeTask = tasks.find((task) => task.id === activeTaskId);
   const activeTaskTitle = activeTask?.title ?? null;
-  const hasOpenStep = activeTask?.steps.some((s) => !s.done) ?? false;
+  const hasOpenStep = activeTask?.steps.some((step) => !step.done) ?? false;
 
   const book = bookkeep(
     prev,
-    t,
+    transition,
     {
       phaseStartedAt,
       activeTaskId,
@@ -137,10 +140,10 @@ async function applyTransition(
     reason,
   );
 
-  const leftWork = t.state.phase !== "work";
-  const awaitingStart = awaitingAfter(t, book.transient);
+  const leftWork = transition.state.phase !== "work";
+  const awaitingStart = awaitingAfter(transition, book.transient);
   await setLocal({
-    timer: t.state,
+    timer: transition.state,
     phaseStartedAt: book.phaseStartedAt,
     cycleId: book.cycleId,
     phasePausedMs: book.phasePausedMs,
@@ -152,19 +155,21 @@ async function applyTransition(
     },
     ...(leftWork ? { justFiveUntil: null } : {}),
   });
-  if (leftWork || t.state.pausedAt !== null)
+  if (leftWork || transition.state.pausedAt !== null)
     await browser.alarms.clear(JUST_FIVE_ALARM);
-  if (t.events.some((e) => e.type === "stopped"))
+  if (transition.events.some((event) => event.type === "stopped"))
     await browser.notifications.clear(CHECKIN_NOTIFICATION);
 
-  if (t.state.phase === "idle" || t.state.pausedAt !== null) {
+  if (transition.state.phase === "idle" || transition.state.pausedAt !== null) {
     await browser.alarms.clear(PHASE_ALARM);
   } else {
-    await browser.alarms.create(PHASE_ALARM, { when: t.state.phaseEndsAt });
+    await browser.alarms.create(PHASE_ALARM, {
+      when: transition.state.phaseEndsAt,
+    });
   }
-  await updateBadge(t.state, nowMs, awaitingStart);
+  await updateBadge(transition.state, nowMs, awaitingStart);
 
-  for (const event of t.events) {
+  for (const event of transition.events) {
     for (const fn of listeners)
       await runStep(`timer event ${event.type} listener`, () => fn(event));
   }
@@ -179,11 +184,11 @@ export async function startTimerNow(
   if (timer.phase !== "idle") return;
   const now = Date.now();
   const { plan } = await getLocal("plan");
-  const t = startTimer(await effectiveTimerConfig(), now, {
+  const transition = startTimer(await effectiveTimerConfig(), now, {
     endBy: endBy === undefined ? undefined : clampEndBy(plan, endBy, now),
     blocksCompleted,
   });
-  await applyTransition(t, now);
+  await applyTransition(transition, now);
   if (justFive) {
     const until = now + JUST_FIVE_MS;
     await setLocal({ justFiveUntil: until });
@@ -239,9 +244,9 @@ export async function resumeTimerNow(): Promise<void> {
     });
   }
   const { plan } = await getLocal("plan");
-  const t = resumeTimer(timer, now);
+  const transition = resumeTimer(timer, now);
   await applyTransition(
-    { ...t, state: clampRunningWork(plan, t.state, now) },
+    { ...transition, state: clampRunningWork(plan, transition.state, now) },
     now,
   );
   if (nextJustFiveUntil !== null) {
@@ -327,11 +332,11 @@ export function registerTimerHandlers(): void {
 
 async function settleOverdue(now: number): Promise<boolean> {
   const config = await effectiveTimerConfig();
-  const t = tick(await getLocal("timer"), config, now, {
+  const transition = tick(await getLocal("timer"), config, now, {
     waitForStart: await waitForStart(),
   });
-  if (t.events.length === 0) return false;
-  await applyTransition(t, now);
+  if (transition.events.length === 0) return false;
+  await applyTransition(transition, now);
   return true;
 }
 
@@ -357,12 +362,13 @@ export async function stopAndPark(now: number): Promise<void> {
   }
   await setLocal({
     activeTaskId: null,
-    tasks: tasks.map((t) =>
-      t.id !== activeTaskId
-        ? t
+    tasks: tasks.map((task) =>
+      task.id !== activeTaskId
+        ? task
         : {
-            ...t,
-            parked: t.doneAt === null ? parkedFrom(timer, config, now) : null,
+            ...task,
+            parked:
+              task.doneAt === null ? parkedFrom(timer, config, now) : null,
             lastActiveAt: now,
           },
     ),

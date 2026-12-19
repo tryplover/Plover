@@ -9,7 +9,11 @@ export function cloneTask(
   return {
     id,
     title: task.title,
-    steps: task.steps.map((s) => ({ ...s, id: newStepId(), done: false })),
+    steps: task.steps.map((step) => ({
+      ...step,
+      id: newStepId(),
+      done: false,
+    })),
     createdAt: now,
     doneAt: null,
     parked: null,

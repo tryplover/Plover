@@ -35,7 +35,10 @@ interface BirdFrame {
   frameY: number;
 }
 
-export function birdFrame(P: BirdParams, input: BirdFrameInput): BirdFrame {
+export function birdFrame(
+  params: BirdParams,
+  input: BirdFrameInput,
+): BirdFrame {
   const { mood, ts, sinceSquash: sq, framing } = input;
   const calm = mood === "focus" || mood === "peek" ? 0.6 : 1;
   const duck =
@@ -61,28 +64,29 @@ export function birdFrame(P: BirdParams, input: BirdFrameInput): BirdFrame {
   const swLag = Math.sin(ts * 0.5 - 0.8);
   let look = 0;
   if (mood === "peek") {
-    const c = ts % 11;
-    look = c > 6 && c < 9.5 ? Math.sin((Math.PI * (c - 6)) / 3.5) : 0;
+    const cycle = ts % 11;
+    look =
+      cycle > 6 && cycle < 9.5 ? Math.sin((Math.PI * (cycle - 6)) / 3.5) : 0;
     look = look * look * (3 - 2 * look);
   }
-  const G = birdGeometry(P);
+  const geometry = birdGeometry(params);
   const frameY =
     framing === "face"
-      ? G.headY + FACE_FRAME_DROP
-      : P.frameY + (mood === "peek" ? G.headY - 0.5 : 0);
-  const yaw = P.yaw * DEG + sw * P.sway * calm - look * 0.45;
-  const zFront = P.headZ + P.headR + 0.1;
-  const zBack = P.bodyZ - P.tailLen;
-  const bl = P.blinkEvery;
+      ? geometry.headY + FACE_FRAME_DROP
+      : params.frameY + (mood === "peek" ? geometry.headY - 0.5 : 0);
+  const yaw = params.yaw * DEG + sw * params.sway * calm - look * 0.45;
+  const zFront = params.headZ + params.headR + 0.1;
+  const zBack = params.bodyZ - params.tailLen;
+  const bl = params.blinkEvery;
   const blink =
     ts % bl > bl - 0.15 || (mood === "focus" && ts % 9 > 6.5) ? 1 : 0;
   return {
     yaw,
-    pitch: P.pitch * DEG,
-    pivot: G.bodyCY,
+    pitch: params.pitch * DEG,
+    pivot: geometry.bodyCY,
     viewX: -0.5 * (zFront + zBack) * Math.sin(yaw),
     bob: hop + duck,
-    lean: sw * P.lean * calm,
+    lean: sw * params.lean * calm,
     ho: [
       swLag * 0.03 * calm - look * 0.03,
       brLag * 0.012 * calm +
@@ -92,8 +96,8 @@ export function birdFrame(P: BirdParams, input: BirdFrameInput): BirdFrame {
       0,
     ],
     blink,
-    sq: (1 + br * P.breathe * calm) * (1 - P.jelly * jel),
-    zoom: framing === "face" ? P.zoom * FACE_ZOOM : P.zoom,
+    sq: (1 + br * params.breathe * calm) * (1 - params.jelly * jel),
+    zoom: framing === "face" ? params.zoom * FACE_ZOOM : params.zoom,
     frameY,
   };
 }

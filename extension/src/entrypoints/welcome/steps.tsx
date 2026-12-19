@@ -70,12 +70,14 @@ const SITE_NAMES: Record<string, string> = {
 
 const BLOCK_CHOICES = [
   ...STARTER_SITES,
-  ...["netflix.com", "twitch.tv"].filter((d) => !STARTER_SITES.includes(d)),
+  ...["netflix.com", "twitch.tv"].filter(
+    (domain) => !STARTER_SITES.includes(domain),
+  ),
 ];
 
-function countLine(n: number) {
-  if (n === 0) return "No sites added yet";
-  return n === 1 ? "1 site added" : `${n} sites added`;
+function countLine(count: number) {
+  if (count === 0) return "No sites added yet";
+  return count === 1 ? "1 site added" : `${count} sites added`;
 }
 
 export function BlockStep({
@@ -94,7 +96,7 @@ export function BlockStep({
   const listed = cleanBlocklist(blocklist);
   const choices = [
     ...BLOCK_CHOICES,
-    ...listed.filter((d) => !BLOCK_CHOICES.includes(d)),
+    ...listed.filter((domain) => !BLOCK_CHOICES.includes(domain)),
   ];
   const wasEmpty = useRef(listed.length === 0);
 
@@ -106,7 +108,9 @@ export function BlockStep({
   function setSite(domain: string, on: boolean) {
     const next = on
       ? [...blocklist, domain]
-      : blocklist.filter((d) => normalizeDomain(d) !== domain);
+      : blocklist.filter(
+          (listedDomain) => normalizeDomain(listedDomain) !== domain,
+        );
     void updateSettings({ blocklist: next });
   }
 
@@ -171,8 +175,8 @@ export function BlockStep({
           value={draft}
           aria-label="Add another site"
           placeholder="Add another site, like example.com"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && addDraft()}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => event.key === "Enter" && addDraft()}
         />
         <button type="button" className="plover-btn-compact" onClick={addDraft}>
           Add
@@ -241,18 +245,21 @@ function flyInto(from: HTMLElement, to: HTMLElement) {
   });
   document.body.append(flier);
   from.style.visibility = "hidden";
-  const s = 0.22;
-  const x = r1.left + r1.width / 2 - (r0.width * s) / 2 - r0.left;
-  const y = r1.top + r1.height / 2 - (r0.height * s) / 2 - r0.top;
+  const endScale = 0.22;
+  const offsetX = r1.left + r1.width / 2 - (r0.width * endScale) / 2 - r0.left;
+  const offsetY = r1.top + r1.height / 2 - (r0.height * endScale) / 2 - r0.top;
   const at = (dx: number, dy: number, scale: number, turn = 0) =>
     `translate(${dx}px, ${dy}px) scale(${scale}) rotate(${turn}deg)`;
   const flight = flier.animate(
     [
       { transform: at(0, 0, 1) },
       { transform: at(0, 6, 1.04), offset: 0.1 },
-      { transform: at(x / 2 + 30, Math.min(0, y) - 10, 0.6, -8), offset: 0.55 },
-      { transform: at(x, y, s), opacity: 1, offset: 0.92 },
-      { transform: at(x, y, s * 0.6), opacity: 0 },
+      {
+        transform: at(offsetX / 2 + 30, Math.min(0, offsetY) - 10, 0.6, -8),
+        offset: 0.55,
+      },
+      { transform: at(offsetX, offsetY, endScale), opacity: 1, offset: 0.92 },
+      { transform: at(offsetX, offsetY, endScale * 0.6), opacity: 0 },
     ],
     {
       duration: 820,
@@ -271,8 +278,8 @@ function usePinnedToToolbar() {
   useEffect(() => {
     let alive = true;
     const refresh = () => {
-      void browser.action.getUserSettings().then((s) => {
-        if (alive) setPinned(s.isOnToolbar);
+      void browser.action.getUserSettings().then((settings) => {
+        if (alive) setPinned(settings.isOnToolbar);
       });
     };
     refresh();
@@ -439,7 +446,7 @@ export function PinStep({
         <button
           type="button"
           className="plover-btn-secondary"
-          onClick={() => setRun((n) => n + 1)}
+          onClick={() => setRun((count) => count + 1)}
         >
           Show me again
         </button>

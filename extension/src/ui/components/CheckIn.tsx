@@ -10,7 +10,7 @@ export function CheckIn({
   task: Task | undefined;
   onAnswered: (message: string) => void;
 }) {
-  const open = task?.steps.filter((s) => !s.done) ?? [];
+  const open = task?.steps.filter((step) => !step.done) ?? [];
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [focused] = useState(() => document.hasFocus());
   const { ref: listRef, className: edgeClass } = useScrollEdges<HTMLDivElement>(
@@ -33,22 +33,22 @@ export function CheckIn({
         ref={listRef}
         className={"plover-checkin-steps plover-scroll" + edgeClass}
       >
-        {open.map((s) => (
+        {open.map((step) => (
           <button
-            key={s.id}
+            key={step.id}
             type="button"
             className="plover-checkin-step"
             onClick={() => {
-              const next = open.find((o) => o.id !== s.id);
+              const next = open.find((other) => other.id !== step.id);
               onAnswered(
                 next
-                  ? `${s.title} done. Next: ${next.title}.`
-                  : `${s.title} done.`,
+                  ? `${step.title} done. Next: ${next.title}.`
+                  : `${step.title} done.`,
               );
-              void sendCommand({ type: "checkin/answer", stepId: s.id });
+              void sendCommand({ type: "checkin/answer", stepId: step.id });
             }}
           >
-            {s.title}
+            {step.title}
           </button>
         ))}
       </div>

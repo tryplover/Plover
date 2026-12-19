@@ -3,8 +3,8 @@ import type { ParkedTimer, Task } from "@/shared/types";
 
 export const MIN_PARK_MS = 30_000;
 
-export function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 export function parkedFrom(
@@ -48,10 +48,11 @@ export function sortSavedTasks(
   activeTaskId: string | null,
 ): { open: Task[] } {
   const open = tasks
-    .filter((t) => t.doneAt === null && t.id !== activeTaskId)
+    .filter((task) => task.doneAt === null && task.id !== activeTaskId)
     .sort(
-      (a, b) =>
-        (b.lastActiveAt ?? b.createdAt) - (a.lastActiveAt ?? a.createdAt),
+      (first, second) =>
+        (second.lastActiveAt ?? second.createdAt) -
+        (first.lastActiveAt ?? first.createdAt),
     );
   return { open };
 }

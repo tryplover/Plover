@@ -8,10 +8,13 @@ export interface TaskStats {
 export function taskStats(task: Task, sessions: Session[]): TaskStats {
   let blocks = 0;
   let focusMs = 0;
-  for (const s of sessions) {
-    if (s.taskId !== task.id || s.phase !== "work") continue;
-    focusMs += Math.max(0, s.endedAt - s.startedAt - (s.pausedMs ?? 0));
-    if (s.completed && s.mode !== "stopwatch") blocks += 1;
+  for (const session of sessions) {
+    if (session.taskId !== task.id || session.phase !== "work") continue;
+    focusMs += Math.max(
+      0,
+      session.endedAt - session.startedAt - (session.pausedMs ?? 0),
+    );
+    if (session.completed && session.mode !== "stopwatch") blocks += 1;
   }
   return { blocks, focusMs };
 }
@@ -23,8 +26,12 @@ export function formatDuration(ms: number): string {
 }
 
 function dayStart(ms: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const date = new Date(ms);
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
 }
 
 function dayLabel(dayMs: number, now: number): string {
@@ -66,14 +73,14 @@ export function groupDoneByDay(
   now: number,
 ): { label: string; tasks: Task[] }[] {
   const done = tasks
-    .filter((t) => t.doneAt !== null)
-    .sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
+    .filter((task) => task.doneAt !== null)
+    .sort((first, second) => (second.doneAt ?? 0) - (first.doneAt ?? 0));
   const groups: { day: number; label: string; tasks: Task[] }[] = [];
-  for (const t of done) {
-    const day = dayStart(t.doneAt ?? 0);
+  for (const task of done) {
+    const day = dayStart(task.doneAt ?? 0);
     const last = groups[groups.length - 1];
-    if (last && last.day === day) last.tasks.push(t);
-    else groups.push({ day, label: dayLabel(day, now), tasks: [t] });
+    if (last && last.day === day) last.tasks.push(task);
+    else groups.push({ day, label: dayLabel(day, now), tasks: [task] });
   }
   return groups.map(({ label, tasks: list }) => ({ label, tasks: list }));
 }

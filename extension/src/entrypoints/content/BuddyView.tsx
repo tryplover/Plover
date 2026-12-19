@@ -102,7 +102,7 @@ function BuddyView({
     const was = attention.current;
     attention.current = attentionNow;
     if (was === null) return;
-    setPanelState((p) => followAttention(p, was, attentionNow));
+    setPanelState((previous) => followAttention(previous, was, attentionNow));
   }, [attentionNow]);
 
   useEffect(() => {
@@ -129,18 +129,21 @@ function BuddyView({
       close();
       faceRef.current?.focus();
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (isCloseKey(e.key)) closeAndFocus();
+    const onKey = (event: KeyboardEvent) => {
+      if (isCloseKey(event.key)) closeAndFocus();
     };
-    const onPointer = (e: globalThis.PointerEvent) => {
-      if (shouldCloseOnPointer(e.composedPath(), hostEl, panel.frameElement()))
+    const onPointer = (event: globalThis.PointerEvent) => {
+      if (
+        shouldCloseOnPointer(event.composedPath(), hostEl, panel.frameElement())
+      )
         close();
     };
-    const onMessage = (e: MessageEvent) => {
+    const onMessage = (event: MessageEvent) => {
       const frameWindow = panel.frameWindow();
-      if (isPanelCloseMessage(e.data, e.source, frameWindow)) closeAndFocus();
-      else if (isPanelHeightMessage(e.data, e.source, frameWindow))
-        panel.setContentHeight(e.data.height);
+      if (isPanelCloseMessage(event.data, event.source, frameWindow))
+        closeAndFocus();
+      else if (isPanelHeightMessage(event.data, event.source, frameWindow))
+        panel.setContentHeight(event.data.height);
     };
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("pointerdown", onPointer, true);
@@ -158,43 +161,47 @@ function BuddyView({
     setPanelState(togglePanel);
   }
 
-  function onPointerDown(e: PointerEvent) {
-    if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+  function onPointerDown(event: PointerEvent) {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
     suppressClick.current = false;
     const box = playerRef.current?.getBoundingClientRect();
     start.current = {
-      x: e.clientX,
-      y: e.clientY,
-      dx: box ? e.clientX - box.left : 0,
-      dy: box ? e.clientY - box.top : 0,
+      x: event.clientX,
+      y: event.clientY,
+      dx: box ? event.clientX - box.left : 0,
+      dy: box ? event.clientY - box.top : 0,
       moved: false,
     };
   }
 
-  function onPointerMove(e: PointerEvent) {
-    const s = start.current;
-    if (!s) return;
+  function onPointerMove(event: PointerEvent) {
+    const dragStart = start.current;
+    if (!dragStart) return;
     if (
-      !s.moved &&
-      Math.hypot(e.clientX - s.x, e.clientY - s.y) < DRAG_THRESHOLD
+      !dragStart.moved &&
+      Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y) <
+        DRAG_THRESHOLD
     )
       return;
-    s.moved = true;
-    setDrag({ x: e.clientX - s.dx, y: e.clientY - s.dy });
+    dragStart.moved = true;
+    setDrag({
+      x: event.clientX - dragStart.dx,
+      y: event.clientY - dragStart.dy,
+    });
   }
 
-  function onPointerUp(e: PointerEvent) {
-    const s = start.current;
+  function onPointerUp(event: PointerEvent) {
+    const dragStart = start.current;
     start.current = null;
-    if (!s) return;
-    if (s.moved) {
+    if (!dragStart) return;
+    if (dragStart.moved) {
       suppressClick.current = true;
       setDrag(null);
       void updateSettings({
         buddyCorner: nearestCorner(
-          e.clientX,
-          e.clientY,
+          event.clientX,
+          event.clientY,
           window.innerWidth,
           window.innerHeight,
         ),
@@ -202,10 +209,10 @@ function BuddyView({
     }
   }
 
-  function onFaceClick(e: MouseEvent) {
+  function onFaceClick(event: MouseEvent) {
     const afterDrag = suppressClick.current;
     suppressClick.current = false;
-    if (afterDrag && e.detail !== 0) return;
+    if (afterDrag && event.detail !== 0) return;
     toggle();
   }
 
@@ -215,8 +222,8 @@ function BuddyView({
   }
 
   function startBlock() {
-    void sendCommand({ type: "task/startRecent" }).then((r) => {
-      if (!r.ok) setPanelState({ open: true, auto: false });
+    void sendCommand({ type: "task/startRecent" }).then((response) => {
+      if (!response.ok) setPanelState({ open: true, auto: false });
     });
   }
 
