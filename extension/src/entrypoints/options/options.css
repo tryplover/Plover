@@ -10,41 +10,42 @@
 .options .settings-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 24px 24px 0;
+  gap: var(--space-8);
+  padding: var(--space-24) var(--space-24) 0;
 }
 .options .settings-nav a {
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
-  color: var(--color-text-wood);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-12);
+  color: var(--color-ink-strong);
+  font: var(--type-label);
   text-decoration: none;
 }
 .options .settings-nav a:hover,
 .options .settings-nav a:focus-visible {
-  background: var(--color-bg-plank);
+  background: var(--color-bg-tab);
 }
 .options .settings-nav a[aria-current="page"] {
-  background: var(--color-action-brand-bg);
-  color: var(--color-text-on-brand);
+  background: var(--color-state-on);
+  color: var(--color-ink-strong);
 }
 .options .settings-card[hidden] {
   display: none;
 }
 .options-room {
-  padding: 24px;
-  gap: 18px;
+  padding: var(--space-24);
+  gap: var(--space-24);
+}
+.options .plover-card {
+  padding: var(--space-24);
 }
 .options .settings-main {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-24);
   min-width: 0;
 }
 .options .settings-card {
-  scroll-margin-top: 16px;
+  scroll-margin-top: var(--space-16);
 }
 .options .settings-rows {
   display: flex;
@@ -54,11 +55,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-height: 56px;
-  padding: 8px 0;
+  padding: var(--space-12) 0;
   box-sizing: border-box;
-  border-bottom: 2px dashed var(--color-border-decorative);
+  border-bottom: 2px dashed var(--color-bg-tab);
 }
 .options .settings-row:last-child {
   border-bottom: none;
@@ -77,30 +78,23 @@
   flex: 1;
 }
 .options .settings-title {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
+  font: var(--type-label);
 }
 .options .settings-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-4);
 }
 .options .settings-sub {
   display: block;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  color: var(--color-ink-soft);
+  font: var(--type-body);
 }
 .options .settings-subhead {
-  margin: 4px 0 0;
-  padding-top: 14px;
-  border-top: 2px dashed var(--color-border-decorative);
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-12);
+  border-top: 2px dashed var(--color-bg-tab);
+  font: var(--type-label);
 }
 .options .settings-card .plover-btn-secondary {
   flex: none;
@@ -112,24 +106,24 @@
   .options-layout {
     display: grid;
     grid-template-columns: 200px minmax(0, 640px);
-    column-gap: 32px;
+    column-gap: var(--space-32);
     max-width: none;
     width: auto;
     align-items: start;
   }
   .options .settings-nav {
     position: sticky;
-    top: 32px;
+    top: var(--space-32);
     flex-direction: column;
     flex-wrap: nowrap;
-    gap: 2px;
+    gap: var(--space-4);
     padding: 0;
   }
 }
 .options .stepper {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-4);
 }
 .options .stepper-btn {
   display: flex;
@@ -140,8 +134,8 @@
   height: 40px;
   padding: 0;
   border-radius: 50%;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
+  background: var(--color-bg-card);
+  color: var(--color-ink-strong);
 }
 .options .stepper-btn:disabled {
   opacity: 0.35;
@@ -152,25 +146,23 @@
   height: 40px;
   padding: 0;
   border: 3px solid transparent;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-12);
   background: transparent;
-  color: var(--color-text-primary);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
+  color: var(--color-ink-strong);
+  font: var(--type-label);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 .options .stepper input:focus {
-  border-color: var(--color-border-control);
+  border-color: var(--color-ink-soft);
 }
 .options .stepper-unit {
   width: 28px;
-  color: var(--color-text-secondary);
-  font-size: 13px;
+  color: var(--color-ink-soft);
+  font: var(--type-caption);
 }
 .options [role="alert"] {
-  margin: 4px 0;
+  margin: var(--space-4) 0;
 }
 @media (max-width: 480px) {
   .options .settings-row:has(.segmented) {

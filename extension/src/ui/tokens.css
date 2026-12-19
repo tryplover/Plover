@@ -12,53 +12,49 @@
   font-weight: 200 1000;
 }
 
-:root {
+/* The design law (design/DESIGN.md): 9 colours, 6 text styles, 8 spacing
+   steps, 6 corner sizes. Mirrors the Figma "Foundations" page. Add nothing
+   here without adding it there first. */
+:root,
+:host {
   color-scheme: light dark;
+
+  --color-bg-base: light-dark(#e2d9c7, #1c2820);
+  --color-bg-card: light-dark(#f6f1e6, #2f4236);
+  --color-bg-tab: light-dark(#d2b998, #3f4e44);
+  --color-ink-strong: light-dark(#3f4e44, #f6f1e6);
+  --color-ink-soft: light-dark(#705a49, #d2b998);
+  --color-state-on: light-dark(#bccdbf, #3f4e44);
+  --color-timer-focus: light-dark(#6a8472, #bccdbf);
+  --color-timer-break: light-dark(#e8a33d, #e8a33d);
+  --color-status-error: light-dark(#9a453c, #e7b6ae);
+
   --font-display: Fredoka, system-ui, sans-serif;
   --font-body: Nunito, system-ui, sans-serif;
-  --color-bg-tray: light-dark(#e2d9c7, #1c2820);
-  --color-bg-page: light-dark(#efe9dd, #243329);
-  --color-bg-floor: light-dark(#e6dbc6, #1f2c23);
-  --color-bg-surface: light-dark(#f6f1e6, #2f4236);
-  --color-bg-input: light-dark(#faf6ee, #26362c);
-  --color-bg-quiet: light-dark(#e6dece, #243329);
-  --color-bg-wood: light-dark(#d2b998, #3b4f41);
-  --color-bg-plank: light-dark(#d8c2a6, #3b4f41);
-  --color-text-primary: light-dark(#3f4e44, #f3eee1);
-  --color-text-secondary: light-dark(#705a49, #d9cfb4);
-  --color-text-plank: light-dark(#5e4a3c, #f3eee1);
-  --color-text-wood: light-dark(#4a382c, #f3eee1);
-  --color-border-decorative: light-dark(#c9bb9c, rgba(217, 207, 180, 0.25));
-  --color-border-control: light-dark(#6b5545, #d9cfb4);
-  --color-action-compact-bg: light-dark(#4e5f53, #f3eee1);
-  --color-action-compact-fg: light-dark(#f6f1e6, #243329);
-  --color-action-brand-bg: light-dark(#bccdbf, #4a6b57);
-  --color-progress-fill: light-dark(#6a8472, #a8c9b3);
-  --color-phase-focus: light-dark(#506a5b, #a8c9b3);
-  --color-ring-fill: light-dark(#93a898, #a8c9b3);
-  --color-ring-track: light-dark(#e6dece, #4e5b4d);
-  --color-text-on-brand: light-dark(#3f4e44, #f3eee1);
-  --color-status-error: light-dark(#9a453c, #e7b6ae);
-  --color-focus: light-dark(#3f4e44, #f3eee1);
+  --type-display: 600 32px / 1.1 var(--font-display);
+  --type-title: 600 22px / 1.3 var(--font-display);
+  --type-label: 600 16px / 1.3 var(--font-display);
+  --type-label-small: 600 14px / 1.3 var(--font-display);
+  --type-body: 600 14px / 1.5 var(--font-body);
+  --type-caption: 600 12px / 1.3 var(--font-body);
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-80: 80px;
+
+  --radius-4: 4px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-24: 24px;
+  --radius-full: 999px;
+
   --texture-grain: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27180%27 height=%27180%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.85%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 .35 0 0 0 0 .26 0 0 0 0 .2 0 0 0 .14 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E");
-  --radius-control: 14px;
-  --radius-card: 18px 22px 19px 21px;
-  --radius-panel: 24px 26px 23px 25px;
-  --radius-sheet: 16px 18px 17px 15px;
-  --radius-pill: 999px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 64px;
-  --font-size-caption: 12px;
-  --font-size-label: 14px;
-  --font-size-body: 16px;
-  --font-size-section: 20px;
-  --font-size-heading: 28px;
   --size-control: 44px;
   --size-icon: 20px;
   --size-round-button: 62px;

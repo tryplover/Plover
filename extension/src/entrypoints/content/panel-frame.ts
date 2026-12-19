@@ -64,11 +64,10 @@ const IFRAME_STYLE = {
   minHeight: "0",
   maxHeight: "none",
   width: `${PANEL_WIDTH}px`,
-  border: "0",
+  border: "3px solid #705a49",
   outline: "0",
   background: "transparent",
-  borderRadius: "12px",
-  boxShadow: "0 4px 24px rgba(0, 0, 0, 0.2)",
+  borderRadius: "24px",
   colorScheme: "normal",
 };
 

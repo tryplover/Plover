@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { BuddyApp } from "./BuddyView";
 import { createPanelFrame } from "./panel-frame";
+import "@/ui/tokens.css";
 import "./buddy.css";
 
 export default defineContentScript({

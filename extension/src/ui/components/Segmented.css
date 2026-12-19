@@ -1,8 +1,8 @@
 :is(.options, .plover-panel) .segmented {
   display: inline-flex;
   flex: none;
-  border: 3px solid var(--color-border-control);
-  border-radius: var(--radius-pill);
+  border: 3px solid var(--color-ink-soft);
+  border-radius: var(--radius-full);
   overflow: hidden;
 }
 :is(.options, .plover-panel) .segment {
@@ -11,23 +11,21 @@
   align-items: center;
   box-sizing: border-box;
   min-height: 38px;
-  padding: 0 16px;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 600;
+  padding: 0 var(--space-16);
+  background: var(--color-bg-card);
+  color: var(--color-ink-strong);
+  font: var(--type-label-small);
   cursor: pointer;
 }
 :is(.options, .plover-panel) .segment + .segment {
-  border-left: 2px solid var(--color-border-control);
+  border-left: 2px solid var(--color-ink-soft);
 }
 :is(.options, .plover-panel) .segment:has(input:checked) {
-  background: var(--color-action-brand-bg);
-  color: var(--color-text-on-brand);
+  background: var(--color-state-on);
+  color: var(--color-ink-strong);
 }
 :is(.options, .plover-panel) .segment:has(input:focus-visible) {
-  outline: 3px solid var(--color-focus);
+  outline: 3px solid var(--color-ink-strong);
   outline-offset: -6px;
 }
 :is(.options, .plover-panel) .segment input {

@@ -3,19 +3,18 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 14px 12px 12px;
+  padding: var(--space-12);
   box-sizing: border-box;
-  border-radius: var(--radius-panel);
-  background-color: var(--color-bg-tray);
+  border-radius: var(--radius-24);
+  background-color: var(--color-bg-base);
   background-image: var(--texture-grain);
-  color: var(--color-text-primary);
+  color: var(--color-ink-strong);
 }
 .plover-panel::before {
   content: "";
   position: absolute;
   inset: 6px;
-  border: 1.5px solid
-    color-mix(in srgb, var(--color-border-control) 35%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--color-ink-soft) 35%, transparent);
   border-radius: inherit;
   filter: url(#ink8s);
   pointer-events: none;
@@ -24,7 +23,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 3px solid var(--color-border-control);
+  border: 3px solid var(--color-ink-soft);
   border-radius: inherit;
   filter: url(#ink8s);
   pointer-events: none;
@@ -38,14 +37,14 @@ body:has(> #root > .plover-surface-popup) {
   overflow: hidden;
 }
 body:has(> #root > .plover-surface-popup) {
-  background-color: var(--color-bg-tray);
+  background-color: var(--color-bg-base);
 }
 .plover-surface-popup .plover-view {
   min-height: 0;
 }
 .plover-surface-popup .plover-view {
-  gap: 10px;
-  padding: 10px;
+  gap: var(--space-8);
+  padding: var(--space-4);
 }
 .plover-surface-popup .plover-view > * {
   flex-shrink: 0;
@@ -55,13 +54,13 @@ body:has(> #root > .plover-surface-popup) {
   min-height: 0;
 }
 .plover-surface-popup .plover-card {
-  gap: 8px;
+  gap: var(--space-8);
 }
 .plover-surface-popup .plover-card-fill:has(.plover-blocklist) {
-  padding-block: 14px;
+  padding-block: var(--space-16);
 }
 .plover-surface-popup .plover-run {
-  padding-top: 50px;
+  padding-top: var(--space-48);
 }
 .plover-surface-popup .plover-peek {
   top: -34px;
@@ -77,16 +76,15 @@ body:has(> #root > .plover-surface-popup) {
 .plover-idle:not([hidden]) {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-12);
 }
 .plover-panel .plover-card > .plover-btn-secondary {
   align-self: flex-start;
   min-height: 46px;
-  font-size: 16px;
+  font: var(--type-label);
 }
 .plover-surface-buddy {
-  padding: 10px 8px 8px;
-  box-shadow: 0 16px 40px -12px rgba(36, 51, 41, 0.18);
+  padding: var(--space-8);
 }
 .plover-panel p,
 .plover-panel h2 {
@@ -95,23 +93,23 @@ body:has(> #root > .plover-surface-popup) {
 .plover-breakdown {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-12);
 }
 .plover-breakdown form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-12);
 }
 .plover-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-8);
 }
 .plover-quick-add {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .plover-steps {
   list-style: none;
@@ -146,13 +144,10 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-steps-active.plover-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-text-secondary) transparent;
-}
-.plover-step-current label {
-  font-weight: 800;
+  scrollbar-color: var(--color-ink-soft) transparent;
 }
 .plover-breakdown .plover-row:has(> .plover-btn-brand) button {
-  padding-inline: 12px;
+  padding-inline: var(--space-12);
 }
 .plover-steps-active > .plover-step {
   flex-shrink: 0;
@@ -161,43 +156,43 @@ body:has(> #root > .plover-surface-popup) {
 .plover-step {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-8);
   box-sizing: border-box;
   min-height: 36px;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-12);
 }
 .plover-step {
   padding: 0;
 }
 .plover-task-row {
-  gap: 4px;
+  gap: var(--space-4);
   padding: 0;
 }
 .plover-task-row input[type="text"] {
   flex: 1;
   min-width: 0;
   min-height: 44px;
-  padding: 6px 12px;
+  padding: var(--space-8) var(--space-16);
 }
 .plover-step label {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
-  font-size: 15px;
+  gap: var(--space-8);
+  font: var(--type-body);
   cursor: pointer;
 }
+.plover-step-current label {
+  font: var(--type-label-small);
+}
 .plover-step-done label {
-  color: var(--color-text-secondary);
+  color: var(--color-ink-soft);
   text-decoration: line-through;
 }
 .plover-now {
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.5;
-  letter-spacing: 0.06em;
+  font: var(--type-caption);
   text-transform: uppercase;
-  color: var(--color-phase-focus);
+  color: var(--color-timer-focus);
 }
 .plover-task-row .plover-btn-icon {
   flex: none;
@@ -206,17 +201,14 @@ body:has(> #root > .plover-surface-popup) {
   min-height: 36px;
 }
 .plover-task {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.3;
+  font: var(--type-title);
 }
 .plover-run {
   position: relative;
-  padding-top: 74px;
+  padding-top: var(--space-80);
 }
 .plover-surface-buddy .plover-run {
-  padding-top: 50px;
+  padding-top: var(--space-48);
 }
 .plover-peek {
   position: absolute;
@@ -240,22 +232,22 @@ body:has(> #root > .plover-surface-popup) {
   position: relative;
   z-index: 1;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-16);
 }
 .plover-surface-popup :is(.plover-timer, .plover-watch) {
   --ring-size: 132px;
 }
 .plover-surface-popup .plover-timer.plover-card {
   flex-direction: row;
-  gap: 10px;
+  gap: var(--space-12);
 }
 .plover-surface-popup .plover-timer-side {
   flex: 1;
   min-width: 0;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .plover-surface-popup .plover-timer-controls {
-  gap: 6px;
+  gap: var(--space-8);
 }
 .plover-surface-popup .plover-timer-controls .plover-btn-round {
   --size-round-button: 46px;
@@ -269,10 +261,10 @@ body:has(> #root > .plover-surface-popup) {
   .plover-card.plover-timer
   .plover-timer-side
   > .plover-btn-secondary {
-  padding: 0 12px;
+  padding: 0 var(--space-12);
   position: relative;
   min-height: 36px;
-  font-size: 15px;
+  font: var(--type-label-small);
   white-space: nowrap;
 }
 .plover-panel.plover-surface-popup
@@ -285,7 +277,7 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-buddy :is(.plover-timer, .plover-watch) {
   --ring-size: 148px;
-  gap: var(--space-3);
+  gap: var(--space-12);
 }
 .plover-ring {
   position: relative;
@@ -300,28 +292,28 @@ body:has(> #root > .plover-surface-popup) {
   fill: none;
 }
 .plover-ring-track {
-  stroke: var(--color-ring-track);
+  stroke: var(--color-bg-base);
   stroke-width: 18;
 }
 .plover-ring-fill {
-  stroke: var(--color-ring-fill);
+  stroke: var(--color-timer-focus);
   stroke-width: 18;
   stroke-linecap: round;
 }
 .plover-ring-fill.is-break {
-  stroke: var(--color-text-primary);
+  stroke: var(--color-timer-break);
 }
 .plover-ring-fill.is-paused {
   stroke-linecap: butt;
 }
 .plover-ring-outline {
-  stroke: var(--color-border-control);
+  stroke: var(--color-ink-soft);
   stroke-width: 3;
   filter: url(#ink8s);
 }
 .plover-ring-inner {
-  fill: var(--color-bg-surface);
-  stroke: var(--color-border-control);
+  fill: var(--color-bg-card);
+  stroke: var(--color-ink-soft);
   stroke-width: 3;
   filter: url(#ink8s);
 }
@@ -345,7 +337,7 @@ body:has(> #root > .plover-surface-popup) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-4);
+  gap: var(--space-16);
 }
 .plover-timer-controls .plover-btn-icon {
   width: 46px;
@@ -356,10 +348,10 @@ body:has(> #root > .plover-surface-popup) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-16);
 }
 .plover-surface-buddy .plover-timer-side {
-  gap: var(--space-3);
+  gap: var(--space-12);
 }
 .plover-panel
   .plover-card.plover-timer
@@ -367,36 +359,29 @@ body:has(> #root > .plover-surface-popup) {
   > .plover-btn-secondary {
   align-self: center;
   min-height: 46px;
-  font-size: 16px;
+  font: var(--type-label);
 }
 .plover-clock {
-  font-family: var(--font-display);
-  font-size: calc(var(--ring-size) * 0.22);
-  font-weight: 600;
-  line-height: 1;
+  font: 600 calc(var(--ring-size) * 0.22) / 1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 .plover-phase {
-  font-family: var(--font-body);
-  font-size: var(--font-size-label);
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--color-text-secondary);
+  font: var(--type-body);
+  color: var(--color-ink-soft);
 }
 .plover-phase.is-focus {
-  color: var(--color-phase-focus);
+  color: var(--color-timer-focus);
 }
 .plover-buddy-large {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding-top: 4px;
+  padding-top: var(--space-4);
 }
 .plover-tagline {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  font: var(--type-body);
+  color: var(--color-ink-soft);
 }
 .plover-buddy-large .plover-buddy {
   width: 130px;
@@ -420,12 +405,12 @@ body:has(> #root > .plover-surface-popup) {
 .plover-checkin {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .plover-checkin-steps {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .plover-checkin > * {
   flex-shrink: 0;
@@ -439,23 +424,21 @@ body:has(> #root > .plover-surface-popup) {
   min-height: 0;
 }
 .plover-checkin .plover-heading {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-12);
 }
 .plover-checkin-step {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   box-sizing: border-box;
   width: 100%;
   height: auto;
   min-height: 48px;
-  padding: 12px;
+  padding: var(--space-12);
   border: none;
   background: transparent;
   text-align: left;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.6;
+  font: var(--type-body);
 }
 .plover-checkin-step::before {
   content: "";
@@ -463,15 +446,15 @@ body:has(> #root > .plover-surface-popup) {
   box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 2px solid var(--color-border-control);
-  border-radius: 6px;
+  border: 2px solid var(--color-ink-soft);
+  border-radius: var(--radius-8);
 }
 .plover-checkin-step:hover {
-  background: var(--color-bg-quiet);
+  background: var(--color-bg-base);
 }
 .plover-checkin-none {
   align-self: flex-start;
-  margin-top: var(--space-2);
+  margin-top: var(--space-8);
 }
 .plover-link {
   align-self: flex-start;
@@ -481,56 +464,55 @@ body:has(> #root > .plover-surface-popup) {
 .plover-nudge {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--radius-card);
-  background: var(--color-bg-quiet);
-  color: var(--color-text-primary);
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border-radius: var(--radius-16);
+  background: var(--color-bg-base);
+  color: var(--color-ink-strong);
 }
 .plover-conflict .plover-row {
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .plover-conflict .plover-btn-compact {
   height: auto;
   min-height: 44px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-8);
 }
 .plover-nudge {
-  font-size: 16px;
-  line-height: 1.6;
+  font: var(--type-body);
 }
 .plover-saved {
-  gap: var(--space-2);
+  gap: var(--space-8);
   container-type: inline-size;
 }
 .plover-saved-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-8);
 }
 .plover-saved-task {
-  border-top: 2px dashed var(--color-border-decorative);
+  border-top: 2px dashed var(--color-bg-tab);
 }
 .plover-saved-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
   box-sizing: border-box;
   min-height: 48px;
-  padding: 8px 4px;
-  border-radius: var(--radius-control);
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--radius-12);
 }
 .plover-saved-row:hover {
-  background: var(--color-bg-quiet);
+  background: var(--color-bg-base);
 }
 .plover-saved-text {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-12);
   min-width: 0;
 }
 .plover-saved-words {
@@ -542,13 +524,13 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-saved-next {
   overflow: hidden;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-label);
+  color: var(--color-ink-strong);
+  font: var(--type-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .plover-saved-next span {
-  color: var(--color-text-secondary);
+  color: var(--color-ink-soft);
 }
 .plover-saved-ring {
   flex: none;
@@ -560,30 +542,25 @@ body:has(> #root > .plover-surface-popup) {
   stroke-width: 4;
 }
 .plover-saved-ring .track {
-  stroke: var(--color-border-decorative);
+  stroke: var(--color-bg-tab);
 }
 .plover-saved-ring .fill {
-  stroke: var(--color-progress-fill);
+  stroke: var(--color-timer-focus);
   stroke-linecap: round;
 }
 .plover-saved-ring text {
-  fill: var(--color-text-primary);
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 700;
+  fill: var(--color-ink-strong);
+  font: var(--type-caption);
 }
 .plover-saved-time {
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-progress-fill) 14%, transparent);
-  color: var(--color-progress-fill);
-  font-size: var(--font-size-label);
-  font-weight: 700;
-  line-height: 1.5;
+  padding: 2px var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--color-state-on);
+  color: var(--color-ink-strong);
+  font: var(--type-caption);
 }
 .plover-saved-title {
-  font-size: var(--font-size-body);
-  font-weight: 500;
+  font: var(--type-body);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -593,8 +570,7 @@ body:has(> #root > .plover-surface-popup) {
   overflow-wrap: anywhere;
 }
 .plover-saved-meta {
-  font-size: var(--font-size-label);
-  line-height: 1.5;
+  font: var(--type-caption);
 }
 .plover-saved-side {
   display: flex;
@@ -604,24 +580,24 @@ body:has(> #root > .plover-surface-popup) {
   font-variant-numeric: tabular-nums;
 }
 .plover-saved-side .plover-row {
-  gap: 8px;
+  gap: var(--space-8);
 }
 .plover-saved-menu {
   justify-content: flex-end;
-  gap: 8px;
-  margin: 0 12px;
-  padding: 10px 0 12px;
-  border-top: 1px solid var(--color-border-decorative);
+  gap: var(--space-8);
+  margin: 0 var(--space-12);
+  padding: var(--space-12) 0;
+  border-top: 2px solid var(--color-bg-tab);
 }
 .plover-saved-menu button {
   height: 36px;
-  padding: 0 14px;
-  font-size: 13px;
+  padding: 0 var(--space-12);
+  font: var(--type-label-small);
 }
 @container (max-width: 340px) {
   .plover-saved-row {
     flex-wrap: wrap;
-    row-gap: 6px;
+    row-gap: var(--space-8);
   }
   .plover-saved-text {
     flex-basis: 100%;
@@ -638,19 +614,19 @@ body:has(> #root > .plover-surface-popup) {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--radius-card);
-  background: var(--color-bg-quiet);
-  color: var(--color-text-primary);
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border-radius: var(--radius-16);
+  background: var(--color-bg-base);
+  color: var(--color-ink-strong);
 }
 .plover-banner__text {
   margin: 0;
-  padding-right: 32px;
+  padding-right: var(--space-32);
 }
 .plover-banner__actions {
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .plover-banner__close {
   position: absolute;
@@ -661,8 +637,8 @@ body:has(> #root > .plover-surface-popup) {
 .plover-breakdown .plover-row button {
   min-height: 46px;
   white-space: nowrap;
-  padding: 0 16px 2px;
-  font-size: 18px;
+  padding: 0 var(--space-16) 2px;
+  font: var(--type-label);
 }
 .plover-breakdown > form > input[type="text"] {
   min-height: 50px;
@@ -682,19 +658,19 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-buddy .plover-breakdown .plover-row button {
   min-height: 46px;
-  padding: 0 10px 2px;
-  font-size: 16px;
+  padding: 0 var(--space-8) 2px;
+  font: var(--type-label);
 }
 .plover-breakdown .plover-row {
-  gap: 10px;
+  gap: var(--space-8);
 }
 .plover-breakdown .plover-row:has(> .plover-btn-brand) {
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: 8px;
+  row-gap: var(--space-8);
 }
 .plover-surface-buddy .plover-breakdown .plover-heading {
-  font-size: 18px;
+  font: var(--type-label);
 }
 
 .plover-nav {
@@ -703,19 +679,19 @@ body:has(> #root > .plover-surface-popup) {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 6px;
-  padding: 0 6px 0 10px;
+  gap: var(--space-8);
+  padding: 0 var(--space-8) 0 var(--space-12);
 }
 .plover-surface-buddy .plover-nav {
   align-items: center;
-  padding: 0 4px 8px 6px;
+  padding: 0 var(--space-4) var(--space-8) var(--space-8);
 }
 .plover-nav-icons {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-8);
   margin-left: auto;
-  padding-bottom: 6px;
+  padding-bottom: var(--space-4);
 }
 .plover-surface-buddy .plover-nav-icons {
   padding-bottom: 0;
@@ -739,27 +715,26 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-popup .plover-toast {
   position: absolute;
-  right: 12px;
-  bottom: 14px;
-  left: 12px;
+  right: var(--space-16);
+  bottom: var(--space-16);
+  left: var(--space-16);
   margin-top: 0;
 }
 .plover-toast {
   position: sticky;
-  bottom: var(--space-3);
+  bottom: var(--space-12);
   z-index: 4;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: 10px;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border: 3px solid var(--color-border-control);
-  border-radius: var(--radius-card);
-  background-color: var(--color-bg-surface);
+  gap: var(--space-12);
+  margin-top: var(--space-8);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+  border: 3px solid var(--color-ink-soft);
+  border-radius: var(--radius-16);
+  background-color: var(--color-bg-card);
   background-image: var(--texture-grain);
-  box-shadow: 0 8px 24px -8px rgba(36, 51, 41, 0.3);
 }
 .plover-toast-message {
   display: -webkit-box;
@@ -768,47 +743,44 @@ body:has(> #root > .plover-surface-popup) {
   min-width: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: var(--font-size-label);
-  font-weight: 700;
+  font: var(--type-body);
 }
 .plover-toast .plover-btn-compact {
   flex: none;
   min-height: 44px;
-  padding: 0 16px;
-  font-size: 15px;
+  padding: 0 var(--space-16);
+  font: var(--type-label-small);
 }
 
 .plover-hint {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-inline: 18px 6px;
-  font-size: 13px;
-  color: var(--color-text-secondary);
+  gap: var(--space-8);
+  padding-inline: var(--space-16) var(--space-4);
+  font: var(--type-body);
+  color: var(--color-ink-soft);
 }
 .plover-hint p {
   margin: 0;
-  line-height: 1.6;
 }
 .plover-hint > .plover-btn-text {
   flex: none;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  font-size: 22px;
+  font: var(--type-title);
   text-decoration: none;
 }
 .plover-hint p .plover-btn-text {
   display: inline;
   height: auto;
-  line-height: inherit;
   min-height: 0;
   padding: 0;
-  font-size: inherit;
+  font: inherit;
 }
 .plover-surface-popup .plover-idle:not([hidden]) {
-  gap: 10px;
+  gap: var(--space-8);
 }
 .plover-card > .plover-steps-more {
   position: relative;
@@ -820,11 +792,8 @@ body:has(> #root > .plover-surface-popup) {
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--color-text-secondary);
-  font-family: var(--font-body);
-  font-size: var(--font-size-caption);
-  font-weight: 600;
-  line-height: 16px;
+  color: var(--color-ink-soft);
+  font: var(--type-caption);
 }
 .plover-steps-more::before {
   content: "";
@@ -853,21 +822,19 @@ body:has(> #root > .plover-surface-popup) {
   display: inline-flex;
   align-self: center;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-8);
   min-height: 48px;
-  margin: 4px 0;
-  padding: 5px 16px 5px 5px;
-  border: 3px solid var(--color-border-control);
-  border-radius: 999px;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-family: var(--font-body);
-  font-size: var(--font-size-label);
-  font-weight: 600;
+  margin: var(--space-4) 0;
+  padding: var(--space-4) var(--space-16) var(--space-4) var(--space-4);
+  border: 3px solid var(--color-ink-soft);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-card);
+  color: var(--color-ink-strong);
+  font: var(--type-body);
   cursor: pointer;
 }
 .plover-blocklist-empty:hover {
-  background: var(--color-bg-quiet);
+  background: var(--color-bg-base);
 }
 .plover-blocklist-empty-face {
   display: flex;
@@ -877,8 +844,8 @@ body:has(> #root > .plover-surface-popup) {
   width: 32px;
   height: 32px;
   overflow: hidden;
-  border-radius: 999px;
-  background: light-dark(#d9cfb4, #243329);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-base);
 }
 .plover-blocklist-empty-face .plover-buddy {
   flex: none;

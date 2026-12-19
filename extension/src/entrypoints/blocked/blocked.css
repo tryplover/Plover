@@ -10,7 +10,7 @@
 }
 .blocked-room {
   padding: 24px;
-  gap: 18px;
+  gap: var(--space-16);
 }
 .blocked-wall {
   display: flex;
@@ -27,30 +27,26 @@
   width: 100%;
 }
 .blocked h1 {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.3;
+  font: var(--type-display);
   margin: 0;
 }
 .blocked-site {
   margin: 0;
-  font-size: var(--font-size-label);
-  font-weight: 500;
-  color: var(--color-text-secondary);
+  font: var(--type-body);
+  color: var(--color-ink-soft);
   overflow-wrap: anywhere;
 }
 .blocked-info {
   margin: 0;
-  font-size: var(--font-size-label);
-  color: var(--color-text-secondary);
+  font: var(--type-body);
+  color: var(--color-ink-soft);
   font-variant-numeric: tabular-nums;
 }
 .blocked-actions {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  gap: var(--space-8);
+  margin-top: var(--space-8);
 }
 .blocked-actions > * {
   width: 100%;
@@ -60,43 +56,46 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 3px solid var(--color-border-control);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-display);
+  border: 3px solid var(--color-ink-soft);
+  border-radius: var(--radius-full);
+  padding: 0 var(--space-24);
+  font: var(--type-label);
   text-decoration: none;
 }
 .blocked-peek {
-  border-color: var(--color-border-decorative);
-  font-weight: 400;
+  border-color: var(--color-bg-tab);
 }
 
 .blocked-dialog {
   border: 0;
   overflow: visible;
-  width: min(400px, calc(100vw - 2 * var(--space-5)));
-  padding: var(--space-5);
-  color: var(--color-text-primary);
+  width: min(400px, calc(100vw - 2 * var(--space-24)));
+  padding: var(--space-24);
+  border-radius: var(--radius-24);
+  color: var(--color-ink-strong);
   text-align: center;
 }
 .blocked-dialog:not([open]) {
   display: none;
 }
 .blocked-dialog::backdrop {
-  background: light-dark(rgb(36 51 41 / 0.45), rgb(0 0 0 / 0.55));
+  background: light-dark(
+    color-mix(in srgb, var(--color-ink-strong) 45%, transparent),
+    color-mix(in srgb, var(--color-bg-base) 70%, transparent)
+  );
 }
 .blocked-dialog h2 {
   margin: 0;
-  font-size: var(--font-size-body);
-  font-weight: 500;
+  font: var(--type-label);
   overflow-wrap: anywhere;
 }
 .blocked-dialog p {
   margin: 0;
-  font-size: var(--font-size-label);
+  font: var(--type-body);
 }
 .blocked-dialog-label {
-  font-size: var(--font-size-caption);
-  color: var(--color-text-secondary);
+  font: var(--type-caption);
+  color: var(--color-ink-soft);
 }
 .blocked-dialog-error {
   color: var(--color-status-error);
@@ -105,42 +104,41 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-8);
 }
 .blocked-stepper button {
-  font-size: 18px;
+  font: var(--type-label);
 }
 .blocked-stepper input {
   box-sizing: border-box;
   width: 64px;
   height: var(--size-control);
   padding: 0;
-  border: 1.5px solid var(--color-border-control);
-  border-radius: var(--radius-control);
+  border: 2px solid var(--color-ink-soft);
+  border-radius: var(--radius-12);
   background: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  font-weight: 600;
+  color: var(--color-ink-strong);
+  font: var(--type-label);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 .blocked-task {
   margin: 0;
-  font-size: var(--font-size-label);
+  font: var(--type-body);
   overflow-wrap: anywhere;
 }
 .blocked-confirm {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-8);
 }
 .blocked-confirm p {
   margin: 0;
-  font-size: var(--font-size-label);
+  font: var(--type-body);
 }
 .blocked-confirm-actions {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-8);
 }
 .blocked-confirm-actions > button {
   flex: 1;

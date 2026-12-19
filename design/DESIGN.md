@@ -1,0 +1,125 @@
+# Plover design law
+
+The visual rules every Plover screen follows. They mirror the **Foundations** page of the Figma file **plover** ([CG0ThRKNLXp5D4JfdJIKMI](https://www.figma.com/design/CG0ThRKNLXp5D4JfdJIKMI/plover), team h55fang's team) and are implemented one-to-one in [`extension/src/ui/tokens.css`](../extension/src/ui/tokens.css).
+
+**9 colours, 6 text styles, 8 spacing steps, 6 corner sizes.** Nothing else.
+
+When Figma and code disagree, Figma's Foundations page wins: change it there first, then here and in `tokens.css` in the same PR. Product behaviour, layout principles and accessibility rules stay in [`docs/DESIGN.md`](../docs/DESIGN.md) §5.
+
+## 1. Colour
+
+Nine colours, grouped by what they are used on. Each has a light and a dark value; the theme picks one with `light-dark()`.
+
+| Token | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| `--color-bg-base` | `#e2d9c7` | `#1c2820` | App and page background, the floor, tracks, wells |
+| `--color-bg-card` | `#f6f1e6` | `#2f4236` | Cards, panels, inputs, the wall, active tab, button labels on green |
+| `--color-bg-tab` | `#d2b998` | `#3f4e44` | Inactive tabs, site chips, divider lines |
+| `--color-ink-strong` | `#3f4e44` | `#f6f1e6` | Main text, main buttons (play/pause plate), focus ring |
+| `--color-ink-soft` | `#705a49` | `#d2b998` | Secondary text, outlines (all control borders), long breaks |
+| `--color-state-on` | `#bccdbf` | `#3f4e44` | Toggles and options that are switched on; the one primary button |
+| `--color-timer-focus` | `#6a8472` | `#bccdbf` | Focus time: ring, timeline, progress, charts |
+| `--color-timer-break` | `#e8a33d` | `#e8a33d` | Break time |
+| `--color-status-error` | `#9a453c` | `#e7b6ae` | Delete buttons, error messages |
+
+Rules:
+
+- Use a token, never a hex value. The only literal colours in the extension are the bird art (`ui/bird/`) and third-party logos.
+- A translucent tint of a token (`color-mix(in srgb, var(--color-ink-strong) 40%, transparent)`) is allowed for scrims and hover washes, never as a new standing colour.
+- Green means "on" or "go": `--color-state-on` marks one primary action per surface and switched-on controls. Red means destructive. Orange means break.
+- Two parts of one shape never share a colour in either theme (ring band and centre, track and fill, well and card).
+
+### Old roles → law (for reading old code and designs)
+
+| Old v8 role | Now |
+| --- | --- |
+| `bg/tray`, `bg/floor`, `bg/quiet`, `ring/track` | `bg/base` |
+| `bg/page` (wall), `bg/surface`, `bg/input`, `action/compact-fg` | `bg/card` |
+| `bg/wood`, `bg/plank`, `border/decorative` | `bg/tab` |
+| `text/primary`, `text/wood`, `text/plank`, `text/on-brand`, `action/compact-bg`, `focus` | `ink/strong` |
+| `text/secondary`, `border/control` | `ink/soft` |
+| `action/brand-bg` | `state/on` |
+| `progress/fill`, `phase/focus`, `ring/fill` | `timer/focus` |
+
+## 2. Typography
+
+Fredoka for headings and buttons, Nunito for reading. **SemiBold (600) only.** Letter-spacing 0. Both fonts are bundled.
+
+| Token | Font | Size / line height | Used for |
+| --- | --- | --- | --- |
+| `--type-display` | Fredoka | 32 / 110% | Timers, page titles |
+| `--type-title` | Fredoka | 22 / 130% | Screen and card titles |
+| `--type-label` | Fredoka | 16 / 130% | Buttons, tabs, section titles |
+| `--type-label-small` | Fredoka | 14 / 130% | Small buttons, planks, chips |
+| `--type-body` | Nunito | 14 / 150% | Main text, inputs, helper text |
+| `--type-caption` | Nunito | 12 / 130% | Timestamps, tags, eyebrows |
+
+Rules:
+
+- Set text with the shorthand: `font: var(--type-body);`. Never set `font-size`, `font-weight`, `line-height` or `font-family` on their own.
+- The one exception is text drawn inside a fixed shape (the timer ring readout), which is sized from the shape so it never crosses its edge; it keeps the display family and weight.
+- Eyebrows and section labels are caption, uppercase.
+
+## 3. Spacing
+
+Gaps between things. Multiples of 8, with 4 and 12 for tight spots.
+
+| Token | px | Used for |
+| --- | --- | --- |
+| `--space-4` | 4 | Tight only: a label under its control, icon groups |
+| `--space-8` | 8 | Inside a group: buttons side by side, icon and text |
+| `--space-12` | 12 | Tight only: rows, chips, small cards |
+| `--space-16` | 16 | Between items in a card |
+| `--space-24` | 24 | Between cards on full pages |
+| `--space-32` | 32 | Between sections |
+| `--space-48` | 48 | Page margins |
+| `--space-80` | 80 | Outer margin of wide pages |
+
+## 4. Padding
+
+Space inside things, from the same scale.
+
+| Thing | Padding |
+| --- | --- |
+| Popup card | 16 on all sides |
+| Full-page card (Settings, History, Welcome, blocked page) | 24 on all sides |
+| Card inside a card | 12 on all sides |
+| Settings row | 12 above and below |
+| Button or input | 16 at the sides |
+| Large standalone button | 24 at the sides |
+| Small button or chip | 12 at the sides |
+| Popup edge | 16 on all sides |
+
+Text and controls never sit closer to a card's edge than its padding.
+
+## 5. Corner radius
+
+The bigger the thing, the rounder it is.
+
+| Token | px | Used for |
+| --- | --- | --- |
+| `--radius-4` | 4 | Progress and timeline bars |
+| `--radius-8` | 8 | Checkboxes, chart bars |
+| `--radius-12` | 12 | Inputs, tabs, tiles, cards inside cards |
+| `--radius-16` | 16 | Cards, overlays, toast |
+| `--radius-24` | 24 | Popup, page panels, dialogs |
+| `--radius-full` | 999 | Buttons, toggles, pills |
+
+Circles (icon buttons, the play/pause plate, the ring) use `50%`.
+
+## 6. Lines, depth and texture
+
+- Control and card outlines are 3 px `--color-ink-soft` (progress tracks 2 px). Card and sheet outlines go through the `#ink8s` ink filter, which gives the hand-drawn edge; the radius underneath is still a scale value.
+- Dividers inside a card are the dashed `.plover-divider` in `--color-bg-tab`.
+- **No drop shadows.** Separation comes from colour (card on base), outline and spacing. Inset rings inside round buttons are part of the button, not elevation.
+- Surfaces carry the subtle `--texture-grain` noise. It is texture, not colour.
+
+## 7. Sizes that are not tokens
+
+These are component dimensions, not part of the scale: `--size-control` (44 px minimum hit area), `--size-icon` (20 px), `--size-round-button` (62 px play/pause plate), the 62 × 36 toggle, the 26 px checkbox, the popup's 380 × 600 frame and the bird.
+
+## 8. Checking a change
+
+- `grep -rnE "#[0-9a-fA-F]{3,8}\b|font-size: [0-9]|font-weight: [^6]" extension/src --include=*.css` lists nothing outside `tokens.css`.
+- Look at the screen in both themes, and at its emptiest state (paused, zero progress, empty list).
+- Compare against the matching frame on the Figma page **v8 · Screens (from code)**.
