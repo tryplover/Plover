@@ -1,3 +1,4 @@
+import { T0 } from "../../support/clock";
 import { describe, expect, it } from "vitest";
 import {
   followAttention,
@@ -6,8 +7,6 @@ import {
   togglePanel,
 } from "@/features/buddy/player";
 import type { BuddySnapshot } from "@/features/buddy/buddy-state";
-
-const T0 = 1_700_000_000_000;
 
 function snap(over: Partial<BuddySnapshot> = {}): BuddySnapshot {
   return {

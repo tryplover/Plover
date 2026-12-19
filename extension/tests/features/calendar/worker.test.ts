@@ -1,3 +1,4 @@
+import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +13,6 @@ import { registerCalendarHandlers } from "@/features/calendar/worker";
 import { getLocal, setLocal, updateSettings } from "@/shared/storage";
 
 const MIN = 60_000;
-const T0 = 1_700_000_000_000;
 const REDIRECT = "https://abc.chromiumapp.org/";
 const launchWebAuthFlow = vi.fn();
 const fetchMock = vi.fn();

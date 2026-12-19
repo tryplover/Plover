@@ -1,3 +1,4 @@
+import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,7 +19,6 @@ import { getLocal } from "@/shared/storage";
 import type { TimerEvent } from "@/features/timer/types";
 
 const MIN = 60_000;
-const T0 = 1_700_000_000_000;
 
 async function seedOpenTask() {
   await setLocal({

@@ -1,3 +1,5 @@
+import { stubBrowserApis } from "../../support/platform";
+import { T0 } from "../../support/clock";
 import { registerStopwatchHandlers } from "@/features/stopwatch/worker";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,11 +18,14 @@ import { getLocal, setLocal, updateSettings } from "@/shared/storage";
 import { enqueue } from "@/worker/queue";
 
 const MIN = 60_000;
-const T0 = 1_700_000_000_000;
 
-let installed: { id: number }[] = [];
+interface InstalledRule {
+  id: number;
+  condition?: { requestDomains?: string[] };
+}
+let installed: InstalledRule[] = [];
 const updateDynamicRules = vi.fn(
-  async (arg: { removeRuleIds: number[]; addRules: { id: number }[] }) => {
+  async (arg: { removeRuleIds: number[]; addRules: InstalledRule[] }) => {
     installed = [
       ...installed.filter((r) => !arg.removeRuleIds.includes(r.id)),
       ...arg.addRules,
@@ -51,9 +56,10 @@ beforeEach(async () => {
   tabsUpdate.mockClear();
   getAll.mockReset().mockResolvedValue({ origins: ["<all_urls>"] });
   vi.stubGlobal("browser", fakeBrowser);
-  const b = fakeBrowser as unknown as Record<string, unknown>;
-  b.declarativeNetRequest = { updateDynamicRules, getDynamicRules };
-  b.permissions = { getAll: getAll };
+  stubBrowserApis({
+    declarativeNetRequest: { updateDynamicRules, getDynamicRules },
+    permissions: { getAll },
+  });
   vi.spyOn(fakeBrowser.tabs, "query").mockImplementation(tabsQuery);
   vi.spyOn(fakeBrowser.tabs, "update").mockImplementation(tabsUpdate);
   registerTimerHandlers();
@@ -353,10 +359,8 @@ describe("manual blocking", () => {
     updateDynamicRules.mockClear();
     await updateSettings({ blocklist: ["twitter.com"] });
     await vi.waitFor(() => expect(updateDynamicRules).toHaveBeenCalled());
-    const arg = updateDynamicRules.mock.calls[0] as unknown as [
-      { addRules: { condition: { requestDomains: string[] } }[] },
-    ];
-    expect(arg[0].addRules[0]?.condition.requestDomains).toEqual([
+    const [arg] = updateDynamicRules.mock.calls[0] ?? [];
+    expect(arg?.addRules[0]?.condition?.requestDomains).toEqual([
       "twitter.com",
     ]);
   });
@@ -374,7 +378,7 @@ describe("manual blocking", () => {
   it("does not touch rules on settings change when blocking is off", async () => {
     updateDynamicRules.mockClear();
     await updateSettings({ blocklist: ["twitter.com"] });
-    await new Promise((r) => setTimeout(r, 20));
+    await enqueue(async () => undefined);
     expect(updateDynamicRules).not.toHaveBeenCalled();
   });
 

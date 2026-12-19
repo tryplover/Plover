@@ -1,3 +1,4 @@
+import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -41,8 +42,6 @@ import {
 } from "@/features/plan/worker";
 import { getLocal, setLocal } from "@/shared/storage";
 import { dispatch } from "@/worker/controller";
-
-const T0 = 1_700_000_000_000;
 
 async function signIn(on: boolean) {
   await fakeBrowser.storage.local.remove("sb-x-auth-token");

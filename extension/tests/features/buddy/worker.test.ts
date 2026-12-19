@@ -1,3 +1,4 @@
+import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -7,8 +8,6 @@ import {
 } from "@/features/buddy/worker";
 import { dispatch } from "@/worker/controller";
 import { DEFAULT_LOCAL, getLocal, setLocal } from "@/shared/storage";
-
-const T0 = 1_700_000_000_000;
 
 describe("showNudge", () => {
   beforeEach(() => {

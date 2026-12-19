@@ -1,3 +1,5 @@
+import { stubBrowserApis } from "../support/platform";
+import { T0 } from "../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerCalendarHandlers } from "@/features/calendar/worker";
@@ -7,7 +9,6 @@ import { registerTimerHandlers } from "@/features/timer/worker";
 import { getLocal, setLocal, updateSettings } from "@/shared/storage";
 
 const MIN = 60_000;
-const T0 = 1_700_000_000_000;
 const fetchMock = vi.fn();
 const scripting = {
   getRegisteredContentScripts: vi.fn(),
@@ -25,18 +26,19 @@ beforeEach(async () => {
     fn.mockReset();
   scripting.getRegisteredContentScripts.mockResolvedValue([]);
   getAllPermissions.mockResolvedValue({ origins: [] });
-  const fb = fakeBrowser as unknown as Record<string, unknown>;
-  fb.scripting = scripting;
-  fb.permissions = { getAll: getAllPermissions };
   installed = [];
   failRuleInstall = false;
-  fb.declarativeNetRequest = {
-    getDynamicRules: async () => installed,
-    updateDynamicRules: async (arg: { addRules: typeof installed }) => {
-      if (failRuleInstall) throw new Error("dnr down");
-      installed = arg.addRules;
+  stubBrowserApis({
+    scripting,
+    permissions: { getAll: getAllPermissions },
+    declarativeNetRequest: {
+      getDynamicRules: async () => installed,
+      updateDynamicRules: async (arg: { addRules: typeof installed }) => {
+        if (failRuleInstall) throw new Error("dnr down");
+        installed = arg.addRules;
+      },
     },
-  };
+  });
   Object.assign(fakeBrowser.runtime, {
     getManifest: () => ({ version: "1.2.3" }),
     setUninstallURL: () => Promise.resolve(),

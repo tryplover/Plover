@@ -1,3 +1,4 @@
+import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +13,6 @@ import { getLocal, setLocal } from "@/shared/storage";
 import type { Task } from "@/shared/types";
 
 const MIN = 60_000;
-const T0 = 1_700_000_000_000;
 
 async function fireAlarm(name: string) {
   const alarm = await fakeBrowser.alarms.get(name);

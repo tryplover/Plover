@@ -1,3 +1,4 @@
+import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import {
   afterEach,
@@ -23,8 +24,6 @@ import {
 import { getLocal, setLocal, updateSettings } from "@/shared/storage";
 import { enqueue } from "@/worker/queue";
 
-const T0 = 1_700_000_000_000;
-
 async function signedIn(on: boolean) {
   await fakeBrowser.storage.local.remove("sb-x-auth-token");
   if (on) await fakeBrowser.storage.local.set({ "sb-x-auth-token": "{}" });
@@ -33,7 +32,6 @@ async function signedIn(on: boolean) {
 
 async function settle() {
   await enqueue(async () => undefined);
-  await new Promise((r) => setTimeout(r, 0));
   await enqueue(async () => undefined);
 }
 

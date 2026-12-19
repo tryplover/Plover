@@ -1,3 +1,4 @@
+import { stubBrowserApis, stubTabsQuery } from "../../support/platform";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -53,11 +54,12 @@ beforeEach(() => {
   tabsQuery.mockResolvedValue([]);
   getDynamicRules.mockResolvedValue([]);
   updateDynamicRules.mockResolvedValue(undefined);
-  const fb = fakeBrowser as unknown as Record<string, unknown>;
-  fb.scripting = scripting;
-  fb.permissions = permissions;
-  fb.declarativeNetRequest = { updateDynamicRules, getDynamicRules };
-  (fakeBrowser.tabs as unknown as Record<string, unknown>).query = tabsQuery;
+  stubBrowserApis({
+    scripting,
+    permissions,
+    declarativeNetRequest: { updateDynamicRules, getDynamicRules },
+  });
+  stubTabsQuery(tabsQuery);
 });
 
 describe("syncBuddyScript", () => {
