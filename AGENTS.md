@@ -29,7 +29,8 @@ Authoritative specs:
 - **Node 22** (see `.nvmrc`). `package.json#engines` accepts >= 20 but CI runs 22 — match that.
 - **pnpm 10.26.0**, pinned via `packageManager` in the root `package.json`. Use corepack (`corepack enable && corepack prepare pnpm@10.26.0 --activate`) — do **not** install pnpm from `npm i -g` or you'll drift.
 - **Setup script:** `./setup.sh` at the repo root does the install.
-- **What agents can run:** `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:coverage`, `pnpm build`.
+- **What agents can run:** `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:coverage`, `pnpm build`, `node scripts/check-code-rules.mjs`.
+- **Code quality rules:** read `docs/code-style.md` and `docs/engineering-principles.md` before changing code, add no lint warnings, and run the `pre-pr` skill before opening a PR (`CLAUDE.md` "Code quality rules").
 - **What agents cannot run:** `pnpm dev` (needs a GUI browser to load the extension). Don't try.
 - **No secrets available.** Supabase and `WXT_GOOGLE_CLIENT_ID` values are absent in the sandbox. Any code path that hits the real network in a test is a bug — see the "no real network" convention below.
 

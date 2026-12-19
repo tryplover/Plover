@@ -20,6 +20,22 @@ export default tseslint.config(
     },
   },
   {
+    rules: {
+      "id-length": ["warn", { min: 2, exceptions: ["_"], properties: "never" }],
+      "id-denylist": ["warn", "err", "obj", "val", "tmp", "arr", "res"],
+      "max-depth": ["warn", 3],
+      "max-nested-callbacks": ["warn", 3],
+      "max-params": ["warn", 4],
+      "max-lines-per-function": ["warn", { max: 40, skipBlankLines: true, skipComments: true }],
+      "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }],
+      complexity: ["warn", 10],
+    },
+  },
+  {
+    files: ["tests/**"],
+    rules: { "max-lines": "off", "max-lines-per-function": "off", "max-nested-callbacks": "off" },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: reactHooks.configs.recommended.rules,

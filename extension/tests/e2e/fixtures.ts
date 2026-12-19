@@ -87,7 +87,7 @@ interface WorkerFixtures {
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
   extensionDir: [
-    // eslint-disable-next-line no-empty-pattern
+    // eslint-disable-next-line no-empty-pattern -- Playwright fixtures must destructure their first argument
     async ({}, use) => {
       const dir = prepareExtensionCopy();
       await use(dir);
@@ -158,7 +158,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await serviceWorker.evaluate((d) => chrome.storage.local.set(d), data);
     });
   },
-  // eslint-disable-next-line no-empty-pattern
+  // eslint-disable-next-line no-empty-pattern -- Playwright fixtures must destructure their first argument
   testPage: async ({}, use) => {
     const server = http.createServer((_req, res) => {
       res.setHeader("content-type", "text/html");

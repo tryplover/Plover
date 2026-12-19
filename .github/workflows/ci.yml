@@ -37,6 +37,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Code rules
+        run: node --test scripts/check-code-rules.test.mjs && node scripts/check-code-rules.mjs
+
       - name: Test (with coverage)
         if: github.event_name == 'pull_request'
         run: pnpm test:coverage
