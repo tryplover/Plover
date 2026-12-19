@@ -7,22 +7,22 @@ test("settings: stepper and the free work-length choice", async ({
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/options.html`);
-  const field = p.getByRole("spinbutton", { name: "Short break" });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const field = page.getByRole("spinbutton", { name: "Short break" });
   await field.fill("");
   await field.press("Enter");
   await expect(field).toHaveValue("1");
   const synced = (key: "shortBreakMinutes" | "workMinutes") =>
-    serviceWorker.evaluate(async (k) => {
+    serviceWorker.evaluate(async (settingKey) => {
       const { settings } = await chrome.storage.sync.get("settings");
-      return (settings as Record<string, number> | undefined)?.[k];
+      return (settings as Record<string, number> | undefined)?.[settingKey];
     }, key);
   await expect.poll(() => synced("shortBreakMinutes")).toBe(1);
   await expect(
-    p.getByRole("button", { name: "Decrease short break" }),
+    page.getByRole("button", { name: "Decrease short break" }),
   ).toBeDisabled();
-  await p.getByRole("button", { name: "Increase short break" }).click();
+  await page.getByRole("button", { name: "Increase short break" }).click();
   await expect(field).toHaveValue("2");
   await expect(field).toHaveAttribute("aria-valuetext", "2 minutes");
   await expect(field.locator("..").locator(".plover-sr")).toHaveText(
@@ -33,15 +33,15 @@ test("settings: stepper and the free work-length choice", async ({
   await field.press("Home");
   await expect(field).toHaveValue("1");
   await expect(
-    p.getByRole("button", { name: "Increase short break" }),
+    page.getByRole("button", { name: "Increase short break" }),
   ).toHaveAttribute("tabindex", "-1");
 
-  const work = p.getByRole("radiogroup", { name: "Work block" });
+  const work = page.getByRole("radiogroup", { name: "Work block" });
   await expect(work.getByRole("radio", { name: "25 min" })).toBeChecked();
   await work.getByText("15 min").click();
   await expect.poll(() => synced("workMinutes")).toBe(15);
-  await expect(p.getByText("Custom lengths with Plover Pro.")).toBeVisible();
-  await shot(p, "settings-1-work-block");
+  await expect(page.getByText("Custom lengths with Plover Pro.")).toBeVisible();
+  await shot(page, "settings-1-work-block");
 });
 
 test("settings: layout, heads-up lead and shortcut", async ({
@@ -51,22 +51,22 @@ test("settings: layout, heads-up lead and shortcut", async ({
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1280, height: 1100 });
-  await p.goto(`chrome-extension://${extensionId}/options.html`);
-  const nav = p.getByRole("navigation", { name: "Settings sections" });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const nav = page.getByRole("navigation", { name: "Settings sections" });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole("link")).toHaveCount(8);
   await nav.getByRole("link", { name: "Keyboard shortcut" }).click();
-  await expect(p.getByText("Alt+Shift+O")).toBeVisible();
+  await expect(page.getByText("Alt+Shift+O")).toBeVisible();
   await expect(
-    p.getByRole("button", { name: "Change shortcut" }),
+    page.getByRole("button", { name: "Change shortcut" }),
   ).toBeVisible();
-  await shot(p, "settings-3-wide");
+  await shot(page, "settings-3-wide");
 
   await nav.getByRole("link", { name: "Calendar" }).click();
-  await p.locator("label.segment", { hasText: "10 min" }).click();
-  await expect(p.getByRole("radio", { name: "10 min" })).toBeChecked();
+  await page.locator("label.segment", { hasText: "10 min" }).click();
+  await expect(page.getByRole("radio", { name: "10 min" })).toBeChecked();
   await expect
     .poll(() =>
       serviceWorker.evaluate(async () => {
@@ -77,13 +77,13 @@ test("settings: layout, heads-up lead and shortcut", async ({
     )
     .toBe(10);
 
-  await p.setViewportSize({ width: 700, height: 1100 });
+  await page.setViewportSize({ width: 700, height: 1100 });
   await expect(nav).toBeVisible();
-  await shot(p, "settings-4-narrow");
+  await shot(page, "settings-4-narrow");
 
-  await p.setViewportSize({ width: 1280, height: 1100 });
-  await p.emulateMedia({ colorScheme: "dark" });
-  await shot(p, "settings-5-dark");
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await shot(page, "settings-5-dark");
 });
 
 test("settings: site list names, focus and announcements", async ({
@@ -92,28 +92,28 @@ test("settings: site list names, focus and announcements", async ({
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/options.html#blocking`);
-  const input = p.getByRole("textbox", { name: "Blocked sites" });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html#blocking`);
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
   for (const site of ["youtube.com", "reddit.com"]) {
     await input.fill(site);
     await input.press("Enter");
     await expect(
-      p.getByRole("button", { name: `Remove ${site}` }),
+      page.getByRole("button", { name: `Remove ${site}` }),
     ).toBeVisible();
   }
-  await expect(p.getByRole("status").filter({ hasText: "Added" })).toHaveText(
-    "Added reddit.com",
-  );
-  await shot(p, "settings-2-site-list");
-  await p.getByRole("button", { name: "Remove youtube.com" }).click();
   await expect(
-    p.getByRole("button", { name: "Remove reddit.com" }),
+    page.getByRole("status").filter({ hasText: "Added" }),
+  ).toHaveText("Added reddit.com");
+  await shot(page, "settings-2-site-list");
+  await page.getByRole("button", { name: "Remove youtube.com" }).click();
+  await expect(
+    page.getByRole("button", { name: "Remove reddit.com" }),
   ).toBeFocused();
-  await expect(p.getByRole("status").filter({ hasText: "Removed" })).toHaveText(
-    "Removed youtube.com",
-  );
-  await p.getByRole("button", { name: "Remove reddit.com" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Removed" }),
+  ).toHaveText("Removed youtube.com");
+  await page.getByRole("button", { name: "Remove reddit.com" }).click();
   await expect(input).toBeFocused();
 });
 
@@ -123,10 +123,10 @@ test("settings: each nav link shows one section, survives reload and Back", asyn
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1280, height: 900 });
-  await p.goto(`chrome-extension://${extensionId}/options.html`);
-  const nav = p.getByRole("navigation", { name: "Settings sections" });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const nav = page.getByRole("navigation", { name: "Settings sections" });
   const titles = [
     "Focus",
     "Blocking",
@@ -141,25 +141,25 @@ test("settings: each nav link shows one section, survives reload and Back", asyn
     await link.click();
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(nav.locator("[aria-current]")).toHaveCount(1);
-    await expect(p.locator("section.settings-card:visible")).toHaveCount(1);
-    await expect(p.locator("section.settings-card:visible h2")).toHaveText(
+    await expect(page.locator("section.settings-card:visible")).toHaveCount(1);
+    await expect(page.locator("section.settings-card:visible h2")).toHaveText(
       title,
     );
-    await expect(p).toHaveTitle(`${title} · Plover settings`);
+    await expect(page).toHaveTitle(`${title} · Plover settings`);
     if (title !== "Focus") {
       await expect(
-        p.getByRole("heading", { name: title, level: 2 }),
+        page.getByRole("heading", { name: title, level: 2 }),
       ).toBeFocused();
     }
   }
-  await p.reload();
+  await page.reload();
   await expect(
-    p.getByRole("heading", { name: "Account", level: 2 }),
+    page.getByRole("heading", { name: "Account", level: 2 }),
   ).toBeVisible();
-  await expect(p.locator("section.settings-card:visible")).toHaveCount(1);
-  await p.goBack();
+  await expect(page.locator("section.settings-card:visible")).toHaveCount(1);
+  await page.goBack();
   await expect(
-    p.getByRole("heading", { name: "Keyboard shortcut", level: 2 }),
+    page.getByRole("heading", { name: "Keyboard shortcut", level: 2 }),
   ).toBeVisible();
   await expect(
     nav.getByRole("link", { name: "Keyboard shortcut" }),
@@ -172,11 +172,15 @@ test("settings: #blocked-sites opens Blocking and focuses its input", async ({
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/options.html#blocked-sites`);
-  await expect(p.getByRole("textbox", { name: "Blocked sites" })).toBeFocused();
+  const page = await context.newPage();
+  await page.goto(
+    `chrome-extension://${extensionId}/options.html#blocked-sites`,
+  );
   await expect(
-    p.getByRole("navigation").getByRole("link", { name: "Blocking" }),
+    page.getByRole("textbox", { name: "Blocked sites" }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "Blocking" }),
   ).toHaveAttribute("aria-current", "page");
 });
 
@@ -245,14 +249,14 @@ test("settings: start the next block automatically toggle", async ({
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/options.html`);
-  const toggle = p.getByRole("switch", {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const toggle = page.getByRole("switch", {
     name: "Start the next block automatically",
   });
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await expect(
-    p.getByText("Plover waits for you after each break."),
+    page.getByText("Plover waits for you after each break."),
   ).toBeVisible();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -273,22 +277,24 @@ test("settings: blocked site says when a path was dropped", async ({
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/options.html#blocking`);
-  const input = p.getByRole("textbox", { name: "Blocked sites" });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html#blocking`);
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
   await expect(input).toHaveAccessibleDescription(
     "Blocks the site and its subdomains. The free plan blocks up to 3 sites.",
   );
   await input.fill("github.com/tryplover/issues?q=1");
   await input.press("Enter");
-  await expect(p.getByRole("status").filter({ hasText: "Added" })).toHaveText(
+  await expect(
+    page.getByRole("status").filter({ hasText: "Added" }),
+  ).toHaveText(
     "Added github.com: the whole site (Plover blocks by domain, not by page)",
   );
   await input.fill("example.com");
   await input.press("Enter");
-  await expect(p.getByRole("status").filter({ hasText: "Added" })).toHaveText(
-    "Added example.com",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Added" }),
+  ).toHaveText("Added example.com");
 });
 
 test("settings: the free plan blocks 3 sites and offers Upgrade", async ({
@@ -303,10 +309,10 @@ test("settings: the free plan blocks 3 sites and offers Upgrade", async ({
       settings: { blocklist: ["a.com", "b.com", "c.com", "d.com"] },
     }),
   );
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1280, height: 1100 });
-  await p.goto(`chrome-extension://${extensionId}/options.html#blocking`);
-  const blocking = p.locator("#blocking");
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.goto(`chrome-extension://${extensionId}/options.html#blocking`);
+  const blocking = page.locator("#blocking");
   await expect(blocking.getByRole("textbox")).toHaveCount(0);
   await expect(
     blocking.getByText("The free plan blocks your first 3 sites.", {
@@ -317,17 +323,17 @@ test("settings: the free plan blocks 3 sites and offers Upgrade", async ({
   await expect(
     blocking.getByRole("button", { name: /Upgrade to Plover Pro/ }),
   ).toBeVisible();
-  await shot(p, "settings-plan-free");
-  const nav = p.getByRole("navigation", { name: "Settings sections" });
+  await shot(page, "settings-plan-free");
+  const nav = page.getByRole("navigation", { name: "Settings sections" });
   await nav.getByRole("link", { name: "Focus" }).click();
   await expect(
-    p
+    page
       .getByRole("radiogroup", { name: "Work block" })
       .getByRole("radio", { name: "25 min" }),
   ).toBeChecked();
   await nav.getByRole("link", { name: "Plan" }).click();
-  await expect(p.getByText("Plover Free")).toBeVisible();
-  await shot(p, "settings-plan-section");
+  await expect(page.getByText("Plover Free")).toBeVisible();
+  await shot(page, "settings-plan-section");
   await nav.getByRole("link", { name: "Blocking" }).click();
 
   await blocking.getByRole("button", { name: "Remove d.com" }).click();
