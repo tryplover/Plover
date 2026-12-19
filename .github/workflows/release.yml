@@ -23,10 +23,7 @@ concurrency:
 jobs:
   release:
     name: Build, archive and publish
-    runs-on: [self-hosted, windows]
-    defaults:
-      run:
-        shell: 'C:\PROGRA~1\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}'
+    runs-on: [self-hosted, linux]
     timeout-minutes: 20
     permissions:
       contents: write
