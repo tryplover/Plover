@@ -167,16 +167,6 @@ export function stopTimer(state: TimerState): TimerTransition {
   };
 }
 
-export function delayPhase(state: TimerState, byMs: number): TimerTransition {
-  if (!isRunning(state) || state.pausedAt !== null) {
-    return { state, events: [] };
-  }
-  return {
-    state: { ...state, phaseEndsAt: state.phaseEndsAt + byMs },
-    events: [],
-  };
-}
-
 export function remainingSeconds(state: TimerState, nowMs: number): number {
   if (!isRunning(state)) return 0;
   const reference = state.pausedAt ?? nowMs;

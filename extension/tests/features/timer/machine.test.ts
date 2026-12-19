@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   IDLE_TIMER,
-  delayPhase,
   pauseTimer,
   remainingSeconds,
   resumeTimer,
@@ -349,20 +348,6 @@ describe("stopTimer", () => {
     expect(stopped.state.phase).toBe("idle");
     expect(stopTimer(stopped.state).events).toEqual([]);
     expect(tick(stopped.state, config, T0 + 99 * MIN).events).toEqual([]);
-  });
-});
-
-describe("delayPhase", () => {
-  it("pushes the deadline back while running", () => {
-    const { state } = startTimer(config, T0);
-    expect(delayPhase(state, 3 * MIN).state.phaseEndsAt).toBe(T0 + 28 * MIN);
-  });
-
-  it("is a no-op when paused or idle", () => {
-    const { state } = startTimer(config, T0);
-    const paused = pauseTimer(state, T0 + MIN).state;
-    expect(delayPhase(paused, MIN).state).toBe(paused);
-    expect(delayPhase(IDLE_TIMER, MIN).state).toBe(IDLE_TIMER);
   });
 });
 

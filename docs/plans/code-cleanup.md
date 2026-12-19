@@ -47,9 +47,10 @@ Bugs and correctness risks (each needs a failing test first):
    union; a command missing from it is dropped silently.
 9. **Check-in and step toggle disagree** on whether a task with no steps is done (`tasks/worker.ts`).
 
-Dead code (verified by grep): `features/goal/weekly.ts`, `features/tasks/clone.ts` and their tests;
-`delayPhase`; `canAddBlockedSite`; the dead shader uniforms and the disabled chest-marks block in `ui/bird/`; about 15
+Dead code (verified by grep): `delayPhase`; `canAddBlockedSite`; the dead shader uniforms and the disabled chest-marks block in `ui/bird/`; about 15
 exports used only in their own file. `calendar/free-window.ts` is unused but DESIGN says "You're free until" ships.
+`features/goal/weekly.ts` and `features/tasks/clone.ts` have no caller yet but are the pure logic for planned
+features (DESIGN §9.10, §9.12, §9.14): keep them.
 
 Structure: `Panel` (448 lines, complexity 81), `options/main.tsx` (650 lines), `stats-tab.tsx`, `welcome/steps.tsx`,
 `BuddyView` (complexity 32), `timer/worker.ts` and `stats.ts` need splitting. Day maths is written five ways;
@@ -69,7 +70,7 @@ them. Stage B touches them after those PRs land.
 
 Each item is one PR on top of the previous. Behaviour stays the same unless the item says it fixes a bug.
 
-- [ ] **A1. Delete dead code.** `goal/weekly.ts`, `tasks/clone.ts` and their tests; `delayPhase`; dead shader uniforms
+- [x] **A1. Delete dead code.** `delayPhase`; dead shader uniforms
   and the chest-marks block; un-export same-file-only exports (`ui.md` §3, `features-platform.md` D2–D5, D7,
   `features-core.md` dead-code list, `worker-shared.md` dead code), skipping the open-PR files. Keep
   `free-window.ts` (owner decision below).

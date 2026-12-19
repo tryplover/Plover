@@ -79,11 +79,6 @@ describe("birdFrame", () => {
       P.frameY + birdGeometry(P).headY - 0.5,
     );
   });
-
-  it("flags happy only when done", () => {
-    expect(frame("done", 0).happy).toBe(1);
-    expect(frame("idle", 0).happy).toBe(0);
-  });
 });
 
 describe("birdGeometry", () => {

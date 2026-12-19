@@ -2,7 +2,7 @@ import { birdFrame, type BirdFraming, type BirdMood } from "./motion";
 import { BIRD_PARAMS as P, birdGeometry } from "./params";
 import { BIRD_FRAGMENT, BIRD_VERTEX } from "./shader";
 
-export interface BirdOptions {
+interface BirdOptions {
   mood: () => BirdMood;
   framing: BirdFraming;
   ink?: string;
@@ -20,19 +20,15 @@ const UNIFORMS = [
   "PITCH",
   "PIV",
   "R",
-  "T",
-  "TS",
   "YAW",
   "BOB",
   "BLINK",
   "LINEW",
-  "HAPPY",
   "HO",
   "LEAN",
   "HATCH",
   "SQ",
   "INK",
-  "BOIL",
   "BODY",
   "BODYCY",
   "HEADR",
@@ -46,7 +42,6 @@ const UNIFORMS = [
   "CUP3",
   "CUP4",
   "CUP5",
-  "CUPE",
   "TIPA",
   "TIPB",
   "TIPC",
@@ -60,10 +55,8 @@ const UNIFORMS = [
   "GAPK",
   "EDGT",
   "GAPB",
-  "CHESTS",
   "BEAKS",
   "LOOK",
-  "CHESTON",
   "NECKC",
   "TAIL",
   "TAILT",
@@ -77,7 +70,6 @@ const UNIFORMS = [
   "EYE",
   "CHEEK",
   "CAPB",
-  "CHEST",
   "CAP",
   "VIEW",
   "SHAD",
@@ -169,8 +161,7 @@ export function startBird(
     const ts = still ? 0 : (step / FPS) * P.speed;
     const dpr0 = window.devicePixelRatio || 1;
     const small2 = canvas.clientHeight <= 220;
-    const ss =
-      P.supersample > 0 ? P.supersample : dpr0 < 1.5 && small2 ? 1.5 : 1;
+    const ss = dpr0 < 1.5 && small2 ? 1.5 : 1;
     const area = canvas.clientWidth * canvas.clientHeight;
     const dpr = Math.min(
       dpr0 * ss,
@@ -193,8 +184,6 @@ export function startBird(
       framing: opts.framing,
     });
     ctx.uniform2f(u.R, w, h);
-    ctx.uniform1f(u.T, t);
-    ctx.uniform1f(u.TS, 0);
     ctx.uniform1f(u.YAW, f.yaw);
     ctx.uniform1f(u.PITCH, f.pitch);
     ctx.uniform1f(u.PIV, f.pivot);
@@ -209,10 +198,8 @@ export function startBird(
       u.LINEW,
       Math.max(2.2, Math.min(4.5, hB / 90)) * (dpr / dprB) * P.line,
     );
-    ctx.uniform1f(u.BOIL, 0);
-    ctx.uniform1f(u.HAPPY, f.happy);
     const small = canvas.clientHeight < 160;
-    ctx.uniform1f(u.HATCH, small || !P.hatch ? 0 : 1);
+    ctx.uniform1f(u.HATCH, small ? 0 : 1);
     ctx.uniform1f(u.SQ, f.sq);
     ctx.uniform3fv(u.INK, ink);
     ctx.uniform3f(u.BODY, P.bodyW, P.bodyH, P.bodyD);
@@ -225,7 +212,6 @@ export function startBird(
     ctx.uniform1f(u.WINGT, P.wingTilt * DEG);
     ctx.uniform4f(u.CUP, P.cupShell, P.cupW, P.cupTipB, P.cupTipT);
     ctx.uniform3f(u.CUP2, P.wingStyle, P.cupDepth, P.cupBulge);
-    ctx.uniform1f(u.CUPE, P.cupEdge);
     ctx.uniform4f(u.CUP3, 0, P.cupPeak, P.cupFront, P.cupBack);
     ctx.uniform1f(u.CUP4, P.cupWPeak);
     ctx.uniform2f(u.CUP5, P.cupTop, P.cupRound);
@@ -248,8 +234,6 @@ export function startBird(
     ctx.uniform1f(u.GAPK, P.lineGap);
     ctx.uniform2f(u.EDGT, P.lowEdgeThick, P.lowEdgeTaper);
     ctx.uniform2f(u.GAPB, P.bellyGap, P.backPlate);
-    ctx.uniform1f(u.CHESTS, P.chestSpan);
-    ctx.uniform1f(u.CHESTON, P.chestOn);
     ctx.uniform2f(u.BEAKS, P.beakTip, P.beakSharp);
     ctx.uniform4f(
       u.LOOK,
@@ -285,13 +269,6 @@ export function startBird(
     ctx.uniform1f(u.TOEM, P.toeMid);
     ctx.uniform4f(u.EYE, P.eyeSep, P.eyeY, P.eyeR, P.eyeTall);
     ctx.uniform4f(u.CHEEK, P.cheekSep, P.cheekY, P.cheekR, P.cheekAmt);
-    ctx.uniform4f(
-      u.CHEST,
-      Math.round(P.chestN),
-      P.chestY,
-      P.chestGap,
-      P.chestLen,
-    );
     ctx.uniform2f(u.CAP, P.capLine, P.capWave);
     ctx.uniform4f(u.CAPB, P.capBack, P.capCurve, 0, 0);
     ctx.uniform2f(u.VIEW, f.zoom, f.frameY);

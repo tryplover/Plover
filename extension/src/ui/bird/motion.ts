@@ -14,14 +14,14 @@ export function moodFor(state: BuddyAnimationState): BirdMood {
   return "idle";
 }
 
-export interface BirdFrameInput {
+interface BirdFrameInput {
   mood: BirdMood;
   ts: number;
   sinceSquash: number;
   framing: BirdFraming;
 }
 
-export interface BirdFrame {
+interface BirdFrame {
   yaw: number;
   pitch: number;
   pivot: number;
@@ -30,7 +30,6 @@ export interface BirdFrame {
   lean: number;
   ho: [number, number, number];
   blink: number;
-  happy: number;
   sq: number;
   zoom: number;
   frameY: number;
@@ -70,7 +69,7 @@ export function birdFrame(P: BirdParams, input: BirdFrameInput): BirdFrame {
   const frameY =
     framing === "face"
       ? G.headY + FACE_FRAME_DROP
-      : P.frameY + (mood === "peek" && P.peekAnchor ? G.headY - 0.5 : 0);
+      : P.frameY + (mood === "peek" ? G.headY - 0.5 : 0);
   const yaw = P.yaw * DEG + sw * P.sway * calm - look * 0.45;
   const zFront = P.headZ + P.headR + 0.1;
   const zBack = P.bodyZ - P.tailLen;
@@ -81,7 +80,7 @@ export function birdFrame(P: BirdParams, input: BirdFrameInput): BirdFrame {
     yaw,
     pitch: P.pitch * DEG,
     pivot: G.bodyCY,
-    viewX: P.autoCenter ? -0.5 * (zFront + zBack) * Math.sin(yaw) : 0,
+    viewX: -0.5 * (zFront + zBack) * Math.sin(yaw),
     bob: hop + duck,
     lean: sw * P.lean * calm,
     ho: [
@@ -93,7 +92,6 @@ export function birdFrame(P: BirdParams, input: BirdFrameInput): BirdFrame {
       0,
     ],
     blink,
-    happy: mood === "done" ? 1 : 0,
     sq: (1 + br * P.breathe * calm) * (1 - P.jelly * jel),
     zoom: framing === "face" ? P.zoom * FACE_ZOOM : P.zoom,
     frameY,

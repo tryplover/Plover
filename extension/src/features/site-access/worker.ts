@@ -41,7 +41,7 @@ export async function syncBuddyScript(): Promise<void> {
   else await browser.scripting.registerContentScripts([script]);
 }
 
-export async function injectBuddy(origins: string[]): Promise<void> {
+async function injectBuddy(origins: string[]): Promise<void> {
   const matches = buddyMatches(origins);
   if (matches.length === 0) return;
   const tabs = await browser.tabs.query({ url: matches });

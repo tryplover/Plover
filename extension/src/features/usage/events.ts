@@ -1,6 +1,6 @@
 import type { Command, CommandResult } from "@/shared/messages";
 
-export const USAGE_SURFACES = [
+const USAGE_SURFACES = [
   "popup",
   "panel",
   "options",
@@ -34,7 +34,7 @@ export interface UsageRow {
 }
 
 export const OPEN_WINDOW_MS = 30 * 60_000;
-export const OUTBOX_CAP = 500;
+const OUTBOX_CAP = 500;
 
 function dataOf(result: CommandResult): Record<string, unknown> {
   const data = result.ok ? result.data : undefined;

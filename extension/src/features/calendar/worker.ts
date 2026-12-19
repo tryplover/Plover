@@ -30,7 +30,7 @@ import { onAlarm } from "@/worker/alarms";
 import { registerHandler } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 
-export const CALENDAR_HEADSUP_ALARM = "calendar-headsup";
+const CALENDAR_HEADSUP_ALARM = "calendar-headsup";
 const REFRESH_ALARM = "calendar-refresh";
 const REFRESH_MINUTES = 15;
 
