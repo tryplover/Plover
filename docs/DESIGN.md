@@ -591,6 +591,7 @@ The extension side shipped (§4.9). Still pending: the plover-website `/reset-pa
 - 2026-12-19: the popup and panel show a command's error inline and show Done/Deleted/Restored only once the worker confirms (§5.2).
 - 2026-12-19: sign-in, calendar and blocking controls show a command's error inline (§5.2).
 - 2026-12-19: Settings and Welcome show a command's error inline (§4.11).
+- 2026-12-19: the timer and task cards show a command's error inline; `formatClock` moves to `features/timer/clock.ts` (§4.3).
 
 ### Stopwatch preview
 
