@@ -76,6 +76,7 @@ function playTransition(
   flags: Flags,
 ) {
   const { card, stepEl, view } = parts;
+  const to = card.offsetHeight;
   const track = stepEl.parentElement;
   if (!track) {
     flags.busy.current = false;
@@ -85,7 +86,7 @@ function playTransition(
   const slide = !reducedMotion();
   flags.sliding.current = slide;
   const anims = slide
-    ? slideAnimations(out, stage, card.offsetHeight)
+    ? slideAnimations(out, stage, to)
     : fadeAnimations(out, stage);
   let live = true;
   const done = () => {
