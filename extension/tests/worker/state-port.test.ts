@@ -51,6 +51,15 @@ describe("buildSnapshot", () => {
       expect(json).not.toContain(leaked);
   });
 
+  it("shows the keep-going text while the Just 5 min offer is open", async () => {
+    await fakeBrowser.storage.local.set({
+      transient: { ...DEFAULT_LOCAL.transient, extendOffer: true },
+    });
+    const snap = await buildSnapshot();
+    expect(snap.buddyState).toBe("nudging");
+    expect(snap.nudgeText).toBe("5 minutes done. Keep going?");
+  });
+
   it("hides the clock and flags awaitingStart while waiting for the next block", async () => {
     await fakeBrowser.storage.local.set({
       timer: {

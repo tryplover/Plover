@@ -1,5 +1,6 @@
 import { browser } from "wxt/browser";
 import {
+  EXTEND_OFFER_TEXT,
   STATE_PORT,
   deriveBuddyState,
   type BuddySnapshot,
@@ -34,7 +35,11 @@ async function snapshotAt(
   return {
     snap: {
       buddyState: deriveBuddyState({ timer, focus, transient }, now),
-      nudgeText: transient.nudgeUntil > now ? transient.nudgeText : null,
+      nudgeText: transient.extendOffer
+        ? EXTEND_OFFER_TEXT
+        : transient.nudgeUntil > now
+          ? transient.nudgeText
+          : null,
       checkInPending: transient.checkInPending,
       awaitingStart: transient.awaitingStart,
       dragHintSeen,

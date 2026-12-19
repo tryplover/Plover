@@ -50,6 +50,16 @@ describe("deriveBuddyState", () => {
     ).toBe("nudging");
   });
 
+  it("a pending Just 5 min offer shows as nudging", () => {
+    const transient = { ...calm, extendOffer: true };
+    expect(
+      deriveBuddyState(
+        { timer: running("work", NOW), focus: off, transient },
+        NOW,
+      ),
+    ).toBe("nudging");
+  });
+
   it("celebrating beats a pending check-in", () => {
     const transient = {
       ...calm,
