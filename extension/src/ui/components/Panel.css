@@ -16,7 +16,6 @@
   inset: 6px;
   border: 1.5px solid color-mix(in srgb, var(--color-ink-soft) 35%, transparent);
   border-radius: inherit;
-  filter: url(#ink8s);
   pointer-events: none;
 }
 .plover-panel::after {
@@ -25,7 +24,6 @@
   inset: 0;
   border: 3px solid var(--color-ink-soft);
   border-radius: inherit;
-  filter: url(#ink8s);
   pointer-events: none;
 }
 .plover-surface-popup {
@@ -309,13 +307,11 @@ body:has(> #root > .plover-surface-popup) {
 .plover-ring-outline {
   stroke: var(--color-ink-soft);
   stroke-width: 3;
-  filter: url(#ink8s);
 }
 .plover-ring-inner {
   fill: var(--color-bg-card);
   stroke: var(--color-ink-soft);
   stroke-width: 3;
-  filter: url(#ink8s);
 }
 @media (prefers-reduced-motion: no-preference) {
   .plover-ring-fill {

@@ -109,7 +109,7 @@ Circles (icon buttons, the play/pause plate, the ring) use `50%`.
 
 ## 6. Lines, depth and texture
 
-- Control and card outlines are 3 px `--color-ink-soft` (progress tracks 2 px). Card and sheet outlines go through the `#ink8s` ink filter, which gives the hand-drawn edge; the radius underneath is still a scale value.
+- Control and card outlines are 3 px `--color-ink-soft` (progress tracks 2 px). **Every line is smooth:** no filter or displacement roughens an outline, divider or ring.
 - Dividers inside a card are the dashed `.plover-divider` in `--color-bg-tab`.
 - **No drop shadows.** Separation comes from colour (card on base), outline and spacing. Inset rings inside round buttons are part of the button, not elevation.
 - Surfaces carry the subtle `--texture-grain` noise. It is texture, not colour.

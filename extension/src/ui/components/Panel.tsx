@@ -2,7 +2,6 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { clampWorkMinutes } from "@/features/plan/limits";
 import type { CalendarEvent, LocalState, Settings } from "@/shared/types";
 import { BlockingView } from "@/ui/components/BlockingView";
-import { InkFilter } from "@/ui/components/InkFilter";
 import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
 import {
   derivePanelFacts,
@@ -182,7 +181,6 @@ function PanelFrame(props: {
       className={`plover-panel plover-surface-${surface}`}
       data-buddy={facts.buddy}
     >
-      <InkFilter />
       <div className="plover-sr" role="status" aria-live="polite">
         {announcer.announcement}
       </div>
