@@ -7,11 +7,26 @@ import { PanelBird } from "@/ui/components/PanelBird";
 const host = document.createElement("div");
 let root: Root;
 const motion = Object.assign(new EventTarget(), { matches: false });
+const observers: FakeIntersectionObserver[] = [];
+
+class FakeIntersectionObserver {
+  readonly observe = vi.fn();
+  readonly disconnect = vi.fn();
+  constructor(
+    private readonly callback: (entries: { isIntersecting: boolean }[]) => void,
+  ) {
+    observers.push(this);
+  }
+  report(isIntersecting: boolean) {
+    this.callback([{ isIntersecting }]);
+  }
+}
+
 function source() {
   return host.querySelector("img")?.src;
 }
-function activate() {
-  act(() => host.querySelector("button")?.click());
+function reveal(isIntersecting: boolean) {
+  act(() => observers.at(-1)?.report(isIntersecting));
 }
 function advance(milliseconds: number) {
   act(() => {
@@ -22,8 +37,11 @@ function advance(milliseconds: number) {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
   motion.matches = false;
+  observers.length = 0;
   vi.stubGlobal("matchMedia", () => motion);
+  vi.spyOn(Math, "random").mockReturnValue(0);
   root = createRoot(host);
   act(() => root.render(<PanelBird />));
 });
@@ -31,25 +49,37 @@ afterEach(() => {
   act(() => root.unmount());
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
-it("plays one reaction at a time and resets the six second timeout", () => {
+it("plays a different reaction each time the panel is shown, then returns to idle", () => {
   expect(source()).toContain("idle.webp");
-  activate();
+  reveal(true);
   expect(source()).toContain("peek.webp");
-  advance(3000);
-  activate();
-  advance(3000);
-  expect(source()).toContain("swoop.webp");
-  advance(3000);
-  expect(source()).toContain("idle.webp");
-  activate();
-  expect(source()).toContain("sneeze.webp");
   advance(6000);
-  activate();
-  expect(source()).toContain("peek.webp");
+  expect(source()).toContain("idle.webp");
+  reveal(false);
+  expect(source()).toContain("idle.webp");
+  reveal(true);
+  expect(source()).toContain("swoop.webp");
+  advance(6000);
+  expect(source()).toContain("idle.webp");
+});
+it("does not replay while the panel stays visible", () => {
+  reveal(true);
+  advance(6000);
+  reveal(true);
+  expect(source()).toContain("idle.webp");
+});
+it("is not a control", () => {
+  expect(host.querySelector("button")).toBeNull();
+});
+it("stops observing on unmount", () => {
+  const observer = observers.at(-1);
+  act(() => root.unmount());
+  expect(observer?.disconnect).toHaveBeenCalled();
+  root = createRoot(host);
 });
 it("replaces playback with a still when reduced motion is enabled", () => {
-  activate();
   motion.matches = true;
   act(() => {
     motion.dispatchEvent(new Event("change"));
