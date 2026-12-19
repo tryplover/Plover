@@ -89,3 +89,12 @@
 .plover-surface-popup .signin-or {
   line-height: 1;
 }
+.signin-forgot {
+  align-self: flex-end;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.plover-surface-popup .signin-forgot {
+  margin: -4px 0;
+}

@@ -13,6 +13,7 @@ import {
   enforcedBlocklist,
   isOverLimit,
   isPaid,
+  insightsSince,
   lockedSites,
   maxBlockedSites,
   maxWorkMinutes,
@@ -27,8 +28,9 @@ const MIN = 60_000;
 const SITES = ["a.com", "b.com", "c.com", "d.com", "e.com"];
 
 describe("free limits", () => {
-  it("are 3 sites and 15-minute blocks", () => {
+  it("include site, timer and insights limits", () => {
     expect(FREE_LIMITS).toEqual({
+      insightsDays: 7,
       maxBlockedSites: 3,
       workMinutePresets: [15, 25],
       defaultWorkMinutes: 25,
@@ -250,4 +252,14 @@ describe("timer clamps", () => {
     const brk = { ...work, phase: "longBreak" as const };
     expect(clampRunningWork("free", brk, T)).toBe(brk);
   });
+});
+
+it("starts Free at local midnight six dates ago even when clocks change", () => {
+  for (const month of [2, 10]) {
+    const now = new Date(2026, month, month === 2 ? 10 : 3, 16);
+    expect(insightsSince("free", now.getTime())).toBe(
+      new Date(2026, month, now.getDate() - 6).getTime(),
+    );
+    expect(insightsSince("paid", now.getTime())).toBe(0);
+  }
 });
