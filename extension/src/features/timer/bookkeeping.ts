@@ -100,7 +100,9 @@ function nextCycleId(
   newId: () => string,
 ): string | null {
   if (transition.state.phase === "idle") return null;
-  if (prev.phase === "idle" || prev.phase === "longBreak") return newId();
+  const longBreakEnded =
+    prev.phase === "longBreak" && transition.state.phase !== "longBreak";
+  if (prev.phase === "idle" || longBreakEnded) return newId();
   return stored.cycleId;
 }
 
