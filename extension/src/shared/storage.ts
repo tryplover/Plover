@@ -2,6 +2,8 @@ import { browser } from "wxt/browser";
 import { FREE_PLAN } from "@/features/plan/limits";
 import { IDLE_TIMER } from "@/features/timer/machine";
 import type { TimerConfig } from "@/features/timer/types";
+import { LOCAL_PARSERS, SETTINGS_PARSERS } from "@/shared/local-parsers";
+import { isRecord } from "@/shared/parse";
 import type { LocalState, Settings } from "@/shared/types";
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -72,12 +74,26 @@ export function isStateChange(
   return isSettingsChange(changes, area);
 }
 
+export function parseSettings(raw: unknown): Settings {
+  const stored = isRecord(raw) ? raw : {};
+  const settings = { ...DEFAULT_SETTINGS };
+  for (const key of SETTING_KEYS) assignSetting(settings, key, stored[key]);
+  return settings;
+}
+
+const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[];
+
+function assignSetting<K extends keyof Settings>(
+  settings: Settings,
+  key: K,
+  raw: unknown,
+): void {
+  settings[key] = SETTINGS_PARSERS[key](raw) ?? settings[key];
+}
+
 export async function getSettings(): Promise<Settings> {
   const stored = await browser.storage.sync.get(SETTINGS_KEY);
-  return {
-    ...DEFAULT_SETTINGS,
-    ...(stored[SETTINGS_KEY] as Partial<Settings> | undefined),
-  };
+  return parseSettings(stored[SETTINGS_KEY]);
 }
 
 export async function updateSettings(
@@ -88,21 +104,36 @@ export async function updateSettings(
   return next;
 }
 
+export function parseLocalValue<K extends keyof LocalState>(
+  key: K,
+  raw: unknown,
+): LocalState[K] {
+  const parsed = LOCAL_PARSERS[key](raw);
+  return parsed === undefined ? DEFAULT_LOCAL[key] : parsed;
+}
+
 export async function getLocal<K extends keyof LocalState>(
   key: K,
 ): Promise<LocalState[K]> {
   const stored = await browser.storage.local.get(key);
-  return (stored[key] as LocalState[K] | undefined) ?? DEFAULT_LOCAL[key];
+  return parseLocalValue(key, stored[key]);
+}
+
+const LOCAL_KEYS = Object.keys(DEFAULT_LOCAL) as (keyof LocalState)[];
+
+function assignLocal<K extends keyof LocalState>(
+  state: LocalState,
+  key: K,
+  raw: unknown,
+): void {
+  state[key] = parseLocalValue(key, raw);
 }
 
 export async function loadLocalState(): Promise<LocalState> {
-  const keys = Object.keys(DEFAULT_LOCAL) as (keyof LocalState)[];
-  const stored = (await browser.storage.local.get(keys)) as Partial<LocalState>;
-  const out = { ...DEFAULT_LOCAL } as Record<string, unknown>;
-  for (const key of keys) {
-    if (stored[key] !== undefined) out[key] = stored[key];
-  }
-  return out as unknown as LocalState;
+  const stored = await browser.storage.local.get(LOCAL_KEYS);
+  const state = { ...DEFAULT_LOCAL };
+  for (const key of LOCAL_KEYS) assignLocal(state, key, stored[key]);
+  return state;
 }
 
 export async function setLocal(patch: Partial<LocalState>): Promise<void> {

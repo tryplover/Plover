@@ -7,6 +7,8 @@ import {
   getSettings,
   isSettingsChange,
   isStateChange,
+  loadLocalState,
+  parseSettings,
   setLocal,
   timerConfig,
   updateSettings,
@@ -91,5 +93,84 @@ describe("isStateChange", () => {
     expect(isStateChange({ somethingElse: {} }, "local")).toBe(false);
     expect(isStateChange({ timer: {} }, "sync")).toBe(false);
     expect(isStateChange({ settings: {} }, "local")).toBe(false);
+  });
+});
+
+describe("malformed stored data", () => {
+  it("falls back per setting when a field has the wrong type", async () => {
+    await fakeBrowser.storage.sync.set({
+      settings: {
+        workMinutes: "30",
+        theme: "neon",
+        buddyCorner: "top-left",
+        blocklist: ["a.com", 3],
+        hideEverywhere: true,
+      },
+    });
+    expect(await getSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      buddyCorner: "top-left",
+      blocklist: ["a.com"],
+      hideEverywhere: true,
+    });
+  });
+
+  it("uses defaults when settings are not an object", () => {
+    expect(parseSettings("junk")).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings([1])).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("uses the default for a local key with the wrong shape", async () => {
+    await fakeBrowser.storage.local.set({
+      tasks: "oops",
+      timer: { phase: "sideways" },
+      blockingOn: "yes",
+      activeTaskId: 7,
+    });
+    expect(await getLocal("tasks")).toEqual(DEFAULT_LOCAL.tasks);
+    expect(await getLocal("timer")).toEqual(DEFAULT_LOCAL.timer);
+    expect(await getLocal("blockingOn")).toBe(false);
+    expect(await getLocal("activeTaskId")).toBeNull();
+  });
+
+  it("keeps well-formed tasks and drops malformed ones", async () => {
+    const good = {
+      id: "t1",
+      title: "Write",
+      steps: [{ id: "s", title: "Outline", done: false }],
+      createdAt: 1,
+      doneAt: null,
+    };
+    await fakeBrowser.storage.local.set({
+      tasks: [good, { id: "t2" }, { ...good, id: "t3", steps: "x" }, null],
+    });
+    expect(await getLocal("tasks")).toEqual([good]);
+  });
+
+  it("loadLocalState parses every key and keeps valid values", async () => {
+    await fakeBrowser.storage.local.set({
+      dragHintSeen: true,
+      peeks: { "a.com": 5, "b.com": "x" },
+      plan: { plan: "paid", checkedAt: 4 },
+      needsSignIn: 1,
+    });
+    const state = await loadLocalState();
+    expect(state.dragHintSeen).toBe(true);
+    expect(state.peeks).toEqual({ "a.com": 5 });
+    expect(state.plan).toEqual({
+      plan: "paid",
+      checkedAt: 4,
+      trialEndsAt: null,
+    });
+    expect(state.needsSignIn).toBe(DEFAULT_LOCAL.needsSignIn);
+    expect(state.tasks).toEqual([]);
+  });
+
+  it("rejects a plan with an unknown tier", async () => {
+    await fakeBrowser.storage.local.set({
+      plan: { plan: "enterprise", checkedAt: 1, trialEndsAt: null },
+    });
+    expect(await getLocal("plan")).toEqual(DEFAULT_LOCAL.plan);
   });
 });
