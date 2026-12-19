@@ -48,10 +48,10 @@ test("popup: start, pause, skip, mark done, undo", async ({
   await shot(p, "popup-8-timer-paused");
   await p.getByRole("button", { name: "Resume" }).first().click();
   await p.waitForTimeout(1100);
-  await p.getByRole("button", { name: "Skip" }).click();
+  await p.getByRole("button", { name: "Skip to break" }).click();
   await expect(p.getByText("Short break", { exact: true })).toBeVisible();
   await shot(p, "popup-3-break");
-  await p.getByRole("button", { name: "Skip" }).click();
+  await p.getByRole("button", { name: "Skip break" }).click();
 
   await p.getByRole("button", { name: "Mark task done" }).click();
   await expect(

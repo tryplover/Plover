@@ -84,8 +84,8 @@ export function TaskBreakdown({
     if (steps === null && !busy && !titleMissing()) openSteps();
   }
 
-  function justStart() {
-    if (!busy && !titleMissing()) void start();
+  function justStart(justFive = false) {
+    if (!busy && !titleMissing()) void start(undefined, false, justFive);
   }
 
   function onStepsSubmit(e: FormEvent) {
@@ -151,7 +151,7 @@ export function TaskBreakdown({
     titleRef.current?.focus();
   }
 
-  async function start(endBy?: number, checked = false) {
+  async function start(endBy?: number, checked = false, justFive = false) {
     const text = title.trim();
     if (!text) return;
     if (!checked) {
@@ -171,7 +171,11 @@ export function TaskBreakdown({
       ? await sendCommand({ type: "task/setActive", taskId: task.id })
       : saved;
     const started = active.ok
-      ? await sendCommand({ type: "timer/start", endBy })
+      ? await sendCommand({
+          type: "timer/start",
+          endBy,
+          justFive: justFive || undefined,
+        })
       : active;
     setBusy(false);
     if (!started.ok) setNotice(started.error);
@@ -208,9 +212,21 @@ export function TaskBreakdown({
               type="button"
               className="plover-btn-compact"
               disabled={busy}
-              onClick={justStart}
+              onClick={() => justStart()}
             >
               Start timer
+            </button>
+          </div>
+        )}
+        {steps === null && (
+          <div className="plover-row plover-row-end">
+            <button
+              type="button"
+              className="plover-btn-secondary"
+              disabled={busy}
+              onClick={() => justStart(true)}
+            >
+              Just 5 min
             </button>
           </div>
         )}
