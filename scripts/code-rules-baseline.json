@@ -1,0 +1,23 @@
+{
+  "as-unknown-as": {
+    "extension/src/shared/storage.ts": 1,
+    "extension/src/worker/controller.ts": 1,
+    "extension/tests/e2e/popup-flow.spec.ts": 2,
+    "extension/tests/features/auth/session.test.ts": 1,
+    "extension/tests/features/auth/worker.test.ts": 1,
+    "extension/tests/features/blocking/worker.test.ts": 2,
+    "extension/tests/features/calendar/client.test.ts": 4,
+    "extension/tests/features/focus/worker.test.ts": 2,
+    "extension/tests/features/plan/enforcement.test.ts": 1,
+    "extension/tests/features/site-access/worker.test.ts": 2,
+    "extension/tests/worker/reconcile.test.ts": 1,
+    "extension/tests/worker/state-port.test.ts": 3
+  },
+  "unparsed-json": {},
+  "real-clock-test": {
+    "extension/tests/features/auth/worker.test.ts": 1,
+    "extension/tests/features/focus/worker.test.ts": 1,
+    "extension/tests/features/usage/worker.test.ts": 1,
+    "extension/tests/worker/state-port.test.ts": 1
+  }
+}

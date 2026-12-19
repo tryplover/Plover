@@ -77,7 +77,7 @@ export function TimerControls({
   useEffect(() => {
     if (awaitingStart && focusStart && document.hasFocus())
       pauseRef.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus only when the start prompt appears, not when focusStart changes
   }, [awaitingStart]);
   const progress = awaitingStart ? 0 : phaseProgress(timer, timing, now);
   const seconds = remainingSeconds(timer, now);

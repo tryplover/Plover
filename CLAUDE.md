@@ -29,10 +29,52 @@ context, conventions, and known footguns.
    one-line fixes, doc tweaks) may be made directly. The orchestrating session
    stays focused on design, dispatch, and review.
 4. **Verify before claiming.** Run `pnpm typecheck && pnpm lint && pnpm test`
-   from the repo root and confirm green output before saying anything is done.
+   and `node scripts/check-code-rules.mjs` from the repo root and confirm green
+   output before saying anything is done.
 5. **Use the docs to avoid re-reading code.** This file + `docs/DESIGN.md`
    should be enough to start a session. Open code only when you need a specific
    detail.
+
+## Code quality rules
+
+Imported from the Tern repo (2026-12-19). They apply to every change, by people
+and agents, and every subagent brief says to read the two docs.
+
+- **Follow the code style.** Read [docs/code-style.md](docs/code-style.md)
+  before writing or changing code: names say what things are, functions say
+  what they do and push the how one level down, platform calls stay in named
+  functions, folders group by purpose.
+- **Follow the engineering principles.** Read
+  [docs/engineering-principles.md](docs/engineering-principles.md): delete
+  before you add, parse at the boundary, fix root causes, prove it on the real
+  thing, test behavior not internals.
+- **Add no new lint warnings**, and fix the ones in functions you touch. The
+  style rules (`id-length`, `max-lines-per-function`, `complexity`, ...) are
+  warnings while the existing code is cleaned up.
+- **`scripts/check-code-rules.mjs`** (run by CI) fails on `@ts-ignore`,
+  `@ts-nocheck`, `@ts-expect-error`, `as any`, an `eslint-disable` with no
+  `-- reason`, and on more `as unknown as` casts, unparsed `.json()` casts or
+  real-clock test sleeps per file than `scripts/code-rules-baseline.json`
+  allows (new files get 0). Lower the baseline with
+  `node scripts/check-code-rules.mjs --update-baseline` when you remove some.
+- **Run `pre-pr` before every PR** (`.claude/skills/pre-pr`), drafts included,
+  and before pushing more commits to an open one. Put its short report in the
+  PR or the turn. It ends at an independent review and fixes; the owner merges.
+- **Fix the general case.** Fix a whole class of behaviour, never one site,
+  one domain or one input. Prefer deleting special cases to adding them.
+- **Sensitive areas get an adversarial review** (the `interrogate` skill, run by
+  a separate subagent given the diff, not your conclusions): secrets and auth,
+  the content-script boundary (`CONTENT_SCRIPT_COMMANDS`), manifest permissions
+  and hosts, blocking rules, and plan limits.
+- **Skills to use without being asked** (`.claude/skills/README.md` lists
+  them): `work-playbooks` at the start of a non-trivial task, `typescript-best-practices`
+  when editing TypeScript, `tdd` for a bug with a cheap test, `architect` before
+  non-trivial code, `blast-radius` before merging a change in a shared path,
+  `interrogate` for adversarial reviews, `benchmark-checklist` before reporting a
+  number, `unslop` and `technical-writing` on docs and PR text, `no-comments`
+  (with the `comment-sicko` agent) when cleaning an area, `correct` when the
+  same correction is made twice, and `why` before changing code whose reason
+  isn't obvious.
 
 ## Plan-then-delegate workflow
 
@@ -287,6 +329,9 @@ symptom — grep an error string or symptom and invoke the matching skill:
 | `plover-extension-wxt`   | WXT vitest plugin import path, tsconfig include breaking auto-imports/JSX, `wxt prepare` on first install, no-empty-function in background stub, storage.local access level + state port, fakeBrowser gaps, corepack pnpm timeout |
 | `plover-release`         | Cutting a store release: green-main check, next version, tag push, reading the Release run, store-secret warnings |
 | `plover-ui-styling`     | v8 page styling: links styled as buttons, `<dialog>` default border, ink-filter edge nick |
+
+General-purpose skills ported from Tern (pstack-derived: `pre-pr`, `work-playbooks`,
+`no-comments`, `interrogate`, ...) live beside them; `.claude/skills/README.md` lists them.
 
 **Contract (replaces the old "add a lesson" rule):** when you hit an error,
 surprise, or wrong-first-attempt a future Claude could avoid, add it to the most
