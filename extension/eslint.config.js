@@ -21,14 +21,14 @@ export default tseslint.config(
   },
   {
     rules: {
-      "id-length": ["warn", { min: 2, exceptions: ["_"], properties: "never" }],
-      "id-denylist": ["warn", "err", "obj", "val", "tmp", "arr", "res"],
-      "max-depth": ["warn", 3],
-      "max-nested-callbacks": ["warn", 3],
-      "max-params": ["warn", 4],
-      "max-lines-per-function": ["warn", { max: 40, skipBlankLines: true, skipComments: true }],
-      "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }],
-      complexity: ["warn", 10],
+      "id-length": ["error", { min: 2, exceptions: ["_"], properties: "never" }],
+      "id-denylist": ["error", "err", "obj", "val", "tmp", "arr", "res"],
+      "max-depth": ["error", 3],
+      "max-nested-callbacks": ["error", 3],
+      "max-params": ["error", 4],
+      "max-lines-per-function": ["error", { max: 40, skipBlankLines: true, skipComments: true }],
+      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+      complexity: ["error", 10],
     },
   },
   {
