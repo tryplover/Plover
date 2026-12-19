@@ -27,24 +27,16 @@ function startOrNull(
       framing: placement === "face" ? "face" : "full",
       still: placement === "face" ? true : undefined,
     });
-  } catch {
+  } catch (error) {
+    console.warn("Plover could not start the animated buddy", error);
     return null;
   }
 }
 
-export function Buddy({
-  state,
-  onClick,
-  placement = "stand",
-}: {
-  state: BuddyAnimationState;
-  onClick?: () => void;
-  placement?: BuddyPlacement;
-}) {
+function useBird(placement: BuddyPlacement, mood: BirdMood) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handleRef = useRef<BirdHandle | null>(null);
   const [fallback, setFallback] = useState(false);
-  const mood: BirdMood = placement === "peek" ? "peek" : moodFor(state);
   const moodRef = useRef(mood);
 
   useEffect(() => {
@@ -72,6 +64,21 @@ export function Buddy({
     moodRef.current = mood;
     handleRef.current?.redraw();
   }, [mood]);
+
+  return { canvasRef, handleRef, fallback };
+}
+
+export function Buddy({
+  state,
+  onClick,
+  placement = "stand",
+}: {
+  state: BuddyAnimationState;
+  onClick?: () => void;
+  placement?: BuddyPlacement;
+}) {
+  const mood: BirdMood = placement === "peek" ? "peek" : moodFor(state);
+  const { canvasRef, handleRef, fallback } = useBird(placement, mood);
 
   return (
     <div
