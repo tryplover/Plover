@@ -33,6 +33,7 @@ import { enqueue } from "@/worker/queue";
 const CALENDAR_HEADSUP_ALARM = "calendar-headsup";
 const REFRESH_ALARM = "calendar-refresh";
 const REFRESH_MINUTES = 15;
+const STALE_CALENDAR_MS = 24 * 60 * 60_000;
 
 async function clearConnection(): Promise<void> {
   await browser.alarms.clear(REFRESH_ALARM);
@@ -71,13 +72,13 @@ export async function scheduleHeadsUp(): Promise<void> {
   });
 }
 
-type FetchOutcome = CalendarEvent[] | "disconnect" | "skip";
+type FetchOutcome = CalendarEvent[] | "disconnect" | "skip" | "tokenFailed";
 
 let connectGeneration = 0;
 
 async function fetchEvents(gen: number): Promise<FetchOutcome> {
   let token = await getCalendarToken(false);
-  if (!token) return "disconnect";
+  if (!token) return "tokenFailed";
   try {
     try {
       return await fetchUpcoming(token, Date.now());
@@ -94,6 +95,11 @@ async function fetchEvents(gen: number): Promise<FetchOutcome> {
   }
 }
 
+async function disconnectIfStale(): Promise<void> {
+  const { fetchedAt } = await getLocal("calendar");
+  if (Date.now() - fetchedAt > STALE_CALENDAR_MS) await clearConnection();
+}
+
 async function refreshCalendar(): Promise<void> {
   if (!(await getLocal("calendarConnected"))) return;
   const gen = connectGeneration;
@@ -102,6 +108,7 @@ async function refreshCalendar(): Promise<void> {
     if (gen !== connectGeneration) return;
     if (!(await getLocal("calendarConnected"))) return clearToken();
     if (outcome === "disconnect") return clearConnection();
+    if (outcome === "tokenFailed") return disconnectIfStale();
     if (outcome === "skip") return;
     await setLocal({ calendar: { events: outcome, fetchedAt: Date.now() } });
     await scheduleHeadsUp();
@@ -118,12 +125,18 @@ export async function reconcileCalendar(): Promise<void> {
 
 export function registerCalendarHandlers(): void {
   registerHandler("calendar/connect", async () => {
-    const token = await requestToken(true);
-    if (!token) return { ok: false, error: "Calendar sign-in was cancelled" };
+    const result = await requestToken(true);
+    if (result.kind === "failed")
+      return { ok: false, error: "Calendar sign-in was cancelled" };
+    const { token } = result;
     await enqueue(async () => {
       connectGeneration++;
       await storeToken(token);
-      await setLocal({ calendarConnected: true });
+      const { events } = await getLocal("calendar");
+      await setLocal({
+        calendarConnected: true,
+        calendar: { events, fetchedAt: Date.now() },
+      });
       await browser.alarms.create(REFRESH_ALARM, {
         periodInMinutes: REFRESH_MINUTES,
       });

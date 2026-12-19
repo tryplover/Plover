@@ -17,18 +17,23 @@ export function SiteAccess({
 
   useEffect(() => {
     let live = true;
-    void (async () => {
+    const load = async () => {
       const [tab] = await browser.tabs.query({
         active: true,
         currentWindow: true,
       });
-      const o = originForUrl(tab?.url);
-      if (!o) return;
-      const has = await browser.permissions.contains({ origins: [o] });
+      const tabOrigin = originForUrl(tab?.url);
+      if (!tabOrigin) return;
+      const has = await browser.permissions.contains({
+        origins: [tabOrigin],
+      });
       if (!live) return;
-      setOrigin(o);
+      setOrigin(tabOrigin);
       setGranted(has);
-    })();
+    };
+    load().catch((error: unknown) => {
+      console.error("Plover could not read the site access", error);
+    });
     return () => {
       live = false;
     };
@@ -36,7 +41,12 @@ export function SiteAccess({
 
   const requestSite = () => {
     if (origin)
-      void browser.permissions.request({ origins: [origin] }).then(setGranted);
+      browser.permissions
+        .request({ origins: [origin] })
+        .then(setGranted)
+        .catch((error: unknown) => {
+          console.error("Plover could not request site access", error);
+        });
   };
   const canOfferSite = origin !== null && !granted;
 

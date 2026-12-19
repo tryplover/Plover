@@ -794,6 +794,22 @@ describe("waiting after a break", () => {
     });
   });
 
+  it("a throwing timer-event listener does not skip the others", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const seen: TimerEvent[] = [];
+    onTimerEvent(async () => {
+      throw new Error("listener down");
+    });
+    onTimerEvent(async (e) => void seen.push(e));
+    await dispatch({ type: "timer/start" });
+    expect(seen.map((e) => e.type)).toContain("phase-started");
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining("timer event"),
+      expect.any(Error),
+    );
+    logged.mockRestore();
+  });
+
   it("registerTimerHandlers clears previously registered onTimerEvent listeners", async () => {
     const stale: TimerEvent[] = [];
     const fresh: TimerEvent[] = [];

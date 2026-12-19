@@ -16,6 +16,7 @@ const scripting = {
   unregisterContentScripts: vi.fn(),
 };
 const getAllPermissions = vi.fn();
+let failRuleInstall = false;
 let installed: { id: number; condition: { requestDomains?: string[] } }[] = [];
 
 beforeEach(async () => {
@@ -28,9 +29,11 @@ beforeEach(async () => {
   fb.scripting = scripting;
   fb.permissions = { getAll: getAllPermissions };
   installed = [];
+  failRuleInstall = false;
   fb.declarativeNetRequest = {
     getDynamicRules: async () => installed,
     updateDynamicRules: async (arg: { addRules: typeof installed }) => {
+      if (failRuleInstall) throw new Error("dnr down");
       installed = arg.addRules;
     },
   };
@@ -131,6 +134,27 @@ describe("reconcile", () => {
     ]);
     expect((await fakeBrowser.alarms.get("peek-end"))?.scheduledTime).toBe(
       T0 + 4 * MIN,
+    );
+  });
+
+  it("runs the remaining steps and logs the step name when one throws", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    getAllPermissions.mockResolvedValue({ origins: ["<all_urls>"] });
+    await updateSettings({ blocklist: ["youtube.com"] });
+    await setLocal({ blockingOn: true, peeks: { "youtube.com": T0 - MIN } });
+    failRuleInstall = true;
+    await setLocal({ calendarConnected: true });
+    await fakeBrowser.storage.session.set({
+      googleToken: { accessToken: "tok", expiresAt: T0 + 60 * MIN },
+    });
+
+    await expect(reconcile()).resolves.toBeUndefined();
+
+    expect(scripting.registerContentScripts).toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining("settlePeeks"),
+      expect.any(Error),
     );
   });
 });

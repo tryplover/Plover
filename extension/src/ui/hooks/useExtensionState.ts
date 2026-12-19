@@ -4,6 +4,7 @@ import {
   DEFAULT_LOCAL,
   DEFAULT_SETTINGS,
   getSettings,
+  isStateChange,
   loadLocalState,
 } from "@/shared/storage";
 import type { LocalState, Settings } from "@/shared/types";
@@ -29,18 +30,30 @@ export function useExtensionState(): ExtensionState {
 
     const refresh = () => {
       const seq = ++loadSeq.current;
-      void Promise.all([getSettings(), loadLocalState()]).then(([s, l]) => {
-        if (!alive || seq !== loadSeq.current) return;
-        setSettings(s);
-        setLocalState(l);
-        setReady(true);
-      });
+      Promise.all([getSettings(), loadLocalState()])
+        .then(([loadedSettings, loadedLocal]) => {
+          if (!alive || seq !== loadSeq.current) return;
+          setSettings(loadedSettings);
+          setLocalState(loadedLocal);
+        })
+        .catch((error: unknown) => {
+          console.error("Plover could not read its state", error);
+        })
+        .finally(() => {
+          if (alive && seq === loadSeq.current) setReady(true);
+        });
+    };
+    const refreshOnChange = (
+      changes: Record<string, unknown>,
+      area: string,
+    ) => {
+      if (isStateChange(changes, area)) refresh();
     };
     refresh();
-    browser.storage.onChanged.addListener(refresh);
+    browser.storage.onChanged.addListener(refreshOnChange);
     return () => {
       alive = false;
-      browser.storage.onChanged.removeListener(refresh);
+      browser.storage.onChanged.removeListener(refreshOnChange);
       clearInterval(id);
     };
   }, []);
