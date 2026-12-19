@@ -587,6 +587,7 @@ The extension side shipped (§4.9). Still pending: the plover-website `/reset-pa
 - 2026-12-17: the timer's Skip is named "Skip to break" in a work block and "Skip break" in a break (#568; §4.3, §5.2).
 - 2026-12-17: **Just 5 min** buttons, the "Keep going?" offer card and buddy bubble ship; §9.8 moves into §4.5.
 - 2026-12-17: Settings steppers are spinbuttons: value and unit announced, Home/End, one Tab stop per row (#586; §4.11).
+- 2026-12-19: History shows a command's error inline and says "Moved back to Your tasks." or "Deleted … Undo" only after the worker accepts the command (§4.13).
 
 ### Stopwatch preview
 
