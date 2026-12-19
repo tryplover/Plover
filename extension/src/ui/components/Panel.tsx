@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { clampWorkMinutes } from "@/features/plan/limits";
-import type { LocalState, Settings } from "@/shared/types";
+import type { CalendarEvent, LocalState, Settings } from "@/shared/types";
 import { BlockingView } from "@/ui/components/BlockingView";
 import { InkFilter } from "@/ui/components/InkFilter";
 import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
@@ -18,7 +18,7 @@ import { floorPath } from "@/ui/components/Room";
 import { Toast } from "@/ui/components/Toast";
 import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 import { usePanelToast } from "@/ui/components/usePanelToast";
-import { useCommand } from "@/ui/hooks/useCommand";
+import { usePanelCommand } from "@/ui/components/usePanelCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { proPreview } from "@/shared/preview";
 import "./Panel.css";
@@ -34,6 +34,7 @@ function usePanelArrival(
   idle: boolean,
   awaitingStart: boolean,
   setView: (view: PanelView) => void,
+  onLeave: () => void,
 ) {
   const arrivalKey = `${idle}:${awaitingStart}`;
   const [prevArrival, setPrevArrival] = useState(arrivalKey);
@@ -49,6 +50,7 @@ function usePanelArrival(
     setJustStarted(prevIdle === true && !idle);
   }
   function select(next: PanelView) {
+    onLeave();
     setArrived(false);
     setView(next);
   }
@@ -201,47 +203,54 @@ function PanelFrame(props: {
   );
 }
 
-function buildContext(
+function usePanelContext(
   { surface, local, settings, now }: PanelReadyProps,
-  rest: Pick<PanelContext, "facts" | "run" | "announcer">,
-): PanelContext {
-  return {
+  activeView: PanelView,
+  panelRef: RefObject<HTMLDivElement | null>,
+) {
+  const announcer = usePanelAnnouncer(local, activeView, panelRef);
+  const { run, error, clearError } = usePanelCommand(activeView);
+  const [focusConflict, setFocusConflict] = useState<CalendarEvent | null>(
+    null,
+  );
+  const ctx: PanelContext = {
     surface,
     local,
     settings,
     now,
     workMinutes: clampWorkMinutes(local.plan.plan, settings.workMinutes),
-    ...rest,
+    facts: derivePanelFacts(local, now),
+    run,
+    announcer,
+    focusConflict,
+    setFocusConflict,
   };
+  return { ctx, error, clearError };
 }
 
 function PanelReady(props: PanelReadyProps) {
-  const { surface, local, now } = props;
+  const { surface, local } = props;
   const [view, setView] = useState<PanelView>("now");
   const panelRef = useRef<HTMLDivElement>(null);
   const activeView: PanelView = surface === "popup" ? view : "now";
-  const announcer = usePanelAnnouncer(local, activeView, panelRef);
-  const { run, error } = useCommand();
-  const facts = derivePanelFacts(local, now);
-  const toast = usePanelToast({
-    surface,
-    idle: facts.idle,
+  const { ctx, error, clearError } = usePanelContext(
+    props,
     activeView,
-    run,
-    announcer,
+    panelRef,
+  );
+  const { facts } = ctx;
+  const toast = usePanelToast({
+    ...ctx,
+    activeView,
+    idle: facts.idle,
     setView,
   });
   const nowUi = useNowUiState();
-  const arrival = usePanelArrival(
-    facts.idle,
-    local.transient.awaitingStart,
-    setView,
-  );
-  const ctx = buildContext(props, { facts, run, announcer });
+  const awaiting = local.transient.awaitingStart;
+  const arrival = usePanelArrival(facts.idle, awaiting, setView, clearError);
+  const onView = arrival.select;
   return (
-    <PanelFrame
-      {...{ ctx, activeView, panelRef, toast, error, onView: arrival.select }}
-    >
+    <PanelFrame {...{ ctx, activeView, panelRef, toast, error, onView }}>
       <PanelContent
         view={activeView}
         ctx={ctx}

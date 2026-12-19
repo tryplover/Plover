@@ -133,7 +133,7 @@ function ReauthBanner({ ui }: { ui: NowUiState }) {
 }
 
 function IdleBody({ ctx }: { ctx: PanelContext }) {
-  const { surface, local, settings, now, workMinutes, run, facts } = ctx;
+  const { surface, local, now, workMinutes, facts } = ctx;
   return (
     <div className="plover-idle" hidden={facts.signedOutIdle}>
       <TaskBreakdown
@@ -142,7 +142,7 @@ function IdleBody({ ctx }: { ctx: PanelContext }) {
         now={now}
         autoFocus={surface === "popup" && !facts.signedOutIdle}
       />
-      <FocusSwitch {...{ surface, local, settings, now, workMinutes, run }} />
+      <FocusSwitch ctx={ctx} />
       <CalendarHint
         connected={local.calendarConnected}
         dismissed={local.calendarHintDismissed}
@@ -152,7 +152,7 @@ function IdleBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function WatchBody({ ctx }: { ctx: PanelContext }) {
-  const { surface, local, settings, now, workMinutes, run } = ctx;
+  const { local, now } = ctx;
   return (
     <>
       <StopwatchControls
@@ -160,15 +160,13 @@ function WatchBody({ ctx }: { ctx: PanelContext }) {
         watch={local.stopwatch}
         now={now}
       />
-      {local.stopwatch && !local.needsSignIn && (
-        <FocusSwitch {...{ surface, local, settings, now, workMinutes, run }} />
-      )}
+      {local.stopwatch && !local.needsSignIn && <FocusSwitch ctx={ctx} />}
     </>
   );
 }
 
 function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
-  const { surface, local, settings, now, workMinutes, run, facts } = ctx;
+  const { surface, local, now, facts } = ctx;
   const { activeTask, asking } = facts;
   const card = <TaskCard ctx={ctx} />;
   const checkInPending = local.transient.checkInPending;
@@ -189,9 +187,7 @@ function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
         buddy={<Buddy state={facts.buddy} placement="peek" />}
       />
       {!asking && card}
-      {!(surface === "popup" && asking) && (
-        <FocusSwitch {...{ surface, local, settings, now, workMinutes, run }} />
-      )}
+      {!(surface === "popup" && asking) && <FocusSwitch ctx={ctx} />}
     </>
   );
 }

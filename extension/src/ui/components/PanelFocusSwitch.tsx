@@ -1,19 +1,8 @@
-import { useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
-import type { Command } from "@/shared/messages";
-import type { CalendarEvent, LocalState, Settings } from "@/shared/types";
+import type { LocalState } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
-import type { PanelSurface } from "@/ui/components/panel-layout";
+import type { PanelContext } from "@/ui/components/panel-layout";
 import { ToggleRow } from "@/ui/components/ToggleRow";
-
-interface FocusSwitchProps {
-  surface: PanelSurface;
-  local: LocalState;
-  settings: Settings;
-  now: number;
-  workMinutes: number;
-  run: (command: Command) => Promise<boolean>;
-}
 
 function focusDescription(local: LocalState, idle: boolean) {
   return idle && !local.focus.on && !local.stopwatch
@@ -21,9 +10,8 @@ function focusDescription(local: LocalState, idle: boolean) {
     : undefined;
 }
 
-function useFocusToggle(props: FocusSwitchProps) {
-  const { local, now, workMinutes, run } = props;
-  const [conflict, setConflict] = useState<CalendarEvent | null>(null);
+function useFocusToggle(ctx: PanelContext) {
+  const { local, now, workMinutes, run, focusConflict, setFocusConflict } = ctx;
 
   function toggle() {
     const idle = local.timer.phase === "idle";
@@ -34,25 +22,25 @@ function useFocusToggle(props: FocusSwitchProps) {
         now + workMinutes * 60_000,
       );
       if (clash) {
-        setConflict(clash);
+        setFocusConflict(clash);
         return;
       }
     }
-    setConflict(null);
+    setFocusConflict(null);
     void run({ type: "focus/set", on: !local.focus.on });
   }
 
   function start(endBy?: number) {
-    setConflict(null);
+    setFocusConflict(null);
     void run({ type: "focus/set", on: true, endBy });
   }
 
-  return { conflict, toggle, start };
+  return { conflict: focusConflict, toggle, start };
 }
 
-export function FocusSwitch(props: FocusSwitchProps) {
-  const { surface, local, settings, now, run } = props;
-  const { conflict, toggle, start } = useFocusToggle(props);
+export function FocusSwitch({ ctx }: { ctx: PanelContext }) {
+  const { surface, local, settings, now, run } = ctx;
+  const { conflict, toggle, start } = useFocusToggle(ctx);
   const idle = local.timer.phase === "idle";
 
   const showBlockNow =

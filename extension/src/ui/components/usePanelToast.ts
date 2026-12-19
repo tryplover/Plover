@@ -50,8 +50,8 @@ export function usePanelToast(deps: ToastDeps) {
   }
 
   async function undo(action: UndoAction) {
-    setToast(null);
     if (!(await run(undoCommand(action)))) return;
+    setToast(null);
     const message = `Restored “${action.task.title}”.`;
     if (surface === "popup") {
       setView("tasks");
