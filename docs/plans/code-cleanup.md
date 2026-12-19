@@ -74,16 +74,16 @@ Each item is one PR on top of the previous. Behaviour stays the same unless the 
   and the chest-marks block; un-export same-file-only exports (`ui.md` §3, `features-platform.md` D2–D5, D7,
   `features-core.md` dead-code list, `worker-shared.md` dead code), skipping the open-PR files. Keep
   `free-window.ts` (owner decision below).
-- [ ] **A2. Fix error isolation and the calendar disconnect** (findings 1, 2, 3). Failing test first for each.
+- [x] **A2. Fix error isolation and the calendar disconnect** (findings 1, 2, 3). Failing test first for each.
   `requestToken` tells "needs the user" from "failed"; failure skips the refresh instead of disconnecting. Each
   reconcile step, alarm handler and timer-event listener runs in its own try/catch and logs. `useExtensionState`
   and `SiteAccess` catch and filter `onChanged` by area.
-- [ ] **A3. Test hygiene.** A shared `tests/support/` module (`T0`, a typed `fakeBrowser` stub, task and session
+- [x] **A3. Test hygiene.** A shared `tests/support/` module (`T0`, a typed `fakeBrowser` stub, task and session
   builders); replace the real-clock sleeps and the `as unknown as` casts in test files outside the open-PR list;
   lower `scripts/code-rules-baseline.json`.
-- [ ] **A4. Naming sweep, source.** Fix `id-length` and `id-denylist` warnings in `src/` files outside the open-PR
+- [x] **A4. Naming sweep, source.** Fix `id-length` and `id-denylist` warnings in `src/` files outside the open-PR
   list (`catch (error)`, `tasks.map((task) => ...)`). Pure renames.
-- [ ] **A5. Naming sweep, tests.** The same for `tests/` outside the open-PR list, plus option objects for the four
+- [x] **A5. Naming sweep, tests.** The same for `tests/` outside the open-PR list, plus option objects for the four
   `max-params` test helpers.
 
 ## Stage B: after #760–#767 land
@@ -97,7 +97,11 @@ Each item is one PR on top of the previous. Behaviour stays the same unless the 
 - [ ] B5. Move `formatClock` to `features/timer/`; one shared `NumberStepper`, `ToggleRow`, `Segmented` reuse.
 - [ ] B6. Parse at the boundary: storage reads, port snapshots, Supabase and Google responses (remove the `as`
   casts; lower the baseline).
-- [ ] B7. Naming sweep over the remaining files.
+- [ ] B7. Naming sweep over the remaining files (115 `id-length`/`id-denylist` warnings left, all in the open-PR files),
+  and the sleeps and casts left in `auth/worker.test.ts` and `state-port.test.ts`.
+- [ ] B8. Deflake `popup-no-scroll.spec.ts` "tasks view scrolls its list inside the card": it failed once on a
+  docs-only change (#769) and passed on re-run, so it races layout. Wait for the list to settle before asserting.
+- [ ] B9. Delete this plan and `code-audit/` once Stage B is done.
 
 ## Owner decisions
 
