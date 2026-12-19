@@ -43,13 +43,12 @@ function dataOf(result: CommandResult): Record<string, unknown> {
     : {};
 }
 
-export function eventForCommand(
+type UsageDraft = { event: string; props: UsageProps } | null;
+
+function authEvent(
   cmd: Command,
-  result: CommandResult,
-  blocklistLength = 0,
-): { event: string; props: UsageProps } | null {
-  if (!result.ok) return null;
-  const data = dataOf(result);
+  data: Record<string, unknown>,
+): UsageDraft | undefined {
   switch (cmd.type) {
     case "auth/google":
       return { event: "signed_in", props: { method: "google" } };
@@ -62,6 +61,16 @@ export function eventForCommand(
         event: "signed_up",
         props: { confirmEmail: data["confirmEmail"] === true },
       };
+    default:
+      return undefined;
+  }
+}
+
+function taskAndTimerEvent(
+  cmd: Command,
+  data: Record<string, unknown>,
+): UsageDraft | undefined {
+  switch (cmd.type) {
     case "task/save":
       if (data["created"] !== true) return null;
       return { event: "task_created", props: { steps: cmd.task.steps.length } };
@@ -83,6 +92,16 @@ export function eventForCommand(
         event: "checkin_answered",
         props: { picked: cmd.stepId !== null },
       };
+    default:
+      return undefined;
+  }
+}
+
+function focusBlockingCalendarEvent(
+  cmd: Command,
+  blocklistLength: number,
+): UsageDraft | undefined {
+  switch (cmd.type) {
     case "focus/set":
       return { event: "focus_set", props: { on: cmd.on } };
     case "blocking/set":
@@ -97,8 +116,23 @@ export function eventForCommand(
     case "calendar/disconnect":
       return { event: "calendar_disconnected", props: {} };
     default:
-      return null;
+      return undefined;
   }
+}
+
+export function eventForCommand(
+  cmd: Command,
+  result: CommandResult,
+  blocklistLength = 0,
+): { event: string; props: UsageProps } | null {
+  if (!result.ok) return null;
+  const data = dataOf(result);
+  return (
+    authEvent(cmd, data) ??
+    taskAndTimerEvent(cmd, data) ??
+    focusBlockingCalendarEvent(cmd, blocklistLength) ??
+    null
+  );
 }
 
 export function shouldRecordOpen(

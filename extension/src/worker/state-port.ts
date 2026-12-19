@@ -17,7 +17,13 @@ async function readInsights(page: number) {
     getLocal("sessions"),
     getLocal("tasks"),
   ]);
-  return insights(plan.plan, sessions, tasks, Date.now(), page);
+  return insights({
+    plan: plan.plan,
+    sessions,
+    tasks,
+    now: Date.now(),
+    page,
+  });
 }
 
 async function snapshotAt(
