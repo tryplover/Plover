@@ -33,6 +33,13 @@ jobs:
       - name: Install Chromium
         run: pnpm --filter ./extension exec playwright install --with-deps chromium
 
+      - name: Check the Insights preview
+        env:
+          WXT_PRO_PREVIEW: "true"
+        run: |
+          pnpm build
+          pnpm --filter ./extension exec playwright test insights.spec.ts --reporter=github
+
       - name: Build
         run: pnpm build
 
