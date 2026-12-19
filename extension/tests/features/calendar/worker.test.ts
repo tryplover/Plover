@@ -83,11 +83,11 @@ describe("calendar/connect", () => {
       interactive: boolean;
     };
     expect(call.interactive).toBe(true);
-    const u = new URL(call.url);
-    expect(u.origin + u.pathname).toBe(
+    const parsedUrl = new URL(call.url);
+    expect(parsedUrl.origin + parsedUrl.pathname).toBe(
       "https://accounts.google.com/o/oauth2/v2/auth",
     );
-    expect(Object.fromEntries(u.searchParams)).toEqual({
+    expect(Object.fromEntries(parsedUrl.searchParams)).toEqual({
       client_id: "cid",
       response_type: "token",
       redirect_uri: REDIRECT,
@@ -121,8 +121,8 @@ describe("calendar/connect", () => {
   it("does not hold the queue while the interactive flow is open", async () => {
     let finish: (v: string) => void = () => undefined;
     launchWebAuthFlow.mockReturnValue(
-      new Promise<string>((r) => {
-        finish = r;
+      new Promise<string>((resolve) => {
+        finish = resolve;
       }),
     );
     const connecting = dispatch({ type: "calendar/connect" });
@@ -228,8 +228,8 @@ describe("calendar-refresh", () => {
     await connected();
     let finish: (r: Response) => void = () => undefined;
     fetchMock.mockReturnValue(
-      new Promise<Response>((r) => {
-        finish = r;
+      new Promise<Response>((resolve) => {
+        finish = resolve;
       }),
     );
     const refreshing = fireAlarm("calendar-refresh");
@@ -255,8 +255,8 @@ describe("calendar-refresh", () => {
     await connected();
     let finishStale: (r: Response) => void = () => undefined;
     fetchMock.mockReturnValueOnce(
-      new Promise<Response>((r) => {
-        finishStale = r;
+      new Promise<Response>((resolve) => {
+        finishStale = resolve;
       }),
     );
 
@@ -354,9 +354,9 @@ describe("heads-up", () => {
 
     vi.setSystemTime(T0 + 15 * MIN);
     await fireAlarm("calendar-headsup");
-    const t = await getLocal("transient");
-    expect(t.nudgeText).toBe("Stand-up starts in 5 min");
-    expect(t.nudgeUntil).toBe(T0 + 16 * MIN);
+    const transient = await getLocal("transient");
+    expect(transient.nudgeText).toBe("Stand-up starts in 5 min");
+    expect(transient.nudgeUntil).toBe(T0 + 16 * MIN);
   });
 
   it("shows time remaining when the five-minute alert fires three minutes late", async () => {
@@ -569,9 +569,9 @@ describe("meeting-aware work blocks", () => {
     const tasks = await getLocal("tasks");
     expect(tasks[0]?.parked).toBeTruthy();
     expect(await getLocal("activeTaskId")).toBeNull();
-    const t = await getLocal("transient");
-    expect(t.checkInPending).toBe(true);
-    expect(t.nudgeText).toBe("Stand-up is next. Saved for later.");
+    const transient = await getLocal("transient");
+    expect(transient.checkInPending).toBe(true);
+    expect(transient.nudgeText).toBe("Stand-up is next. Saved for later.");
     expect(
       Object.keys(fakeBrowser.notifications.getAllCreateOptions()),
     ).toContain("checkin");

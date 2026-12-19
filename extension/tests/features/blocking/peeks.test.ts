@@ -15,8 +15,8 @@ describe("isPeekMinutes", () => {
   });
 
   it("rejects anything else", () => {
-    for (const n of [0, 16, -1, 2.5, NaN, Infinity, "5", null, undefined])
-      expect(isPeekMinutes(n)).toBe(false);
+    for (const minutes of [0, 16, -1, 2.5, NaN, Infinity, "5", null, undefined])
+      expect(isPeekMinutes(minutes)).toBe(false);
   });
 });
 

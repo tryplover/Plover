@@ -27,7 +27,7 @@ let installed: InstalledRule[] = [];
 const updateDynamicRules = vi.fn(
   async (arg: { removeRuleIds: number[]; addRules: InstalledRule[] }) => {
     installed = [
-      ...installed.filter((r) => !arg.removeRuleIds.includes(r.id)),
+      ...installed.filter((rule) => !arg.removeRuleIds.includes(rule.id)),
       ...arg.addRules,
     ];
   },
@@ -79,8 +79,8 @@ describe("focus mode", () => {
       { id: 8, url: "https://example.com/" },
       { id: 9 },
     ]);
-    const res = await dispatch({ type: "focus/set", on: true });
-    expect(res.ok).toBe(true);
+    const response = await dispatch({ type: "focus/set", on: true });
+    expect(response.ok).toBe(true);
     expect((await getLocal("timer")).phase).toBe("work");
     expect(await getLocal("blockingOn")).toBe(true);
     expect((await getLocal("focus")).on).toBe(true);
@@ -134,8 +134,8 @@ describe("focus mode", () => {
       expect(timer.phaseEndsAt).toBe(T0 + 7 * MIN);
       expect(timer.blocksCompleted).toBe(2);
       const tasks = await getLocal("tasks");
-      expect(tasks.find((t) => t.id === "recent")?.parked).toBeNull();
-      expect(tasks.find((t) => t.id === "old")?.parked).not.toBeNull();
+      expect(tasks.find((task) => task.id === "recent")?.parked).toBeNull();
+      expect(tasks.find((task) => task.id === "old")?.parked).not.toBeNull();
       expect((await getLocal("focus")).on).toBe(true);
     });
 
@@ -251,8 +251,8 @@ describe("focus mode", () => {
   it("a refused gated command mid-focus leaves focus and blocking on", async () => {
     await dispatch({ type: "focus/set", on: true });
     auth.signedIn = false;
-    const res = await dispatch({ type: "timer/start" });
-    expect(res.ok).toBe(false);
+    const response = await dispatch({ type: "timer/start" });
+    expect(response.ok).toBe(false);
     expect(await getLocal("needsSignIn")).toBe(true);
     expect(await getLocal("blockingOn")).toBe(true);
     expect((await getLocal("focus")).on).toBe(true);
@@ -369,10 +369,9 @@ describe("manual blocking", () => {
     getAll.mockResolvedValue({ origins: [] });
     await dispatch({ type: "blocking/set", on: true });
     expect(installed).toHaveLength(2);
-    expect(installed.map((r) => (r as { action?: unknown }).action)).toEqual([
-      { type: "block" },
-      { type: "block" },
-    ]);
+    expect(
+      installed.map((rule) => (rule as { action?: unknown }).action),
+    ).toEqual([{ type: "block" }, { type: "block" }]);
   });
 
   it("does not touch rules on settings change when blocking is off", async () => {

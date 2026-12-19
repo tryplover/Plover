@@ -33,9 +33,9 @@ describe("makeNonce", () => {
   });
 
   it("is different on every call", async () => {
-    const a = await makeNonce();
-    const b = await makeNonce();
-    expect(a.raw).not.toBe(b.raw);
+    const first = await makeNonce();
+    const second = await makeNonce();
+    expect(first.raw).not.toBe(second.raw);
   });
 });
 

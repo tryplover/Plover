@@ -93,9 +93,9 @@ describe("timer commands", () => {
     await seedOpenTask();
     const tasks = await getLocal("tasks");
     await setLocal({
-      tasks: tasks.map((t) => ({
-        ...t,
-        steps: t.steps.map((st) => ({ ...st, done: true })),
+      tasks: tasks.map((task) => ({
+        ...task,
+        steps: task.steps.map((st) => ({ ...st, done: true })),
       })),
     });
     await dispatch({ type: "timer/start" });
@@ -106,7 +106,7 @@ describe("timer commands", () => {
 
   it("alarm after the end moves to a short break, flags check-in and records a session", async () => {
     const events: TimerEvent[] = [];
-    onTimerEvent(async (e) => void events.push(e));
+    onTimerEvent(async (event) => void events.push(event));
     await seedOpenTask();
     await dispatch({ type: "timer/start" });
     vi.setSystemTime(T0 + 25 * MIN + 1000);
@@ -124,7 +124,7 @@ describe("timer commands", () => {
       startedAt: T0,
       endedAt: T0 + 25 * MIN,
     });
-    expect(events.map((e) => e.type)).toContain("work-block-completed");
+    expect(events.map((event) => event.type)).toContain("work-block-completed");
     expect((await fakeBrowser.alarms.get("timer-phase"))?.scheduledTime).toBe(
       timer.phaseEndsAt,
     );
@@ -387,8 +387,9 @@ describe("check-in notification", () => {
 
   it("is not created when a block with no open step ends", async () => {
     let active = true;
-    onTimerEvent(async (e) => {
-      if (active && e.type === "work-block-completed") await notifyCheckIn();
+    onTimerEvent(async (event) => {
+      if (active && event.type === "work-block-completed")
+        await notifyCheckIn();
     });
     try {
       const create = vi.spyOn(fakeBrowser.notifications, "create");
@@ -728,7 +729,9 @@ describe("waiting after a break", () => {
     vi.setSystemTime(timer.phaseEndsAt);
     await fireAlarm("timer-phase");
     const sessions = await getLocal("sessions");
-    expect(sessions.map((x) => [x.phase, x.completed])).toEqual([
+    expect(
+      sessions.map((session) => [session.phase, session.completed]),
+    ).toEqual([
       ["work", true],
       ["shortBreak", true],
       ["work", true],
@@ -750,7 +753,10 @@ describe("waiting after a break", () => {
     vi.setSystemTime(T0 + 300 * MIN);
     await dispatch({ type: "timer/stop" });
     const sessions = await getLocal("sessions");
-    expect(sessions.map((x) => x.phase)).toEqual(["work", "shortBreak"]);
+    expect(sessions.map((session) => session.phase)).toEqual([
+      "work",
+      "shortBreak",
+    ]);
     expect((await getLocal("transient")).awaitingStart).toBe(false);
     expect((await getLocal("timer")).phase).toBe("idle");
   });
@@ -760,10 +766,9 @@ describe("waiting after a break", () => {
     await fireAlarm("timer-phase");
     await dispatch({ type: "timer/skip" });
     expect((await getLocal("transient")).awaitingStart).toBe(false);
-    expect((await getLocal("sessions")).map((x) => x.phase)).toEqual([
-      "work",
-      "shortBreak",
-    ]);
+    expect(
+      (await getLocal("sessions")).map((session) => session.phase),
+    ).toEqual(["work", "shortBreak"]);
   });
 
   it("a worker waking 3 days after the break ended adds no work session", async () => {
@@ -771,7 +776,9 @@ describe("waiting after a break", () => {
     vi.setSystemTime(T0 + 3 * 24 * 60 * MIN);
     await reconcileTimer();
     const sessions = await getLocal("sessions");
-    expect(sessions.filter((x) => x.phase === "work")).toHaveLength(1);
+    expect(sessions.filter((session) => session.phase === "work")).toHaveLength(
+      1,
+    );
     expect((await getLocal("timer")).pausedAt).toBe(T0 + 3 * 24 * 60 * MIN);
     expect((await getLocal("transient")).awaitingStart).toBe(true);
   });
@@ -786,7 +793,9 @@ describe("waiting after a break", () => {
     await reconcileTimer();
     await reconcileTimer();
     const sessions = await getLocal("sessions");
-    expect(sessions.filter((x) => x.phase === "work")).toHaveLength(1);
+    expect(sessions.filter((session) => session.phase === "work")).toHaveLength(
+      1,
+    );
     expect(await getLocal("timer")).toMatchObject({
       phase: "work",
       pausedAt: null,
@@ -795,14 +804,16 @@ describe("waiting after a break", () => {
   });
 
   it("a throwing timer-event listener does not skip the others", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const logged = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const seen: TimerEvent[] = [];
     onTimerEvent(async () => {
       throw new Error("listener down");
     });
-    onTimerEvent(async (e) => void seen.push(e));
+    onTimerEvent(async (event) => void seen.push(event));
     await dispatch({ type: "timer/start" });
-    expect(seen.map((e) => e.type)).toContain("phase-started");
+    expect(seen.map((event) => event.type)).toContain("phase-started");
     expect(logged).toHaveBeenCalledWith(
       expect.stringContaining("timer event"),
       expect.any(Error),
@@ -813,9 +824,9 @@ describe("waiting after a break", () => {
   it("registerTimerHandlers clears previously registered onTimerEvent listeners", async () => {
     const stale: TimerEvent[] = [];
     const fresh: TimerEvent[] = [];
-    onTimerEvent(async (e) => void stale.push(e));
+    onTimerEvent(async (event) => void stale.push(event));
     registerTimerHandlers();
-    onTimerEvent(async (e) => void fresh.push(e));
+    onTimerEvent(async (event) => void fresh.push(event));
 
     await dispatch({ type: "timer/start" });
     vi.setSystemTime(T0 + 25 * MIN + 1000);

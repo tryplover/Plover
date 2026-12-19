@@ -7,13 +7,13 @@ import {
 
 describe("nextReconnect", () => {
   it("backs off exponentially and caps", () => {
-    let d = INITIAL_DELAY_MS;
-    const seen = [d];
-    for (let i = 0; i < 10; i++) {
-      const r = nextReconnect(d, true);
-      if (!r) throw new Error("should retry");
-      d = r.delayMs;
-      seen.push(d);
+    let delayMs = INITIAL_DELAY_MS;
+    const seen = [delayMs];
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const retry = nextReconnect(delayMs, true);
+      if (!retry) throw new Error("should retry");
+      delayMs = retry.delayMs;
+      seen.push(delayMs);
     }
     expect(seen.slice(0, 4)).toEqual([500, 1000, 2000, 4000]);
     expect(Math.max(...seen)).toBe(MAX_DELAY_MS);

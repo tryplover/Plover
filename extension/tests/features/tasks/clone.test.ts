@@ -17,8 +17,8 @@ const task: Task = {
 
 describe("cloneTask", () => {
   it("copies title and steps with fresh ids, unticked", () => {
-    let n = 0;
-    const copy = cloneTask(task, "t2", () => `s${++n}`, 100);
+    let name = 0;
+    const copy = cloneTask(task, "t2", () => `s${++name}`, 100);
     expect(copy.title).toBe("Write report");
     expect(copy.steps).toEqual([
       { id: "s1", title: "Outline", done: false },

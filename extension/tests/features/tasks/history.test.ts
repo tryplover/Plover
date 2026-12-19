@@ -85,9 +85,10 @@ describe("formatDuration", () => {
 
 describe("lastWorkedLabel", () => {
   const now = new Date(2026, 10, 8, 12).getTime();
-  const at = (d: number, h = 9) => new Date(2026, 10, 8 - d, h).getTime();
-  const short = (ms: number, o: Intl.DateTimeFormatOptions) =>
-    new Date(ms).toLocaleDateString(undefined, o);
+  const at = (daysAgo: number, hour = 9) =>
+    new Date(2026, 10, 8 - daysAgo, hour).getTime();
+  const short = (ms: number, options: Intl.DateTimeFormatOptions) =>
+    new Date(ms).toLocaleDateString(undefined, options);
 
   it("says today and yesterday by calendar day", () => {
     expect(lastWorkedLabel(at(0, 0), now)).toBe("today");
@@ -116,19 +117,23 @@ describe("lastWorkedLabel", () => {
 
 describe("groupDoneByDay", () => {
   const now = new Date(2026, 10, 8, 0, 30).getTime();
-  const at = (y: number, m: number, d: number, h: number, min = 0) =>
-    new Date(y, m, d, h, min).getTime();
+  const at = (
+    year: number,
+    month: number,
+    day: number,
+    { hour, minute = 0 }: { hour: number; minute?: number },
+  ) => new Date(year, month, day, hour, minute).getTime();
 
   it("groups by local day across midnight, newest first", () => {
     const tasks = [
-      task("yesterdayLate", at(2026, 10, 7, 23, 59)),
-      task("todayEarly", at(2026, 10, 8, 0, 1)),
-      task("yesterdayMorning", at(2026, 10, 7, 9)),
+      task("yesterdayLate", at(2026, 10, 7, { hour: 23, minute: 59 })),
+      task("todayEarly", at(2026, 10, 8, { hour: 0, minute: 1 })),
+      task("yesterdayMorning", at(2026, 10, 7, { hour: 9 })),
       task("open", null),
-      task("older", at(2026, 10, 5, 12)),
+      task("older", at(2026, 10, 5, { hour: 12 })),
     ];
     const groups = groupDoneByDay(tasks, now);
-    expect(groups.map((g) => g.label)).toEqual([
+    expect(groups.map((group) => group.label)).toEqual([
       "Today",
       "Yesterday",
       new Date(2026, 10, 5).toLocaleDateString(undefined, {
@@ -137,7 +142,7 @@ describe("groupDoneByDay", () => {
         day: "numeric",
       }),
     ]);
-    expect(groups.map((g) => g.tasks.map((t) => t.id))).toEqual([
+    expect(groups.map((group) => group.tasks.map((task) => task.id))).toEqual([
       ["todayEarly"],
       ["yesterdayLate", "yesterdayMorning"],
       ["older"],
@@ -145,7 +150,10 @@ describe("groupDoneByDay", () => {
   });
 
   it("adds the year for other years", () => {
-    const groups = groupDoneByDay([task("old", at(2025, 11, 25, 12))], now);
+    const groups = groupDoneByDay(
+      [task("old", at(2025, 11, 25, { hour: 12 }))],
+      now,
+    );
     expect(groups[0]?.label).toBe(
       new Date(2025, 11, 25).toLocaleDateString(undefined, {
         weekday: "short",

@@ -13,15 +13,15 @@ describe("withTimeout", () => {
   it("aborts the signal after the timeout", async () => {
     vi.useFakeTimers();
     let signal: AbortSignal | undefined;
-    const p = withTimeout(1000, (s) => {
-      signal = s;
+    const pending = withTimeout(1000, (abortSignal) => {
+      signal = abortSignal;
       return new Promise<void>((resolve) =>
-        s.addEventListener("abort", () => resolve()),
+        abortSignal.addEventListener("abort", () => resolve()),
       );
     });
     expect(signal?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1000);
-    await p;
+    await pending;
     expect(signal?.aborted).toBe(true);
   });
 

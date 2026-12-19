@@ -22,24 +22,24 @@ describe("freeWindow", () => {
   });
 
   it("returns minutes until the next event within the horizon", () => {
-    const e = ev("a", NOW + 45 * MIN + 30_000, NOW + 2 * HOUR);
-    expect(freeWindow([e], NOW, 3 * HOUR)).toEqual({
-      until: e.start,
+    const event = ev("a", NOW + 45 * MIN + 30_000, NOW + 2 * HOUR);
+    expect(freeWindow([event], NOW, 3 * HOUR)).toEqual({
+      until: event.start,
       minutes: 45,
     });
   });
 
   it("ignores events beyond the horizon", () => {
-    const e = ev("a", NOW + 4 * HOUR, NOW + 5 * HOUR);
-    expect(freeWindow([e], NOW, 3 * HOUR)).toEqual({
+    const event = ev("a", NOW + 4 * HOUR, NOW + 5 * HOUR);
+    expect(freeWindow([event], NOW, 3 * HOUR)).toEqual({
       until: null,
       minutes: 180,
     });
   });
 
   it("counts an event starting exactly at the horizon", () => {
-    const e = ev("a", NOW + 3 * HOUR, NOW + 4 * HOUR);
-    expect(freeWindow([e], NOW, 3 * HOUR).until).toBe(e.start);
+    const event = ev("a", NOW + 3 * HOUR, NOW + 4 * HOUR);
+    expect(freeWindow([event], NOW, 3 * HOUR).until).toBe(event.start);
   });
 
   it("ignores all-day events and past events", () => {
@@ -54,9 +54,9 @@ describe("freeWindow", () => {
   });
 
   it("reports an in-progress event as zero minutes until it ends", () => {
-    const e = ev("now", NOW - 10 * MIN, NOW + 20 * MIN);
-    expect(freeWindow([e], NOW, 3 * HOUR)).toEqual({
-      until: e.end,
+    const event = ev("now", NOW - 10 * MIN, NOW + 20 * MIN);
+    expect(freeWindow([event], NOW, 3 * HOUR)).toEqual({
+      until: event.end,
       minutes: 0,
     });
   });
@@ -64,13 +64,13 @@ describe("freeWindow", () => {
 
 describe("formatUntil", () => {
   it("formats as a local hour and minute", () => {
-    const d = new Date(2026, 9, 26, 11, 0).getTime();
-    expect(formatUntil(d)).toBe(
-      new Date(d).toLocaleTimeString([], {
+    const elevenAm = new Date(2026, 9, 26, 11, 0).getTime();
+    expect(formatUntil(elevenAm)).toBe(
+      new Date(elevenAm).toLocaleTimeString([], {
         hour: "numeric",
         minute: "2-digit",
       }),
     );
-    expect(formatUntil(d)).toMatch(/11/);
+    expect(formatUntil(elevenAm)).toMatch(/11/);
   });
 });

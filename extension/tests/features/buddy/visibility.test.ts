@@ -21,15 +21,17 @@ describe("isBuddyVisible", () => {
   });
 
   it("hides on hidden sites including subdomains", () => {
-    const s = { ...DEFAULT_SETTINGS, hiddenSites: ["figma.com"] };
-    expect(isBuddyVisible("https://www.figma.com/file/1", s)).toBe(false);
-    expect(isBuddyVisible("https://figma.com", s)).toBe(false);
-    expect(isBuddyVisible("https://notfigma.com", s)).toBe(true);
+    const settings = { ...DEFAULT_SETTINGS, hiddenSites: ["figma.com"] };
+    expect(isBuddyVisible("https://www.figma.com/file/1", settings)).toBe(
+      false,
+    );
+    expect(isBuddyVisible("https://figma.com", settings)).toBe(false);
+    expect(isBuddyVisible("https://notfigma.com", settings)).toBe(true);
   });
 
   it("hides everywhere when set", () => {
-    const s = { ...DEFAULT_SETTINGS, hideEverywhere: true };
-    expect(isBuddyVisible("https://example.com", s)).toBe(false);
+    const settings = { ...DEFAULT_SETTINGS, hideEverywhere: true };
+    expect(isBuddyVisible("https://example.com", settings)).toBe(false);
   });
 });
 

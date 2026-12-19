@@ -146,7 +146,7 @@ describe("registerSiteAccess", () => {
     const arg = updateDynamicRules.mock.calls[0]?.[0] as {
       addRules: { action: { type: string } }[];
     };
-    expect(arg.addRules.map((r) => r.action.type)).toEqual(["redirect"]);
+    expect(arg.addRules.map((rule) => rule.action.type)).toEqual(["redirect"]);
   });
 
   it("leaves rules alone and keeps the buddy off a blocklist grant when blocking is off", async () => {
@@ -200,9 +200,9 @@ describe("siteAccess/dismissBanner", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(1_000_000);
     registerSiteAccess();
-    const res = await dispatch({ type: "siteAccess/dismissBanner" });
+    const response = await dispatch({ type: "siteAccess/dismissBanner" });
     vi.useRealTimers();
-    expect(res).toEqual({ ok: true });
+    expect(response).toEqual({ ok: true });
     expect(await getLocal("siteBannerDismissedUntil")).toBe(
       1_000_000 + DISMISS_MS,
     );

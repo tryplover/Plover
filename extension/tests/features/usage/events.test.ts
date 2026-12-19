@@ -191,12 +191,14 @@ describe("shouldRecordOpen", () => {
 describe("outbox", () => {
   it("appends and keeps the newest cap", () => {
     const out = appendToOutbox([ev("a"), ev("b")], [ev("c"), ev("d")], 3);
-    expect(out.map((e) => e.id)).toEqual(["b", "c", "d"]);
+    expect(out.map((event) => event.id)).toEqual(["b", "c", "d"]);
   });
 
   it("removes sent ids", () => {
     expect(
-      removeSent([ev("a"), ev("b"), ev("c")], ["a", "c"]).map((e) => e.id),
+      removeSent([ev("a"), ev("b"), ev("c")], ["a", "c"]).map(
+        (event) => event.id,
+      ),
     ).toEqual(["b"]);
   });
 });

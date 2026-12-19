@@ -81,11 +81,11 @@ describe("parkedFrom", () => {
 
 describe("resumePlan", () => {
   it("resumes from the saved time and cycle", () => {
-    const t = task({
+    const parked = task({
       id: "t1",
       parked: { remainingMs: 18 * MIN, blocksCompleted: 2, parkedAt: NOW },
     });
-    expect(resumePlan(t, config, NOW + MIN)).toEqual({
+    expect(resumePlan(parked, config, NOW + MIN)).toEqual({
       endBy: NOW + MIN + 18 * MIN,
       blocksCompleted: 2,
     });
@@ -117,13 +117,13 @@ describe("sortSavedTasks", () => {
 
   it("lists open tasks by last activity, falling back to creation time", () => {
     const { open } = sortSavedTasks(tasks, "running");
-    expect(open.map((t) => t.id)).toEqual(["old", "recent"]);
+    expect(open.map((candidate) => candidate.id)).toEqual(["old", "recent"]);
   });
 
   it("excludes the active task and done tasks", () => {
     const { open } = sortSavedTasks(tasks, "running");
-    const ids = open.map((t) => t.id);
+    const ids = open.map((candidate) => candidate.id);
     expect(ids).not.toContain("running");
-    expect(open.some((t) => t.doneAt !== null)).toBe(false);
+    expect(open.some((candidate) => candidate.doneAt !== null)).toBe(false);
   });
 });

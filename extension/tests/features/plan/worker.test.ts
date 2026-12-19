@@ -12,8 +12,8 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => {
     const query = {
       select: () => query,
-      eq: (col: string, val: string) => {
-        sb.eq(col, val);
+      eq: (col: string, value: string) => {
+        sb.eq(col, value);
         return query;
       },
       abortSignal: () => query,
@@ -57,7 +57,7 @@ beforeEach(async () => {
   fakeBrowser.reset();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(T0);
-  Object.values(sb).forEach((m) => m.mockReset());
+  Object.values(sb).forEach((mock) => mock.mockReset());
   sb.getSession.mockResolvedValue({
     data: { session: { user: { id: "user-1" } } },
     error: null,
@@ -134,8 +134,8 @@ describe("trial", () => {
 describe("plan/refresh", () => {
   it("stores the fetched plan with checkedAt", async () => {
     profile("paid");
-    const res = await dispatch({ type: "plan/refresh" });
-    expect(res).toEqual({
+    const response = await dispatch({ type: "plan/refresh" });
+    expect(response).toEqual({
       ok: true,
       data: { plan: "paid", checkedAt: T0, trialEndsAt: null },
     });

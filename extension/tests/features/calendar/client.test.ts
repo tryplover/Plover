@@ -19,11 +19,11 @@ describe("fetchUpcoming", () => {
     );
     const events = await fetchUpcoming("tok", T0, fetchImpl);
     const [url, init] = fetchImpl.mock.calls[0] ?? [];
-    const u = new URL(String(url));
-    expect(u.origin + u.pathname).toBe(
+    const parsedUrl = new URL(String(url));
+    expect(parsedUrl.origin + parsedUrl.pathname).toBe(
       "https://www.googleapis.com/calendar/v3/calendars/primary/events",
     );
-    expect(Object.fromEntries(u.searchParams)).toEqual({
+    expect(Object.fromEntries(parsedUrl.searchParams)).toEqual({
       timeMin: "2026-10-26T15:00:00.000Z",
       timeMax: "2026-10-27T15:00:00.000Z",
       singleEvents: "true",

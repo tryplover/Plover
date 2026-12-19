@@ -21,8 +21,8 @@ async function fireAlarm(name: string) {
   );
 }
 
-async function run(t: Task) {
-  await setLocal({ tasks: [t], activeTaskId: t.id });
+async function run(task: Task) {
+  await setLocal({ tasks: [task], activeTaskId: task.id });
   await dispatch({ type: "timer/start" });
   vi.setSystemTime(T0 + 5 * MIN);
 }
@@ -122,9 +122,9 @@ describe("task handlers", () => {
       },
     });
     await dispatch({ type: "checkin/answer", stepId: null });
-    expect((await getLocal("tasks"))[0]?.steps.every((s) => !s.done)).toBe(
-      true,
-    );
+    expect(
+      (await getLocal("tasks"))[0]?.steps.every((step) => !step.done),
+    ).toBe(true);
     expect((await getLocal("transient")).checkInPending).toBe(false);
   });
 
@@ -184,7 +184,7 @@ describe("task handlers", () => {
     });
     await dispatch({ type: "task/resume", taskId: "t2" });
     const tasks = await getLocal("tasks");
-    expect(tasks.find((t) => t.id === "t1")?.parked?.remainingMs).toBe(
+    expect(tasks.find((task) => task.id === "t1")?.parked?.remainingMs).toBe(
       20 * MIN,
     );
     expect(await getLocal("activeTaskId")).toBe("t2");
@@ -227,7 +227,7 @@ describe("task handlers", () => {
       tasks: [task, { ...task, id: "t2", doneAt: T0 }],
     });
     await dispatch({ type: "task/clearDone" });
-    expect((await getLocal("tasks")).map((t) => t.id)).toEqual(["t1"]);
+    expect((await getLocal("tasks")).map((task) => task.id)).toEqual(["t1"]);
   });
 
   it("stats/clear empties sessions and keeps tasks", async () => {
@@ -246,7 +246,7 @@ describe("task handlers", () => {
     });
     await dispatch({ type: "stats/clear" });
     expect(await getLocal("sessions")).toEqual([]);
-    expect((await getLocal("tasks")).map((t) => t.id)).toEqual(["t1"]);
+    expect((await getLocal("tasks")).map((task) => task.id)).toEqual(["t1"]);
   });
 
   it("clearDone and delete keep sessions", async () => {

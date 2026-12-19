@@ -31,8 +31,8 @@ describe("storageAdapter", () => {
 
 describe("getSupabase", () => {
   it("creates one client lazily with extension-safe options", () => {
-    const a = getSupabase();
-    expect(getSupabase()).toBe(a);
+    const client = getSupabase();
+    expect(getSupabase()).toBe(client);
     expect(createClient).toHaveBeenCalledTimes(1);
     expect(createClient.mock.calls[0]?.[2]).toMatchObject({
       auth: {
