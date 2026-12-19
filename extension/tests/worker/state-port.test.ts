@@ -198,6 +198,62 @@ describe("registerStatePort", () => {
     }
   });
 
+  describe("Insights access", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    function request(url: string) {
+      registerStatePort();
+      const port = {
+        ...connect().port,
+        name: "plover-insights",
+        sender: { url },
+        disconnect: vi.fn(),
+        onMessage: { addListener: vi.fn() },
+      };
+      onConnect(port as unknown as chrome.runtime.Port);
+      return port;
+    }
+
+    it("rejects content scripts and standard builds", () => {
+      vi.stubEnv("WXT_PRO_PREVIEW", "true");
+      expect(
+        request("https://example.com/task-history.html").disconnect,
+      ).toHaveBeenCalled();
+      vi.stubEnv("WXT_PRO_PREVIEW", "false");
+      expect(
+        request(fakeBrowser.runtime.getURL("/task-history.html")).disconnect,
+      ).toHaveBeenCalled();
+    });
+
+    it("reads the effective plan for each request from History", async () => {
+      vi.stubEnv("WXT_PRO_PREVIEW", "true");
+      const port = request(fakeBrowser.runtime.getURL("/task-history.html"));
+      const read = port.onMessage.addListener.mock.calls[0]?.[0];
+      read(3);
+      await vi.waitFor(() =>
+        expect(port.postMessage).toHaveBeenCalledWith(
+          expect.objectContaining({
+            paid: false,
+            days: expect.objectContaining({ length: 7 }),
+          }),
+        ),
+      );
+      await fakeBrowser.storage.local.set({
+        plan: { plan: "paid", checkedAt: Date.now() },
+      });
+      read(0);
+      await vi.waitFor(() =>
+        expect(port.postMessage).toHaveBeenCalledWith(
+          expect.objectContaining({
+            paid: true,
+            days: expect.objectContaining({ length: 28 }),
+          }),
+        ),
+      );
+      read(-1);
+      expect(port.disconnect).toHaveBeenCalled();
+    });
+  });
+
   it("ignores ports with other names", async () => {
     registerStatePort();
     const { port, posted } = connect();
