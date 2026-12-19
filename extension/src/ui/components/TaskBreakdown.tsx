@@ -1,317 +1,190 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
-import { conflictDuring } from "@/features/calendar/events";
-import { insertStepAfter } from "@/features/tasks/draft-steps";
-import { sendCommand } from "@/shared/messages";
-import type { CalendarEvent, Task } from "@/shared/types";
+import type { FormEvent, RefObject } from "react";
+import type { CalendarEvent } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
-import { Icon } from "@/ui/components/Icon";
+import { DraftStepsForm } from "@/ui/components/DraftStepsForm";
+import { useDraftSteps } from "@/ui/components/useDraftSteps";
+import { useTaskStart } from "@/ui/components/useTaskStart";
 
-interface DraftStep {
-  key: string;
-  title: string;
-}
-
-const newKey = () => crypto.randomUUID();
-
-export function TaskBreakdown({
-  events,
-  workMinutes,
-  now,
-  autoFocus = false,
-}: {
-  events: CalendarEvent[];
-  workMinutes: number;
-  now: number;
-  autoFocus?: boolean;
-}) {
-  const [title, setTitle] = useState("");
-  const [steps, setSteps] = useState<DraftStep[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<CalendarEvent | null>(null);
+function useTitleFocus(autoFocus: boolean) {
   const titleRef = useRef<HTMLInputElement>(null);
-  const stepRefs = useRef(new Map<string, HTMLInputElement>());
-  const focusKey = useRef<string | null>(null);
-
   useEffect(() => {
     if (!autoFocus) return;
     const active = document.activeElement;
     if (!active || active === document.body) titleRef.current?.focus();
   }, [autoFocus]);
+  return titleRef;
+}
 
-  useEffect(() => {
-    if (focusKey.current === null) return;
-    stepRefs.current.get(focusKey.current)?.focus();
-    focusKey.current = null;
-  }, [steps]);
+function TitleButtons({
+  busy,
+  onJustStart,
+}: {
+  busy: boolean;
+  onJustStart: (justFive: boolean) => void;
+}) {
+  return (
+    <>
+      <div className="plover-row">
+        <button type="submit" className="plover-btn-secondary" disabled={busy}>
+          Add steps
+        </button>
+        <button
+          type="button"
+          className="plover-btn-compact"
+          disabled={busy}
+          onClick={() => onJustStart(false)}
+        >
+          Start timer
+        </button>
+      </div>
+      <div className="plover-row plover-row-end">
+        <button
+          type="button"
+          className="plover-btn-secondary"
+          disabled={busy}
+          onClick={() => onJustStart(true)}
+        >
+          Just 5 min
+        </button>
+      </div>
+    </>
+  );
+}
 
-  function addStepAfter(index: number) {
-    const step = { key: newKey(), title: "" };
-    focusKey.current = step.key;
-    setSteps((cur) => insertStepAfter(cur ?? [], index, step));
+function TitleForm({
+  titleRef,
+  title,
+  showButtons,
+  busy,
+  onTitleChange,
+  onAddSteps,
+  onJustStart,
+}: {
+  titleRef: RefObject<HTMLInputElement | null>;
+  title: string;
+  showButtons: boolean;
+  busy: boolean;
+  onTitleChange: (title: string) => void;
+  onAddSteps: () => void;
+  onJustStart: (justFive: boolean) => void;
+}) {
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (showButtons && !busy) onAddSteps();
   }
+  return (
+    <form onSubmit={submit}>
+      <input
+        ref={titleRef}
+        id="plover-task-title"
+        data-focus-target="task-input"
+        type="text"
+        placeholder="Write the intro for the essay"
+        value={title}
+        onChange={(event) => onTitleChange(event.target.value)}
+      />
+      {showButtons && <TitleButtons busy={busy} onJustStart={onJustStart} />}
+    </form>
+  );
+}
 
-  function titleMissing(): boolean {
-    if (title.trim()) return false;
-    setNotice("Type what you're working on first.");
-    titleRef.current?.focus();
-    return true;
-  }
+interface TaskBreakdownProps {
+  events: CalendarEvent[];
+  workMinutes: number;
+  now: number;
+  autoFocus?: boolean;
+}
 
-  function onStepKeyDown(e: KeyboardEvent<HTMLInputElement>, i: number) {
-    if (
-      e.key !== "Enter" ||
-      e.ctrlKey ||
-      e.metaKey ||
-      e.nativeEvent.isComposing
-    )
-      return;
-    e.preventDefault();
-    const isLast = i === (steps?.length ?? 0) - 1;
-    if (isLast && e.currentTarget.value.trim() === "") return;
-    addStepAfter(i);
-  }
+function useTitleField(autoFocus: boolean) {
+  const [title, setTitle] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const titleRef = useTitleFocus(autoFocus);
+  return {
+    title,
+    notice,
+    titleRef,
+    clearNotice: () => setNotice(null),
+    change(next: string) {
+      setTitle(next);
+      setNotice(null);
+    },
+    reset() {
+      setTitle("");
+      titleRef.current?.focus();
+    },
+    missing(): boolean {
+      if (title.trim()) return false;
+      setNotice("Type what you're working on first.");
+      titleRef.current?.focus();
+      return true;
+    },
+  };
+}
 
-  function onStepsKeyDown(e: KeyboardEvent<HTMLFormElement>) {
-    if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
-    e.preventDefault();
-    if (!busy && title.trim()) void start();
-  }
+function useBreakdown(props: TaskBreakdownProps) {
+  const field = useTitleField(props.autoFocus ?? false);
+  const draft = useDraftSteps();
+  const task = useTaskStart({
+    ...props,
+    title: field.title,
+    steps: draft.steps,
+  });
+  return {
+    field,
+    draft,
+    task,
+    canSubmit: !task.busy && field.title.trim() !== "",
+    async addToList() {
+      field.clearNotice();
+      if (!(await task.addToList())) return;
+      draft.clear();
+      field.reset();
+    },
+    addSteps() {
+      if (!field.missing()) draft.open();
+    },
+    justStart(justFive: boolean) {
+      if (!task.busy && !field.missing()) void task.start({ justFive });
+    },
+  };
+}
 
-  function onTitleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (steps === null && !busy && !titleMissing()) openSteps();
-  }
-
-  function justStart(justFive = false) {
-    if (!busy && !titleMissing()) void start(undefined, false, justFive);
-  }
-
-  function onStepsSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!busy && title.trim()) void start();
-  }
-
-  function openSteps() {
-    const blank = { key: newKey(), title: "" };
-    focusKey.current = blank.key;
-    setSteps([blank]);
-  }
-
-  function update(i: number, patch: Partial<DraftStep>) {
-    setSteps((cur) =>
-      (cur ?? []).map((s, idx) => (idx === i ? { ...s, ...patch } : s)),
-    );
-  }
-
-  function move(i: number, delta: number) {
-    setSteps((cur) => {
-      const next = [...(cur ?? [])];
-      const j = i + delta;
-      const a = next[i];
-      const b = next[j];
-      if (!a || !b) return next;
-      next[i] = b;
-      next[j] = a;
-      return next;
-    });
-  }
-
-  function buildTask(text: string, draft: DraftStep[]): Task {
-    return {
-      id: newKey(),
-      title: text,
-      steps: draft
-        .map((s) => s.title.trim())
-        .filter((t) => t.length > 0)
-        .map((t) => ({ id: newKey(), title: t, done: false })),
-      createdAt: Date.now(),
-      doneAt: null,
-    };
-  }
-
-  async function addToList() {
-    const text = title.trim();
-    if (!text || !steps) return;
-    setConflict(null);
-    setBusy(true);
-    setNotice(null);
-    const saved = await sendCommand({
-      type: "task/save",
-      task: buildTask(text, steps),
-    });
-    setBusy(false);
-    if (!saved.ok) {
-      setNotice(saved.error);
-      return;
-    }
-    setTitle("");
-    setSteps(null);
-    titleRef.current?.focus();
-  }
-
-  async function start(endBy?: number, checked = false, justFive = false) {
-    const text = title.trim();
-    if (!text) return;
-    if (!checked) {
-      const now = Date.now();
-      const clash = conflictDuring(events, now, now + workMinutes * 60_000);
-      if (clash) {
-        setConflict(clash);
-        return;
-      }
-    }
-    setConflict(null);
-    const task = buildTask(text, steps ?? []);
-    setBusy(true);
-    setNotice(null);
-    const saved = await sendCommand({ type: "task/save", task });
-    const active = saved.ok
-      ? await sendCommand({ type: "task/setActive", taskId: task.id })
-      : saved;
-    const started = active.ok
-      ? await sendCommand({
-          type: "timer/start",
-          endBy,
-          justFive: justFive || undefined,
-        })
-      : active;
-    setBusy(false);
-    if (!started.ok) setNotice(started.error);
-  }
-
+export function TaskBreakdown(props: TaskBreakdownProps) {
+  const { field, draft, task, canSubmit, ...actions } = useBreakdown(props);
   return (
     <div className="plover-breakdown plover-card">
       <label htmlFor="plover-task-title" className="plover-heading">
         What are you working on?
       </label>
-      <form onSubmit={onTitleSubmit}>
-        <input
-          ref={titleRef}
-          id="plover-task-title"
-          data-focus-target="task-input"
-          type="text"
-          placeholder="Write the intro for the essay"
-          value={title}
-          onChange={(e) => {
-            setTitle(e.target.value);
-            setNotice(null);
-          }}
+      <TitleForm
+        titleRef={field.titleRef}
+        title={field.title}
+        showButtons={draft.steps === null}
+        busy={task.busy}
+        onTitleChange={field.change}
+        onAddSteps={actions.addSteps}
+        onJustStart={actions.justStart}
+      />
+      {draft.steps !== null && (
+        <DraftStepsForm
+          steps={draft.steps}
+          draft={draft}
+          canSubmit={canSubmit}
+          onSubmit={() => void task.start()}
+          onAddToList={() => void actions.addToList()}
         />
-        {steps === null && (
-          <div className="plover-row">
-            <button
-              type="submit"
-              className="plover-btn-secondary"
-              disabled={busy}
-            >
-              Add steps
-            </button>
-            <button
-              type="button"
-              className="plover-btn-compact"
-              disabled={busy}
-              onClick={() => justStart()}
-            >
-              Start timer
-            </button>
-          </div>
-        )}
-        {steps === null && (
-          <div className="plover-row plover-row-end">
-            <button
-              type="button"
-              className="plover-btn-secondary"
-              disabled={busy}
-              onClick={() => justStart(true)}
-            >
-              Just 5 min
-            </button>
-          </div>
-        )}
-      </form>
-      {steps !== null && (
-        <form onSubmit={onStepsSubmit} onKeyDown={onStepsKeyDown}>
-          <ul className="plover-steps">
-            {steps.map((s, i) => (
-              <li key={s.key} className="plover-task-row">
-                <input
-                  ref={(el) => {
-                    if (el) stepRefs.current.set(s.key, el);
-                    else stepRefs.current.delete(s.key);
-                  }}
-                  type="text"
-                  aria-label={`Step ${i + 1}`}
-                  value={s.title}
-                  onChange={(e) => update(i, { title: e.target.value })}
-                  onKeyDown={(e) => onStepKeyDown(e, i)}
-                />
-                <button
-                  type="button"
-                  className="plover-btn-icon"
-                  aria-label={`Move step ${i + 1} up`}
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                >
-                  <Icon name="arrow-up" />
-                </button>
-                <button
-                  type="button"
-                  className="plover-btn-icon"
-                  aria-label={`Move step ${i + 1} down`}
-                  disabled={i === steps.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <Icon name="arrow-down" />
-                </button>
-                <button
-                  type="button"
-                  className="plover-btn-icon"
-                  aria-label={`Delete step ${i + 1}: ${s.title.trim() || "empty"}`}
-                  onClick={() => setSteps(steps.filter((_, idx) => idx !== i))}
-                >
-                  <Icon name="close" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            className="plover-btn-add"
-            onClick={() => addStepAfter(steps.length - 1)}
-          >
-            <Icon name="plus" />
-            Add step
-          </button>
-          <div className="plover-row">
-            <button
-              type="button"
-              className="plover-btn-secondary"
-              disabled={busy || !title.trim()}
-              onClick={() => void addToList()}
-            >
-              Add to list
-            </button>
-            <button
-              type="submit"
-              className="plover-btn-brand"
-              disabled={busy || !title.trim()}
-            >
-              Start timer
-            </button>
-          </div>
-        </form>
       )}
-      {conflict && (
+      {task.conflict && (
         <ConflictOffer
-          event={conflict}
-          now={now}
-          onShorten={(endBy) => void start(endBy, true)}
-          onAnyway={() => void start(undefined, true)}
+          event={task.conflict}
+          now={props.now}
+          onShorten={(endBy) => void task.start({ endBy, checked: true })}
+          onAnyway={() => void task.start({ checked: true })}
         />
       )}
-      {notice && <p role="status">{notice}</p>}
+      {field.notice && <p role="status">{field.notice}</p>}
+      {task.error && <p role="alert">{task.error}</p>}
     </div>
   );
 }
