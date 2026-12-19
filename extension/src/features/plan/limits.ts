@@ -140,7 +140,7 @@ export function trialEndsFrom(createdAt: unknown): number | null {
 
 export type PlanFetch =
   | { kind: "signedOut" }
-  | { kind: "ok"; plan: Plan; trialEndsAt: number | null }
+  | { kind: "ok"; plan: Plan; trialEndsAt: number | null; userId?: string }
   | { kind: "failed" };
 
 export function nextPlanState(

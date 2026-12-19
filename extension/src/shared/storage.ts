@@ -50,6 +50,7 @@ export const DEFAULT_LOCAL: LocalState = {
   siteBannerDismissedUntil: 0,
   peeks: {},
   calendarHintDismissed: false,
+  trialNoticeOwner: null,
   trialSeen: false,
   trialEndNoticeDismissed: false,
   dragHintSeen: false,

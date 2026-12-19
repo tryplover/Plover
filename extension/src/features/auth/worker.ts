@@ -91,11 +91,7 @@ async function signOut(): Promise<CommandResult> {
   }
   return enqueue(async () => {
     await browser.storage.local.remove(await sessionKeys());
-    await setLocal({
-      needsSignIn: true,
-      trialSeen: false,
-      trialEndNoticeDismissed: false,
-    });
+    await setLocal({ needsSignIn: true });
     await storePlan(FREE_PLAN);
     return { ok: true };
   });

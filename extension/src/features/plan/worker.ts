@@ -42,6 +42,7 @@ export async function fetchPlan(): Promise<PlanFetch> {
         kind: "ok",
         plan: parsePlan((data as { plan?: unknown } | null)?.plan),
         trialEndsAt: trialEndsFrom(user?.created_at),
+        userId,
       };
     });
   } catch {
@@ -64,9 +65,20 @@ export async function storePlan(next: PlanState): Promise<void> {
     await reapplyBlocking();
 }
 
+async function claimTrialNotice(fetched: PlanFetch): Promise<void> {
+  if (fetched.kind !== "ok" || !fetched.userId) return;
+  if (fetched.userId === (await getLocal("trialNoticeOwner"))) return;
+  await setLocal({
+    trialNoticeOwner: fetched.userId,
+    trialSeen: false,
+    trialEndNoticeDismissed: false,
+  });
+}
+
 export async function refreshPlan(): Promise<PlanState> {
   const fetched = devOverride() ?? (await fetchPlan());
   return enqueue(async () => {
+    await claimTrialNotice(fetched);
     const next = nextPlanState(await getLocal("plan"), fetched, Date.now());
     await storePlan(next);
     if (fetched.kind === "ok" && fetched.plan === "paid")

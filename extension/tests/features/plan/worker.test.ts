@@ -33,12 +33,15 @@ import {
   PLAN_GRACE_MS,
   PLAN_REFRESH_MINUTES,
   TRIAL_MS,
+  FREE_PLAN,
+  trialEndedNoticeVisible,
 } from "@/features/plan/limits";
 import {
   PLAN_ALARM,
   fetchPlan,
   reconcilePlan,
   registerPlanHandlers,
+  storePlan,
 } from "@/features/plan/worker";
 import { getLocal, setLocal } from "@/shared/storage";
 import { dispatch } from "@/worker/controller";
@@ -77,6 +80,7 @@ describe("fetchPlan", () => {
       kind: "ok",
       plan: "paid",
       trialEndsAt: null,
+      userId: "user-1",
     });
     expect(sb.from).toHaveBeenCalledWith("profiles");
     expect(sb.eq).toHaveBeenCalledWith("id", "user-1");
@@ -88,6 +92,7 @@ describe("fetchPlan", () => {
       kind: "ok",
       plan: "free",
       trialEndsAt: null,
+      userId: "user-1",
     });
   });
 
@@ -127,6 +132,7 @@ describe("trial", () => {
       kind: "ok",
       plan: "free",
       trialEndsAt: Date.parse(created) + TRIAL_MS,
+      userId: "user-1",
     });
   });
 });
@@ -219,12 +225,12 @@ describe("refresh triggers", () => {
 });
 
 describe("trialSeen and the trial-ended notice", () => {
-  function created(offsetMs: number) {
+  function created(offsetMs: number, id = "user-1") {
     sb.getSession.mockResolvedValue({
       data: {
         session: {
           user: {
-            id: "user-1",
+            id,
             created_at: new Date(T0 + offsetMs).toISOString(),
           },
         },
@@ -265,5 +271,57 @@ describe("trialSeen and the trial-ended notice", () => {
       ok: true,
     });
     expect(await getLocal("trialEndNoticeDismissed")).toBe(true);
+  });
+
+  async function noticeVisible() {
+    return trialEndedNoticeVisible(
+      {
+        trialSeen: await getLocal("trialSeen"),
+        trialEndNoticeDismissed: await getLocal("trialEndNoticeDismissed"),
+        plan: await getLocal("plan"),
+      },
+      Date.now(),
+    );
+  }
+
+  it("a different account's refresh resets the inherited flags", async () => {
+    await setLocal({
+      trialNoticeOwner: "a",
+      trialSeen: true,
+      trialEndNoticeDismissed: true,
+    });
+    profile("free");
+    created(-TRIAL_MS - 8 * 24 * 60 * 60 * 1000, "b");
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("trialSeen")).toBe(false);
+    expect(await getLocal("trialEndNoticeDismissed")).toBe(false);
+    expect(await getLocal("trialNoticeOwner")).toBe("b");
+    expect(await noticeVisible()).toBe(false);
+  });
+
+  it("the same account keeps its trial notice across sign-out", async () => {
+    profile("free");
+    created(-1000, "a");
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("trialSeen")).toBe(true);
+    expect(await getLocal("trialNoticeOwner")).toBe("a");
+    await setLocal({ needsSignIn: true });
+    await storePlan(FREE_PLAN);
+    await signIn(true);
+    vi.setSystemTime(T0 + TRIAL_MS + 1);
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("trialSeen")).toBe(true);
+    expect(await noticeVisible()).toBe(true);
+  });
+
+  it("a dismissal by the same account survives a later refresh", async () => {
+    profile("free");
+    created(-1000, "a");
+    await dispatch({ type: "plan/refresh" });
+    await dispatch({ type: "plan/dismissTrialNotice" });
+    vi.setSystemTime(T0 + TRIAL_MS + 1);
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("trialEndNoticeDismissed")).toBe(true);
+    expect(await noticeVisible()).toBe(false);
   });
 });
