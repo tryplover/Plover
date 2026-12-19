@@ -5,8 +5,8 @@ import {
   resolveShorten,
   shortenMinutes,
 } from "@/features/calendar/events";
-import { sendCommand } from "@/shared/messages";
 import type { CalendarEvent } from "@/shared/types";
+import { useCommand } from "@/ui/hooks/useCommand";
 
 export function CalendarNext({
   events,
@@ -42,6 +42,11 @@ export function CalendarHint({
   dismissed: boolean;
 }) {
   if (!calendarHintVisible(connected, dismissed)) return null;
+  return <HintCard />;
+}
+
+function HintCard() {
+  const { run, error } = useCommand();
   return (
     <div className="plover-hint" role="region" aria-label="Google Calendar">
       <p>
@@ -49,7 +54,7 @@ export function CalendarHint({
         <button
           type="button"
           className="plover-btn-text"
-          onClick={() => void sendCommand({ type: "calendar/connect" })}
+          onClick={() => void run({ type: "calendar/connect" })}
         >
           Connect Google Calendar
         </button>
@@ -58,9 +63,49 @@ export function CalendarHint({
         type="button"
         className="plover-btn-text"
         aria-label="Dismiss"
-        onClick={() => void sendCommand({ type: "calendar/dismissHint" })}
+        onClick={() => void run({ type: "calendar/dismissHint" })}
       >
         ×
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function useFocusOnMount(takeFocus: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!takeFocus) return;
+    const el = ref.current;
+    if (!el) return;
+    el.scrollIntoView({ block: "nearest", behavior: "auto" });
+    el.querySelector("button")?.focus({ preventScroll: true });
+  }, [takeFocus]);
+  return ref;
+}
+
+function ConflictActions({
+  minutes,
+  onShorten,
+  onAnyway,
+}: {
+  minutes: number | null;
+  onShorten: () => void;
+  onAnyway: () => void;
+}) {
+  return (
+    <div className="plover-row">
+      {minutes !== null && (
+        <button
+          type="button"
+          className="plover-btn-compact"
+          onClick={onShorten}
+        >
+          Shorten to {minutes} min
+        </button>
+      )}
+      <button type="button" className="plover-btn-secondary" onClick={onAnyway}>
+        Start anyway
       </button>
     </div>
   );
@@ -79,18 +124,10 @@ export function ConflictOffer({
   onAnyway: () => void;
   takeFocus?: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useFocusOnMount(takeFocus);
   const [tooClose, setTooClose] = useState(false);
   const minutes = shortenMinutes(event, now);
   const canShorten = !tooClose && minutes !== null;
-
-  useEffect(() => {
-    if (!takeFocus) return;
-    const el = ref.current;
-    if (!el) return;
-    el.scrollIntoView({ block: "nearest", behavior: "auto" });
-    el.querySelector("button")?.focus({ preventScroll: true });
-  }, [takeFocus]);
 
   function shorten() {
     const shortened = resolveShorten(event, Date.now());
@@ -107,24 +144,11 @@ export function ConflictOffer({
     >
       <p>{event.title} starts during your block.</p>
       {!canShorten && <p>Too close to {event.title} to shorten.</p>}
-      <div className="plover-row">
-        {canShorten && (
-          <button
-            type="button"
-            className="plover-btn-compact"
-            onClick={shorten}
-          >
-            Shorten to {minutes} min
-          </button>
-        )}
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          onClick={onAnyway}
-        >
-          Start anyway
-        </button>
-      </div>
+      <ConflictActions
+        minutes={canShorten ? minutes : null}
+        onShorten={shorten}
+        onAnyway={onAnyway}
+      />
     </div>
   );
 }

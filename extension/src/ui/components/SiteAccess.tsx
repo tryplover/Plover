@@ -4,14 +4,7 @@ import { bannerState, originForUrl } from "@/features/site-access/origins";
 import { AllSitesBanner } from "@/ui/components/AllSitesBanner";
 import { useAllSitesAccess } from "@/ui/hooks/useSiteAccess";
 
-export function SiteAccess({
-  dismissedUntil,
-  now,
-}: {
-  dismissedUntil: number;
-  now: number;
-}) {
-  const allSites = useAllSitesAccess();
+function useActiveTabOrigin() {
   const [origin, setOrigin] = useState<string | null>(null);
   const [granted, setGranted] = useState(true);
 
@@ -48,7 +41,18 @@ export function SiteAccess({
           console.error("Plover could not request site access", error);
         });
   };
-  const canOfferSite = origin !== null && !granted;
+  return { canOfferSite: origin !== null && !granted, requestSite };
+}
+
+export function SiteAccess({
+  dismissedUntil,
+  now,
+}: {
+  dismissedUntil: number;
+  now: number;
+}) {
+  const allSites = useAllSitesAccess();
+  const { canOfferSite, requestSite } = useActiveTabOrigin();
 
   if (allSites === null) return null;
   if (bannerState(allSites, dismissedUntil, now) === "show")

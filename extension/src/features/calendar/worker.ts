@@ -18,6 +18,8 @@ import {
   onTimerEvent,
   stopAndPark,
 } from "@/features/timer/worker";
+import type { TimerEvent } from "@/features/timer/types";
+import type { CommandResult } from "@/shared/messages";
 import type { CalendarEvent } from "@/shared/types";
 import {
   DEFAULT_LOCAL,
@@ -123,74 +125,81 @@ export async function reconcileCalendar(): Promise<void> {
   await refreshCalendar();
 }
 
-export function registerCalendarHandlers(): void {
-  registerHandler("calendar/connect", async () => {
-    const result = await requestToken(true);
-    if (result.kind === "failed")
-      return { ok: false, error: "Calendar sign-in was cancelled" };
-    const { token } = result;
-    await enqueue(async () => {
-      connectGeneration++;
-      await storeToken(token);
-      const { events } = await getLocal("calendar");
-      await setLocal({
-        calendarConnected: true,
-        calendar: { events, fetchedAt: Date.now() },
-      });
-      await browser.alarms.create(REFRESH_ALARM, {
-        periodInMinutes: REFRESH_MINUTES,
-      });
+async function connectCalendar(): Promise<CommandResult> {
+  const result = await requestToken(true);
+  if (result.kind === "failed")
+    return { ok: false, error: "Calendar sign-in was cancelled" };
+  const { token } = result;
+  await enqueue(async () => {
+    connectGeneration++;
+    await storeToken(token);
+    const { events } = await getLocal("calendar");
+    await setLocal({
+      calendarConnected: true,
+      calendar: { events, fetchedAt: Date.now() },
     });
-    await refreshCalendar();
-    return { ok: true };
+    await browser.alarms.create(REFRESH_ALARM, {
+      periodInMinutes: REFRESH_MINUTES,
+    });
   });
+  await refreshCalendar();
+  return { ok: true };
+}
 
+async function nudgeBeforeMeeting(): Promise<void> {
+  const { headsUpMinutes } = await getSettings();
+  if (headsUpMinutes <= 0) return;
+  const calendar = await getLocal("calendar");
+  const now = Date.now();
+  const next = nextUpcoming(calendar.events, now);
+  if (!next || next.start - now > (headsUpMinutes + 1) * 60_000) return;
+  const minutes = Math.ceil((next.start - now) / 60_000);
+  await showNudge(`${next.title} starts in ${minutes} min`, now);
+}
+
+async function onHeadsUpAlarm(): Promise<void> {
+  if (!(await headsUpWanted())) return;
+  await nudgeBeforeMeeting();
+  await scheduleHeadsUp();
+}
+
+async function parkBeforeMeeting(): Promise<void> {
+  if (!(await getLocal("calendarConnected"))) return;
+  const [timer, calendar] = await Promise.all([
+    getLocal("timer"),
+    getLocal("calendar"),
+  ]);
+  if (timer.phase === "idle") return;
+  const now = Date.now();
+  const meeting = breakRunsInto(calendar.events, now, timer.phaseEndsAt);
+  if (!meeting) return;
+  await stopAndPark(now);
+  if ((await getLocal("transient")).checkInPending) await notifyCheckIn();
+  await showNudge(`${meeting.title} is next. Saved for later.`, now);
+}
+
+async function onCalendarTimerEvent(event: TimerEvent): Promise<void> {
+  if (event.type === "stopped" || event.type === "resumed")
+    return scheduleHeadsUp();
+  if (event.type !== "phase-started") return;
+  await scheduleHeadsUp();
+  if (event.phase !== "work") await parkBeforeMeeting();
+}
+
+export function registerCalendarHandlers(): void {
+  registerHandler("calendar/connect", connectCalendar);
   registerHandler("calendar/disconnect", async () => {
     await clearConnection();
     return { ok: true };
   });
-
   registerHandler("calendar/dismissHint", async () => {
     await setLocal({ calendarHintDismissed: true });
     return { ok: true };
   });
-
   onAlarm(REFRESH_ALARM, refreshCalendar, { queued: false });
-
-  onAlarm(CALENDAR_HEADSUP_ALARM, async () => {
-    if (!(await headsUpWanted())) return;
-    const { headsUpMinutes } = await getSettings();
-    if (headsUpMinutes > 0) {
-      const calendar = await getLocal("calendar");
-      const now = Date.now();
-      const next = nextUpcoming(calendar.events, now);
-      if (next && next.start - now <= (headsUpMinutes + 1) * 60_000) {
-        const minutes = Math.ceil((next.start - now) / 60_000);
-        await showNudge(`${next.title} starts in ${minutes} min`, now);
-      }
-    }
-    await scheduleHeadsUp();
-  });
+  onAlarm(CALENDAR_HEADSUP_ALARM, onHeadsUpAlarm);
   browser.storage.onChanged.addListener((changes, area) => {
     if (isSettingsChange(changes, area)) void enqueue(scheduleHeadsUp);
   });
-  onTimerEvent(async (event) => {
-    if (event.type === "stopped" || event.type === "resumed")
-      return scheduleHeadsUp();
-    if (event.type !== "phase-started") return;
-    await scheduleHeadsUp();
-    if (event.phase === "work") return;
-    if (!(await getLocal("calendarConnected"))) return;
-    const [timer, calendar] = await Promise.all([
-      getLocal("timer"),
-      getLocal("calendar"),
-    ]);
-    if (timer.phase === "idle") return;
-    const now = Date.now();
-    const meeting = breakRunsInto(calendar.events, now, timer.phaseEndsAt);
-    if (!meeting) return;
-    await stopAndPark(now);
-    if ((await getLocal("transient")).checkInPending) await notifyCheckIn();
-    await showNudge(`${meeting.title} is next. Saved for later.`, now);
-  });
+  onTimerEvent(onCalendarTimerEvent);
 }

@@ -30,6 +30,7 @@ import { dispatch } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 import { registerTimerHandlers } from "@/features/timer/worker";
 import { getLocal, setLocal } from "@/shared/storage";
+import { makeTask } from "../../support/factories";
 
 const REDIRECT = "https://abc.chromiumapp.org/";
 const launchWebAuthFlow = vi.fn();
@@ -42,9 +43,9 @@ async function signedIn(on: boolean) {
 
 beforeEach(async () => {
   fakeBrowser.reset();
-  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
   vi.setSystemTime(1_700_000_000_000);
-  Object.values(sb).forEach((m) => m.mockReset());
+  Object.values(sb).forEach((mock) => mock.mockReset());
   launchWebAuthFlow.mockReset();
   Object.assign(fakeBrowser.identity, {
     launchWebAuthFlow,
@@ -70,9 +71,9 @@ describe("auth/google", () => {
     sb.signInWithIdToken.mockResolvedValue({ error: null });
     launchWebAuthFlow.mockResolvedValue(`${REDIRECT}#id_token=ID_TOKEN`);
 
-    const r = await dispatch({ type: "auth/google" });
+    const result = await dispatch({ type: "auth/google" });
 
-    expect(r).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true });
     expect(launchWebAuthFlow).toHaveBeenCalledWith({
       url: expect.stringContaining(
         "https://accounts.google.com/o/oauth2/v2/auth?",
@@ -129,8 +130,8 @@ describe("auth/google", () => {
     const before = await getLocal("timer");
     let finish: (v: string) => void = () => undefined;
     launchWebAuthFlow.mockReturnValue(
-      new Promise<string>((r) => {
-        finish = r;
+      new Promise<string>((resolve) => {
+        finish = resolve;
       }),
     );
     sb.signInWithIdToken.mockResolvedValue({ error: null });
@@ -166,13 +167,13 @@ describe("auth/password", () => {
   it("signIn maps to signInWithPassword and clears needsSignIn", async () => {
     await setLocal({ needsSignIn: true });
     sb.signInWithPassword.mockResolvedValue({ error: null });
-    const r = await dispatch({
+    const result = await dispatch({
       type: "auth/password",
       mode: "signIn",
       email: "a@b.co",
       password: "pw",
     });
-    expect(r.ok).toBe(true);
+    expect(result.ok).toBe(true);
     expect(sb.signInWithPassword).toHaveBeenCalledWith({
       email: "a@b.co",
       password: "pw",
@@ -199,27 +200,27 @@ describe("auth/password", () => {
       data: { session: { access_token: "t" } },
       error: null,
     });
-    const r = await dispatch({
+    const result = await dispatch({
       type: "auth/password",
       mode: "signUp",
       email: "a@b.co",
       password: "pw",
     });
     expect(sb.signUp).toHaveBeenCalledWith({ email: "a@b.co", password: "pw" });
-    expect(r).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true });
     expect(await getLocal("needsSignIn")).toBe(false);
   });
 
   it("signUp without a session asks to confirm email", async () => {
     await setLocal({ needsSignIn: true });
     sb.signUp.mockResolvedValue({ data: { session: null }, error: null });
-    const r = await dispatch({
+    const result = await dispatch({
       type: "auth/password",
       mode: "signUp",
       email: "a@b.co",
       password: "pw",
     });
-    expect(r).toEqual({ ok: true, data: { confirmEmail: true } });
+    expect(result).toEqual({ ok: true, data: { confirmEmail: true } });
     expect(await getLocal("needsSignIn")).toBe(true);
   });
 });
@@ -228,8 +229,11 @@ describe("auth/handoff", () => {
   it("verifies the token hash as a magiclink and clears needsSignIn", async () => {
     await setLocal({ needsSignIn: true });
     sb.verifyOtp.mockResolvedValue({ error: null });
-    const r = await dispatch({ type: "auth/handoff", tokenHash: "abc_-1" });
-    expect(r).toEqual({ ok: true });
+    const result = await dispatch({
+      type: "auth/handoff",
+      tokenHash: "abc_-1",
+    });
+    expect(result).toEqual({ ok: true });
     expect(sb.verifyOtp).toHaveBeenCalledWith({
       token_hash: "abc_-1",
       type: "magiclink",
@@ -240,8 +244,8 @@ describe("auth/handoff", () => {
   it("returns the error and stays signed out", async () => {
     await setLocal({ needsSignIn: true });
     sb.verifyOtp.mockResolvedValue({ error: { message: "Token has expired" } });
-    const r = await dispatch({ type: "auth/handoff", tokenHash: "abc" });
-    expect(r).toEqual({ ok: false, error: "Token has expired" });
+    const result = await dispatch({ type: "auth/handoff", tokenHash: "abc" });
+    expect(result).toEqual({ ok: false, error: "Token has expired" });
     expect(await getLocal("needsSignIn")).toBe(true);
   });
 });
@@ -273,8 +277,8 @@ describe("auth/signOut", () => {
     await signedIn(true);
     await dispatch({ type: "timer/start" });
     sb.signOut.mockResolvedValue({ error: null });
-    const r = await dispatch({ type: "auth/signOut" });
-    expect(r.ok).toBe(true);
+    const result = await dispatch({ type: "auth/signOut" });
+    expect(result.ok).toBe(true);
     expect(sb.signOut).toHaveBeenCalled();
     expect((await getLocal("timer")).phase).toBe("work");
     expect(await getLocal("needsSignIn")).toBe(true);
@@ -283,8 +287,8 @@ describe("auth/signOut", () => {
   it("clears the local session and succeeds even if supabase signOut throws", async () => {
     await signedIn(true);
     sb.signOut.mockRejectedValue(new Error("offline"));
-    const r = await dispatch({ type: "auth/signOut" });
-    expect(r.ok).toBe(true);
+    const result = await dispatch({ type: "auth/signOut" });
+    expect(result.ok).toBe(true);
     expect(await getLocal("needsSignIn")).toBe(true);
     expect(
       (await fakeBrowser.storage.local.get("sb-x-auth-token"))[
@@ -296,8 +300,8 @@ describe("auth/signOut", () => {
 
 describe("sign-in gate", () => {
   it("blocks timer/start when signed out", async () => {
-    const r = await dispatch({ type: "timer/start" });
-    expect(r).toEqual({ ok: false, error: "not signed in" });
+    const result = await dispatch({ type: "timer/start" });
+    expect(result).toEqual({ ok: false, error: "not signed in" });
     expect((await getLocal("timer")).phase).toBe("idle");
   });
 
@@ -305,8 +309,8 @@ describe("sign-in gate", () => {
     await signedIn(true);
     await dispatch({ type: "timer/start" });
     await signedIn(false);
-    const r = await dispatch({ type: "timer/stop" });
-    expect(r.ok).toBe(true);
+    const result = await dispatch({ type: "timer/stop" });
+    expect(result.ok).toBe(true);
     expect((await getLocal("timer")).phase).toBe("idle");
   });
 
@@ -318,16 +322,24 @@ describe("sign-in gate", () => {
     expect((await dispatch({ type: "timer/resume" })).ok).toBe(true);
   });
 
-  it.each([
+  const GATED_WHILE_SIGNED_OUT: Command[] = [
     { type: "focus/set", on: true },
     { type: "blocking/set", on: true },
-    { type: "task/save", task: { id: "t" } },
+    { type: "task/save", task: makeTask({ id: "t" }) },
     { type: "calendar/connect" },
-  ] as unknown as Command[])("blocks $type when signed out", async (cmd) => {
-    await setLocal({ needsSignIn: false });
-    expect(await dispatch(cmd)).toEqual({ ok: false, error: "not signed in" });
-    expect(await getLocal("needsSignIn")).toBe(true);
-  });
+  ];
+
+  it.each(GATED_WHILE_SIGNED_OUT)(
+    "blocks $type when signed out",
+    async (cmd) => {
+      await setLocal({ needsSignIn: false });
+      expect(await dispatch(cmd)).toEqual({
+        ok: false,
+        error: "not signed in",
+      });
+      expect(await getLocal("needsSignIn")).toBe(true);
+    },
+  );
 
   it.each([
     { type: "focus/set", on: false },
@@ -356,32 +368,32 @@ describe("sign-in gate", () => {
   it("serializes needsSignIn write behind in-flight queued work for unqueued gated commands", async () => {
     let release!: () => void;
     let entered!: () => void;
-    const ready = new Promise<void>((r) => {
-      entered = r;
+    const ready = new Promise<void>((resolve) => {
+      entered = resolve;
     });
     const inFlight = enqueue(async () => {
       entered();
-      await new Promise<void>((r) => {
-        release = r;
+      await new Promise<void>((resolve) => {
+        release = resolve;
       });
       await setLocal({ needsSignIn: false });
     });
     await ready;
 
     let settled = false;
-    const pending = dispatch({ type: "calendar/connect" }).then((r) => {
+    const pending = dispatch({ type: "calendar/connect" }).then((result) => {
       settled = true;
-      return r;
+      return result;
     });
 
     try {
-      await new Promise((r) => setTimeout(r, 0));
+      await vi.advanceTimersByTimeAsync(0);
       expect(settled).toBe(false);
     } finally {
       release();
     }
-    const [, res] = await Promise.all([inFlight, pending]);
-    expect(res).toEqual({ ok: false, error: "not signed in" });
+    const [, outcome] = await Promise.all([inFlight, pending]);
+    expect(outcome).toEqual({ ok: false, error: "not signed in" });
     expect(await getLocal("needsSignIn")).toBe(true);
   });
 });
@@ -396,8 +408,8 @@ describe("auth network calls run outside the queue", () => {
   it("auth/password does not hold the queue while supabase is pending", async () => {
     let finish: (v: { error: null }) => void = () => undefined;
     sb.signInWithPassword.mockReturnValue(
-      new Promise((r) => {
-        finish = r;
+      new Promise((resolve) => {
+        finish = resolve;
       }),
     );
     const pending = dispatch({
@@ -416,8 +428,8 @@ describe("auth network calls run outside the queue", () => {
   it("auth/signOut does not hold the queue while supabase is pending", async () => {
     let finish: (v: { error: null }) => void = () => undefined;
     sb.signOut.mockReturnValue(
-      new Promise((r) => {
-        finish = r;
+      new Promise((resolve) => {
+        finish = resolve;
       }),
     );
     await signedIn(true);
@@ -434,8 +446,11 @@ describe("auth network calls run outside the queue", () => {
 describe("auth/resetPassword", () => {
   it("requests a reset link while signed out and keeps needsSignIn", async () => {
     sb.resetPasswordForEmail.mockResolvedValue({ error: null });
-    const r = await dispatch({ type: "auth/resetPassword", email: "a@b.co" });
-    expect(r).toEqual({ ok: true });
+    const result = await dispatch({
+      type: "auth/resetPassword",
+      email: "a@b.co",
+    });
+    expect(result).toEqual({ ok: true });
     expect(sb.resetPasswordForEmail).toHaveBeenCalledWith("a@b.co", {
       redirectTo: "https://tryplover.com/reset-password",
     });

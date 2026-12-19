@@ -8,32 +8,38 @@ const PHASE_MESSAGE: Record<TimerPhase, string> = {
   longBreak: "Long break started",
 };
 
+interface Seen {
+  phase: TimerPhase;
+  paused: boolean;
+  awaitingStart: boolean;
+}
+
+function announcementFor(before: Seen, now: Seen): string | null {
+  if (now.awaitingStart && !before.awaitingStart)
+    return "Ready for the next block";
+  if (before.phase !== now.phase) return PHASE_MESSAGE[now.phase];
+  if (before.awaitingStart && !now.awaitingStart)
+    return now.paused ? "Paused" : "Focus block started";
+  if (before.paused !== now.paused) return now.paused ? "Paused" : "Resumed";
+  return null;
+}
+
 export function useTimerAnnouncement(
   timer: TimerState,
   ready: boolean,
   awaitingStart: boolean,
 ): string {
-  const prev = useRef<{
-    phase: TimerPhase;
-    paused: boolean;
-    awaitingStart: boolean;
-  } | null>(null);
+  const prev = useRef<Seen | null>(null);
   const [message, setMessage] = useState("");
   const paused = timer.pausedAt !== null;
 
   useEffect(() => {
     if (!ready) return;
     const before = prev.current;
-    prev.current = { phase: timer.phase, paused, awaitingStart };
-    if (!before) return;
-    if (awaitingStart && !before.awaitingStart)
-      setMessage("Ready for the next block");
-    else if (before.phase !== timer.phase)
-      setMessage(PHASE_MESSAGE[timer.phase]);
-    else if (before.awaitingStart && !awaitingStart)
-      setMessage(paused ? "Paused" : "Focus block started");
-    else if (before.paused !== paused)
-      setMessage(paused ? "Paused" : "Resumed");
+    const now = { phase: timer.phase, paused, awaitingStart };
+    prev.current = now;
+    const next = before && announcementFor(before, now);
+    if (next) setMessage(next);
   }, [ready, timer.phase, paused, awaitingStart]);
 
   return message;
