@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
+import { makeTask } from "../../support/factories";
 import type { Task } from "@/shared/types";
 
-const task = (id: string, done: boolean[]): Task => ({
-  id,
-  title: id,
-  steps: done.map((d, i) => ({ id: `${id}-${i}`, title: `s${i}`, done: d })),
-  createdAt: 0,
-  doneAt: null,
-});
+const task = (id: string, done: boolean[]): Task =>
+  makeTask({
+    id,
+    steps: done.map((d, i) => ({ id: `${id}-${i}`, title: `s${i}`, done: d })),
+  });
 
 describe("active step helpers", () => {
   const tasks = [task("a", [true, false, false]), task("b", [true])];

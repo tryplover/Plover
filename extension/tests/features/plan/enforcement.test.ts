@@ -1,3 +1,5 @@
+import { stubBrowserApis } from "../../support/platform";
+import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,7 +26,6 @@ import { dispatch } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 
 const MIN = 60_000;
-const T0 = 1_700_000_000_000;
 const SITES = ["a.com", "b.com", "c.com", "d.com", "e.com"];
 
 let installed: { id: number; condition: { requestDomains?: string[] } }[] = [];
@@ -63,20 +64,21 @@ beforeEach(async () => {
   installed = [];
   tabsQuery.mockReset().mockResolvedValue([]);
   tabsUpdate.mockClear();
-  const b = fakeBrowser as unknown as Record<string, unknown>;
-  b.declarativeNetRequest = {
-    getDynamicRules: async () => installed,
-    updateDynamicRules: async (arg: {
-      removeRuleIds: number[];
-      addRules: typeof installed;
-    }) => {
-      installed = [
-        ...installed.filter((r) => !arg.removeRuleIds.includes(r.id)),
-        ...arg.addRules,
-      ];
+  stubBrowserApis({
+    declarativeNetRequest: {
+      getDynamicRules: async () => installed,
+      updateDynamicRules: async (arg: {
+        removeRuleIds: number[];
+        addRules: typeof installed;
+      }) => {
+        installed = [
+          ...installed.filter((r) => !arg.removeRuleIds.includes(r.id)),
+          ...arg.addRules,
+        ];
+      },
     },
-  };
-  b.permissions = { getAll: async () => ({ origins: ["<all_urls>"] }) };
+    permissions: { getAll: async () => ({ origins: ["<all_urls>"] }) },
+  });
   vi.spyOn(fakeBrowser.tabs, "query").mockImplementation(tabsQuery);
   vi.spyOn(fakeBrowser.tabs, "update").mockImplementation(tabsUpdate);
   registerTimerHandlers();

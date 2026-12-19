@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { focusedDays, goalProgress, weekStart } from "@/features/goal/weekly";
+import { makeSession } from "../../support/factories";
 import type { Session } from "@/shared/types";
 
 const local = (y: number, m: number, d: number, h = 0, min = 0) =>
   new Date(y, m - 1, d, h, min).getTime();
 
-const sess = (startedAt: number, over: Partial<Session> = {}): Session => ({
-  id: String(startedAt),
-  taskId: null,
-  phase: "work",
-  startedAt,
-  endedAt: startedAt + 25 * 60_000,
-  completed: true,
-  ...over,
-});
+const sess = (startedAt: number, over: Partial<Session> = {}): Session =>
+  makeSession({ startedAt, ...over });
 
 describe("weekStart", () => {
   it("returns local Monday 00:00 for a midweek time", () => {

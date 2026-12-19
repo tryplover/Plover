@@ -2,7 +2,11 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSession = vi.hoisted(() => vi.fn());
-const createClient = vi.hoisted(() => vi.fn(() => ({ auth: { getSession } })));
+const createClient = vi.hoisted(() =>
+  vi.fn<(url: string, key: string, options: object) => object>(() => ({
+    auth: { getSession },
+  })),
+);
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
 
 import { setLocal } from "@/shared/storage";
@@ -30,8 +34,7 @@ describe("getSupabase", () => {
     const a = getSupabase();
     expect(getSupabase()).toBe(a);
     expect(createClient).toHaveBeenCalledTimes(1);
-    const calls = createClient.mock.calls as unknown as unknown[][];
-    expect(calls[0]?.[2]).toMatchObject({
+    expect(createClient.mock.calls[0]?.[2]).toMatchObject({
       auth: {
         storage: storageAdapter,
         persistSession: true,

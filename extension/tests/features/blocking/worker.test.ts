@@ -1,3 +1,5 @@
+import { stubBrowserApis } from "../../support/platform";
+import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatch } from "@/worker/controller";
@@ -10,7 +12,6 @@ import { getLocal, setLocal, updateSettings } from "@/shared/storage";
 import type { Command } from "@/shared/messages";
 
 const MIN = 60_000;
-const T0 = 1_700_000_000_000;
 
 let installed: { id: number; condition: { requestDomains?: string[] } }[] = [];
 const updateDynamicRules = vi.fn(
@@ -34,8 +35,10 @@ async function fireAlarm(name: string) {
   );
 }
 
+type PeekCommand = Extract<Command, { type: "blocking/peek" }>;
+
 const peek = (domain: unknown, minutes: unknown) =>
-  dispatch({ type: "blocking/peek", domain, minutes } as unknown as Command);
+  dispatch({ type: "blocking/peek", domain, minutes } as PeekCommand);
 
 beforeEach(async () => {
   fakeBrowser.reset();
@@ -46,12 +49,13 @@ beforeEach(async () => {
   tabsQuery.mockReset().mockResolvedValue([]);
   tabsUpdate.mockClear();
   vi.stubGlobal("browser", fakeBrowser);
-  const b = fakeBrowser as unknown as Record<string, unknown>;
-  b.declarativeNetRequest = {
-    updateDynamicRules,
-    getDynamicRules: async () => installed,
-  };
-  b.permissions = { getAll: async () => ({ origins: ["<all_urls>"] }) };
+  stubBrowserApis({
+    declarativeNetRequest: {
+      updateDynamicRules,
+      getDynamicRules: async () => installed,
+    },
+    permissions: { getAll: async () => ({ origins: ["<all_urls>"] }) },
+  });
   vi.spyOn(fakeBrowser.tabs, "query").mockImplementation(tabsQuery);
   vi.spyOn(fakeBrowser.tabs, "update").mockImplementation(tabsUpdate);
   registerBlockingHandlers();

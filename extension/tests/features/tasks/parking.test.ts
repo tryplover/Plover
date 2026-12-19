@@ -5,8 +5,8 @@ import {
   resumePlan,
   sortSavedTasks,
 } from "@/features/tasks/parking";
+import { makeTask } from "../../support/factories";
 import type { TimerConfig, TimerState } from "@/features/timer/types";
-import type { Task } from "@/shared/types";
 
 const MIN = 60_000;
 const NOW = 1_700_000_000_000;
@@ -17,13 +17,7 @@ const config: TimerConfig = {
   blocksPerLongBreak: 4,
 };
 
-const task = (overrides: Partial<Task> & { id: string }): Task => ({
-  title: overrides.id,
-  steps: [],
-  createdAt: 0,
-  doneAt: null,
-  ...overrides,
-});
+const task = makeTask;
 
 describe("parkedFrom", () => {
   it("returns null when idle", () => {

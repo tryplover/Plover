@@ -5,31 +5,28 @@ import {
   lastWorkedLabel,
   taskStats,
 } from "@/features/tasks/history";
+import { makeSession, makeTask } from "../../support/factories";
 import type { Session, Task } from "@/shared/types";
 
 const MIN = 60_000;
 
-const task = (id: string, doneAt: number | null): Task => ({
-  id,
-  title: id,
-  steps: [],
-  createdAt: 0,
-  doneAt,
-});
+const task = (id: string, doneAt: number | null): Task =>
+  makeTask({ id, doneAt });
 
 const session = (
   taskId: string | null,
   phase: Session["phase"],
   minutes: number,
   completed: boolean,
-): Session => ({
-  id: `${taskId}-${phase}-${minutes}-${completed}`,
-  taskId,
-  phase,
-  startedAt: 1000,
-  endedAt: 1000 + minutes * MIN,
-  completed,
-});
+): Session =>
+  makeSession({
+    id: `${taskId}-${phase}-${minutes}-${completed}`,
+    taskId,
+    phase,
+    startedAt: 1000,
+    endedAt: 1000 + minutes * MIN,
+    completed,
+  });
 
 describe("taskStats", () => {
   const sessions = [
