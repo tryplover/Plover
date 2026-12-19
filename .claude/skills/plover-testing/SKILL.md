@@ -44,6 +44,8 @@ Footguns specific to writing Vitest tests in this repo: mocking pitfalls and Typ
 | e2e `popup-no-scroll.spec.ts › tasks view scrolls its list inside the card` fails sometimes with `expect(locator).not.toBeInViewport()` / `viewport ratio 1` (or a sliver such as 0.13), with no UI change | Test data, not layout. The seed built 8 tasks with `now()` per task, and `sortSavedTasks` orders by `lastActiveAt` descending. Tasks made in the same millisecond keep array order (task 8 last, below the fold); if a millisecond boundary falls mid-loop, later tasks sort first and "Start Saved task number 8" lands inside the visible list. Give seeded tasks explicit, distinct `lastActiveAt` values (`newest - index * 1000`) whenever a test depends on list order. Reproduced about 1 in 40 runs with `--repeat-each=120 --workers=4`. See "Seeded tasks with equal timestamps" below |
 | e2e `popup-no-scroll` "idle Now" fails with `Ready when you are.` not found, only on a `WXT_PRO_PREVIEW=true` build | The preview build swaps the tagline for the Timer / Stopwatch selector. The test now checks the selector (`radiogroup` "Timer mode") when the test run has `WXT_PRO_PREVIEW=true`, so set that env var on the test command as well as on `pnpm build`; a mismatch between build and env fails this test. Also set `PW_CHROMIUM_PATH` in the same command (it is not kept between Bash calls) |
 | `pnpm exec playwright test tests/e2e/x.spec.ts` (or `pnpm e2e -- welcome` from the root) prints "No tests found" or runs all 58 tests on Windows | Playwright matches the filter against the Windows path (`testse2ex.spec.ts`), so a `/` path never matches, and `pnpm e2e -- <arg>` passes `--` through. From `extension/`, run `pnpm exec playwright test x.spec` (a bare file-name fragment). A file that fails to compile also shows only "No tests found": check `playwright test --list` for a SyntaxError. |
+| ESLint `react-hooks/refs` or `react-hooks/immutability` on a custom hook that returns `{ ref, ...values }` or sets `.current` on a ref it was given | The React compiler rules treat a ref bundled into a returned object as read during render, and a passed-in ref as immutable | Create the ref in the component and pass it in; have the hook return functions (`measure()`, `start()`) that touch `.current` in events or effects |
+| `pnpm e2e --grep -i foo` fails with `unknown option '-i'` | Playwright `--grep` is already case-insensitive and has no `-i` flag | Drop `-i`: `pnpm e2e --grep foo` |
 
 ## Details
 
@@ -99,3 +101,11 @@ The cloud container's Chromium (`/opt/pw-browsers/chromium-*`) can lag the `@pla
 ### Writing refs during render
 
 `react-hooks/refs` (eslint-plugin-react-hooks v6+) rejects `ref.current = x` in the component body. Mirror a prop into a ref with `useEffect(() => { ref.current = x; }, [x])`.
+
+### Hooks that return or mutate refs
+
+Splitting a long component into hooks (`useStepSlide`, `useBuddyDrag`) tripped `react-hooks/refs` when the hook returned `{ cardRef, height }`, and `react-hooks/immutability` when it assigned `props.ref.current`. The fix that passed: `const cardRef = useRef(null)` stays in the component, the hook takes it as an argument, and everything that reads or writes `.current` runs inside a returned function, an event handler or an effect.
+
+### Playwright `--grep` has no `-i`
+
+`playwright test --grep <regex>` matches case-insensitively already. Passing `-i` (habit from `grep -i`) makes Playwright exit with `unknown option '-i'` before any test runs.
