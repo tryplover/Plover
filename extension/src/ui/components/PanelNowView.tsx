@@ -1,0 +1,252 @@
+import { useState } from "react";
+import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
+import type { Task } from "@/shared/types";
+import { proPreview } from "@/shared/preview";
+import { ActiveSteps } from "@/ui/components/ActiveSteps";
+import { Buddy } from "@/ui/components/Buddy";
+import { CalendarHint, CalendarNext } from "@/ui/components/CalendarNext";
+import { CheckIn } from "@/ui/components/CheckIn";
+import { ExtendOffer } from "@/ui/components/ExtendOffer";
+import { FocusSwitch } from "@/ui/components/PanelFocusSwitch";
+import type { PanelContext } from "@/ui/components/panel-layout";
+import { Segmented } from "@/ui/components/Segmented";
+import { SignIn } from "@/ui/components/SignIn";
+import { SiteAccess } from "@/ui/components/SiteAccess";
+import { StopwatchControls } from "@/ui/components/StopwatchControls";
+import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
+import { TimerControls } from "@/ui/components/TimerControls";
+
+interface NowViewProps {
+  ctx: PanelContext;
+  markDone: (task: Task) => void;
+  arrived: boolean;
+  justStarted: boolean;
+}
+
+function TimerModeSwitch({
+  showWatch,
+  onChange,
+}: {
+  showWatch: boolean;
+  onChange: (watch: boolean) => void;
+}) {
+  return (
+    <Segmented
+      name="timerMode"
+      label="Timer mode"
+      value={showWatch ? "stopwatch" : "pomodoro"}
+      options={[
+        { label: "Timer", value: "pomodoro" },
+        { label: "Stopwatch", value: "stopwatch" },
+      ]}
+      onChange={(mode) => onChange(mode === "stopwatch")}
+    />
+  );
+}
+
+function IdleHero({
+  ctx,
+  showWatch,
+  onWatchMode,
+}: {
+  ctx: PanelContext;
+  showWatch: boolean;
+  onWatchMode: (watch: boolean) => void;
+}) {
+  const { surface, local, facts } = ctx;
+  const plain = !facts.signedOutIdle && !local.stopwatch;
+  return (
+    <div className="plover-buddy-large">
+      <Buddy state={facts.buddy} />
+      {proPreview && plain ? (
+        <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
+      ) : (
+        surface === "popup" &&
+        plain && <p className="plover-tagline">Ready when you are.</p>
+      )}
+    </div>
+  );
+}
+
+function TaskCard({ ctx }: { ctx: PanelContext }) {
+  const { local, facts, announcer } = ctx;
+  const { titledTask, asking, offer, checkInTask, activeTask } = facts;
+  if (!titledTask && !asking) return null;
+  return (
+    <div className="plover-card plover-card-fill">
+      {titledTask &&
+        (asking ? (
+          <p className="plover-eyebrow">{titledTask.title}</p>
+        ) : (
+          <h2 className="plover-task">{titledTask.title}</h2>
+        ))}
+      {local.transient.checkInPending ? (
+        <CheckIn
+          task={checkInTask}
+          onAnswered={(message) => announcer.announce(message, "timer")}
+        />
+      ) : offer ? (
+        <ExtendOffer onShown={() => announcer.say(EXTEND_OFFER_TEXT)} />
+      ) : (
+        activeTask && <ActiveSteps task={activeTask} />
+      )}
+    </div>
+  );
+}
+
+function IdleCheckIn({ ctx }: { ctx: PanelContext }) {
+  const { checkInTask } = ctx.facts;
+  return (
+    <div className="plover-card">
+      {checkInTask && <p className="plover-eyebrow">{checkInTask.title}</p>}
+      <CheckIn
+        task={checkInTask}
+        onAnswered={(message) => ctx.announcer.announce(message, "task-input")}
+      />
+    </div>
+  );
+}
+
+function ReauthBanner() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="plover-banner">
+      <button
+        type="button"
+        className="plover-btn-secondary"
+        onClick={() => setOpen(!open)}
+      >
+        Sign in again
+      </button>
+      {open && <SignIn intro={false} />}
+    </div>
+  );
+}
+
+function IdleBody({ ctx }: { ctx: PanelContext }) {
+  const { surface, local, settings, now, workMinutes, run, facts } = ctx;
+  return (
+    <div className="plover-idle" hidden={facts.signedOutIdle}>
+      <TaskBreakdown
+        events={local.calendar.events}
+        workMinutes={workMinutes}
+        now={now}
+        autoFocus={surface === "popup" && !facts.signedOutIdle}
+      />
+      <FocusSwitch {...{ surface, local, settings, now, workMinutes, run }} />
+      <CalendarHint
+        connected={local.calendarConnected}
+        dismissed={local.calendarHintDismissed}
+      />
+    </div>
+  );
+}
+
+function WatchBody({ ctx }: { ctx: PanelContext }) {
+  const { surface, local, settings, now, workMinutes, run } = ctx;
+  return (
+    <>
+      <StopwatchControls
+        tasks={local.tasks}
+        watch={local.stopwatch}
+        now={now}
+      />
+      {local.stopwatch && !local.needsSignIn && (
+        <FocusSwitch {...{ surface, local, settings, now, workMinutes, run }} />
+      )}
+    </>
+  );
+}
+
+function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
+  const { surface, local, settings, now, workMinutes, run, facts } = ctx;
+  const { activeTask, asking } = facts;
+  const card = <TaskCard ctx={ctx} />;
+  const checkInPending = local.transient.checkInPending;
+  return (
+    <>
+      {asking && card}
+      <TimerControls
+        timer={local.timer}
+        timing={local}
+        now={now}
+        canPark={activeTask !== undefined}
+        onDone={
+          activeTask && !checkInPending ? () => markDone(activeTask) : undefined
+        }
+        autoFocusPause={justStarted && arrived}
+        focusStart={arrived && !checkInPending}
+        awaitingStart={local.transient.awaitingStart}
+        buddy={<Buddy state={facts.buddy} placement="peek" />}
+      />
+      {!asking && card}
+      {!(surface === "popup" && asking) && (
+        <FocusSwitch {...{ surface, local, settings, now, workMinutes, run }} />
+      )}
+    </>
+  );
+}
+
+function NowBody(props: NowViewProps & { showWatch: boolean }) {
+  const { ctx, showWatch } = props;
+  if (showWatch) return <WatchBody ctx={ctx} />;
+  if (ctx.facts.idle) return <IdleBody ctx={ctx} />;
+  return <RunningBody {...props} />;
+}
+
+function NowHeader({
+  ctx,
+  showWatch,
+  onWatchMode,
+}: {
+  ctx: PanelContext;
+  showWatch: boolean;
+  onWatchMode: (watch: boolean) => void;
+}) {
+  const { surface, local, now, facts } = ctx;
+  return (
+    <>
+      {surface === "popup" && (
+        <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
+      )}
+      {facts.idle && (
+        <IdleHero ctx={ctx} showWatch={showWatch} onWatchMode={onWatchMode} />
+      )}
+      {facts.nudge && <p className="plover-nudge">{facts.nudge}</p>}
+    </>
+  );
+}
+
+function NowSignIn({ ctx }: { ctx: PanelContext }) {
+  const { local, facts } = ctx;
+  return (
+    <>
+      {local.transient.checkInPending && facts.idle && (
+        <IdleCheckIn ctx={ctx} />
+      )}
+      {facts.signedOutIdle && <SignIn />}
+      {local.needsSignIn && !facts.idle && <ReauthBanner />}
+    </>
+  );
+}
+
+export function NowView(props: NowViewProps) {
+  const { ctx } = props;
+  const { local, now, facts } = ctx;
+  const [watchMode, setWatchMode] = useState(false);
+  const showWatch =
+    !!local.stopwatch ||
+    (proPreview && watchMode && facts.idle && !local.needsSignIn);
+  return (
+    <>
+      <NowHeader ctx={ctx} showWatch={showWatch} onWatchMode={setWatchMode} />
+      <NowSignIn ctx={ctx} />
+      <CalendarNext
+        events={local.calendar.events}
+        connected={local.calendarConnected}
+        now={now}
+      />
+      <NowBody {...props} showWatch={showWatch} />
+    </>
+  );
+}
