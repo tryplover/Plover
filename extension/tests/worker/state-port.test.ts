@@ -133,6 +133,10 @@ describe("registerStatePort", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  function asPort(fake: object): chrome.runtime.Port {
+    return fake as unknown as chrome.runtime.Port;
+  }
+
   function connect() {
     const posted: unknown[] = [];
     const port = {
@@ -149,7 +153,7 @@ describe("registerStatePort", () => {
   it("posts a snapshot on connect and on every storage change", async () => {
     registerStatePort();
     const { port, posted } = connect();
-    onConnect(port as unknown as chrome.runtime.Port);
+    onConnect(asPort(port));
     await vi.waitFor(() => expect(posted).toHaveLength(1));
     await fakeBrowser.storage.local.set({
       transient: { ...DEFAULT_LOCAL.transient, checkInPending: true },
@@ -178,7 +182,7 @@ describe("registerStatePort", () => {
       });
       registerStatePort();
       const { port, posted } = connect();
-      onConnect(port as unknown as chrome.runtime.Port);
+      onConnect(asPort(port));
       await vi.advanceTimersByTimeAsync(0);
       expect(posted).toHaveLength(1);
       expect((posted[0] as { buddyState: string }).buddyState).toBe("nudging");
@@ -202,7 +206,7 @@ describe("registerStatePort", () => {
     registerStatePort();
     const { port, posted } = connect();
     port.name = "other";
-    onConnect(port as unknown as chrome.runtime.Port);
+    onConnect(asPort(port));
     await new Promise((r) => setTimeout(r, 10));
     expect(posted).toHaveLength(0);
   });
