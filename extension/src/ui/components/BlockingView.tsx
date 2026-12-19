@@ -28,20 +28,8 @@ function useActiveTabUrl(): string | undefined {
   return tabUrl;
 }
 
-function BlockingToggle({
-  blockingOn,
-  focusOn,
-}: {
-  blockingOn: boolean;
-  focusOn: boolean;
-}) {
+function BlockSwitch({ blockingOn }: { blockingOn: boolean }) {
   const { run, error } = useCommand();
-  if (focusOn)
-    return (
-      <p className="plover-saved-meta">
-        Focus mode is on, so these sites are blocked.
-      </p>
-    );
   return (
     <>
       <ToggleRow
@@ -52,6 +40,22 @@ function BlockingToggle({
       {error && <p role="alert">{error}</p>}
     </>
   );
+}
+
+function BlockingToggle({
+  blockingOn,
+  focusOn,
+}: {
+  blockingOn: boolean;
+  focusOn: boolean;
+}) {
+  if (focusOn)
+    return (
+      <p className="plover-saved-meta">
+        Focus mode is on, so these sites are blocked.
+      </p>
+    );
+  return <BlockSwitch blockingOn={blockingOn} />;
 }
 
 function EmptyBlockList() {

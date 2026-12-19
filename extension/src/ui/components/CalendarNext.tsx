@@ -41,8 +41,12 @@ export function CalendarHint({
   connected: boolean;
   dismissed: boolean;
 }) {
-  const { run, error } = useCommand();
   if (!calendarHintVisible(connected, dismissed)) return null;
+  return <HintCard />;
+}
+
+function HintCard() {
+  const { run, error } = useCommand();
   return (
     <div className="plover-hint" role="region" aria-label="Google Calendar">
       <p>
