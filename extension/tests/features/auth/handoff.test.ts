@@ -86,3 +86,21 @@ describe("parseExternalMessage", () => {
     expect(parseExternalMessage(msg)).toBeNull();
   });
 });
+
+describe("parseExternalMessage with malformed messages", () => {
+  it("rejects non-objects, arrays and bad token types", () => {
+    for (const value of [
+      null,
+      undefined,
+      "plover/ping",
+      7,
+      [],
+      ["plover/ping"],
+    ])
+      expect(parseExternalMessage(value)).toBeNull();
+    expect(
+      parseExternalMessage({ type: "plover/handoff", tokenHash: 5 }),
+    ).toBeNull();
+    expect(parseExternalMessage({ type: "plover/handoff" })).toBeNull();
+  });
+});
