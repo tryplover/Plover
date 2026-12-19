@@ -18,6 +18,7 @@ import {
   maxBlockedSites,
   maxWorkMinutes,
   isOnTrial,
+  trialEndedNoticeVisible,
   nextPlanState,
   trialEndsFrom,
   TRIAL_MS,
@@ -274,4 +275,45 @@ it("starts Free at local midnight six dates ago even when clocks change", () => 
     );
     expect(insightsSince("paid", now.getTime())).toBe(0);
   }
+});
+
+describe("trialEndedNoticeVisible", () => {
+  const END = 1_000_000;
+  const base = {
+    trialSeen: true,
+    trialEndNoticeDismissed: false,
+    plan: { plan: "free" as const, checkedAt: 1, trialEndsAt: END },
+  };
+
+  it("shows once the trial has ended for a user who had one", () => {
+    expect(trialEndedNoticeVisible(base, END)).toBe(true);
+  });
+
+  it("hides while the trial runs", () => {
+    expect(trialEndedNoticeVisible(base, END - 1)).toBe(false);
+  });
+
+  it("hides for accounts that never had a trial", () => {
+    expect(trialEndedNoticeVisible({ ...base, trialSeen: false }, END)).toBe(
+      false,
+    );
+  });
+
+  it("hides after dismiss, on Pro and without an end date", () => {
+    expect(
+      trialEndedNoticeVisible({ ...base, trialEndNoticeDismissed: true }, END),
+    ).toBe(false);
+    expect(
+      trialEndedNoticeVisible(
+        { ...base, plan: { ...base.plan, plan: "paid" } },
+        END,
+      ),
+    ).toBe(false);
+    expect(
+      trialEndedNoticeVisible(
+        { ...base, plan: { ...base.plan, trialEndsAt: null } },
+        END,
+      ),
+    ).toBe(false);
+  });
 });

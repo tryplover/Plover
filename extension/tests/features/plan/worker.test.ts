@@ -217,3 +217,53 @@ describe("refresh triggers", () => {
     );
   });
 });
+
+describe("trialSeen and the trial-ended notice", () => {
+  function created(offsetMs: number) {
+    sb.getSession.mockResolvedValue({
+      data: {
+        session: {
+          user: {
+            id: "user-1",
+            created_at: new Date(T0 + offsetMs).toISOString(),
+          },
+        },
+      },
+      error: null,
+    });
+  }
+
+  it("sets trialSeen while the trial runs and keeps it after it ends", async () => {
+    profile("free");
+    created(-1000);
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("trialSeen")).toBe(true);
+    vi.setSystemTime(T0 + TRIAL_MS + 1);
+    await dispatch({ type: "plan/refresh" });
+    expect((await getLocal("plan")).plan).toBe("free");
+    expect(await getLocal("trialSeen")).toBe(true);
+  });
+
+  it("never sets trialSeen for an account whose trial ended before it saw one", async () => {
+    profile("free");
+    created(-TRIAL_MS - 1000);
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("trialSeen")).toBe(false);
+  });
+
+  it("clears trialSeen when profiles.plan is paid", async () => {
+    await setLocal({ trialSeen: true });
+    profile("paid");
+    created(-1000);
+    await dispatch({ type: "plan/refresh" });
+    expect(await getLocal("trialSeen")).toBe(false);
+  });
+
+  it("plan/dismissTrialNotice sets the flag", async () => {
+    expect(await getLocal("trialEndNoticeDismissed")).toBe(false);
+    expect(await dispatch({ type: "plan/dismissTrialNotice" })).toEqual({
+      ok: true,
+    });
+    expect(await getLocal("trialEndNoticeDismissed")).toBe(true);
+  });
+});

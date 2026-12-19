@@ -884,3 +884,37 @@ body:has(> #root > .plover-surface-popup) {
   flex: none;
   width: 40px;
 }
+.plover-hint p .plover-trial-link {
+  position: relative;
+  color: inherit;
+  font-weight: inherit;
+}
+.plover-hint p .plover-trial-link:hover,
+.plover-trial-line .plover-trial-link:hover {
+  color: var(--color-text-primary);
+}
+.plover-trial-link:hover {
+  text-decoration-thickness: 2px;
+}
+.plover-trial-link::before {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+.plover-trial-line {
+  padding-inline: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.plover-trial-line .plover-trial-link {
+  position: relative;
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
