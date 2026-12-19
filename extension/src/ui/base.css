@@ -397,7 +397,7 @@ label.plover-heading {
   pointer-events: none;
 }
 .plover-toggle-card.is-compact {
-  padding: var(--space-12) var(--space-16);
+  padding: var(--space-16);
 }
 .plover-card-header {
   display: flex;

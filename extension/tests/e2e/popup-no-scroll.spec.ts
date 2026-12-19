@@ -133,7 +133,7 @@ test("running with 8 steps keeps Pause and the NOW step in view", async ({
   await expectNoPageScroll(page, "running");
 });
 
-test("running with 4 short steps shows at least 3 fully inside the task card", async ({
+test("running with 4 short steps shows all 4 fully inside the task card", async ({
   context,
   extensionId,
   signIn,
@@ -162,7 +162,7 @@ test("running with 4 short steps shows at least 3 fully inside the task card", a
   ).toHaveCount(0);
   const cardBox = await card.boundingBox();
   if (!cardBox) throw new Error("no task card");
-  for (let index = 1; index <= 3; index++) {
+  for (let index = 1; index <= 4; index++) {
     const box = await page
       .getByRole("checkbox", { name: `Step ${index} of Fix the login bug` })
       .locator("xpath=ancestor::li")
@@ -171,15 +171,8 @@ test("running with 4 short steps shows at least 3 fully inside the task card", a
     expect(box.y).toBeGreaterThanOrEqual(cardBox.y);
     expect(box.y + box.height).toBeLessThanOrEqual(cardBox.y + cardBox.height);
   }
-  const more = page.getByRole("button", { name: /^\d+ more steps? ↓$/ });
-  await expect(more).toHaveText("1 more step ↓");
-  await expect(more).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".plover-steps-more")).toHaveCount(0);
   await expectNoPageScroll(page, "running-4-steps");
-  await more.click();
-  await expect(
-    page.getByRole("checkbox", { name: "Step 4 of Fix the login bug" }),
-  ).toBeInViewport({ ratio: 1 });
-  await expect(more).toHaveCount(0);
 });
 
 test("running with 3 steps shows no more-steps cue, with 10 it counts the rest", async ({
@@ -206,7 +199,13 @@ test("running with 3 steps shows no more-steps cue, with 10 it counts the rest",
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(page.locator(".plover-steps-more")).toHaveCount(0);
   await seed({ tasks: [task("t1", "Fix the login bug", 10)], ...running });
-  await expect(page.locator(".plover-steps-more")).toHaveText("7 more steps ↓");
+  const more = page.getByRole("button", { name: /^\d+ more steps? ↓$/ });
+  await expect(more).toHaveText("7 more steps ↓");
+  await expect(more).toBeInViewport({ ratio: 1 });
+  await more.click();
+  await expect(
+    page.getByRole("checkbox", { name: "Step 4 of Fix the login bug" }),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 test("tasks view scrolls its list inside the card", async ({

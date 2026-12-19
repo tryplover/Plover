@@ -44,7 +44,7 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-popup .plover-view {
   gap: var(--space-8);
-  padding: var(--space-4);
+  padding: var(--space-8);
 }
 .plover-surface-popup .plover-view > * {
   flex-shrink: 0;
