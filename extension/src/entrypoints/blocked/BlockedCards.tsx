@@ -5,7 +5,7 @@ import { formatClock } from "@/features/timer/clock";
 import { blockedCopy } from "@/features/blocking/blocked-copy";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
 import type { LocalState } from "@/shared/types";
-import { useCommand } from "@/ui/hooks/useCommand";
+import { useCommandNotice } from "@/ui/components/useCommandNotice";
 import { PeekButton } from "./PeekDialog";
 
 type Copy = ReturnType<typeof blockedCopy>;
@@ -51,11 +51,48 @@ function endLabel(copy: Copy): string {
   return copy.action === "endFocus" ? "End focus" : "Turn blocking off";
 }
 
+function ConfirmButtons({
+  copy,
+  keepRef,
+  busy,
+  onEnd,
+  onKeep,
+}: {
+  copy: Copy;
+  keepRef: RefObject<HTMLButtonElement | null>;
+  busy: boolean;
+  onEnd: () => void;
+  onKeep: () => void;
+}) {
+  return (
+    <div className="blocked-confirm-actions">
+      <button
+        type="button"
+        className="plover-btn-danger"
+        disabled={busy}
+        onClick={onEnd}
+      >
+        {endLabel(copy)}
+      </button>
+      <button
+        type="button"
+        className="plover-btn-secondary"
+        ref={keepRef}
+        disabled={busy}
+        onClick={onKeep}
+      >
+        Keep going
+      </button>
+    </div>
+  );
+}
+
 function ConfirmEnd({
   local,
   copy,
   keepRef,
   error,
+  busy,
   onEnd,
   onKeep,
 }: {
@@ -63,6 +100,7 @@ function ConfirmEnd({
   copy: Copy;
   keepRef: RefObject<HTMLButtonElement | null>;
   error: string;
+  busy: boolean;
   onEnd: () => void;
   onKeep: () => void;
 }) {
@@ -73,43 +111,53 @@ function ConfirmEnd({
           ? "Ending focus keeps manual blocking on. You can turn it off separately."
           : "This stops your block and unblocks all sites."}
       </p>
-      <div className="blocked-confirm-actions">
-        <button type="button" className="plover-btn-danger" onClick={onEnd}>
-          {endLabel(copy)}
-        </button>
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          ref={keepRef}
-          onClick={onKeep}
-        >
-          Keep going
-        </button>
-      </div>
+      <ConfirmButtons
+        copy={copy}
+        keepRef={keepRef}
+        busy={busy}
+        onEnd={onEnd}
+        onKeep={onKeep}
+      />
       {error && <p role="alert">{error}</p>}
     </div>
   );
 }
 
-function EndBlocking({ local, copy }: { local: LocalState; copy: Copy }) {
-  const [confirming, setConfirming] = useState(false);
-  const { endRef, keepRef } = useConfirmFocus(confirming);
-  const { run, error } = useCommand();
+function useEndAction(local: LocalState, copy: Copy, onEnded: () => void) {
+  const [frozen, setFrozen] = useState<{
+    local: LocalState;
+    copy: Copy;
+  } | null>(null);
+  const { run, error, clearError } = useCommandNotice();
   async function end() {
+    setFrozen({ local, copy });
     const ended = await run(
       copy.action === "endFocus"
         ? { type: "focus/set", on: false }
         : { type: "blocking/set", on: false },
     );
-    if (ended) setConfirming(false);
+    setFrozen(null);
+    if (ended) onEnded();
   }
+  return { frozen, error, clearError, end };
+}
+
+function EndBlocking({ local, copy }: { local: LocalState; copy: Copy }) {
+  const [confirming, setConfirming] = useState(false);
+  const { endRef, keepRef } = useConfirmFocus(confirming);
+  const action = useEndAction(local, copy, () => setConfirming(false));
+  const { frozen, error } = action;
+  const setOpen = (open: boolean) => {
+    action.clearError();
+    setConfirming(open);
+  };
   if (!confirming) {
     return (
       <button
         type="button"
         className="plover-btn-secondary"
         ref={endRef}
-        onClick={() => setConfirming(true)}
+        onClick={() => setOpen(true)}
       >
         {copy.action === "endFocus" ? "End focus early" : endLabel(copy)}
       </button>
@@ -117,12 +165,13 @@ function EndBlocking({ local, copy }: { local: LocalState; copy: Copy }) {
   }
   return (
     <ConfirmEnd
-      local={local}
-      copy={copy}
+      local={frozen?.local ?? local}
+      copy={frozen?.copy ?? copy}
       keepRef={keepRef}
       error={error}
-      onEnd={() => void end()}
-      onKeep={() => setConfirming(false)}
+      busy={frozen !== null}
+      onEnd={() => void action.end()}
+      onKeep={() => setOpen(false)}
     />
   );
 }
