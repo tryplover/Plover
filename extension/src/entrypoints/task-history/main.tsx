@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { summarize, toCsv } from "@/features/stats/stats";
+import { toCsv } from "@/features/stats/export-csv";
+import { summarize } from "@/features/stats/stats";
 import { formatDuration } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
 import { sendCommand } from "@/shared/messages";

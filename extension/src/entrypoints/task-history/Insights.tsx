@@ -3,7 +3,7 @@ import {
   INSIGHTS_PORT,
   type InsightsSnapshot,
 } from "@/features/stats/insights";
-import { dayOffset } from "@/features/stats/stats";
+import { addDays } from "@/features/stats/days";
 import { browser } from "wxt/browser";
 import { UpgradeNote } from "@/ui/components/UpgradeNote";
 import { FREE_LIMITS } from "@/features/plan/limits";
@@ -262,7 +262,7 @@ function Period({
         <section className="plover-card insight">
           <h2 className="plover-card-title">
             {page ? "Complete week" : "Last week"} · {date(last.from)} –{" "}
-            {date(dayOffset(last.from, 6))}
+            {date(addDays(last.from, 6))}
           </h2>
           <p className="history-summary">
             {duration(last.focusMs)} focused · {plural(last.tasksDone, "task")}{" "}
@@ -281,7 +281,7 @@ function Period({
             {weeks.map((w) => (
               <li key={w.from}>
                 <span>
-                  {date(w.from)} – {date(dayOffset(w.from, 6))}
+                  {date(w.from)} – {date(addDays(w.from, 6))}
                 </span>
                 <span className="week-track">
                   <span style={{ width: (w.focusMs / scale) * 100 + "%" }} />
