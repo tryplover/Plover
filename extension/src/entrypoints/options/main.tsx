@@ -58,11 +58,18 @@ function Stepper({
   onChange: (n: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const [said, setSaid] = useState("");
   const id = useId();
   const commit = (raw: string) => {
     setDraft(null);
     const n = clampInput(raw, min, max);
     if (n !== value) onChange(n);
+  };
+  const spoken = (n: number) =>
+    unit === "min" ? `${n} ${n === 1 ? "minute" : "minutes"}` : String(n);
+  const step = (n: number) => {
+    onChange(n);
+    setSaid(spoken(n));
   };
   return (
     <div className="settings-row">
@@ -74,8 +81,9 @@ function Stepper({
           type="button"
           className="stepper-btn"
           aria-label={`Decrease ${label.toLowerCase()}`}
+          tabIndex={-1}
           disabled={value <= min}
-          onClick={() => onChange(Math.max(min, value - 1))}
+          onClick={() => step(Math.max(min, value - 1))}
         >
           <Icon name="minus" size={20} strokeWidth={2.5} />
         </button>
@@ -83,6 +91,11 @@ function Stepper({
           id={id}
           type="text"
           inputMode="numeric"
+          role="spinbutton"
+          aria-valuenow={value}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuetext={spoken(value)}
           value={draft ?? String(value)}
           onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
           onBlur={(e) => commit(e.target.value)}
@@ -90,8 +103,12 @@ function Stepper({
             if (e.key === "Enter") e.currentTarget.blur();
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
               e.preventDefault();
-              const step = e.key === "ArrowUp" ? 1 : -1;
-              onChange(clampInput(String(value + step), min, max));
+              const by = e.key === "ArrowUp" ? 1 : -1;
+              onChange(clampInput(String(value + by), min, max));
+            }
+            if (e.key === "Home" || e.key === "End") {
+              e.preventDefault();
+              onChange(e.key === "Home" ? min : max);
             }
           }}
         />
@@ -99,13 +116,17 @@ function Stepper({
           type="button"
           className="stepper-btn"
           aria-label={`Increase ${label.toLowerCase()}`}
+          tabIndex={-1}
           disabled={value >= max}
-          onClick={() => onChange(Math.min(max, value + 1))}
+          onClick={() => step(Math.min(max, value + 1))}
         >
           <Icon name="plus" size={20} strokeWidth={2.5} />
         </button>
-        <span className="stepper-unit" aria-hidden={!unit}>
+        <span className="stepper-unit" aria-hidden>
           {unit}
+        </span>
+        <span className="plover-sr" aria-live="polite">
+          {said}
         </span>
       </div>
     </div>
