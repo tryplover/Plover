@@ -7,13 +7,13 @@ export type Handler<T extends Command["type"]> = (
   cmd: Extract<Command, { type: T }>,
 ) => Promise<CommandResult>;
 
-const handlers = new Map<string, Handler<Command["type"]>>();
+const handlers = new Map<string, (cmd: Command) => Promise<CommandResult>>();
 
 export function registerHandler<T extends Command["type"]>(
   type: T,
-  h: Handler<T>,
+  handler: Handler<T>,
 ): void {
-  handlers.set(type, h as unknown as Handler<Command["type"]>);
+  handlers.set(type, (cmd) => handler(cmd as Extract<Command, { type: T }>));
 }
 
 const UNQUEUED_COMMANDS: ReadonlySet<Command["type"]> = new Set([
@@ -39,28 +39,40 @@ export function dispatch(cmd: Command): Promise<CommandResult> {
   return enqueue(() => run(cmd, true));
 }
 
-async function run(cmd: Command, queued: boolean): Promise<CommandResult> {
-  if (isGated(cmd) && !(await isSignedIn())) {
-    const mark = () => setLocal({ needsSignIn: true });
-    await (queued ? mark() : enqueue(mark));
-    return { ok: false, error: "not signed in" };
-  }
-  if (
-    (cmd.type === "timer/start" ||
-      cmd.type === "task/startRecent" ||
-      cmd.type === "task/resume") &&
-    (await getLocal("stopwatch"))
-  )
-    return { ok: false, error: "Stop the stopwatch first." };
+const STOPWATCH_BLOCKED_COMMANDS: ReadonlySet<Command["type"]> = new Set([
+  "timer/start",
+  "task/startRecent",
+  "task/resume",
+]);
+
+async function gateSignIn(cmd: Command, queued: boolean): Promise<boolean> {
+  if (!isGated(cmd) || (await isSignedIn())) return true;
+  const mark = () => setLocal({ needsSignIn: true });
+  await (queued ? mark() : enqueue(mark));
+  return false;
+}
+
+async function callHandler(cmd: Command): Promise<CommandResult> {
   const handler = handlers.get(cmd.type);
   if (!handler) return { ok: false, error: `Unknown command: ${cmd.type}` };
   let result: CommandResult;
   try {
     result = await handler(cmd);
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
-  for (const fn of commandListeners)
-    void fn(cmd, result).catch(() => undefined);
+  for (const listener of commandListeners)
+    void listener(cmd, result).catch(() => undefined);
   return result;
+}
+
+async function run(cmd: Command, queued: boolean): Promise<CommandResult> {
+  if (!(await gateSignIn(cmd, queued)))
+    return { ok: false, error: "not signed in" };
+  if (STOPWATCH_BLOCKED_COMMANDS.has(cmd.type) && (await getLocal("stopwatch")))
+    return { ok: false, error: "Stop the stopwatch first." };
+  return callHandler(cmd);
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { CalendarAuthError, fetchUpcoming } from "@/features/calendar/client";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+import {
+  CalendarAuthError,
+  fetchUpcoming,
+  getCalendarToken,
+  parseGoogleToken,
+} from "@/features/calendar/client";
 
 const T0 = Date.parse("2026-10-26T15:00:00Z");
 
@@ -48,5 +54,32 @@ describe("fetchUpcoming", () => {
       async () => new Response("no", { status: 500 }),
     );
     await expect(fetchUpcoming("t", T0, f500)).rejects.toThrow(/500/);
+  });
+});
+
+describe("parseGoogleToken", () => {
+  it("accepts a stored token and rejects malformed ones", () => {
+    expect(parseGoogleToken({ accessToken: "a", expiresAt: 5 })).toEqual({
+      accessToken: "a",
+      expiresAt: 5,
+    });
+    expect(parseGoogleToken({ accessToken: "a" })).toBeUndefined();
+    expect(parseGoogleToken({ accessToken: 1, expiresAt: 5 })).toBeUndefined();
+    expect(parseGoogleToken("token")).toBeUndefined();
+    expect(parseGoogleToken(undefined)).toBeUndefined();
+  });
+});
+
+describe("getCalendarToken with a malformed cached token", () => {
+  it("ignores it and asks for a new one", async () => {
+    await fakeBrowser.storage.session.set({ googleToken: { accessToken: 3 } });
+    Object.assign(fakeBrowser.identity, {
+      getRedirectURL: () => "https://x.chromiumapp.org/",
+      launchWebAuthFlow: vi.fn(
+        async () =>
+          "https://x.chromiumapp.org/#access_token=fresh&expires_in=3600",
+      ),
+    });
+    expect(await getCalendarToken(false)).toBe("fresh");
   });
 });

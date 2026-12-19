@@ -23,12 +23,16 @@ function plannedSeconds(phase: RunningPhase, config: TimerConfig): number {
   return config.longBreakMinutes * 60;
 }
 
+interface PhaseStart {
+  blocksCompleted: number;
+  nowMs: number;
+  endBy?: number;
+}
+
 function beginPhase(
   phase: RunningPhase,
-  blocksCompleted: number,
   config: TimerConfig,
-  nowMs: number,
-  endBy?: number,
+  { blocksCompleted, nowMs, endBy }: PhaseStart,
 ): { state: TimerState; event: TimerEvent } {
   const phaseEndsAt = endBy ?? nowMs + plannedSeconds(phase, config) * 1000;
   const seconds = Math.ceil((phaseEndsAt - nowMs) / 1000);
@@ -55,13 +59,11 @@ export function startTimer(
 ): TimerTransition {
   const endBy =
     opts.endBy !== undefined && opts.endBy > nowMs ? opts.endBy : undefined;
-  const { state, event } = beginPhase(
-    "work",
-    opts.blocksCompleted ?? 0,
-    config,
+  const { state, event } = beginPhase("work", config, {
+    blocksCompleted: opts.blocksCompleted ?? 0,
     nowMs,
     endBy,
-  );
+  });
   return { state, events: [event] };
 }
 
@@ -78,23 +80,19 @@ function advance(
       blocksCompleted % config.blocksPerLongBreak === 0
         ? "longBreak"
         : "shortBreak";
-    const { state: nextState, event } = beginPhase(
-      next,
+    const { state: nextState, event } = beginPhase(next, config, {
       blocksCompleted,
-      config,
       nowMs,
-    );
+    });
     return {
       state: nextState,
       events: [{ type: "work-block-completed", blocksCompleted }, event],
     };
   }
-  const { state: nextState, event } = beginPhase(
-    "work",
-    state.blocksCompleted,
-    config,
+  const { state: nextState, event } = beginPhase("work", config, {
+    blocksCompleted: state.blocksCompleted,
     nowMs,
-  );
+  });
   return {
     state: waitForStart ? { ...nextState, pausedAt: nowMs } : nextState,
     events: [event],
@@ -148,12 +146,10 @@ export function skipPhase(
     return { state, events: [] };
   }
   const next: RunningPhase = state.phase === "work" ? "shortBreak" : "work";
-  const { state: nextState, event } = beginPhase(
-    next,
-    state.blocksCompleted,
-    config,
+  const { state: nextState, event } = beginPhase(next, config, {
+    blocksCompleted: state.blocksCompleted,
     nowMs,
-  );
+  });
   return { state: nextState, events: [event] };
 }
 

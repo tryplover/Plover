@@ -1,164 +1,209 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  formatDuration,
-  groupDoneByDay,
-  lastWorkedLabel,
-  taskStats,
-} from "@/features/tasks/history";
-import { plural } from "@/features/tasks/parking";
-import { inProgressTasks, vaultSearch } from "@/features/stats/stats";
-import { sendCommand } from "@/shared/messages";
+import { useState } from "react";
+import { groupDoneByDay, taskStats } from "@/features/tasks/history";
+import { inProgressTasks, vaultSearch } from "@/features/tasks/search";
 import type { Session, Task } from "@/shared/types";
-import { Icon } from "@/ui/components/Icon";
-import { Progress } from "@/ui/components/Progress";
+import { InProgressCard, TaskCard } from "./task-cards";
+import { useTaskActions } from "./use-task-actions";
 
-const UNDO_MS = 5000;
-
-function StepsList({ task }: { task: Task }) {
+function DeletedNotice({ task, onUndo }: { task: Task; onUndo: () => void }) {
   return (
-    <ul className="history-steps" id={`history-steps-${task.id}`}>
-      {task.steps.map((s) => (
-        <li
-          key={s.id}
-          className={`history-step${s.done ? " history-step-done" : ""}`}
-        >
-          <span className="history-step-mark" aria-hidden="true">
-            {s.done ? "✓" : "○"}
-          </span>
-          <span className="history-step-text">{s.title}</span>
-        </li>
-      ))}
+    <div className="history-status plover-card" role="status">
+      <span>Deleted “{task.title}”</span>
+      <button
+        type="button"
+        className="plover-btn-secondary"
+        autoFocus
+        onClick={onUndo}
+      >
+        Undo
+      </button>
+    </div>
+  );
+}
+
+function InProgressSection({
+  tasks,
+  sessions,
+  now,
+}: {
+  tasks: Task[];
+  sessions: Session[];
+  now: number;
+}) {
+  if (tasks.length === 0) return null;
+  return (
+    <section className="plover-card" aria-labelledby="history-in-progress">
+      <h2 className="plover-card-title" id="history-in-progress">
+        In progress
+      </h2>
+      <ul className="history-list">
+        {tasks.map((task) => {
+          const stats = taskStats(task, sessions);
+          return (
+            <InProgressCard
+              key={task.id}
+              task={task}
+              blocks={stats.blocks}
+              focusMs={stats.focusMs}
+              now={now}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function EmptyCard({ children }: { children: string }) {
+  return (
+    <div className="plover-card">
+      <p className="history-empty">{children}</p>
+    </div>
+  );
+}
+
+function DoneList({
+  tasks,
+  sessions,
+  searching,
+  onReopen,
+  onDelete,
+}: {
+  tasks: Task[];
+  sessions: Session[];
+  searching: boolean;
+  onReopen: (task: Task) => void;
+  onDelete: (task: Task) => void;
+}) {
+  return (
+    <ul className="history-list">
+      {tasks.map((task) => {
+        const stats = taskStats(task, sessions);
+        return (
+          <TaskCard
+            key={task.id}
+            task={task}
+            blocks={stats.blocks}
+            focusMs={stats.focusMs}
+            showDate={searching}
+            onReopen={() => onReopen(task)}
+            onDelete={() => onDelete(task)}
+          />
+        );
+      })}
     </ul>
   );
 }
 
-function StepsToggle({
-  task,
-  open,
-  onToggle,
-}: {
-  task: Task;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  if (task.steps.length === 0) return null;
+function DoneEmpty({ empty, noMatch }: { empty: boolean; noMatch: boolean }) {
   return (
-    <button
-      type="button"
-      className="plover-btn-secondary"
-      aria-label={`Steps for ${task.title}`}
-      aria-expanded={open}
-      aria-controls={`history-steps-${task.id}`}
-      onClick={onToggle}
-    >
-      Steps
-      <Icon name={open ? "chevron-up" : "chevron-down"} />
-    </button>
+    <>
+      {empty && <EmptyCard>Tasks you finish show up here.</EmptyCard>}
+      {noMatch && <EmptyCard>No finished tasks match.</EmptyCard>}
+    </>
   );
 }
 
-function TaskCard({
-  task,
-  blocks,
-  focusMs,
-  showDate,
-  onReopen,
-  onDelete,
-}: {
-  task: Task;
-  blocks: number;
-  focusMs: number;
-  showDate: boolean;
-  onReopen: () => void;
-  onDelete: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const stepsDone = task.steps.filter((s) => s.done).length;
-  const time = new Date(task.doneAt ?? 0).toLocaleString([], {
-    ...(showDate && { month: "short", day: "numeric" }),
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  const meta = [
-    ...(task.steps.length > 0
-      ? [`${stepsDone} of ${plural(task.steps.length, "step")}`]
-      : []),
-    plural(blocks, "block"),
-    formatDuration(focusMs),
-    time,
-  ].join(" · ");
-  return (
-    <li className="history-row">
-      <p className="history-title">{task.title}</p>
-      <p className="history-meta">{meta}</p>
-      {open && <StepsList task={task} />}
-      <div className="history-actions plover-card-actions">
-        <StepsToggle task={task} open={open} onToggle={() => setOpen(!open)} />
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          aria-label={`Reopen ${task.title}`}
-          onClick={onReopen}
-        >
-          Reopen
-        </button>
-        <button
-          type="button"
-          className="plover-btn-danger"
-          aria-label={`Delete ${task.title}`}
-          onClick={onDelete}
-        >
-          Delete
-        </button>
-      </div>
-    </li>
-  );
+interface DoneSection {
+  label: string | null;
+  tasks: Task[];
 }
 
-function InProgressCard({
-  task,
-  blocks,
-  focusMs,
+function doneSections(tasks: Task[], query: string, now: number) {
+  const searching = query.trim() !== "";
+  const groups = groupDoneByDay(tasks, now);
+  const matches = vaultSearch(tasks, query).sort(
+    (first, second) => (second.doneAt ?? 0) - (first.doneAt ?? 0),
+  );
+  const found: DoneSection[] =
+    matches.length > 0 ? [{ label: null, tasks: matches }] : [];
+  return {
+    searching,
+    sections: searching ? found : groups,
+    noGroups: groups.length === 0,
+    noMatch: searching && groups.length > 0 && matches.length === 0,
+  };
+}
+
+function DoneSections({
+  query,
   now,
+  hasDeleted,
+  tasks,
+  ...listProps
 }: {
-  task: Task;
-  blocks: number;
-  focusMs: number;
+  tasks: Task[];
+  sessions: Session[];
   now: number;
+  query: string;
+  hasDeleted: boolean;
+  onReopen: (task: Task) => void;
+  onDelete: (task: Task) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const stepsDone = task.steps.filter((s) => s.done).length;
-  const meta = [
-    ...(task.steps.length > 0
-      ? [`${stepsDone} of ${plural(task.steps.length, "step")}`]
-      : []),
-    plural(blocks, "block"),
-    `${formatDuration(focusMs)} so far`,
-    `last worked ${lastWorkedLabel(task.lastActiveAt ?? task.createdAt, now)}`,
-  ].join(" · ");
+  const { sections, searching, noGroups, noMatch } = doneSections(
+    tasks,
+    query,
+    now,
+  );
   return (
-    <li className="history-row">
-      <p className="history-title">{task.title}</p>
-      <p className="history-meta">{meta}</p>
-      {task.steps.length > 0 && (
-        <Progress
-          value={stepsDone}
-          max={task.steps.length}
-          label={`Progress on ${task.title}`}
-          valueText={`${stepsDone} of ${task.steps.length} steps done`}
-        />
-      )}
-      {open && <StepsList task={task} />}
-      {task.steps.length > 0 && (
-        <div className="history-actions plover-card-actions">
-          <StepsToggle
-            task={task}
-            open={open}
-            onToggle={() => setOpen(!open)}
+    <>
+      <DoneEmpty empty={noGroups && !hasDeleted} noMatch={noMatch} />
+      {sections.map((section) => (
+        <section key={section.label ?? "matches"} className="plover-card">
+          {section.label && (
+            <h2 className="plover-card-title">{section.label}</h2>
+          )}
+          <DoneList
+            tasks={section.tasks}
+            searching={searching}
+            {...listProps}
           />
-        </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+function SearchBox({
+  query,
+  onQuery,
+}: {
+  query: string;
+  onQuery: (query: string) => void;
+}) {
+  return (
+    <input
+      type="text"
+      className="history-search"
+      placeholder="Search tasks"
+      aria-label="Search tasks"
+      value={query}
+      onChange={(event) => onQuery(event.target.value)}
+    />
+  );
+}
+
+function TaskNotices({
+  deleted,
+  notice,
+  error,
+  onUndo,
+}: {
+  deleted: Task | null;
+  notice: string | null;
+  error: string;
+  onUndo: () => void;
+}) {
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      {deleted && <DeletedNotice task={deleted} onUndo={onUndo} />}
+      {notice && (
+        <p className="history-status plover-card" role="status">
+          {notice}
+        </p>
       )}
-    </li>
+    </>
   );
 }
 
@@ -171,137 +216,31 @@ export function TasksTab({
   sessions: Session[];
   now: number;
 }) {
-  const [deleted, setDeleted] = useState<Task | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (undoTimer.current) clearTimeout(undoTimer.current);
-    },
-    [],
-  );
-
-  const searching = query.trim() !== "";
-  const groups = groupDoneByDay(tasks, now);
-  const matches = vaultSearch(tasks, query).sort(
-    (a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0),
-  );
-
-  const inProgress = inProgressTasks(tasks, query);
-
-  function startDelete(task: Task) {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    setNotice(null);
-    setDeleted(task);
-    void sendCommand({ type: "task/delete", taskId: task.id });
-    undoTimer.current = setTimeout(() => {
-      undoTimer.current = null;
-      setDeleted(null);
-    }, UNDO_MS);
-  }
-
-  function undoDelete() {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = null;
-    if (deleted) void sendCommand({ type: "task/save", task: deleted });
-    setDeleted(null);
-  }
-
-  function reopen(task: Task) {
-    setDeleted(null);
-    void sendCommand({ type: "task/reopen", taskId: task.id }).then(() =>
-      setNotice("Moved back to Your tasks."),
-    );
-  }
-
-  function card(task: Task) {
-    const stats = taskStats(task, sessions);
-    return (
-      <TaskCard
-        key={task.id}
-        task={task}
-        blocks={stats.blocks}
-        focusMs={stats.focusMs}
-        showDate={searching}
-        onReopen={() => reopen(task)}
-        onDelete={() => startDelete(task)}
-      />
-    );
-  }
-
+  const actions = useTaskActions();
   return (
     <>
-      <input
-        type="text"
-        className="history-search"
-        placeholder="Search tasks"
-        aria-label="Search tasks"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
+      <SearchBox query={query} onQuery={setQuery} />
+      <TaskNotices
+        deleted={actions.deleted}
+        notice={actions.notice}
+        error={actions.error}
+        onUndo={() => void actions.undoDelete()}
       />
-      {deleted && (
-        <div className="history-status plover-card" role="status">
-          <span>Deleted “{deleted.title}”</span>
-          <button
-            type="button"
-            className="plover-btn-secondary"
-            autoFocus
-            onClick={undoDelete}
-          >
-            Undo
-          </button>
-        </div>
-      )}
-      {notice && (
-        <p className="history-status plover-card" role="status">
-          {notice}
-        </p>
-      )}
-      {inProgress.length > 0 && (
-        <section className="plover-card" aria-labelledby="history-in-progress">
-          <h2 className="plover-card-title" id="history-in-progress">
-            In progress
-          </h2>
-          <ul className="history-list">
-            {inProgress.map((task) => {
-              const stats = taskStats(task, sessions);
-              return (
-                <InProgressCard
-                  key={task.id}
-                  task={task}
-                  blocks={stats.blocks}
-                  focusMs={stats.focusMs}
-                  now={now}
-                />
-              );
-            })}
-          </ul>
-        </section>
-      )}
-      {groups.length === 0 && !deleted && (
-        <div className="plover-card">
-          <p className="history-empty">Tasks you finish show up here.</p>
-        </div>
-      )}
-      {searching && groups.length > 0 && matches.length === 0 && (
-        <div className="plover-card">
-          <p className="history-empty">No finished tasks match.</p>
-        </div>
-      )}
-      {searching
-        ? matches.length > 0 && (
-            <section className="plover-card">
-              <ul className="history-list">{matches.map(card)}</ul>
-            </section>
-          )
-        : groups.map((group) => (
-            <section key={group.label} className="plover-card">
-              <h2 className="plover-card-title">{group.label}</h2>
-              <ul className="history-list">{group.tasks.map(card)}</ul>
-            </section>
-          ))}
+      <InProgressSection
+        tasks={inProgressTasks(tasks, query)}
+        sessions={sessions}
+        now={now}
+      />
+      <DoneSections
+        tasks={tasks}
+        sessions={sessions}
+        now={now}
+        query={query}
+        hasDeleted={actions.deleteInView}
+        onReopen={(task) => void actions.reopen(task)}
+        onDelete={(task) => void actions.startDelete(task)}
+      />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { browser } from "wxt/browser";
 import { isUsageSurface, type UsageSurface } from "@/features/usage/events";
+import { isRecord } from "@/shared/parse";
 import type { Task } from "@/shared/types";
 
 export type Command =
@@ -58,68 +59,81 @@ export type Command =
 export type CommandResult =
   { ok: true; data?: unknown } | { ok: false; error: string };
 
+const NO_RESPONSE: CommandResult = {
+  ok: false,
+  error: "No response from background",
+};
+
+export function parseCommandResult(raw: unknown): CommandResult {
+  if (!isRecord(raw)) return NO_RESPONSE;
+  if (raw.ok === true)
+    return "data" in raw ? { ok: true, data: raw.data } : { ok: true };
+  if (raw.ok === false && typeof raw.error === "string")
+    return { ok: false, error: raw.error };
+  return { ok: false, error: "Unreadable response from background" };
+}
+
 export async function sendCommand(cmd: Command): Promise<CommandResult> {
   try {
-    const result = (await browser.runtime.sendMessage(cmd)) as
-      CommandResult | undefined;
-    return result ?? { ok: false, error: "No response from background" };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    return parseCommandResult(await browser.runtime.sendMessage(cmd));
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 
-const COMMAND_TYPES: ReadonlySet<string> = new Set<Command["type"]>([
-  "preset/save",
-  "preset/apply",
-  "preset/delete",
-  "stopwatch/start",
-  "stopwatch/pause",
-  "stopwatch/resume",
-  "stopwatch/stop",
-  "timer/start",
-  "timer/pause",
-  "timer/resume",
-  "timer/skip",
-  "timer/stop",
-  "timer/keepGoing",
-  "timer/stopHere",
-  "checkin/answer",
-  "task/save",
-  "task/setActive",
-  "step/toggle",
-  "task/park",
-  "task/resume",
-  "task/startRecent",
-  "task/markDone",
-  "task/reopen",
-  "task/delete",
-  "task/clearDone",
-  "stats/clear",
-  "auth/google",
-  "auth/password",
-  "auth/signOut",
-  "auth/handoff",
-  "auth/resetPassword",
-  "focus/set",
-  "blocking/set",
-  "blocking/peek",
-  "calendar/connect",
-  "calendar/disconnect",
-  "calendar/dismissHint",
-  "siteAccess/dismissBanner",
-  "buddy/dragHintSeen",
-  "plan/refresh",
-  "usage/opened",
-]);
+const COMMAND_TYPE_FLAGS = {
+  "preset/save": true,
+  "preset/apply": true,
+  "preset/delete": true,
+  "stopwatch/start": true,
+  "stopwatch/pause": true,
+  "stopwatch/resume": true,
+  "stopwatch/stop": true,
+  "timer/start": true,
+  "timer/pause": true,
+  "timer/resume": true,
+  "timer/skip": true,
+  "timer/stop": true,
+  "timer/keepGoing": true,
+  "timer/stopHere": true,
+  "checkin/answer": true,
+  "task/save": true,
+  "task/setActive": true,
+  "step/toggle": true,
+  "task/park": true,
+  "task/resume": true,
+  "task/startRecent": true,
+  "task/markDone": true,
+  "task/reopen": true,
+  "task/delete": true,
+  "task/clearDone": true,
+  "stats/clear": true,
+  "auth/google": true,
+  "auth/password": true,
+  "auth/signOut": true,
+  "auth/handoff": true,
+  "auth/resetPassword": true,
+  "focus/set": true,
+  "blocking/set": true,
+  "blocking/peek": true,
+  "calendar/connect": true,
+  "calendar/disconnect": true,
+  "calendar/dismissHint": true,
+  "siteAccess/dismissBanner": true,
+  "buddy/dragHintSeen": true,
+  "plan/refresh": true,
+  "usage/opened": true,
+} satisfies Record<Command["type"], true>;
+
+const COMMAND_TYPES: ReadonlySet<string> = new Set(
+  Object.keys(COMMAND_TYPE_FLAGS),
+);
 
 export function isCommand(msg: unknown): msg is Command {
-  if (
-    typeof msg !== "object" ||
-    msg === null ||
-    typeof (msg as { type?: unknown }).type !== "string" ||
-    !COMMAND_TYPES.has((msg as { type: string }).type)
-  )
-    return false;
-  const m = msg as { type: string; surface?: unknown };
-  return m.type !== "usage/opened" || isUsageSurface(m.surface);
+  if (!isRecord(msg) || typeof msg.type !== "string") return false;
+  if (!COMMAND_TYPES.has(msg.type)) return false;
+  return msg.type !== "usage/opened" || isUsageSurface(msg.surface);
 }

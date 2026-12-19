@@ -2,21 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 const TOAST_MS = 5000;
 
-export function Toast({
-  message,
-  actionLabel,
-  onAction,
-  onDismiss,
-}: {
-  message: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  onDismiss: (hadFocus: boolean) => void;
-}) {
+function useToastTimer(onDismiss: (hadFocus: boolean) => void) {
   const root = useRef<HTMLDivElement>(null);
   const dismiss = useRef(onDismiss);
-  // The action's autoFocus is not the user choosing to stay on the toast.
-  const skipFocus = useRef(Boolean(actionLabel));
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   useEffect(() => {
@@ -34,6 +22,42 @@ export function Toast({
     );
     return () => clearTimeout(timeoutId);
   }, [hovered, focused]);
+  return { root, setHovered, setFocused };
+}
+
+function ToastAction({
+  label,
+  onAction,
+}: {
+  label: string;
+  onAction?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="plover-btn-compact"
+      autoFocus
+      onClick={onAction}
+    >
+      {label}
+    </button>
+  );
+}
+
+export function Toast({
+  message,
+  actionLabel,
+  onAction,
+  onDismiss,
+}: {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  onDismiss: (hadFocus: boolean) => void;
+}) {
+  const { root, setHovered, setFocused } = useToastTimer(onDismiss);
+  // The action's autoFocus is not the user choosing to stay on the toast.
+  const skipFocus = useRef(Boolean(actionLabel));
 
   return (
     <div
@@ -53,16 +77,7 @@ export function Toast({
       <p className="plover-toast-message" title={message}>
         {message}
       </p>
-      {actionLabel && (
-        <button
-          type="button"
-          className="plover-btn-compact"
-          autoFocus
-          onClick={onAction}
-        >
-          {actionLabel}
-        </button>
-      )}
+      {actionLabel && <ToastAction label={actionLabel} onAction={onAction} />}
     </div>
   );
 }

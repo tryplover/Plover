@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BuddySnapshot } from "@/features/buddy/buddy-state";
 import { remainingSeconds } from "@/features/timer/machine";
-import { formatClock } from "@/ui/components/TimerControls";
+import { formatClock } from "@/features/timer/clock";
 
 export function PlayerTime({
   clock,
