@@ -253,7 +253,12 @@ function useBuddyController(
   );
   const hint = useDragHint(open, snap);
 
-  usePanelFrame(panel, open && !drag, settings.buddyCorner, settings.buddySize);
+  usePanelFrame(panel, {
+    shown: open && !drag,
+    corner: settings.buddyCorner,
+    size: settings.buddySize,
+    theme: settings.theme,
+  });
   usePanelDismissal({ open, hostEl, panel, faceRef, onClose: close });
 
   return {

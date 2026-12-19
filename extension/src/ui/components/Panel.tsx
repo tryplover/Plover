@@ -8,6 +8,7 @@ import {
   derivePanelFacts,
   eyebrowFor,
   floorYFor,
+  showsSandyBird,
   showHistoryTab,
   type PanelContext,
   type PanelSurface,
@@ -134,7 +135,11 @@ function PanelSheet(props: {
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <path d={floorPath(floorYFor(surface, activeView, facts.idle))} />
+        <path
+          d={floorPath(
+            floorYFor(surface, activeView, facts.idle, showsSandyBird(ctx)),
+          )}
+        />
       </svg>
       {children}
       {error && <p role="alert">{error}</p>}

@@ -1,9 +1,8 @@
 html,
 body {
   margin: 0;
-  background: var(--color-bg-tray);
+  background: transparent;
 }
 html {
-  overflow-x: hidden;
-  scrollbar-width: none;
+  overflow: hidden;
 }

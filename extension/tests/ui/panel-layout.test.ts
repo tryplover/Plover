@@ -5,6 +5,7 @@ describe("floorYFor", () => {
   it("keeps the floor offsets per surface and state", () => {
     expect(floorYFor("popup", "now", true)).toBe(130);
     expect(floorYFor("buddy", "now", true)).toBe(92);
+    expect(floorYFor("buddy", "now", true, true)).toBe(106);
     expect(floorYFor("popup", "now", false)).toBe(42);
     expect(floorYFor("buddy", "now", false)).toBe(44);
     expect(floorYFor("popup", "tasks", true)).toBe(56);

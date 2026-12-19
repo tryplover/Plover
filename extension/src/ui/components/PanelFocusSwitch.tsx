@@ -1,13 +1,17 @@
 import { conflictDuring } from "@/features/calendar/events";
-import type { LocalState } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
-import type { PanelContext } from "@/ui/components/panel-layout";
+import {
+  showsSandyBird,
+  type PanelContext,
+} from "@/ui/components/panel-layout";
 import { ToggleRow } from "@/ui/components/ToggleRow";
 
-function focusDescription(local: LocalState, idle: boolean) {
-  return idle && !local.focus.on && !local.stopwatch
-    ? "Runs the timer, blocks your sites and keeps me quiet."
-    : undefined;
+function focusDescription(ctx: PanelContext) {
+  if (!ctx.facts.idle || ctx.local.focus.on || ctx.local.stopwatch)
+    return undefined;
+  return showsSandyBird(ctx)
+    ? "Block your sites and focus."
+    : "Runs the timer, blocks your sites and keeps me quiet.";
 }
 
 function useFocusToggle(ctx: PanelContext) {
@@ -52,7 +56,7 @@ export function FocusSwitch({ ctx }: { ctx: PanelContext }) {
     >
       <ToggleRow
         label="Focus mode"
-        description={focusDescription(local, idle)}
+        description={focusDescription(ctx)}
         checked={local.focus.on}
         onChange={toggle}
       />
