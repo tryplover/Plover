@@ -1,14 +1,7 @@
 {
   "as-unknown-as": {
-    "extension/src/shared/storage.ts": 1,
-    "extension/src/worker/controller.ts": 1,
-    "extension/tests/e2e/popup-flow.spec.ts": 2,
-    "extension/tests/features/auth/worker.test.ts": 1,
-    "extension/tests/worker/state-port.test.ts": 3
+    "extension/tests/e2e/popup-flow.spec.ts": 2
   },
   "unparsed-json": {},
-  "real-clock-test": {
-    "extension/tests/features/auth/worker.test.ts": 1,
-    "extension/tests/worker/state-port.test.ts": 1
-  }
+  "real-clock-test": {}
 }

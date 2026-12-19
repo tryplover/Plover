@@ -1,12 +1,5 @@
+import { isRecord } from "@/shared/parse";
 import type { CalendarEvent } from "@/shared/types";
-
-interface RawEvent {
-  id?: unknown;
-  summary?: unknown;
-  status?: unknown;
-  start?: { dateTime?: unknown; date?: unknown };
-  end?: { dateTime?: unknown; date?: unknown };
-}
 
 function toMs(raw: unknown): number | null {
   if (typeof raw !== "string") return null;
@@ -14,30 +7,38 @@ function toMs(raw: unknown): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
+function whenOf(raw: unknown): { ms: number | null; date: boolean } {
+  if (!isRecord(raw)) return { ms: null, date: false };
+  return {
+    ms: toMs(raw.dateTime ?? raw.date),
+    date: typeof raw.date === "string",
+  };
+}
+
+function titleOf(summary: unknown): string {
+  return typeof summary === "string" && summary ? summary : "(no title)";
+}
+
+function parseEvent(raw: unknown): CalendarEvent | null {
+  if (!isRecord(raw) || typeof raw.id !== "string") return null;
+  if (raw.status === "cancelled") return null;
+  const start = whenOf(raw.start);
+  const end = whenOf(raw.end);
+  if (start.ms === null || end.ms === null) return null;
+  return {
+    id: raw.id,
+    title: titleOf(raw.summary),
+    start: start.ms,
+    end: end.ms,
+    allDay: start.date,
+  };
+}
+
 export function parseEvents(json: unknown): CalendarEvent[] {
-  const items = (json as { items?: unknown } | null)?.items;
+  const items = isRecord(json) ? json.items : undefined;
   if (!Array.isArray(items)) return [];
-  const out: CalendarEvent[] = [];
-  for (const raw of items as RawEvent[]) {
-    if (!raw || typeof raw.id !== "string" || raw.status === "cancelled") {
-      continue;
-    }
-    const allDay = typeof raw.start?.date === "string";
-    const start = toMs(raw.start?.dateTime ?? raw.start?.date);
-    const end = toMs(raw.end?.dateTime ?? raw.end?.date);
-    if (start === null || end === null) continue;
-    out.push({
-      id: raw.id,
-      title:
-        typeof raw.summary === "string" && raw.summary
-          ? raw.summary
-          : "(no title)",
-      start,
-      end,
-      allDay,
-    });
-  }
-  return out;
+  const list: unknown[] = items;
+  return list.flatMap((raw) => parseEvent(raw) ?? []);
 }
 
 export function nextEvent(

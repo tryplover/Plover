@@ -70,6 +70,27 @@ describe("parseEvents", () => {
     expect(parseEvents({ items: "nope" })).toEqual([]);
     expect(parseEvents({ items: [{ id: 1 }, { id: "q" }] })).toEqual([]);
   });
+
+  it("drops events with malformed times and keeps the valid ones", () => {
+    const events = parseEvents({
+      items: [
+        null,
+        "x",
+        { id: "bad", start: "soon", end: { dateTime: iso(T0) } },
+        { id: "nan", start: { dateTime: "never" }, end: { dateTime: iso(T0) } },
+        { id: "num", start: { dateTime: 5 }, end: { dateTime: 6 } },
+        timed("ok", T0, T0 + MIN, "Fine"),
+      ],
+    });
+    expect(events.map((event) => event.id)).toEqual(["ok"]);
+  });
+
+  it("falls back to the placeholder for a non-string summary", () => {
+    const [event] = parseEvents({
+      items: [{ ...timed("a", T0, T0 + MIN), summary: { text: "x" } }],
+    });
+    expect(event?.title).toBe("(no title)");
+  });
 });
 
 describe("nextEvent / conflictDuring", () => {

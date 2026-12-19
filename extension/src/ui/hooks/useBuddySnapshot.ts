@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { STATE_PORT, type BuddySnapshot } from "@/features/buddy/buddy-state";
+import { parseBuddySnapshot } from "@/shared/buddy-snapshot";
 import { INITIAL_DELAY_MS, nextReconnect } from "@/shared/reconnect";
 
 export function useBuddySnapshot(): BuddySnapshot | null {
@@ -28,7 +29,7 @@ export function useBuddySnapshot(): BuddySnapshot | null {
       port.onMessage.addListener((msg) => {
         if (!alive) return;
         delay = INITIAL_DELAY_MS;
-        setSnap(msg as BuddySnapshot);
+        setSnap((current) => parseBuddySnapshot(msg) ?? current);
       });
       port.onDisconnect.addListener(() => {
         port = null;

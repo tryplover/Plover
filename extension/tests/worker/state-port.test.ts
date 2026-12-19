@@ -6,6 +6,7 @@ import {
   registerStatePort,
 } from "@/worker/state-port";
 import { DEFAULT_LOCAL } from "@/shared/storage";
+import { FakePort } from "../support/port";
 
 beforeEach(() => {
   fakeBrowser.reset();
@@ -142,33 +143,16 @@ describe("registerStatePort", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  function asPort(fake: object): chrome.runtime.Port {
-    return fake as unknown as chrome.runtime.Port;
-  }
-
-  function connect() {
-    const posted: unknown[] = [];
-    const port = {
-      name: STATE_PORT,
-      postMessage: vi.fn((m: unknown) => void posted.push(m)),
-      onDisconnect: {
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-      },
-    };
-    return { port, posted };
-  }
-
   it("posts a snapshot on connect and on every storage change", async () => {
     registerStatePort();
-    const { port, posted } = connect();
-    onConnect(asPort(port));
-    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    const port = new FakePort(STATE_PORT);
+    onConnect(port);
+    await vi.waitFor(() => expect(port.posted).toHaveLength(1));
     await fakeBrowser.storage.local.set({
       transient: { ...DEFAULT_LOCAL.transient, checkInPending: true },
     });
-    await vi.waitFor(() => expect(posted).toHaveLength(2));
-    expect(posted[1]).toEqual({
+    await vi.waitFor(() => expect(port.posted).toHaveLength(2));
+    expect(port.posted[1]).toEqual({
       buddyState: "nudging",
       nudgeText: null,
       checkInPending: true,
@@ -190,15 +174,15 @@ describe("registerStatePort", () => {
         },
       });
       registerStatePort();
-      const { port, posted } = connect();
-      onConnect(asPort(port));
+      const port = new FakePort(STATE_PORT);
+      onConnect(port);
       await vi.advanceTimersByTimeAsync(0);
-      expect(posted).toHaveLength(1);
-      expect((posted[0] as { buddyState: string }).buddyState).toBe("nudging");
+      expect(port.posted).toHaveLength(1);
+      expect(port.posted[0]).toMatchObject({ buddyState: "nudging" });
 
       await vi.advanceTimersByTimeAsync(300);
-      expect(posted).toHaveLength(2);
-      expect(posted[1]).toEqual({
+      expect(port.posted).toHaveLength(2);
+      expect(port.posted[1]).toEqual({
         buddyState: "idle",
         nudgeText: null,
         checkInPending: false,
@@ -215,14 +199,8 @@ describe("registerStatePort", () => {
     afterEach(() => vi.unstubAllEnvs());
     function request(url: string) {
       registerStatePort();
-      const port = {
-        ...connect().port,
-        name: "plover-insights",
-        sender: { url },
-        disconnect: vi.fn(),
-        onMessage: { addListener: vi.fn() },
-      };
-      onConnect(port as unknown as chrome.runtime.Port);
+      const port = new FakePort("plover-insights", url);
+      onConnect(port);
       return port;
     }
 
@@ -240,8 +218,7 @@ describe("registerStatePort", () => {
     it("reads the effective plan for each request from History", async () => {
       vi.stubEnv("WXT_PRO_PREVIEW", "true");
       const port = request(fakeBrowser.runtime.getURL("/task-history.html"));
-      const read = port.onMessage.addListener.mock.calls[0]?.[0];
-      read(3);
+      port.send(3);
       await vi.waitFor(() =>
         expect(port.postMessage).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -253,7 +230,7 @@ describe("registerStatePort", () => {
       await fakeBrowser.storage.local.set({
         plan: { plan: "paid", checkedAt: Date.now() },
       });
-      read(0);
+      port.send(0);
       await vi.waitFor(() =>
         expect(port.postMessage).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -262,17 +239,21 @@ describe("registerStatePort", () => {
           }),
         ),
       );
-      read(-1);
+      port.send(-1);
       expect(port.disconnect).toHaveBeenCalled();
     });
   });
 
   it("ignores ports with other names", async () => {
-    registerStatePort();
-    const { port, posted } = connect();
-    port.name = "other";
-    onConnect(asPort(port));
-    await new Promise((r) => setTimeout(r, 10));
-    expect(posted).toHaveLength(0);
+    vi.useFakeTimers();
+    try {
+      registerStatePort();
+      const port = new FakePort("other");
+      onConnect(port);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(port.posted).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
