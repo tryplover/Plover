@@ -10,6 +10,7 @@ import {
   makeNonce,
   parseIdTokenRedirect,
 } from "@/features/auth/google";
+import { RESET_PASSWORD_URL } from "@/shared/links";
 import { registerHandler } from "@/worker/controller";
 import { flushUsage } from "@/features/usage/worker";
 import { enqueue } from "@/worker/queue";
@@ -69,6 +70,14 @@ export function registerAuthHandlers(): void {
       type: "magiclink",
     });
     return error ? { ok: false, error: error.message } : signedIn();
+  });
+
+  registerHandler("auth/resetPassword", async (cmd) => {
+    const { error } = await getSupabase().auth.resetPasswordForEmail(
+      cmd.email,
+      { redirectTo: RESET_PASSWORD_URL },
+    );
+    return error ? { ok: false, error: error.message } : { ok: true };
   });
 
   registerHandler("auth/signOut", async () => {

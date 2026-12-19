@@ -137,9 +137,11 @@ To do:
   addresses and allows a few emails an hour. If so, open sign-up with email and
   password is broken for real users. Check Supabase → Authentication → Emails
   (SMTP settings) in Plover Labs and set up a custom SMTP provider before launch.
-- **No password reset:** the extension's sign-in has no "Forgot password?"; an
-  email/password user who forgets it is locked out. Design: DESIGN.md §9.19.
-  Needs a `/reset-password` page on plover-website first.
+- **Password reset, website side pending:** the extension side is done on branch
+  `claude/zen-tesla-bh1wx3` ("Forgot password?" in the sign-in box). It still
+  needs the `/reset-password` page on plover-website and
+  `https://tryplover.com/reset-password` in Supabase → Authentication → URL
+  configuration → Redirect URLs. Design: DESIGN.md §4.9, §9.19.
 - **Store screenshot:** regenerate `docs/launch/store-assets/screenshot-2-steps.png`
   from `source/store.html`; it still shows the AI-era caption and button.
 - **Privacy notice:** check the published notice covers usage reporting

@@ -21,6 +21,7 @@ const UNQUEUED_COMMANDS: ReadonlySet<Command["type"]> = new Set([
   "auth/password",
   "auth/signOut",
   "auth/handoff",
+  "auth/resetPassword",
   "calendar/connect",
   "plan/refresh",
 ]);
