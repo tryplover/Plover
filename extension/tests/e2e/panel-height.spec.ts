@@ -225,6 +225,13 @@ test("a very short window still shows the whole panel", async ({
   await expect
     .poll(async () => (await iframe.boundingBox())?.y ?? -1)
     .toBeGreaterThanOrEqual(0);
+  const heights: number[] = [];
+  const sampledUntil = Date.now() + 500;
+  while (Date.now() < sampledUntil) {
+    heights.push((await iframe.boundingBox())?.height ?? 0);
+    await page.waitForTimeout(5);
+  }
+  expect(Math.min(...heights)).toBeGreaterThan(100);
   const box = await iframe.boundingBox();
   if (!box) throw new Error("panel not shown");
   expect(box.y + box.height).toBeLessThanOrEqual(250);

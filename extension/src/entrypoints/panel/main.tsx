@@ -20,7 +20,8 @@ const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<Panel surface="buddy" />);
   if (window.parent !== window) {
-    const report = () =>
+    const report = () => {
+      if (root.querySelector('[aria-busy="true"]')) return;
       window.parent.postMessage(
         {
           type: PANEL_HEIGHT_MESSAGE,
@@ -28,6 +29,7 @@ if (root) {
         },
         "*",
       );
+    };
     new ResizeObserver(report).observe(root);
     report();
   }
