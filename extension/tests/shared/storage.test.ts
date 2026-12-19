@@ -47,6 +47,19 @@ describe("settings", () => {
     expect(await getSettings()).toEqual(next);
   });
 
+  it("keeps unknown keys a newer version stored and repairs known ones", async () => {
+    await fakeBrowser.storage.sync.set({
+      settings: { ...DEFAULT_SETTINGS, futureKey: 1, workMinutes: "junk" },
+    });
+    await updateSettings({ theme: "light" });
+    const raw = await fakeBrowser.storage.sync.get("settings");
+    expect(raw.settings).toEqual({
+      ...DEFAULT_SETTINGS,
+      futureKey: 1,
+      theme: "light",
+    });
+  });
+
   it("stays under the 8 KB sync item limit", () => {
     expect(JSON.stringify(DEFAULT_SETTINGS).length).toBeLessThan(8192);
   });

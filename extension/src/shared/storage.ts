@@ -98,8 +98,11 @@ export async function getSettings(): Promise<Settings> {
 export async function updateSettings(
   patch: Partial<Settings>,
 ): Promise<Settings> {
-  const next = { ...(await getSettings()), ...patch };
-  await browser.storage.sync.set({ [SETTINGS_KEY]: next });
+  const stored = (await browser.storage.sync.get(SETTINGS_KEY))[SETTINGS_KEY];
+  const next = { ...parseSettings(stored), ...patch };
+  await browser.storage.sync.set({
+    [SETTINGS_KEY]: { ...(isRecord(stored) ? stored : {}), ...next },
+  });
   return next;
 }
 

@@ -20,8 +20,13 @@ export function parseNullable<T>(parser: Parser<T>): Parser<T | null> {
   return (raw) => (raw === null ? null : parser(raw));
 }
 
-export function parseOneOf<T extends string>(allowed: readonly T[]): Parser<T> {
-  return (raw) => allowed.find((option) => option === raw);
+export function parseOneOf<T extends string>(
+  allowed: Record<T, true>,
+): Parser<T> {
+  return (raw) =>
+    typeof raw === "string" && Object.hasOwn(allowed, raw)
+      ? (raw as T)
+      : undefined;
 }
 
 export function parseArray<T>(parser: Parser<T>): Parser<T[]> {

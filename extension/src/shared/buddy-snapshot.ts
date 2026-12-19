@@ -1,4 +1,7 @@
 import type { BuddySnapshot } from "@/features/buddy/buddy-state";
+import { TIMER_PHASES } from "@/shared/local-parsers";
+import type { TimerPhase } from "@/features/timer/types";
+import type { BuddyAnimationState } from "@/shared/types";
 import {
   parseBoolean,
   parseNullable,
@@ -11,7 +14,7 @@ import {
 
 const parseClock = parseObject<NonNullable<BuddySnapshot["clock"]>>(
   {
-    phase: parseOneOf(["idle", "work", "shortBreak", "longBreak"]),
+    phase: parseOneOf<TimerPhase>(TIMER_PHASES),
     phaseEndsAt: parseNumber,
     pausedAt: parseNullable(parseNumber),
   },
@@ -20,14 +23,14 @@ const parseClock = parseObject<NonNullable<BuddySnapshot["clock"]>>(
 
 export const parseBuddySnapshot: Parser<BuddySnapshot> = parseObject(
   {
-    buddyState: parseOneOf([
-      "idle",
-      "working",
-      "break",
-      "focus",
-      "nudging",
-      "celebrating",
-    ]),
+    buddyState: parseOneOf<BuddyAnimationState>({
+      idle: true,
+      working: true,
+      break: true,
+      focus: true,
+      nudging: true,
+      celebrating: true,
+    }),
     nudgeText: parseNullable(parseString),
     checkInPending: parseBoolean,
     awaitingStart: parseBoolean,

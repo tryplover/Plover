@@ -1,7 +1,12 @@
-import { FREE_PLAN, type PlanState } from "@/features/plan/limits";
+import { FREE_PLAN, type Plan, type PlanState } from "@/features/plan/limits";
 import type { Stopwatch } from "@/features/stopwatch/time";
 import { IDLE_TIMER } from "@/features/timer/machine";
-import type { TimerConfig, TimerState } from "@/features/timer/types";
+import type {
+  RunningPhase,
+  TimerConfig,
+  TimerPhase,
+  TimerState,
+} from "@/features/timer/types";
 import type { UsageEvent, UsageProps } from "@/features/usage/events";
 import {
   isRecord,
@@ -18,6 +23,8 @@ import {
   type Parser,
 } from "@/shared/parse";
 import type {
+  BuddyCorner,
+  BuddySize,
   CalendarEvent,
   LocalState,
   ParkedTimer,
@@ -26,6 +33,7 @@ import type {
   Step,
   Task,
   TimerPreset,
+  Theme,
   Transient,
 } from "@/shared/types";
 
@@ -41,16 +49,20 @@ export const SETTINGS_PARSERS: { [K in keyof Settings]: Parser<Settings[K]> } =
     focusNudgeMinutes: parseNumber,
     headsUpMinutes: parseNumber,
     blocklist: parseStringArray,
-    buddyCorner: parseOneOf([
-      "top-left",
-      "top-right",
-      "bottom-left",
-      "bottom-right",
-    ]),
-    buddySize: parseOneOf(["small", "medium", "large"]),
+    buddyCorner: parseOneOf<BuddyCorner>({
+      "top-left": true,
+      "top-right": true,
+      "bottom-left": true,
+      "bottom-right": true,
+    }),
+    buddySize: parseOneOf<BuddySize>({
+      small: true,
+      medium: true,
+      large: true,
+    }),
     hiddenSites: parseStringArray,
     hideEverywhere: parseBoolean,
-    theme: parseOneOf(["system", "light", "dark"]),
+    theme: parseOneOf<Theme>({ system: true, light: true, dark: true }),
     autoStartWork: parseBoolean,
     shareUsage: parseBoolean,
   };
@@ -115,11 +127,17 @@ const parseTask = parseObject<Task>(
   { title: "", steps: [], createdAt: 0, doneAt: null },
 );
 
-const parseRunningPhase = parseOneOf(["work", "shortBreak", "longBreak"]);
+const parseRunningPhase = parseOneOf<RunningPhase>({
+  work: true,
+  shortBreak: true,
+  longBreak: true,
+});
 
 const parseSession = parseObject<Session>(
   {
-    mode: parseOptional(parseOneOf(["stopwatch"])),
+    mode: parseOptional(
+      parseOneOf<NonNullable<Session["mode"]>>({ stopwatch: true }),
+    ),
     id: parseString,
     taskId: parseNullableString,
     phase: parseRunningPhase,
@@ -134,9 +152,16 @@ const parseSession = parseObject<Session>(
   { taskId: null, phase: "work", startedAt: 0, endedAt: 0, completed: false },
 );
 
+export const TIMER_PHASES = {
+  idle: true,
+  work: true,
+  shortBreak: true,
+  longBreak: true,
+} satisfies Record<TimerPhase, true>;
+
 const parseTimer = parseObject<TimerState>(
   {
-    phase: parseOneOf(["idle", "work", "shortBreak", "longBreak"]),
+    phase: parseOneOf<TimerPhase>(TIMER_PHASES),
     phaseEndsAt: parseNumber,
     blocksCompleted: parseNumber,
     pausedAt: parseNullableNumber,
@@ -204,7 +229,7 @@ const parseCalendarCache = parseObject<LocalState["calendar"]>(
 
 const parsePlan = parseObject<PlanState>(
   {
-    plan: parseOneOf(["free", "paid"]),
+    plan: parseOneOf<Plan>({ free: true, paid: true }),
     checkedAt: parseNumber,
     trialEndsAt: parseNullableNumber,
   },

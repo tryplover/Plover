@@ -37,9 +37,10 @@ describe("scalar parsers", () => {
   });
 
   it("parseOneOf accepts only listed values", () => {
-    const parse = parseOneOf(["a", "b"]);
+    const parse = parseOneOf<"a" | "b">({ a: true, b: true });
     expect(parse("a")).toBe("a");
     expect(parse("c")).toBeUndefined();
+    expect(parse("toString")).toBeUndefined();
     expect(parse(undefined)).toBeUndefined();
   });
 });
