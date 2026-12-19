@@ -11,7 +11,11 @@ concurrency:
 jobs:
   e2e:
     name: Playwright
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, windows]
+    defaults:
+      run:
+        shell: 'C:\PROGRA~1\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}'
     timeout-minutes: 15
 
     steps:
@@ -31,7 +35,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Chromium
-        run: pnpm --filter ./extension exec playwright install --with-deps chromium
+        run: pnpm --filter ./extension exec playwright install chromium
 
       - name: Check the Insights preview
         env:
@@ -69,7 +73,11 @@ jobs:
 
   preview:
     name: Phase 1 preview
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, windows]
+    defaults:
+      run:
+        shell: 'C:\PROGRA~1\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}'
     timeout-minutes: 10
     env:
       WXT_PRO_PREVIEW: "true"
@@ -81,6 +89,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter ./extension exec playwright install --with-deps chromium
+      - run: pnpm --filter ./extension exec playwright install chromium
       - run: pnpm build
       - run: pnpm --filter ./extension exec playwright test phase1.spec.ts --reporter=github
