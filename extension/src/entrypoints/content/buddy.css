@@ -39,7 +39,7 @@
   padding: 0 var(--space-12);
   border-radius: var(--radius-8);
   background: var(--color-bg-card);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-caption);
   font-style: italic;
   white-space: nowrap;
@@ -51,7 +51,7 @@
   border: 3px solid var(--color-ink-soft);
   border-radius: var(--radius-full);
   background: var(--color-bg-card);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-label-small);
   white-space: nowrap;
   cursor: pointer;
@@ -83,7 +83,7 @@
   border: 3px solid var(--color-ink-soft);
   border-radius: var(--radius-16);
   background: var(--color-bg-card);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-body);
   cursor: pointer;
 }
@@ -106,7 +106,7 @@
   border: 3px solid var(--color-ink-soft);
   border-radius: var(--radius-full);
   background: var(--color-bg-card);
-  color: var(--player-ink);
+  color: var(--color-ink-soft);
   font: var(--type-body);
 }
 .plover-player.is-break {

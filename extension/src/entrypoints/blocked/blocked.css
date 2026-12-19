@@ -72,7 +72,7 @@
   width: min(400px, calc(100vw - 2 * var(--space-24)));
   padding: var(--space-24);
   border-radius: var(--radius-24);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   text-align: center;
 }
 .blocked-dialog:not([open]) {
@@ -117,7 +117,7 @@
   border: 2px solid var(--color-ink-soft);
   border-radius: var(--radius-12);
   background: transparent;
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-label);
   font-variant-numeric: tabular-nums;
   text-align: center;

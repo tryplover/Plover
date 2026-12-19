@@ -15,8 +15,8 @@ Nine colours, grouped by what they are used on. Each has a light and a dark valu
 | `--color-bg-base` | `#e2d9c7` | `#1c2820` | App and page background, the floor, tracks, wells |
 | `--color-bg-card` | `#f6f1e6` | `#2f4236` | Cards, panels, inputs, the wall, active tab, button labels on green |
 | `--color-bg-tab` | `#d2b998` | `#3f4e44` | Inactive tabs, site chips, divider lines |
-| `--color-ink-strong` | `#3f4e44` | `#f6f1e6` | Main text, main buttons (play/pause plate), focus ring |
-| `--color-ink-soft` | `#705a49` | `#d2b998` | Secondary text, outlines (all control borders), long breaks |
+| `--color-ink-strong` | `#3f4e44` | `#f6f1e6` | Text that sits on a coloured fill (`state/on` buttons, chosen slider option, current Settings item, unchosen tabs, where brown would fall under 4.5:1), focus ring, a chosen day label |
+| `--color-ink-soft` | `#705a49` | `#d2b998` | **All ordinary text** (body, headings, titles, links, labels), outlines (all control borders), long breaks |
 | `--color-state-on` | `#bccdbf` | `#3f4e44` | Toggles and options that are switched on; the one primary button |
 | `--color-timer-focus` | `#6a8472` | `#bccdbf` | Focus time: ring, timeline, progress, charts |
 | `--color-timer-break` | `#e8a33d` | `#e8a33d` | Break time |
@@ -25,6 +25,7 @@ Nine colours, grouped by what they are used on. Each has a light and a dark valu
 Rules:
 
 - Use a token, never a hex value. The only literal colours in the extension are the bird art (`ui/bird/`) and third-party logos.
+- **Text is brown; colour is for accents.** Ordinary text is `--color-ink-soft`. The accent colours (`--color-timer-focus`, `--color-state-on`, `--color-timer-break`) are kept for visuals and calls to action: the timer ring, chart bars, the round play/pause button (`--color-timer-focus`), CTA buttons, the chosen option. Never colour a heading or paragraph with an accent.
 - A translucent tint of a token (`color-mix(in srgb, var(--color-ink-strong) 40%, transparent)`) is allowed for scrims and hover washes, never as a new standing colour.
 - Green means "on" or "go": `--color-state-on` marks one primary action per surface and switched-on controls. Red means destructive. Orange means break.
 - Two parts of one shape never share a colour in either theme (ring band and centre, track and fill, well and card).

@@ -16,7 +16,7 @@
 .options .settings-nav a {
   padding: var(--space-8) var(--space-12);
   border-radius: var(--radius-12);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-label);
   text-decoration: none;
 }
@@ -135,7 +135,7 @@
   padding: 0;
   border-radius: 50%;
   background: var(--color-bg-card);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
 }
 .options .stepper-btn:disabled {
   opacity: 0.35;
@@ -148,7 +148,7 @@
   border: 3px solid transparent;
   border-radius: var(--radius-12);
   background: transparent;
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-label);
   font-variant-numeric: tabular-nums;
   text-align: center;

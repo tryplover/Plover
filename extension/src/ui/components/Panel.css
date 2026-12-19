@@ -8,7 +8,7 @@
   border-radius: var(--radius-24);
   background-color: var(--color-bg-base);
   background-image: var(--texture-grain);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
 }
 .plover-panel::before {
   content: "";
@@ -464,7 +464,7 @@ body:has(> #root > .plover-surface-popup) {
   padding: var(--space-16);
   border-radius: var(--radius-16);
   background: var(--color-bg-base);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
 }
 .plover-conflict .plover-row {
   flex-wrap: wrap;
@@ -520,7 +520,7 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-saved-next {
   overflow: hidden;
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-body);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -545,14 +545,14 @@ body:has(> #root > .plover-surface-popup) {
   stroke-linecap: round;
 }
 .plover-saved-ring text {
-  fill: var(--color-ink-strong);
+  fill: var(--color-ink-soft);
   font: var(--type-caption);
 }
 .plover-saved-time {
   padding: 2px var(--space-8);
   border-radius: var(--radius-full);
   background: var(--color-state-on);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-caption);
 }
 .plover-saved-title {
@@ -614,7 +614,7 @@ body:has(> #root > .plover-surface-popup) {
   padding: var(--space-16);
   border-radius: var(--radius-16);
   background: var(--color-bg-base);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
 }
 .plover-banner__text {
   margin: 0;
@@ -829,7 +829,7 @@ body:has(> #root > .plover-surface-popup) {
   border: 3px solid var(--color-ink-soft);
   border-radius: var(--radius-full);
   background: var(--color-bg-card);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-body);
   cursor: pointer;
 }

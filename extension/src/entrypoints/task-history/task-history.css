@@ -1,5 +1,5 @@
 .history {
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
 }
 .history-stage {
   max-width: 720px;
@@ -196,7 +196,7 @@
   border: 3px solid var(--color-ink-soft);
   border-radius: var(--radius-full);
   background: var(--color-bg-card);
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
   font: var(--type-title);
   cursor: pointer;
 }
@@ -218,7 +218,7 @@
   color: var(--color-ink-soft);
 }
 .day-detail-date {
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
 }
 .by-task-section {
   display: flex;
@@ -247,7 +247,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--color-ink-strong);
+  color: var(--color-ink-soft);
 }
 .by-task-value {
   flex-shrink: 0;

@@ -50,9 +50,6 @@
 .segment:has(input:checked) {
   color: var(--color-ink-strong);
 }
-.segment:hover:not(:has(input:checked)) {
-  color: var(--color-ink-strong);
-}
 .segment:has(input:focus-visible) {
   outline: 3px solid var(--color-ink-strong);
   outline-offset: 2px;
