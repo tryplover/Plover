@@ -5,15 +5,19 @@ export function ToggleRow({
   description,
   checked,
   onChange,
+  className,
 }: {
   label: string;
   description?: string;
   checked: boolean;
   onChange: () => void;
+  className?: string;
 }) {
   const id = useId();
   return (
-    <label className="plover-toggle">
+    <label
+      className={className ? `plover-toggle ${className}` : "plover-toggle"}
+    >
       <span className="plover-toggle-text">
         <span id={`${id}-label`} className="plover-toggle-title">
           {label}

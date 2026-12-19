@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { clampInput } from "@/shared/number-input";
 import { Icon } from "@/ui/components/Icon";
+import { ToggleRow } from "@/ui/components/ToggleRow";
 import type { SectionId } from "./sections";
 
 function spoken(unit: string, amount: number): string {
@@ -138,41 +139,13 @@ export function Stepper({
   );
 }
 
-export function Toggle({
-  label,
-  description,
-  checked,
-  onChange,
-}: {
+export function Toggle(props: {
   label: string;
   description?: string;
   checked: boolean;
   onChange: () => void;
 }) {
-  const id = useId();
-  return (
-    <label className="plover-toggle settings-row">
-      <span className="plover-toggle-text">
-        <span id={`${id}-label`} className="plover-toggle-title">
-          {label}
-        </span>
-        {description && (
-          <span id={`${id}-desc`} className="plover-toggle-desc">
-            {description}
-          </span>
-        )}
-      </span>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        aria-checked={checked}
-        onChange={onChange}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={description ? `${id}-desc` : undefined}
-      />
-    </label>
-  );
+  return <ToggleRow {...props} className="settings-row" />;
 }
 
 export function Section({
