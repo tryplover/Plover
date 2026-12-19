@@ -12,7 +12,7 @@ import {
   type PanelContext,
   type PanelSurface,
 } from "@/ui/components/panel-layout";
-import { NowView } from "@/ui/components/PanelNowView";
+import { NowView, useNowUiState } from "@/ui/components/PanelNowView";
 import { TasksView } from "@/ui/components/PanelTasksView";
 import { floorPath } from "@/ui/components/Room";
 import { Toast } from "@/ui/components/Toast";
@@ -55,18 +55,40 @@ function usePanelArrival(
   return { arrived, justStarted, select };
 }
 
+function PanelTasks(props: {
+  ctx: PanelContext;
+  toast: ReturnType<typeof usePanelToast>;
+  setView: (view: PanelView) => void;
+}) {
+  const { ctx, toast, setView } = props;
+  return (
+    <TasksView
+      ctx={ctx}
+      markDone={(task) => void toast.markDone(task)}
+      deleteTask={(task) => void toast.deleteTask(task)}
+      onAddTask={() => {
+        setView("now");
+        ctx.announcer.requestFocus("task-input");
+      }}
+      onResumed={() => setView("now")}
+    />
+  );
+}
+
 function PanelContent(props: {
   view: PanelView;
   ctx: PanelContext;
   toast: ReturnType<typeof usePanelToast>;
   setView: (view: PanelView) => void;
   arrival: ReturnType<typeof usePanelArrival>;
+  nowUi: ReturnType<typeof useNowUiState>;
 }) {
-  const { view, ctx, toast, setView, arrival } = props;
+  const { view, ctx, toast, setView, arrival, nowUi } = props;
   const { local, settings } = ctx;
   if (view === "now")
     return (
       <NowView
+        ui={nowUi}
         ctx={ctx}
         markDone={(task) => void toast.markDone(task)}
         arrived={arrival.arrived}
@@ -74,18 +96,7 @@ function PanelContent(props: {
       />
     );
   if (view === "tasks")
-    return (
-      <TasksView
-        ctx={ctx}
-        markDone={(task) => void toast.markDone(task)}
-        deleteTask={(task) => void toast.deleteTask(task)}
-        onAddTask={() => {
-          setView("now");
-          ctx.announcer.requestFocus("task-input");
-        }}
-        onResumed={() => setView("now")}
-      />
-    );
+    return <PanelTasks ctx={ctx} toast={toast} setView={setView} />;
   return (
     <BlockingView
       blocklist={settings.blocklist}
@@ -220,6 +231,7 @@ function PanelReady(props: PanelReadyProps) {
     announcer,
     setView,
   });
+  const nowUi = useNowUiState();
   const arrival = usePanelArrival(
     facts.idle,
     local.transient.awaitingStart,
@@ -236,6 +248,7 @@ function PanelReady(props: PanelReadyProps) {
         toast={toast}
         setView={setView}
         arrival={arrival}
+        nowUi={nowUi}
       />
     </PanelFrame>
   );

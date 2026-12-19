@@ -16,7 +16,16 @@ import { StopwatchControls } from "@/ui/components/StopwatchControls";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
 import { TimerControls } from "@/ui/components/TimerControls";
 
+export function useNowUiState() {
+  const [watchMode, setWatchMode] = useState(false);
+  const [reauth, setReauth] = useState(false);
+  return { watchMode, setWatchMode, reauth, setReauth };
+}
+
+type NowUiState = ReturnType<typeof useNowUiState>;
+
 interface NowViewProps {
+  ui: NowUiState;
   ctx: PanelContext;
   markDone: (task: Task) => void;
   arrived: boolean;
@@ -107,8 +116,8 @@ function IdleCheckIn({ ctx }: { ctx: PanelContext }) {
   );
 }
 
-function ReauthBanner() {
-  const [open, setOpen] = useState(false);
+function ReauthBanner({ ui }: { ui: NowUiState }) {
+  const { reauth: open, setReauth: setOpen } = ui;
   return (
     <div className="plover-banner">
       <button
@@ -217,7 +226,7 @@ function NowHeader({
   );
 }
 
-function NowSignIn({ ctx }: { ctx: PanelContext }) {
+function NowSignIn({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
   const { local, facts } = ctx;
   return (
     <>
@@ -225,22 +234,22 @@ function NowSignIn({ ctx }: { ctx: PanelContext }) {
         <IdleCheckIn ctx={ctx} />
       )}
       {facts.signedOutIdle && <SignIn />}
-      {local.needsSignIn && !facts.idle && <ReauthBanner />}
+      {local.needsSignIn && !facts.idle && <ReauthBanner ui={ui} />}
     </>
   );
 }
 
 export function NowView(props: NowViewProps) {
-  const { ctx } = props;
+  const { ctx, ui } = props;
   const { local, now, facts } = ctx;
-  const [watchMode, setWatchMode] = useState(false);
+  const { watchMode, setWatchMode } = ui;
   const showWatch =
     !!local.stopwatch ||
     (proPreview && watchMode && facts.idle && !local.needsSignIn);
   return (
     <>
       <NowHeader ctx={ctx} showWatch={showWatch} onWatchMode={setWatchMode} />
-      <NowSignIn ctx={ctx} />
+      <NowSignIn ctx={ctx} ui={ui} />
       <CalendarNext
         events={local.calendar.events}
         connected={local.calendarConnected}
