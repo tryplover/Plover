@@ -24,8 +24,17 @@ function task(id: string, title: string, steps: number, extra = {}) {
 async function open(page: Page, extensionId: string) {
   await page.setViewportSize({ width: 380, height: 600 });
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  await page.waitForTimeout(500);
+  await expect(page.locator(".plover-panel > :not(svg)").first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
 }
+
+const nextFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
 
 async function expectNoPageScroll(page: Page, name: string) {
   const height = await page.evaluate(
@@ -33,7 +42,7 @@ async function expectNoPageScroll(page: Page, name: string) {
   );
   await page.mouse.move(190, 300);
   await page.mouse.wheel(0, 500);
-  await page.waitForTimeout(100);
+  await nextFrames(page);
   const top = await page.evaluate(() => document.scrollingElement?.scrollTop);
   expect(top).toBe(0);
   expect(height).toBeLessThanOrEqual(600);
@@ -207,9 +216,12 @@ test("tasks view scrolls its list inside the card", async ({
   seed,
 }) => {
   await signIn();
+  const newest = now();
   await seed({
     tasks: Array.from({ length: 8 }, (_, index) =>
-      task(`t${index}`, `Saved task number ${index + 1}`, 3),
+      task(`t${index}`, `Saved task number ${index + 1}`, 3, {
+        lastActiveAt: newest - index * 1000,
+      }),
     ),
   });
   const page = await context.newPage();
