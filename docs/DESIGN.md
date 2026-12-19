@@ -599,6 +599,7 @@ The extension side shipped (§4.9). Still pending: the plover-website `/reset-pa
 - 2026-12-19: the in-page panel scales as one block to fit short windows instead of scrolling, and its corners no longer show a ring outside the border (§4.2, §5.2).
 - 2026-12-19: a History cycle now ends when its long break ends (new `cycleId` in `nextCycleId`, and `cycleKeyOf` splits old data), and the block strip shrinks to fit its card instead of overflowing (§3.2, §4.13, §5.2).
 - 2026-12-19: one `useCommand` hook holds a command's error; a retry clears the old error when it starts (§5.2).
+- 2026-12-19: the in-page panel keeps its last size while it loads, so it no longer shrinks to a small box and grows back when the first state arrives (§4.1).
 
 ### Stopwatch preview
 
