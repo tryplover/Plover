@@ -374,6 +374,11 @@
 .pager .plover-btn-secondary .plover-icon {
   transform: rotate(-90deg);
 }
+.week-pager {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
 .history-card .plover-progress {
   margin-top: 8px;
 }
@@ -383,6 +388,16 @@
   text-underline-offset: 4px;
 }
 @media (max-width: 540px) {
+  .week-pager {
+    justify-content: space-between;
+  }
+  .week-pager .history-summary {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .week-pager .plover-btn-secondary {
+    padding-inline: 12px;
+  }
   .history-room {
     padding: 12px;
   }

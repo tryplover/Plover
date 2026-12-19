@@ -2,7 +2,10 @@ import { Segmented } from "@/ui/components/Segmented";
 import { useEffect, useRef, useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
 import { clampWorkMinutes } from "@/features/plan/limits";
-import { deriveBuddyState } from "@/features/buddy/buddy-state";
+import {
+  EXTEND_OFFER_TEXT,
+  deriveBuddyState,
+} from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
 import { sortSavedTasks } from "@/features/tasks/parking";
 import type { TimerPhase } from "@/features/timer/types";
@@ -17,6 +20,7 @@ import {
 } from "@/ui/components/CalendarNext";
 import { Buddy } from "@/ui/components/Buddy";
 import { CheckIn } from "@/ui/components/CheckIn";
+import { ExtendOffer } from "@/ui/components/ExtendOffer";
 import { EmptyState } from "@/ui/components/EmptyState";
 import { InkFilter } from "@/ui/components/InkFilter";
 import { floorPath } from "@/ui/components/Room";
@@ -281,10 +285,12 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
     local.focus.on,
     local.transient.awaitingStart,
   );
-  const taskCard = (titledTask || local.transient.checkInPending) && (
+  const offer = local.transient.extendOffer && !local.transient.checkInPending;
+  const asking = local.transient.checkInPending || offer;
+  const taskCard = (titledTask || asking) && (
     <div className="plover-card plover-card-fill">
       {titledTask &&
-        (local.transient.checkInPending ? (
+        (asking ? (
           <p className="plover-eyebrow">{titledTask.title}</p>
         ) : (
           <h2 className="plover-task">{titledTask.title}</h2>
@@ -294,6 +300,8 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
           task={checkInTask}
           onAnswered={(message) => announce(message, "timer")}
         />
+      ) : offer ? (
+        <ExtendOffer onShown={() => say(EXTEND_OFFER_TEXT)} />
       ) : (
         activeTask && <ActiveSteps task={activeTask} />
       )}
@@ -381,7 +389,7 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
         </div>
       ) : (
         <>
-          {local.transient.checkInPending && taskCard}
+          {asking && taskCard}
           <TimerControls
             timer={local.timer}
             timing={local}
@@ -397,9 +405,8 @@ export function Panel({ surface }: { surface: "popup" | "buddy" }) {
             awaitingStart={local.transient.awaitingStart}
             buddy={<Buddy state={buddy} placement="peek" />}
           />
-          {!local.transient.checkInPending && taskCard}
-          {!(surface === "popup" && local.transient.checkInPending) &&
-            focusSwitch}
+          {!asking && taskCard}
+          {!(surface === "popup" && asking) && focusSwitch}
         </>
       )}
     </>

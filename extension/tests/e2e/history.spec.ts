@@ -113,38 +113,51 @@ test("history: tabs move with arrow keys, Home and End as one Tab stop", async (
   const p = await context.newPage();
   await p.goto(`chrome-extension://${extensionId}/task-history.html`);
   const tablist = p.getByRole("tablist", { name: "History view" });
-  const stats = p.getByRole("tab", { name: "Stats", exact: true });
-  const tasks = p.getByRole("tab", { name: "Tasks", exact: true });
+  const preview = process.env.WXT_PRO_PREVIEW === "true";
+  const names = preview ? ["Stats", "Tasks", "Insights"] : ["Stats", "Tasks"];
+  const tab = (name: string) => p.getByRole("tab", { name, exact: true });
+  const first = tab("Stats");
+  const second = tab("Tasks");
+  const last = tab(names[names.length - 1] as string);
   await expect(tablist).toBeVisible();
+  await expect(p.getByRole("tab")).toHaveCount(names.length);
 
-  await stats.focus();
+  await first.focus();
   await p.keyboard.press("ArrowRight");
-  await expect(tasks).toBeFocused();
-  await expect(tasks).toHaveAttribute("aria-selected", "true");
+  await expect(second).toBeFocused();
+  await expect(second).toHaveAttribute("aria-selected", "true");
   await expect(p.getByText("Fix the login bug").first()).toBeVisible();
 
+  for (const name of names.slice(2)) {
+    await p.keyboard.press("ArrowRight");
+    await expect(tab(name)).toBeFocused();
+    await expect(tab(name)).toHaveAttribute("aria-selected", "true");
+  }
+
   await p.keyboard.press("ArrowRight");
-  await expect(stats).toBeFocused();
-  await expect(stats).toHaveAttribute("aria-selected", "true");
+  await expect(first).toBeFocused();
+  await expect(first).toHaveAttribute("aria-selected", "true");
 
   await p.keyboard.press("ArrowLeft");
-  await expect(tasks).toBeFocused();
-  await expect(tasks).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeFocused();
+  await expect(last).toHaveAttribute("aria-selected", "true");
 
   await p.keyboard.press("Home");
-  await expect(stats).toBeFocused();
-  await expect(stats).toHaveAttribute("aria-selected", "true");
+  await expect(first).toBeFocused();
+  await expect(first).toHaveAttribute("aria-selected", "true");
 
   await p.keyboard.press("End");
-  await expect(tasks).toBeFocused();
-  await expect(tasks).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeFocused();
+  await expect(last).toHaveAttribute("aria-selected", "true");
 
   await p.keyboard.press("Home");
-  await expect(stats).toBeFocused();
+  await expect(first).toBeFocused();
   await p.keyboard.press("Tab");
-  await expect(tasks).not.toBeFocused();
-  await expect(tasks).toHaveAttribute("tabindex", "-1");
-  await expect(stats).toHaveAttribute("tabindex", "0");
+  for (const name of names.slice(1)) {
+    await expect(tab(name)).not.toBeFocused();
+    await expect(tab(name)).toHaveAttribute("tabindex", "-1");
+  }
+  await expect(first).toHaveAttribute("tabindex", "0");
   await expect(p.locator("#history-panel")).toHaveAttribute(
     "aria-labelledby",
     "tab-stats",
@@ -240,7 +253,7 @@ test("History applies the selected period to sessions and daily focus", async ({
   await expect(page.getByText("No focus this day.")).toBeVisible();
   await page.getByText("All time", { exact: true }).click();
   await expect(page.locator(".history-row")).toHaveCount(1);
-  await page.getByLabel("Earlier week").click();
+  await page.getByRole("button", { name: "Previous week" }).click();
   await page.getByLabel("Previous day").click();
   await expect(page.locator(".by-task li")).toContainText("25 m");
 });
