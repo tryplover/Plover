@@ -134,30 +134,44 @@ interface PeekTarget {
   destination: string;
 }
 
-function usePeekOpen(site: string, destination: string, minutes: number) {
+function usePeekOpen(
+  site: string,
+  destination: string,
+  minutes: number,
+  setFailed: (failed: boolean) => void,
+) {
   const [busy, setBusy] = useState(false);
-  const { run, error } = useCommand();
+  const { run } = useCommand();
   const open = () => {
     setBusy(true);
     void run({ type: "blocking/peek", domain: site, minutes }).then(
       (opened) => {
         setBusy(false);
+        setFailed(!opened);
         if (opened) location.replace(destination);
       },
     );
   };
-  return { busy, error, open };
+  return { busy, open };
 }
 
-function PeekForm({
-  site,
-  destination,
-  titleId,
-  onCancel,
-}: PeekTarget & { titleId: string; onCancel: () => void }) {
+interface PeekFormProps extends PeekTarget {
+  titleId: string;
+  onCancel: () => void;
+  failed: boolean;
+  setFailed: (failed: boolean) => void;
+}
+
+function PeekForm(props: PeekFormProps) {
+  const { site, destination, titleId, onCancel, failed, setFailed } = props;
   const inputId = useId();
   const field = useMinutes();
-  const { busy, error, open } = usePeekOpen(site, destination, field.minutes);
+  const { busy, open } = usePeekOpen(
+    site,
+    destination,
+    field.minutes,
+    setFailed,
+  );
   return (
     <>
       <h2 id={titleId}>Open {site} for a few minutes?</h2>
@@ -166,9 +180,9 @@ function PeekForm({
         Minutes
       </label>
       <MinutesStepper inputId={inputId} field={field} />
-      {error && (
+      {failed && (
         <p className="blocked-dialog-error" role="alert">
-          {error}
+          Plover couldn&apos;t open it. Try again.
         </p>
       )}
       <PeekActions
@@ -185,13 +199,17 @@ export function PeekButton(target: PeekTarget) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  const [failed, setFailed] = useState(false);
   return (
     <>
       <button
         ref={trigger}
         type="button"
         className="plover-btn-secondary blocked-peek"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          setFailed(false);
+          dialog.current?.showModal();
+        }}
       >
         Open for a few minutes…
       </button>
@@ -205,6 +223,8 @@ export function PeekButton(target: PeekTarget) {
           {...target}
           titleId={titleId}
           onCancel={() => dialog.current?.close()}
+          failed={failed}
+          setFailed={setFailed}
         />
       </dialog>
     </>

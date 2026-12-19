@@ -141,6 +141,10 @@ function useBreakdown(props: TaskBreakdownProps) {
       draft.clear();
       field.reset();
     },
+    changeTitle(next: string) {
+      field.change(next);
+      task.clearError();
+    },
     addSteps() {
       if (!field.missing()) draft.open();
     },
@@ -162,7 +166,7 @@ export function TaskBreakdown(props: TaskBreakdownProps) {
         title={field.title}
         showButtons={draft.steps === null}
         busy={task.busy}
-        onTitleChange={field.change}
+        onTitleChange={actions.changeTitle}
         onAddSteps={actions.addSteps}
         onJustStart={actions.justStart}
       />

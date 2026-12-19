@@ -6,7 +6,7 @@ import { sortSavedTasks } from "@/features/tasks/parking";
 import type { CalendarEvent, Task } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { Icon } from "@/ui/components/Icon";
-import { useCommand } from "@/ui/hooks/useCommand";
+import { useCommandNotice } from "@/ui/components/useCommandNotice";
 import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 
 interface PendingConflict {
@@ -288,7 +288,7 @@ interface SavedTasksProps {
 function useResume(props: SavedTasksProps) {
   const { events, workMinutes, now, onResumed } = props;
   const [conflict, setConflict] = useState<PendingConflict | null>(null);
-  const { run, error } = useCommand();
+  const { run, error } = useCommandNotice();
   async function resume(task: Task, endBy?: number, justFive?: boolean) {
     setConflict(null);
     const resumed = await run({
