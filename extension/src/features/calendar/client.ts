@@ -3,7 +3,7 @@ import type { CalendarEvent } from "@/shared/types";
 import { withTimeout } from "@/shared/with-timeout";
 import { parseEvents } from "@/features/calendar/events";
 
-export const CALENDAR_SCOPE =
+const CALENDAR_SCOPE =
   "https://www.googleapis.com/auth/calendar.readonly";
 const EVENTS_URL =
   "https://www.googleapis.com/calendar/v3/calendars/primary/events";
@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60_000;
 
 export class CalendarAuthError extends Error {}
 
-export interface GoogleToken {
+interface GoogleToken {
   accessToken: string;
   expiresAt: number;
 }

@@ -3,21 +3,19 @@ export const BIRD_VERTEX =
 
 export const BIRD_FRAGMENT = `
 precision highp float;
-uniform vec2 R; uniform float T, TS, YAW, BOB, BLINK, LINEW, HAPPY, HATCH, SQ;
-uniform vec3 INK; uniform float BOIL; uniform vec3 HO; uniform float LEAN; uniform float VIEWX, PITCH, PIV;
+uniform vec2 R; uniform float YAW, BOB, BLINK, LINEW, HATCH, SQ;
+uniform vec3 INK; uniform vec3 HO; uniform float LEAN; uniform float VIEWX, PITCH, PIV;
 uniform vec3 BODY; uniform float BODYCY, HEADR, NECK; uniform vec3 HC;
 uniform vec3 WINGP, WINGR; uniform float WINGT;
-uniform vec4 CUP; uniform vec3 CUP2; uniform vec4 CUP3; uniform float CUP4, CUPE; uniform vec2 CUP5;
+uniform vec4 CUP; uniform vec3 CUP2; uniform vec4 CUP3; uniform float CUP4; uniform vec2 CUP5;
 uniform vec4 TIPA, TIPB; uniform vec3 TIPC; uniform vec2 LOWE;
-uniform float BODYZ, LEGZ; uniform vec4 BACKL, BACKY, BACKZ; uniform vec2 BELLY; uniform float GAPK; uniform vec2 EDGT, GAPB; uniform float CHESTS; uniform vec2 BEAKS; uniform vec4 LOOK; uniform float CHESTON; uniform float NECKC; uniform vec4 TAIL; uniform float TAILT; uniform vec2 TAIL2;
+uniform float BODYZ, LEGZ; uniform vec4 BACKL, BACKY, BACKZ; uniform vec2 BELLY; uniform float GAPK; uniform vec2 EDGT, GAPB; uniform vec2 BEAKS; uniform vec4 LOOK; uniform float NECKC; uniform vec4 TAIL; uniform float TAILT; uniform vec2 TAIL2;
 uniform vec3 BEAKP, BEAKR; uniform float BEAKA;
 uniform vec4 LEG; uniform vec2 TOE; uniform float TOEM;
-uniform vec4 EYE, CHEEK, CHEST; uniform vec2 CAP, VIEW, SHAD;
+uniform vec4 EYE, CHEEK; uniform vec2 CAP, VIEW, SHAD;
 uniform vec4 CAPB;
 uniform vec3 CREAM, SHADE, BEAK, BLUSH;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float sdEll(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/k1;}
 float sdEll2(vec2 p,vec2 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/k1;}
 float sdCap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
@@ -79,14 +77,6 @@ float lowSD(vec3 p){
   float t=1.-smoothstep(zb,zf,p.z);
   float ye=mix(BODYCY-BODY.y*1.3,LOWE.y,t);
   return (p.y-ye)*.6;
-}
-float innerX(float y){   // x of the wing's inner (crescent) edge at height y, front view
-  float yn=(y-BODYCY)/BODY.y;
-  float t=clamp((yn-CUP.z)/(CUP.w-CUP.z),0.,1.);
-  float pk=CUP4;
-  float bump=t<pk ? sin(1.5708*t/pk) : cos(1.5708*(t-pk)/(1.-pk));
-  bump=pow(max(bump,0.),1./CUP2.z);
-  return silX(y)-CUP.y*BODY.x*bump;
 }
 float openSD(vec3 p){ return max(cutSD(p),CUP3.w-p.z); }
 // Back region of each wing (q.x>=0 side): right of the shoulder->meeting-point line,
@@ -187,8 +177,7 @@ vec2 marchId(vec3 ro, float t0){
 }
 void main(){
   vec2 fc=gl_FragCoord.xy;
-  vec2 wob=vec2(noise(fc*.035+TS*7.1),noise(fc*.035+TS*3.7+9.))-.5;
-  vec2 uv=(fc+wob*1.3*LINEW*BOIL-.5*R)/R.y*VIEW.x;
+  vec2 uv=(fc-.5*R)/R.y*VIEW.x;
   uv.y+=VIEW.y; uv.x+=VIEWX;
   vec3 ro=vec3(uv,6.), rd=vec3(0.,0.,-1.);
   float t=0., md=1e9, tm=0.;
@@ -265,28 +254,6 @@ void main(){
     if(face){
       if(BLINK<.5){ vec2 e2=eye/vec2(1.,EYE.w); float er=length(e2)-EYE.z; c=mix(c,INK,1.-smoothstep(-.012,.004,er)); }
       else if(abs(eye.y)<.012&&abs(eye.x)<EYE.z*.92) c=INK;
-    }
-    if(CHESTON>.5&&!wingHit&&lp.z>0.&&d.z>.003){
-      float gapX=CHEST.z, nMarks=CHEST.x;
-      if(CUP2.x>.5 && nMarks<.5){
-        // auto: as many marks (same size and spacing as the original 4) as fit across the neck between the wings
-        float span=innerX(BODYCY+CHEST.y)*CHESTS;
-        nMarks=floor(2.*span/gapX)+1.;
-      }
-      float x0=-.5*gapX*(nMarks-1.);
-      for(int k=0;k<16;k++){
-        if(float(k)>=nMarks) break;
-        float xi=x0+gapX*float(k);
-        float cy=BODYCY+CHEST.y-.35*xi*xi;
-        if(CUP2.x>.5){
-          // follow the neckline: just under the head's lower outline, curving up toward the sides
-          float rn=HEADR+.01;
-          cy=HC.y+HO.y-sqrt(max(rn*rn-xi*xi,0.))-CHEST.y;
-        }
-        vec2 a=vec2(xi-.03,cy), bb=vec2(xi+.015,cy+CHEST.w);
-        vec2 pa=lp.xy-a, ba=bb-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);
-        c=mix(c,INK,1.-smoothstep(lw*.42-px*.5,lw*.42+px*.5,length(pa-ba*h)));
-      }
     }
     if(d.z<.003){ c=mix(BEAK*vec3(.9,.82,.75),BEAK,band); }
     // outlines: compare the part (and depth) seen by four rays around this pixel.

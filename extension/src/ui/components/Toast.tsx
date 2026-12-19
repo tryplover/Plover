@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export const TOAST_MS = 5000;
+const TOAST_MS = 5000;
 
 export function Toast({
   message,

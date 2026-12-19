@@ -90,7 +90,7 @@ function awaitingAfter(t: TimerTransition, before: Transient): boolean {
   );
 }
 
-export async function applyTransition(
+async function applyTransition(
   t: TimerTransition,
   nowMs: number,
   reason?: "skip",

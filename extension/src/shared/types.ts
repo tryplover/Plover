@@ -62,7 +62,7 @@ export interface Session {
   skipped?: boolean;
 }
 
-export interface FocusState {
+interface FocusState {
   manualBlocking?: boolean;
   on: boolean;
   startedAt: number | null;

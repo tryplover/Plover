@@ -5,7 +5,7 @@ export const WEBSITE_ORIGINS = {
 
 const TOKEN_HASH = /^[A-Za-z0-9_-]{1,512}$/;
 
-export type ExternalMessage =
+type ExternalMessage =
   { type: "ping" } | { type: "handoff"; tokenHash: string };
 
 function senderOrigin(sender: {

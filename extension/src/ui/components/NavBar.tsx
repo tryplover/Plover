@@ -5,7 +5,7 @@ import { tabKeyTarget } from "@/ui/tab-keys";
 
 export type PanelView = "now" | "tasks" | "blocking";
 
-export const VIEWS: readonly { value: PanelView; label: string }[] = [
+const VIEWS: readonly { value: PanelView; label: string }[] = [
   { value: "now", label: "Now" },
   { value: "tasks", label: "Tasks" },
   { value: "blocking", label: "Blocking" },

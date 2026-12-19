@@ -36,7 +36,6 @@ export const BIRD_PARAMS = Object.freeze({
   cupBulge: 2.4,
   cupDepth: 1.06,
   cupBack: -0.05,
-  cupEdge: 0.55,
   tipLen: 0.02,
   tipY: 0.06,
   tipX: 0.06,
@@ -90,12 +89,6 @@ export const BIRD_PARAMS = Object.freeze({
   cheekY: -0.19,
   cheekR: 0.092,
   cheekAmt: 0.65,
-  chestOn: 0,
-  chestN: 0,
-  chestY: 0,
-  chestGap: 0.1,
-  chestSpan: 0.85,
-  chestLen: 0.07,
   legSep: 0.15,
   legThick: 0.007,
   toeSpread: 0.095,
@@ -103,17 +96,13 @@ export const BIRD_PARAMS = Object.freeze({
   toeMid: 1.4,
   zoom: 2.75,
   frameY: 0.17,
-  peekAnchor: 1,
-  autoCenter: 1,
   line: 1,
   shadowW: 0.5,
   shadowH: 0.07,
-  hatch: 1,
   shadeSoft: 0.05,
   shadeWarm: 0.7,
   contactShadow: 0.15,
   rimLight: 0.25,
-  supersample: 0,
   breathe: 0.022,
   sway: 0.06,
   lean: 0.035,
@@ -128,7 +117,7 @@ export const BIRD_PARAMS = Object.freeze({
 
 export type BirdParams = typeof BIRD_PARAMS;
 
-export interface BirdGeometry {
+interface BirdGeometry {
   feetY: number;
   bodyBottom: number;
   bodyCY: number;

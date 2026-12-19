@@ -9,7 +9,7 @@ import {
 import type { LocalState, Settings } from "@/shared/types";
 import { applyTheme } from "@/ui/theme";
 
-export interface ExtensionState {
+interface ExtensionState {
   settings: Settings;
   local: LocalState;
   now: number;

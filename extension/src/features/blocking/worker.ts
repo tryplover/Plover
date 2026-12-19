@@ -31,14 +31,14 @@ async function installRules(
     addRules: buildRules(
       blocklist,
       origins,
-      browser.runtime.getURL(BLOCKED_PAGE as "/blocked.html"),
+      browser.runtime.getURL(BLOCKED_PAGE),
       peeked,
     ),
   });
 }
 
 async function redirectOpenTabs(blocklist: string[]): Promise<void> {
-  const blockedUrl = browser.runtime.getURL(BLOCKED_PAGE as "/blocked.html");
+  const blockedUrl = browser.runtime.getURL(BLOCKED_PAGE);
   const tabs = await browser.tabs.query({});
   for (const tab of tabs) {
     if (tab.id === undefined || !tab.url) continue;
