@@ -17,7 +17,7 @@ let installed: { id: number; condition: { requestDomains?: string[] } }[] = [];
 const updateDynamicRules = vi.fn(
   async (arg: { removeRuleIds: number[]; addRules: typeof installed }) => {
     installed = [
-      ...installed.filter((r) => !arg.removeRuleIds.includes(r.id)),
+      ...installed.filter((rule) => !arg.removeRuleIds.includes(rule.id)),
       ...arg.addRules,
     ];
   },
@@ -26,7 +26,7 @@ const tabsQuery = vi.fn();
 const tabsUpdate = vi.fn(async () => undefined);
 
 const blockedDomains = () =>
-  installed.flatMap((r) => r.condition.requestDomains ?? []);
+  installed.flatMap((rule) => rule.condition.requestDomains ?? []);
 
 async function fireAlarm(name: string) {
   const alarm = await fakeBrowser.alarms.get(name);
@@ -70,8 +70,8 @@ afterEach(() => {
 
 describe("blocking/peek", () => {
   it("unblocks the site's blocklist entry and arms the peek-end alarm", async () => {
-    const res = await peek("news.example.com", 5);
-    expect(res.ok).toBe(true);
+    const response = await peek("news.example.com", 5);
+    expect(response.ok).toBe(true);
     expect(await getLocal("peeks")).toEqual({ "example.com": T0 + 5 * MIN });
     expect(blockedDomains()).toEqual(["reddit.com"]);
     expect((await fakeBrowser.alarms.get(PEEK_ALARM))?.scheduledTime).toBe(
@@ -86,8 +86,8 @@ describe("blocking/peek", () => {
     ["a string", "example.com", "5"],
     ["a non-string domain", 42, 5],
   ])("ignores %s", async (_name, domain, minutes) => {
-    const res = await peek(domain, minutes);
-    expect(res.ok).toBe(false);
+    const response = await peek(domain, minutes);
+    expect(response.ok).toBe(false);
     expect(await getLocal("peeks")).toEqual({});
     expect(blockedDomains()).toEqual(["example.com", "reddit.com"]);
   });

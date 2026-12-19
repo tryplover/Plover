@@ -52,7 +52,7 @@ describe("bookkeep", () => {
       blocksCompleted: 1,
       pausedAt: null,
     };
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "idle",
         phaseEndsAt: 0,
@@ -64,7 +64,7 @@ describe("bookkeep", () => {
 
     const out = bookkeep(
       breakJustStarted,
-      t,
+      transition,
       stored({ phaseStartedAt: NOW }),
       NOW,
       newId,
@@ -74,7 +74,7 @@ describe("bookkeep", () => {
   });
   it("records a completed work session and sets check-in pending on block completion", () => {
     const prev: TimerState = { ...workRunning, phaseEndsAt: NOW - 500 };
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "shortBreak",
         phaseEndsAt: NOW + 300_000,
@@ -92,7 +92,7 @@ describe("bookkeep", () => {
       ],
     };
 
-    const out = bookkeep(prev, t, stored(), NOW, newId);
+    const out = bookkeep(prev, transition, stored(), NOW, newId);
 
     expect(out.sessions).toEqual([
       SESSION,
@@ -121,7 +121,7 @@ describe("bookkeep", () => {
     ["a task with every step done", { hasOpenStep: false }],
   ])("sets no check-in for %s", (_, overrides) => {
     const prev: TimerState = { ...workRunning, phaseEndsAt: NOW - 500 };
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "shortBreak",
         phaseEndsAt: NOW + 300_000,
@@ -130,14 +130,14 @@ describe("bookkeep", () => {
       },
       events: [{ type: "work-block-completed", blocksCompleted: 1 }],
     };
-    const out = bookkeep(prev, t, stored(overrides), NOW, newId);
+    const out = bookkeep(prev, transition, stored(overrides), NOW, newId);
     expect(out.transient.checkInPending).toBe(false);
     expect(out.sessions.at(-1)?.completed).toBe(true);
   });
 
   it("records an early stop while paused at pausedAt and clears check-in", () => {
     const prev: TimerState = { ...workRunning, pausedAt: NOW - 2_000 };
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "idle",
         phaseEndsAt: 0,
@@ -149,7 +149,7 @@ describe("bookkeep", () => {
 
     const out = bookkeep(
       prev,
-      t,
+      transition,
       stored({
         phaseStartedAt: NOW - 60_000,
         transient: { ...TRANSIENT, checkInPending: true },
@@ -174,7 +174,7 @@ describe("bookkeep", () => {
   });
 
   it("ends an unpaused early stop at nowMs", () => {
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "idle",
         phaseEndsAt: 0,
@@ -184,14 +184,14 @@ describe("bookkeep", () => {
       events: [{ type: "stopped", blocksCompleted: 0 }],
     };
 
-    const out = bookkeep(workRunning, t, stored(), NOW, newId);
+    const out = bookkeep(workRunning, transition, stored(), NOW, newId);
 
     expect(out.sessions.at(-1)?.endedAt).toBe(NOW);
     expect(out.sessions.at(-1)?.completed).toBe(false);
   });
 
   it("starts the work startedAt at nowMs when no phase start was stored", () => {
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "idle",
         phaseEndsAt: 0,
@@ -203,7 +203,7 @@ describe("bookkeep", () => {
 
     const out = bookkeep(
       workRunning,
-      t,
+      transition,
       stored({ phaseStartedAt: null }),
       NOW,
       newId,
@@ -219,7 +219,7 @@ describe("bookkeep", () => {
       blocksCompleted: 1,
       pausedAt: null,
     };
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: workRunning,
       events: [
         {
@@ -231,7 +231,7 @@ describe("bookkeep", () => {
       ],
     };
 
-    const out = bookkeep(prev, t, stored(), NOW, newId);
+    const out = bookkeep(prev, transition, stored(), NOW, newId);
 
     expect(out.phaseStartedAt).toBe(NOW);
     expect(out.sessions).toEqual([
@@ -252,19 +252,19 @@ describe("bookkeep", () => {
   });
 
   it("keeps phaseStartedAt when no phase-started event fires", () => {
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: { ...workRunning, pausedAt: NOW },
       events: [],
     };
 
-    const out = bookkeep(workRunning, t, stored(), NOW, newId);
+    const out = bookkeep(workRunning, transition, stored(), NOW, newId);
 
     expect(out.phaseStartedAt).toBe(NOW - 1_000);
     expect(out.sessions).toEqual([SESSION]);
   });
 
   it("clears phaseStartedAt when going idle", () => {
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "idle",
         phaseEndsAt: 0,
@@ -281,7 +281,7 @@ describe("bookkeep", () => {
         blocksCompleted: 1,
         pausedAt: null,
       },
-      t,
+      transition,
       stored(),
       NOW,
       newId,
@@ -293,9 +293,9 @@ describe("bookkeep", () => {
   });
 
   it("does not record a session while work continues", () => {
-    const t: TimerTransition = { state: workRunning, events: [] };
+    const transition: TimerTransition = { state: workRunning, events: [] };
 
-    const out = bookkeep(workRunning, t, stored(), NOW, newId);
+    const out = bookkeep(workRunning, transition, stored(), NOW, newId);
 
     expect(out.sessions).toEqual([SESSION]);
     expect(out.transient).toBe(TRANSIENT);
@@ -303,7 +303,7 @@ describe("bookkeep", () => {
 
   it("does not mutate the stored sessions array", () => {
     const sessions = [SESSION];
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "idle",
         phaseEndsAt: 0,
@@ -313,7 +313,7 @@ describe("bookkeep", () => {
       events: [{ type: "stopped", blocksCompleted: 0 }],
     };
 
-    bookkeep(workRunning, t, stored({ sessions }), NOW, newId);
+    bookkeep(workRunning, transition, stored({ sessions }), NOW, newId);
 
     expect(sessions).toEqual([SESSION]);
   });
@@ -343,12 +343,12 @@ describe("bookkeep", () => {
       blocksCompleted: 1,
       pausedAt: null,
     };
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: idle,
       events: [{ type: "stopped", blocksCompleted: 1 }],
     };
 
-    const out = bookkeep(prev, t, stored(), NOW, newId);
+    const out = bookkeep(prev, transition, stored(), NOW, newId);
 
     expect(out.sessions.at(-1)).toMatchObject({
       phase: "shortBreak",
@@ -479,7 +479,7 @@ describe("bookkeep", () => {
       blocksCompleted: 1,
       pausedAt: null,
     };
-    const t: TimerTransition = {
+    const transition: TimerTransition = {
       state: {
         phase: "work",
         phaseEndsAt: NOW + 25 * 60_000,
@@ -497,7 +497,7 @@ describe("bookkeep", () => {
     };
     const out = bookkeep(
       prev,
-      t,
+      transition,
       stored({ phaseStartedAt: NOW - 300_000 }),
       NOW,
       newId,

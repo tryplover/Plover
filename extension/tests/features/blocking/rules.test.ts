@@ -48,7 +48,9 @@ describe("buildRules", () => {
       [],
       PAGE,
     );
-    expect(rules.map((r) => [r.id, r.condition.requestDomains])).toEqual([
+    expect(
+      rules.map((rule) => [rule.id, rule.condition.requestDomains]),
+    ).toEqual([
       [1, ["x.com"]],
       [2, ["reddit.com"]],
     ]);
@@ -61,7 +63,9 @@ describe("buildRules", () => {
       PAGE,
       ["youtube.com"],
     );
-    expect(rules.map((r) => [r.id, r.condition.requestDomains])).toEqual([
+    expect(
+      rules.map((rule) => [rule.id, rule.condition.requestDomains]),
+    ).toEqual([
       [1, ["reddit.com"]],
       [2, ["x.com"]],
     ]);
@@ -73,11 +77,11 @@ describe("buildRules", () => {
 
   it("uses a plain block when no host access is granted", () => {
     const rules = buildRules(["youtube.com", "reddit.com"], [], PAGE);
-    expect(rules.map((r) => r.action)).toEqual([
+    expect(rules.map((rule) => rule.action)).toEqual([
       { type: "block" },
       { type: "block" },
     ]);
-    expect(rules.map((r) => r.id)).toEqual([1, 2]);
+    expect(rules.map((rule) => rule.id)).toEqual([1, 2]);
   });
 
   it("chooses redirect or block per domain", () => {
@@ -86,7 +90,10 @@ describe("buildRules", () => {
       ["*://*.youtube.com/*"],
       PAGE,
     );
-    expect(rules.map((r) => r.action.type)).toEqual(["redirect", "block"]);
+    expect(rules.map((rule) => rule.action.type)).toEqual([
+      "redirect",
+      "block",
+    ]);
   });
 });
 

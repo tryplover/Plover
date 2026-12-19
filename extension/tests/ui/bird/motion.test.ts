@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { birdFrame, moodFor, type BirdMood } from "@/ui/bird/motion";
-import { BIRD_PARAMS as P, birdGeometry } from "@/ui/bird/params";
+import { BIRD_PARAMS, birdGeometry } from "@/ui/bird/params";
 
 type Frame = ReturnType<typeof birdFrame>;
 
@@ -9,7 +9,7 @@ const frame = (
   ts: number,
   sinceSquash = Infinity,
   framing: "full" | "face" = "full",
-) => birdFrame(P, { mood, ts, sinceSquash, framing });
+) => birdFrame(BIRD_PARAMS, { mood, ts, sinceSquash, framing });
 
 const amp = (mood: BirdMood, pick: (f: Frame) => number) => {
   let max = 0;
@@ -31,7 +31,7 @@ describe("moodFor", () => {
 
 describe("birdFrame", () => {
   it("blinks at the end of each blink period", () => {
-    const bl = P.blinkEvery;
+    const bl = BIRD_PARAMS.blinkEvery;
     expect(frame("idle", 1).blink).toBe(0);
     expect(frame("idle", bl - 0.05).blink).toBe(1);
     expect(frame("idle", bl * 2 - 0.05).blink).toBe(1);
@@ -39,9 +39,9 @@ describe("birdFrame", () => {
   });
 
   it("bobs only when done", () => {
-    expect(amp("done", (f) => f.bob)).toBeGreaterThan(0.05);
-    expect(amp("idle", (f) => f.bob)).toBe(0);
-    expect(amp("focus", (f) => f.bob)).toBe(0);
+    expect(amp("done", (frame) => frame.bob)).toBeGreaterThan(0.05);
+    expect(amp("idle", (frame) => frame.bob)).toBe(0);
+    expect(amp("focus", (frame) => frame.bob)).toBe(0);
   });
 
   it("squashes after a poke and settles within 1.6 s", () => {
@@ -56,12 +56,12 @@ describe("birdFrame", () => {
   });
 
   it("calms breathing and sway in focus", () => {
-    expect(amp("focus", (f) => f.sq - 1)).toBeCloseTo(
-      0.6 * amp("idle", (f) => f.sq - 1),
+    expect(amp("focus", (frame) => frame.sq - 1)).toBeCloseTo(
+      0.6 * amp("idle", (frame) => frame.sq - 1),
       3,
     );
-    expect(amp("focus", (f) => f.lean)).toBeCloseTo(
-      0.6 * amp("idle", (f) => f.lean),
+    expect(amp("focus", (frame) => frame.lean)).toBeCloseTo(
+      0.6 * amp("idle", (frame) => frame.lean),
       3,
     );
   });
@@ -69,23 +69,23 @@ describe("birdFrame", () => {
   it("centres the face framing on the head and zooms in", () => {
     const full = frame("idle", 0);
     const face = frame("idle", 0, Infinity, "face");
-    expect(face.frameY).toBeCloseTo(birdGeometry(P).headY, 1);
-    expect(face.zoom).toBeCloseTo(P.zoom * 0.42);
-    expect(full.zoom).toBe(P.zoom);
+    expect(face.frameY).toBeCloseTo(birdGeometry(BIRD_PARAMS).headY, 1);
+    expect(face.zoom).toBeCloseTo(BIRD_PARAMS.zoom * 0.42);
+    expect(full.zoom).toBe(BIRD_PARAMS.zoom);
   });
 
   it("anchors the peek head like the face", () => {
     expect(frame("peek", 0).frameY).toBeCloseTo(
-      P.frameY + birdGeometry(P).headY - 0.5,
+      BIRD_PARAMS.frameY + birdGeometry(BIRD_PARAMS).headY - 0.5,
     );
   });
 });
 
 describe("birdGeometry", () => {
   it("derives the locked body and head heights", () => {
-    const g = birdGeometry(P);
-    expect(g.bodyBottom).toBeCloseTo(-0.8);
-    expect(g.bodyCY).toBeCloseTo(-0.34);
-    expect(g.headY).toBeCloseTo(0.28);
+    const geometry = birdGeometry(BIRD_PARAMS);
+    expect(geometry.bodyBottom).toBeCloseTo(-0.8);
+    expect(geometry.bodyCY).toBeCloseTo(-0.34);
+    expect(geometry.headY).toBeCloseTo(0.28);
   });
 });

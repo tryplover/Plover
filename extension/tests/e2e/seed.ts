@@ -27,70 +27,74 @@ const TITLES: [string, string[]][] = [
 export function seedHistory(now: number) {
   const tasks: Record<string, unknown>[] = [];
   const sessions: Record<string, unknown>[] = [];
-  let n = 0;
+  let cycleCount = 0;
   const today0 = new Date(now);
   today0.setHours(0, 0, 0, 0);
-  for (let d = 13; d >= 0; d--) {
-    const day = today0.getTime() - d * DAY;
-    const cyclesToday = d === 0 ? 2 : ([1, 2, 3, 0, 2, 1, 3][d % 7] ?? 0);
-    let t = day + (9 + (d % 3)) * 60 * MIN;
-    for (let c = 0; c < cyclesToday; c++) {
-      const [title, steps] = TITLES[n % TITLES.length] as [string, string[]];
-      n++;
-      const taskId = "task-" + n;
-      const cycleId = "cycle-" + n;
-      const blocks = 2 + ((n + d) % 3);
-      for (let b = 0; b < blocks; b++) {
-        if (d === 0 && t + 25 * MIN > now) break;
-        const paused = (n + b) % 4 === 0 ? 3 * MIN : 0;
-        const cut = (n + b) % 7 === 3;
+  for (let daysAgo = 13; daysAgo >= 0; daysAgo--) {
+    const day = today0.getTime() - daysAgo * DAY;
+    const cyclesToday =
+      daysAgo === 0 ? 2 : ([1, 2, 3, 0, 2, 1, 3][daysAgo % 7] ?? 0);
+    let cursor = day + (9 + (daysAgo % 3)) * 60 * MIN;
+    for (let cycle = 0; cycle < cyclesToday; cycle++) {
+      const [title, steps] = TITLES[cycleCount % TITLES.length] as [
+        string,
+        string[],
+      ];
+      cycleCount++;
+      const taskId = "task-" + cycleCount;
+      const cycleId = "cycle-" + cycleCount;
+      const blocks = 2 + ((cycleCount + daysAgo) % 3);
+      for (let block = 0; block < blocks; block++) {
+        if (daysAgo === 0 && cursor + 25 * MIN > now) break;
+        const paused = (cycleCount + block) % 4 === 0 ? 3 * MIN : 0;
+        const cut = (cycleCount + block) % 7 === 3;
         const len = cut ? 14 * MIN : 25 * MIN;
         sessions.push({
           id: `s${sessions.length}`,
           taskId,
           phase: "work",
-          startedAt: t,
-          endedAt: t + len + paused,
+          startedAt: cursor,
+          endedAt: cursor + len + paused,
           completed: !cut,
           cycleId,
           pausedMs: paused,
           taskTitle: title,
         });
-        t += len + paused;
-        const long = b === 3;
+        cursor += len + paused;
+        const long = block === 3;
         const blen = long ? 15 * MIN : 5 * MIN;
-        const skipped = (n + b) % 5 === 2;
-        if (b < blocks - 1 || long) {
-          const e = skipped ? t + 2 * MIN : t + blen;
+        const skipped = (cycleCount + block) % 5 === 2;
+        if (block < blocks - 1 || long) {
+          const breakEnd = skipped ? cursor + 2 * MIN : cursor + blen;
           sessions.push({
             id: `s${sessions.length}`,
             taskId,
             phase: long ? "longBreak" : "shortBreak",
-            startedAt: t,
-            endedAt: e,
+            startedAt: cursor,
+            endedAt: breakEnd,
             completed: !skipped,
             cycleId,
             pausedMs: 0,
             taskTitle: title,
             ...(skipped && { skipped: true }),
           });
-          t = e;
+          cursor = breakEnd;
         }
       }
       tasks.push({
         id: taskId,
         title,
-        steps: steps.map((s, i) => ({
-          id: `${taskId}-${i}`,
-          title: s,
+        steps: steps.map((step, index) => ({
+          id: `${taskId}-${index}`,
+          title: step,
           done: true,
         })),
-        createdAt: t - 3 * 3600000,
-        doneAt: t,
+        createdAt: cursor - 3 * 3600000,
+        doneAt: cursor,
         parked: null,
-        lastActiveAt: t,
+        lastActiveAt: cursor,
       });
-      t += 90 * MIN;
+      cursor += 90 * MIN;
     }
   }
   const openStart = now - 6 * 3600000;
@@ -98,9 +102,9 @@ export function seedHistory(now: number) {
     [0, 25 * MIN, true],
     [40 * MIN, 25 * MIN, true],
     [80 * MIN, 14 * MIN, false],
-  ].forEach(([offset, len, completed], i) => {
+  ].forEach(([offset, len, completed], index) => {
     sessions.push({
-      id: `open-s${i}`,
+      id: `open-s${index}`,
       taskId: "open-1",
       phase: "work",
       startedAt: openStart + (offset as number),

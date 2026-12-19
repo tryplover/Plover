@@ -1,9 +1,14 @@
 import type { Page, Worker } from "@playwright/test";
 import { expect, playerBox, shot, test } from "./fixtures";
 
-const W = 1100;
-const H = 800;
-const CLOSE_UP = { x: W - 360, y: H - 120, width: 360, height: 120 };
+const VIEWPORT_WIDTH = 1100;
+const VIEWPORT_HEIGHT = 800;
+const CLOSE_UP = {
+  x: VIEWPORT_WIDTH - 360,
+  y: VIEWPORT_HEIGHT - 120,
+  width: 360,
+  height: 120,
+};
 const TRANSIENT = {
   checkInPending: false,
   checkInTaskId: null,
@@ -33,12 +38,15 @@ function timer(
 }
 
 async function openPage(context: { newPage(): Promise<Page> }, url: string) {
-  const p = await context.newPage();
-  await p.setViewportSize({ width: W, height: H });
-  await p.goto(url);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
-  return p;
+  const page = await context.newPage();
+  await page.setViewportSize({
+    width: VIEWPORT_WIDTH,
+    height: VIEWPORT_HEIGHT,
+  });
+  await page.goto(url);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  return page;
 }
 
 const readTimer = (sw: Worker) =>
@@ -57,15 +65,15 @@ test("mini player: idle pill starts a block", async ({
   testPage,
 }) => {
   await signIn();
-  const p = await openPage(context, testPage);
-  await shot(p, "mini-1-idle", CLOSE_UP);
+  const page = await openPage(context, testPage);
+  await shot(page, "mini-1-idle", CLOSE_UP);
 
-  const idle = playerBox(W, H);
-  await p.mouse.click(idle.start.x, idle.start.y);
+  const idle = playerBox(VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+  await page.mouse.click(idle.start.x, idle.start.y);
   await expect
     .poll(async () => (await readTimer(serviceWorker)).phase)
     .toBe("work");
-  await expect(p.locator('iframe[src*="panel.html"]')).toBeHidden();
+  await expect(page.locator('iframe[src*="panel.html"]')).toBeHidden();
 });
 
 test("mini player: running, pause and resume", async ({
@@ -77,22 +85,24 @@ test("mini player: running, pause and resume", async ({
 }) => {
   await signIn();
   await seed(timer("work", 18));
-  const p = await openPage(context, testPage);
-  await shot(p, "mini-2-running", CLOSE_UP);
+  const page = await openPage(context, testPage);
+  await shot(page, "mini-2-running", CLOSE_UP);
 
-  const running = playerBox(W, H, { mode: "running" });
-  await p.mouse.click(running.pause.x, running.pause.y);
+  const running = playerBox(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, {
+    mode: "running",
+  });
+  await page.mouse.click(running.pause.x, running.pause.y);
   await expect
     .poll(async () => (await readTimer(serviceWorker)).pausedAt)
     .not.toBeNull();
-  await p.mouse.move(10, 10);
-  await shot(p, "mini-3-paused", CLOSE_UP);
+  await page.mouse.move(10, 10);
+  await shot(page, "mini-3-paused", CLOSE_UP);
 
-  await p.mouse.click(running.pause.x, running.pause.y);
+  await page.mouse.click(running.pause.x, running.pause.y);
   await expect
     .poll(async () => (await readTimer(serviceWorker)).pausedAt)
     .toBeNull();
-  await expect(p.locator('iframe[src*="panel.html"]')).toBeHidden();
+  await expect(page.locator('iframe[src*="panel.html"]')).toBeHidden();
 });
 
 test("mini player: break and expand", async ({
@@ -103,20 +113,22 @@ test("mini player: break and expand", async ({
 }) => {
   await signIn();
   await seed(timer("shortBreak", 4));
-  const p = await openPage(context, testPage);
-  await shot(p, "mini-4-break", CLOSE_UP);
+  const page = await openPage(context, testPage);
+  await shot(page, "mini-4-break", CLOSE_UP);
 
-  const running = playerBox(W, H, { mode: "running" });
-  await p.mouse.click(running.expand.x, running.expand.y);
-  const panel = p.locator('iframe[src*="panel.html"]');
+  const running = playerBox(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, {
+    mode: "running",
+  });
+  await page.mouse.click(running.expand.x, running.expand.y);
+  const panel = page.locator('iframe[src*="panel.html"]');
   await expect(panel).toBeVisible();
   await expect(
     panel.contentFrame().getByRole("img", { name: /Plover is/ }),
   ).not.toHaveCount(0);
-  await p.mouse.move(10, 10);
-  await shot(p, "mini-5-expanded");
+  await page.mouse.move(10, 10);
+  await shot(page, "mini-5-expanded");
 
-  await p.mouse.click(running.expand.x, running.expand.y);
+  await page.mouse.click(running.expand.x, running.expand.y);
   await expect(panel).toBeHidden();
 });
 
@@ -132,10 +144,10 @@ test("mini player: Start next block resumes after a break", async ({
     ...timer("work", 25, Date.now()),
     transient: { ...TRANSIENT, awaitingStart: true },
   });
-  const p = await openPage(context, testPage);
-  await shot(p, "mini-6-waiting", CLOSE_UP);
-  const box = playerBox(W, H, { mode: "running" });
-  await p.mouse.click(box.left + box.width / 2, box.face.y);
+  const page = await openPage(context, testPage);
+  await shot(page, "mini-6-waiting", CLOSE_UP);
+  const box = playerBox(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, { mode: "running" });
+  await page.mouse.click(box.left + box.width / 2, box.face.y);
   await expect
     .poll(async () => (await readTimer(serviceWorker)).pausedAt)
     .toBeNull();
@@ -149,8 +161,8 @@ test("mini player: a check-in opens the panel and answering closes it", async ({
 }) => {
   await signIn();
   await seed(timer("shortBreak", 4));
-  const p = await openPage(context, testPage);
-  const panel = p.locator('iframe[src*="panel.html"]');
+  const page = await openPage(context, testPage);
+  const panel = page.locator('iframe[src*="panel.html"]');
   await expect(panel).toBeHidden();
 
   await seed({ transient: { ...TRANSIENT, checkInPending: true } });
@@ -173,10 +185,12 @@ test("mini player: a panel the user opened stays open after a nudge ends", async
 }) => {
   await signIn();
   await seed(timer("work", 18));
-  const p = await openPage(context, testPage);
-  const panel = p.locator('iframe[src*="panel.html"]');
-  const running = playerBox(W, H, { mode: "running" });
-  await p.mouse.click(running.expand.x, running.expand.y);
+  const page = await openPage(context, testPage);
+  const panel = page.locator('iframe[src*="panel.html"]');
+  const running = playerBox(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, {
+    mode: "running",
+  });
+  await page.mouse.click(running.expand.x, running.expand.y);
   await expect(panel).toBeVisible();
 
   await seed({
@@ -186,8 +200,8 @@ test("mini player: a panel the user opened stays open after a nudge ends", async
       nudgeUntil: Date.now() + 60_000,
     },
   });
-  await p.waitForTimeout(500);
+  await page.waitForTimeout(500);
   await seed({ transient: TRANSIENT });
-  await p.waitForTimeout(500);
+  await page.waitForTimeout(500);
   await expect(panel).toBeVisible();
 });

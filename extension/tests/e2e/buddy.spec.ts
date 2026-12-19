@@ -8,15 +8,15 @@ test("buddy: draws on a page and opens the panel", async ({
   testPage,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1100, height: 800 });
-  await p.goto(testPage);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
-  await shot(p, "buddy-1-page");
-  await p.mouse.click(FACE.x, FACE.y);
-  await expect(p.locator('iframe[src*="panel.html"]')).toBeVisible();
-  await shot(p, "buddy-2-panel");
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  await shot(page, "buddy-1-page");
+  await page.mouse.click(FACE.x, FACE.y);
+  await expect(page.locator('iframe[src*="panel.html"]')).toBeVisible();
+  await shot(page, "buddy-2-panel");
 });
 
 test("buddy: stays above a page's fixed elements", async ({
@@ -25,28 +25,28 @@ test("buddy: stays above a page's fixed elements", async ({
   testPage,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1100, height: 800 });
-  await p.goto(testPage);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.evaluate(() => {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.evaluate(() => {
     const cover = document.createElement("div");
     cover.id = "page-widget";
     cover.style.cssText =
       "position:fixed;right:0;bottom:0;width:200px;height:200px;z-index:10;background:#0a7";
     document.body.append(cover);
   });
-  await p.waitForTimeout(500);
+  await page.waitForTimeout(500);
   const { x, y } = FACE;
   expect(
-    await p.evaluate(
+    await page.evaluate(
       ({ px, py }) => document.elementFromPoint(px, py)?.tagName,
       { px: x, py: y },
     ),
   ).toBe("PLOVER-BUDDY");
-  await p.mouse.click(x, y);
-  await expect(p.locator('iframe[src*="panel.html"]')).toBeVisible();
-  await shot(p, "buddy-3-above-fixed");
+  await page.mouse.click(x, y);
+  await expect(page.locator('iframe[src*="panel.html"]')).toBeVisible();
+  await shot(page, "buddy-3-above-fixed");
 });
 
 test("buddy: Escape and a click outside close the panel", async ({
@@ -55,28 +55,28 @@ test("buddy: Escape and a click outside close the panel", async ({
   testPage,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1100, height: 800 });
-  await p.goto(testPage);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
-  const panel = p.locator('iframe[src*="panel.html"]');
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const panel = page.locator('iframe[src*="panel.html"]');
   const buddy = FACE;
 
-  await p.mouse.click(buddy.x, buddy.y);
+  await page.mouse.click(buddy.x, buddy.y);
   await expect(panel).toBeVisible();
-  await p.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
 
-  await p.mouse.click(buddy.x, buddy.y);
+  await page.mouse.click(buddy.x, buddy.y);
   await expect(panel).toBeVisible();
-  await p.mouse.click(100, 100);
+  await page.mouse.click(100, 100);
   await expect(panel).toBeHidden();
 
-  await p.mouse.click(buddy.x, buddy.y);
+  await page.mouse.click(buddy.x, buddy.y);
   await expect(panel).toBeVisible();
   await panel.contentFrame().locator("body").click();
-  await p.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
 });
 
@@ -86,19 +86,19 @@ test("buddy: menu leads with Hide on this site; the drag hint shows once", async
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1100, height: 800 });
-  await p.route("http://plover-test.example.com/", (r) =>
-    r.fulfill({
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.route("http://plover-test.example.com/", (route) =>
+    route.fulfill({
       contentType: "text/html",
       body: "<!doctype html><title>Test page</title><h1>Plover test page</h1>",
     }),
   );
-  await p.goto("http://plover-test.example.com/");
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
+  await page.goto("http://plover-test.example.com/");
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
   const buddy = FACE;
-  const cdp = await context.newCDPSession(p);
+  const cdp = await context.newCDPSession(page);
   // The shadow root is closed, so read the accessibility tree instead.
   const names = async (role: string, prefix: string) =>
     [
@@ -108,17 +108,17 @@ test("buddy: menu leads with Hide on this site; the drag hint shows once", async
             nodes: { role?: { value?: string }; name?: { value?: string } }[];
           }
         ).nodes
-          .filter((n) => n.role?.value === role)
-          .map((n) => n.name?.value ?? ""),
+          .filter((node) => node.role?.value === role)
+          .map((node) => node.name?.value ?? ""),
       ),
-    ].filter((n) => n.startsWith(prefix));
+    ].filter((name) => name.startsWith(prefix));
   const stored = () =>
     serviceWorker.evaluate(
       async () => (await chrome.storage.local.get("dragHintSeen")).dragHintSeen,
     );
 
-  await p.mouse.click(buddy.x, buddy.y);
-  await expect(p.locator('iframe[src*="panel.html"]')).toBeVisible();
+  await page.mouse.click(buddy.x, buddy.y);
+  await expect(page.locator('iframe[src*="panel.html"]')).toBeVisible();
   await expect
     .poll(() => names("button", "Hide "))
     .toEqual(["Hide on this site", "Hide everywhere"]);
@@ -126,11 +126,11 @@ test("buddy: menu leads with Hide on this site; the drag hint shows once", async
     .poll(() => names("StaticText", "Drag me"))
     .toEqual(["Drag me if I'm in the way"]);
   await expect.poll(stored).toBe(true);
-  await shot(p, "buddy-4-menu-hint");
+  await shot(page, "buddy-4-menu-hint");
 
-  await p.keyboard.press("Escape");
-  await p.mouse.click(buddy.x, buddy.y);
-  await expect(p.locator('iframe[src*="panel.html"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.mouse.click(buddy.x, buddy.y);
+  await expect(page.locator('iframe[src*="panel.html"]')).toBeVisible();
   await expect
     .poll(() => names("button", "Hide "))
     .toEqual(["Hide on this site", "Hide everywhere"]);

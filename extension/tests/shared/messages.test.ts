@@ -10,7 +10,7 @@ describe("isCommand", () => {
   });
 
   it("rejects everything else", () => {
-    for (const v of [
+    for (const value of [
       null,
       undefined,
       "timer/start",
@@ -20,7 +20,7 @@ describe("isCommand", () => {
       { type: "nope" },
       { type: "constructor" },
     ]) {
-      expect(isCommand(v)).toBe(false);
+      expect(isCommand(value)).toBe(false);
     }
   });
 });

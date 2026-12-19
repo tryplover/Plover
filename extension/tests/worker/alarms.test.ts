@@ -8,7 +8,9 @@ beforeEach(() => {
 
 describe("onAlarm", () => {
   it("logs a throwing handler with the alarm name and keeps the queue running", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const logged = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const ran = vi.fn(async () => undefined);
     onAlarm("boom-alarm", async () => {
       throw new Error("handler down");

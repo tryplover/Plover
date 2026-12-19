@@ -23,30 +23,30 @@ test("focus toggle: conflict offer scrolls into view and takes focus", async ({
         },
       ],
     },
-    tasks: titles.map((title, i) => ({
-      id: `t${i}`,
+    tasks: titles.map((title, index) => ({
+      id: `t${index}`,
       title,
       steps: [
-        { id: `s${i}a`, title: "First step", done: false },
-        { id: `s${i}b`, title: "Second step", done: false },
+        { id: `s${index}a`, title: "First step", done: false },
+        { id: `s${index}b`, title: "Second step", done: false },
       ],
-      createdAt: now - (i + 1) * 60_000,
+      createdAt: now - (index + 1) * 60_000,
       doneAt: null,
     })),
   });
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 380, height: 600 });
-  await p.goto(`chrome-extension://${extensionId}/popup.html`);
-  await p.getByRole("switch", { name: "Focus mode" }).click();
-  const shorten = p.getByRole("button", { name: /^Shorten to \d+ min$/ });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 380, height: 600 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("switch", { name: "Focus mode" }).click();
+  const shorten = page.getByRole("button", { name: /^Shorten to \d+ min$/ });
   await expect(shorten).toBeFocused();
   await expect(
-    p.getByRole("alert", { name: "Calendar conflict with Team sync" }),
+    page.getByRole("alert", { name: "Calendar conflict with Team sync" }),
   ).toBeVisible();
   const box = await shorten.boundingBox();
-  const vh = p.viewportSize()?.height ?? 0;
+  const vh = page.viewportSize()?.height ?? 0;
   if (!box) throw new Error("no bounding box");
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(vh);
-  await shot(p, "focus-conflict");
+  await shot(page, "focus-conflict");
 });

@@ -108,7 +108,9 @@ describe("reconcile", () => {
   it("recreates nothing extra when focus is off and calendar is disconnected", async () => {
     await fakeBrowser.alarms.clearAll();
     await reconcile();
-    const names = (await fakeBrowser.alarms.getAll()).map((a) => a.name);
+    const names = (await fakeBrowser.alarms.getAll()).map(
+      (alarm) => alarm.name,
+    );
     expect(names).not.toContain("focus-nudge");
     expect(names).not.toContain("calendar-refresh");
     expect(names).not.toContain("calendar-headsup");
@@ -131,7 +133,7 @@ describe("reconcile", () => {
     });
     await reconcile();
     expect(await getLocal("peeks")).toEqual({ "reddit.com": T0 + 4 * MIN });
-    expect(installed.flatMap((r) => r.condition.requestDomains)).toEqual([
+    expect(installed.flatMap((rule) => rule.condition.requestDomains)).toEqual([
       "youtube.com",
     ]);
     expect((await fakeBrowser.alarms.get("peek-end"))?.scheduledTime).toBe(
@@ -140,7 +142,9 @@ describe("reconcile", () => {
   });
 
   it("runs the remaining steps and logs the step name when one throws", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const logged = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     getAllPermissions.mockResolvedValue({ origins: ["<all_urls>"] });
     await updateSettings({ blocklist: ["youtube.com"] });
     await setLocal({ blockingOn: true, peeks: { "youtube.com": T0 - MIN } });

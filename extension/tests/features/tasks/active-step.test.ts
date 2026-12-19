@@ -6,7 +6,11 @@ import type { Task } from "@/shared/types";
 const task = (id: string, done: boolean[]): Task =>
   makeTask({
     id,
-    steps: done.map((d, i) => ({ id: `${id}-${i}`, title: `s${i}`, done: d })),
+    steps: done.map((isDone, index) => ({
+      id: `${id}-${index}`,
+      title: `s${index}`,
+      done: isDone,
+    })),
   });
 
 describe("active step helpers", () => {

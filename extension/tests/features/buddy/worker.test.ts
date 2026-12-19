@@ -20,9 +20,9 @@ describe("showNudge", () => {
 
   it("shows the text for the visible window from the given time", async () => {
     await showNudge("hello", T0);
-    const t = await getLocal("transient");
-    expect(t.nudgeText).toBe("hello");
-    expect(t.nudgeUntil).toBe(T0 + NUDGE_VISIBLE_MS);
+    const transient = await getLocal("transient");
+    expect(transient.nudgeText).toBe("hello");
+    expect(transient.nudgeUntil).toBe(T0 + NUDGE_VISIBLE_MS);
   });
 
   it("keeps the other transient fields", async () => {
@@ -36,9 +36,9 @@ describe("showNudge", () => {
       },
     });
     await showNudge("hello", T0);
-    const t = await getLocal("transient");
-    expect(t.checkInPending).toBe(true);
-    expect(t.celebrateUntil).toBe(T0 + 5);
+    const transient = await getLocal("transient");
+    expect(transient.checkInPending).toBe(true);
+    expect(transient.celebrateUntil).toBe(T0 + 5);
   });
 
   it("defaults the time to now", async () => {

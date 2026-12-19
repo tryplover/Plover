@@ -57,7 +57,7 @@ test("welcome walks account, block distractions and pin", async ({
       serviceWorker.evaluate(async () => {
         const all = await chrome.storage.sync.get(null);
         return Object.values(all).flatMap(
-          (v) => (v as { blocklist?: string[] }).blocklist ?? [],
+          (value) => (value as { blocklist?: string[] }).blocklist ?? [],
         );
       }),
     )

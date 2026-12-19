@@ -33,7 +33,7 @@ const tabsQuery = vi.fn();
 const tabsUpdate = vi.fn(async () => undefined);
 
 const blockedDomains = () =>
-  installed.flatMap((r) => r.condition.requestDomains ?? []);
+  installed.flatMap((rule) => rule.condition.requestDomains ?? []);
 
 const setPlan = (plan: Plan) =>
   setLocal({ plan: { plan, checkedAt: T0, trialEndsAt: null } });
@@ -72,7 +72,7 @@ beforeEach(async () => {
         addRules: typeof installed;
       }) => {
         installed = [
-          ...installed.filter((r) => !arg.removeRuleIds.includes(r.id)),
+          ...installed.filter((rule) => !arg.removeRuleIds.includes(rule.id)),
           ...arg.addRules,
         ];
       },
@@ -102,10 +102,10 @@ describe("work block cap on free", () => {
     );
   });
 
-  it.each([15, 25])("a %i-minute preset runs as set", async (m) => {
-    await updateSettings({ workMinutes: m });
+  it.each([15, 25])("a %i-minute preset runs as set", async (minutes) => {
+    await updateSettings({ workMinutes: minutes });
     await dispatch({ type: "timer/start" });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + m * MIN);
+    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + minutes * MIN);
   });
 
   it("paid runs the full setting", async () => {
@@ -244,12 +244,12 @@ describe("blocked sites cap on free", () => {
 
   it("a locked site cannot be peeked (it is not blocked)", async () => {
     await dispatch({ type: "blocking/set", on: true });
-    const res = await dispatch({
+    const response = await dispatch({
       type: "blocking/peek",
       domain: "e.com",
       minutes: 5,
     });
-    expect(res.ok).toBe(false);
+    expect(response.ok).toBe(false);
     expect(
       (await dispatch({ type: "blocking/peek", domain: "a.com", minutes: 5 }))
         .ok,

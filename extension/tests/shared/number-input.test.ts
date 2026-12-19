@@ -29,9 +29,9 @@ describe("SETTING_RANGES", () => {
     });
   });
   it("lifts a too-small work block to 5 and caps a nudge at 60", () => {
-    const { workMinutes: w, focusNudgeMinutes: n } = SETTING_RANGES;
-    expect(clampInput("1", w.min, w.max)).toBe(5);
-    expect(clampInput("", w.min, w.max)).toBe(5);
-    expect(clampInput("99", n.min, n.max)).toBe(60);
+    const { workMinutes: work, focusNudgeMinutes: nudge } = SETTING_RANGES;
+    expect(clampInput("1", work.min, work.max)).toBe(5);
+    expect(clampInput("", work.min, work.max)).toBe(5);
+    expect(clampInput("99", nudge.min, nudge.max)).toBe(60);
   });
 });

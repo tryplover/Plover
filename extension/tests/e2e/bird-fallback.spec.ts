@@ -9,14 +9,14 @@ test("bird: falls back to a still image without WebGL", async ({
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 360, height: 600 });
-  await p.goto(`chrome-extension://${extensionId}/popup.html`);
-  const buddy = p.locator(".plover-buddy");
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 360, height: 600 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  const buddy = page.locator(".plover-buddy");
   await expect(buddy.locator("img")).toBeVisible();
   await expect(buddy.locator("img")).toHaveAttribute(
     "src",
     /\/bird-still\.png$/,
   );
-  await expect(p.locator(".plover-buddy canvas")).toHaveCount(0);
+  await expect(page.locator(".plover-buddy canvas")).toHaveCount(0);
 });

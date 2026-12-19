@@ -6,11 +6,11 @@ test("calendar hint shows when not connected and stays dismissed", async ({
   signIn,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 360, height: 600 });
-  const open = () => p.goto(`chrome-extension://${extensionId}/popup.html`);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 360, height: 600 });
+  const open = () => page.goto(`chrome-extension://${extensionId}/popup.html`);
   await open();
-  const hint = p.getByRole("region", { name: "Google Calendar" });
+  const hint = page.getByRole("region", { name: "Google Calendar" });
   await expect(hint).toBeVisible();
   await expect(
     hint.getByRole("button", { name: "Connect Google Calendar" }),
@@ -18,6 +18,6 @@ test("calendar hint shows when not connected and stays dismissed", async ({
   await hint.getByRole("button", { name: "Dismiss" }).click();
   await expect(hint).toHaveCount(0);
   await open();
-  await expect(p.getByText("What are you working on?")).toBeVisible();
+  await expect(page.getByText("What are you working on?")).toBeVisible();
   await expect(hint).toHaveCount(0);
 });

@@ -39,8 +39,8 @@ const PLAYER = {
 } as const;
 
 export function playerBox(
-  w: number,
-  h: number,
+  viewportWidth: number,
+  viewportHeight: number,
   {
     corner = "bottom-right",
     mode = "idle",
@@ -51,11 +51,11 @@ export function playerBox(
     scale?: number;
   } = {},
 ) {
-  const g = PLAYER[mode];
-  const width = g.width * scale;
-  const height = g.height * scale;
-  const left = corner === "bottom-right" ? w - 16 - width : 16;
-  const top = corner === "bottom-right" ? h - 16 - height : 16;
+  const geometry = PLAYER[mode];
+  const width = geometry.width * scale;
+  const height = geometry.height * scale;
+  const left = corner === "bottom-right" ? viewportWidth - 16 - width : 16;
+  const top = corner === "bottom-right" ? viewportHeight - 16 - height : 16;
   const at = (offset: number) => ({
     x: left + offset * scale,
     y: top + height / 2,
@@ -65,10 +65,10 @@ export function playerBox(
     top,
     width,
     height,
-    face: at(g.face),
-    start: at("start" in g ? g.start : g.face),
-    pause: at("pause" in g ? g.pause : g.face),
-    expand: at("expand" in g ? g.expand : g.face),
+    face: at(geometry.face),
+    start: at("start" in geometry ? geometry.start : geometry.face),
+    pause: at("pause" in geometry ? geometry.pause : geometry.face),
+    expand: at("expand" in geometry ? geometry.expand : geometry.face),
   };
 }
 
@@ -155,22 +155,27 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   },
   seed: async ({ serviceWorker }, use) => {
     await use(async (data) => {
-      await serviceWorker.evaluate((d) => chrome.storage.local.set(d), data);
+      await serviceWorker.evaluate(
+        (items) => chrome.storage.local.set(items),
+        data,
+      );
     });
   },
   // eslint-disable-next-line no-empty-pattern -- Playwright fixtures must destructure their first argument
   testPage: async ({}, use) => {
-    const server = http.createServer((_req, res) => {
-      res.setHeader("content-type", "text/html");
-      res.end(
+    const server = http.createServer((_req, response) => {
+      response.setHeader("content-type", "text/html");
+      response.end(
         "<!doctype html><title>Test page</title><body style='font-family:sans-serif'><h1>Plover test page</h1><p>Nothing to see here.</p></body>",
       );
     });
-    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const { port } = server.address() as { port: number };
     await use(`http://127.0.0.1:${port}/`);
     server.closeAllConnections();
-    await new Promise<void>((r) => server.close(() => r()));
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   },
 });
 

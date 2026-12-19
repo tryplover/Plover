@@ -1,7 +1,7 @@
 import { expect, playerBox, shot, test } from "./fixtures";
 
-const W = 1100;
-const H = 800;
+const VIEWPORT_WIDTH = 1100;
+const VIEWPORT_HEIGHT = 800;
 const SCALES = { small: 0.85, medium: 1, large: 1.25 } as const;
 const RUNNING_HEIGHT = 44;
 
@@ -15,48 +15,54 @@ for (const [size, scale] of Object.entries(SCALES)) {
     }) => {
       await signIn();
       await serviceWorker.evaluate(
-        (s) =>
+        (buddy) =>
           chrome.storage.sync.set({
-            settings: { buddySize: s.size, buddyCorner: s.corner },
+            settings: { buddySize: buddy.size, buddyCorner: buddy.corner },
           }),
         { size, corner },
       );
-      const p = await context.newPage();
-      await p.setViewportSize({ width: W, height: H });
-      await p.goto(testPage);
-      await expect(p.locator("plover-buddy")).toBeAttached({
+      const page = await context.newPage();
+      await page.setViewportSize({
+        width: VIEWPORT_WIDTH,
+        height: VIEWPORT_HEIGHT,
+      });
+      await page.goto(testPage);
+      await expect(page.locator("plover-buddy")).toBeAttached({
         timeout: 15_000,
       });
-      await p.waitForTimeout(1000);
+      await page.waitForTimeout(1000);
 
-      const box = playerBox(W, H, { corner, scale });
+      const box = playerBox(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, { corner, scale });
       const bottom = corner === "bottom-right";
       const edge = bottom ? box.top : box.top + box.height;
-      const hit = (x: number, y: number) =>
-        p.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName, {
-          px: x,
-          py: y,
-        });
+      const hit = (clientX: number, clientY: number) =>
+        page.evaluate(
+          ({ px, py }) => document.elementFromPoint(px, py)?.tagName,
+          {
+            px: clientX,
+            py: clientY,
+          },
+        );
       expect(await hit(box.face.x, box.face.y)).toBe("PLOVER-BUDDY");
       expect(await hit(box.face.x, bottom ? edge - 10 : edge + 10)).not.toBe(
         "PLOVER-BUDDY",
       );
-      await shot(p, `size-${size}-${corner}-1`);
+      await shot(page, `size-${size}-${corner}-1`);
 
-      await p.mouse.click(box.face.x, box.face.y);
-      const panel = p.locator('iframe[src*="panel.html"]');
+      await page.mouse.click(box.face.x, box.face.y);
+      const panel = page.locator('iframe[src*="panel.html"]');
       await expect(panel).toBeVisible();
-      await p.waitForTimeout(500);
+      await page.waitForTimeout(500);
       const frame = await panel.boundingBox();
       expect(frame).not.toBeNull();
       const runningEdge = bottom
-        ? H - 16 - RUNNING_HEIGHT * scale
+        ? VIEWPORT_HEIGHT - 16 - RUNNING_HEIGHT * scale
         : 16 + RUNNING_HEIGHT * scale;
       if (frame) {
         if (bottom) expect(frame.y + frame.height).toBeLessThan(runningEdge);
         else expect(frame.y).toBeGreaterThan(runningEdge);
       }
-      await shot(p, `size-${size}-${corner}-2-panel`);
+      await shot(page, `size-${size}-${corner}-2-panel`);
     });
   }
 }
@@ -68,16 +74,19 @@ test("player size: changing the setting resizes the player live", async ({
   testPage,
 }) => {
   await signIn();
-  const p = await context.newPage();
-  await p.setViewportSize({ width: W, height: H });
-  await p.goto(testPage);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
+  const page = await context.newPage();
+  await page.setViewportSize({
+    width: VIEWPORT_WIDTH,
+    height: VIEWPORT_HEIGHT,
+  });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
 
-  const medium = playerBox(W, H);
+  const medium = playerBox(VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
   const probe = { x: medium.left - 8, y: medium.top + medium.height / 2 };
   const tag = () =>
-    p.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName, {
+    page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName, {
       px: probe.x,
       py: probe.y,
     });
@@ -87,5 +96,5 @@ test("player size: changing the setting resizes the player live", async ({
     chrome.storage.sync.set({ settings: { buddySize: "large" } }),
   );
   await expect.poll(tag).toBe("PLOVER-BUDDY");
-  await shot(p, "size-live-large");
+  await shot(page, "size-live-large");
 });

@@ -35,7 +35,8 @@ async function settle() {
   await enqueue(async () => undefined);
 }
 
-const names = async () => (await getLocal("usage")).outbox.map((e) => e.event);
+const names = async () =>
+  (await getLocal("usage")).outbox.map((event) => event.event);
 
 beforeAll(() => {
   registerUsageHandlers();
@@ -77,7 +78,7 @@ describe("recording", () => {
     await dispatch({ type: "usage/opened", surface: "popup" });
     await dispatch({ type: "usage/opened", surface: "options" });
     const outbox = (await getLocal("usage")).outbox;
-    expect(outbox.map((e) => e.props)).toEqual([
+    expect(outbox.map((event) => event.props)).toEqual([
       { surface: "popup" },
       { surface: "options" },
     ]);
@@ -101,7 +102,7 @@ describe("flushUsage", () => {
       { event: string }[],
       unknown,
     ];
-    expect(rows.map((r) => r.event)).toEqual(["a", "b"]);
+    expect(rows.map((row) => row.event)).toEqual(["a", "b"]);
     expect(opts).toEqual({ onConflict: "client_id", ignoreDuplicates: true });
     expect(await names()).toEqual([]);
   });
