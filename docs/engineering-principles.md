@@ -7,7 +7,8 @@ how to prove it. Adapted from the Tern repo, which adapted it from Cursor's open
 ## Build less
 
 1. **Subtract before you add.** Delete dead code, unused flags and stubs first, then build on the simpler base. Design
-   for what users do today, not for edge cases nobody has hit.
+   for what users do today, not for edge cases nobody has hit. Code with no caller may be the pure logic for a
+   planned feature: check `docs/DESIGN.md` §9 before deleting it.
 2. **Smallest diff that solves it.** Decide each thing in one place and pass the result on. Add no layer, option or
    file the change doesn't need (named helpers that make code read better are not that, see `docs/code-style.md`).
 3. **Migrate callers, then delete the old API** in the same PR. No compatibility layers when nothing outside the repo
