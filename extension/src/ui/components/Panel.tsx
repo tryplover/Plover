@@ -18,7 +18,7 @@ import { floorPath } from "@/ui/components/Room";
 import { Toast } from "@/ui/components/Toast";
 import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 import { usePanelToast } from "@/ui/components/usePanelToast";
-import { usePanelCommand } from "@/ui/components/usePanelCommand";
+import { usePanelCommand } from "@/ui/hooks/usePanelCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { proPreview } from "@/shared/preview";
 import "./Panel.css";

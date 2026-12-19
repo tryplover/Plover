@@ -593,6 +593,7 @@ The extension side shipped (§4.9). Still pending: the plover-website `/reset-pa
 - 2026-12-19: Settings and Welcome show a command's error inline (§4.11).
 - 2026-12-19: the timer and task cards show a command's error inline; `formatClock` moves to `features/timer/clock.ts` (§4.3).
 - 2026-12-19: History shows a command's error inline and says "Moved back to Your tasks." or "Deleted … Undo" only after the worker accepts the command (§4.13).
+- 2026-12-19: one `useCommand` hook holds a command's error; a retry clears the old error when it starts (§5.2).
 
 ### Stopwatch preview
 
