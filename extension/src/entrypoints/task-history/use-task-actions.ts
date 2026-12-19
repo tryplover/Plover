@@ -4,33 +4,47 @@ import { useCommand } from "@/ui/hooks/useCommand";
 
 const UNDO_MS = 5000;
 
-export function useTaskActions() {
-  const { run, error } = useCommand();
-  const [deleted, setDeleted] = useState<Task | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+function useUndoTimer() {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function clearUndoTimer() {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = null;
+  function clear() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
   }
 
-  useEffect(() => clearUndoTimer, []);
-
-  async function startDelete(task: Task) {
-    clearUndoTimer();
-    setNotice(null);
-    setDeleted(null);
-    if (!(await run({ type: "task/delete", taskId: task.id }))) return;
-    setDeleted(task);
-    undoTimer.current = setTimeout(() => {
-      undoTimer.current = null;
-      setDeleted(null);
+  function start(onExpire: () => void) {
+    clear();
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      onExpire();
     }, UNDO_MS);
   }
 
+  useEffect(() => clear, []);
+  return { clear, start };
+}
+
+export function useTaskActions() {
+  const { run, error } = useCommand();
+  const [deleted, setDeleted] = useState<Task | null>(null);
+  const [pendingDeletes, setPendingDeletes] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const undoTimer = useUndoTimer();
+
+  async function startDelete(task: Task) {
+    undoTimer.clear();
+    setNotice(null);
+    setDeleted(null);
+    setPendingDeletes((count) => count + 1);
+    const ok = await run({ type: "task/delete", taskId: task.id });
+    setPendingDeletes((count) => count - 1);
+    if (!ok) return;
+    setDeleted(task);
+    undoTimer.start(() => setDeleted(null));
+  }
+
   async function undoDelete() {
-    clearUndoTimer();
+    undoTimer.clear();
     const restored = deleted;
     setDeleted(null);
     if (restored) await run({ type: "task/save", task: restored });
@@ -43,5 +57,14 @@ export function useTaskActions() {
     }
   }
 
-  return { deleted, notice, error, startDelete, undoDelete, reopen };
+  const deleteInView = deleted !== null || pendingDeletes > 0;
+  return {
+    deleted,
+    deleteInView,
+    notice,
+    error,
+    startDelete,
+    undoDelete,
+    reopen,
+  };
 }

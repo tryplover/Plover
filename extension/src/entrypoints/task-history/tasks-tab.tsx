@@ -217,16 +217,15 @@ export function TasksTab({
   now: number;
 }) {
   const [query, setQuery] = useState("");
-  const { deleted, notice, error, startDelete, undoDelete, reopen } =
-    useTaskActions();
+  const actions = useTaskActions();
   return (
     <>
       <SearchBox query={query} onQuery={setQuery} />
       <TaskNotices
-        deleted={deleted}
-        notice={notice}
-        error={error}
-        onUndo={() => void undoDelete()}
+        deleted={actions.deleted}
+        notice={actions.notice}
+        error={actions.error}
+        onUndo={() => void actions.undoDelete()}
       />
       <InProgressSection
         tasks={inProgressTasks(tasks, query)}
@@ -238,9 +237,9 @@ export function TasksTab({
         sessions={sessions}
         now={now}
         query={query}
-        hasDeleted={deleted !== null}
-        onReopen={(task) => void reopen(task)}
-        onDelete={(task) => void startDelete(task)}
+        hasDeleted={actions.deleteInView}
+        onReopen={(task) => void actions.reopen(task)}
+        onDelete={(task) => void actions.startDelete(task)}
       />
     </>
   );
