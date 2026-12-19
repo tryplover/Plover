@@ -18,19 +18,19 @@ export interface BuddySnapshot {
 }
 
 export function deriveBuddyState(
-  s: Pick<LocalState, "timer" | "focus" | "transient">,
+  local: Pick<LocalState, "timer" | "focus" | "transient">,
   nowMs: number,
 ): BuddyAnimationState {
-  if (s.transient.celebrateUntil > nowMs) return "celebrating";
+  if (local.transient.celebrateUntil > nowMs) return "celebrating";
   if (
-    s.transient.nudgeUntil > nowMs ||
-    s.transient.checkInPending ||
-    s.transient.extendOffer
+    local.transient.nudgeUntil > nowMs ||
+    local.transient.checkInPending ||
+    local.transient.extendOffer
   )
     return "nudging";
-  if (s.transient.awaitingStart) return "idle";
-  const { phase } = s.timer;
-  if (phase === "work") return s.focus.on ? "focus" : "working";
+  if (local.transient.awaitingStart) return "idle";
+  const { phase } = local.timer;
+  if (phase === "work") return local.focus.on ? "focus" : "working";
   if (phase === "shortBreak" || phase === "longBreak") return "break";
   return "idle";
 }

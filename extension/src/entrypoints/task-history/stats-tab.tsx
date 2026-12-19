@@ -1,20 +1,22 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { formatDuration } from "@/features/tasks/history";
+import { addDays } from "@/features/stats/days";
 import {
   clockLabel,
-  dayOffset,
   cycleRangeLabel,
   cycleTaskTitles,
+  groupCycles,
+  type Cycle,
+} from "@/features/stats/cycles";
+import {
   dailyFocus,
   focusByTask,
-  groupCycles,
-  paginate,
   rangeStart,
   summarize,
-  type Cycle,
   type StatsRange,
 } from "@/features/stats/stats";
+import { paginate } from "@/features/tasks/search";
 import type { Session, Task } from "@/shared/types";
 import { Icon } from "@/ui/components/Icon";
 
@@ -49,11 +51,11 @@ function DayChart({
   range: StatsRange;
 }) {
   const [offset, setOffset] = useState(0);
-  const end = dayOffset(now, -offset);
+  const end = addDays(now, -offset);
   const count =
     range === "today" ? 1 : range === "week" ? new Date(now).getDay() || 7 : 7;
   const days = dailyFocus(sessions, end, count);
-  const first = dayOffset(end, 1 - count);
+  const first = addDays(end, 1 - count);
   const hasEarlier = sessions.some((s) => s.startedAt < first);
   const max = Math.max(...days.map((d) => d.focusMs), MIN_CHART_SCALE_MS);
   const [selected, setSelected] = useState(days.length - 1);
@@ -298,7 +300,7 @@ export function StatsTab({
   const [page, setPage] = useState(1);
   const cyclesRef = useRef<HTMLElement>(null);
   const from = rangeStart(range, now);
-  const to = dayOffset(now, 1);
+  const to = addDays(now, 1);
   const visible = sessions.filter(
     (s) => s.startedAt >= from && s.startedAt < to,
   );
