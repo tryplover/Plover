@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
+import { isOnTrial, trialEndedNoticeVisible } from "@/features/plan/limits";
 import type { Task } from "@/shared/types";
 import { proPreview } from "@/shared/preview";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
@@ -15,6 +16,7 @@ import { SiteAccess } from "@/ui/components/SiteAccess";
 import { StopwatchControls } from "@/ui/components/StopwatchControls";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
 import { TimerControls } from "@/ui/components/TimerControls";
+import { TrialEndedNotice, TrialLine } from "@/ui/components/TrialNotices";
 
 export function useNowUiState() {
   const [watchMode, setWatchMode] = useState(false);
@@ -134,6 +136,9 @@ function ReauthBanner({ ui }: { ui: NowUiState }) {
 
 function IdleBody({ ctx }: { ctx: PanelContext }) {
   const { surface, local, now, workMinutes, facts } = ctx;
+  const trialMessage =
+    isOnTrial(local.plan.trialEndsAt, now) ||
+    trialEndedNoticeVisible(local, now);
   return (
     <div className="plover-idle" hidden={facts.signedOutIdle}>
       <TaskBreakdown
@@ -143,10 +148,14 @@ function IdleBody({ ctx }: { ctx: PanelContext }) {
         autoFocus={surface === "popup" && !facts.signedOutIdle}
       />
       <FocusSwitch ctx={ctx} />
-      <CalendarHint
-        connected={local.calendarConnected}
-        dismissed={local.calendarHintDismissed}
-      />
+      <TrialLine plan={local.plan} now={now} />
+      <TrialEndedNotice local={local} now={now} />
+      {!trialMessage && (
+        <CalendarHint
+          connected={local.calendarConnected}
+          dismissed={local.calendarHintDismissed}
+        />
+      )}
     </div>
   );
 }

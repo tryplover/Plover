@@ -290,6 +290,8 @@ export const LOCAL_PARSERS: {
   siteBannerDismissedUntil: parseNumber,
   peeks: parseNumberRecord,
   calendarHintDismissed: parseBoolean,
+  trialSeen: parseBoolean,
+  trialEndNoticeDismissed: parseBoolean,
   dragHintSeen: parseBoolean,
   plan: parsePlan,
   usage: parseUsage,

@@ -17,7 +17,14 @@ export function SignInStep({
     return () => clearTimeout(id);
   }, [arrivedSignedOut, needsSignIn, onNext]);
 
-  if (needsSignIn) return <SignIn defaultMode="signUp" Heading={Heading} />;
+  if (needsSignIn)
+    return (
+      <SignIn
+        defaultMode="signUp"
+        Heading={Heading}
+        signUpNote="You get 7 days of Plover Pro free."
+      />
+    );
   return (
     <>
       <Heading>You&apos;re all set up</Heading>

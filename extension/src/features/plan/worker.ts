@@ -5,6 +5,7 @@ import { getSupabase } from "@/features/auth/supabase";
 import {
   PLAN_REFRESH_MINUTES,
   devPlanOverride,
+  isOnTrial,
   nextPlanState,
   parsePlan,
   trialEndsFrom,
@@ -68,6 +69,10 @@ export async function refreshPlan(): Promise<PlanState> {
   return enqueue(async () => {
     const next = nextPlanState(await getLocal("plan"), fetched, Date.now());
     await storePlan(next);
+    if (fetched.kind === "ok" && fetched.plan === "paid")
+      await setLocal({ trialSeen: false });
+    else if (isOnTrial(next.trialEndsAt, Date.now()))
+      await setLocal({ trialSeen: true });
     return next;
   });
 }
@@ -86,6 +91,11 @@ export function registerPlanHandlers(): void {
     ok: true,
     data: await refreshPlan(),
   }));
+
+  registerHandler("plan/dismissTrialNotice", async () => {
+    await setLocal({ trialEndNoticeDismissed: true });
+    return { ok: true };
+  });
 
   onAlarm(
     PLAN_ALARM,
