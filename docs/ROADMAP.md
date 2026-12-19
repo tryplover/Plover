@@ -115,6 +115,16 @@ To do:
    built in the onboarding-revamp PR; the step motion follows.)
 3. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
    in the Web Store dashboard (the toolbar icon is already merged).
+4. **From the 2026-12-19 code audit** (the audit notes are in git history under
+   `docs/plans/code-audit/`):
+   - Start a new task with one command, and send settings writes through the
+     worker? Both add a command and change DESIGN §2.3.
+   - Reorder timer, focus and blocking writes so a crash mid-command converges
+     on retry? Worth its own stack with an adversarial review.
+   - Sign-out leaves `calendarConnected`, cached event titles and the Google
+     token. Clear them on sign-out?
+   - `calendar/free-window.ts` is unused: wire "You're free until" into the
+     panel, or delete it and fix DESIGN?
 
 ## 6. Known issues
 

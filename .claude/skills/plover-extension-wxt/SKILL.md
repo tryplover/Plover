@@ -69,6 +69,7 @@ Footguns specific to `extension/` (package `plover-extension`, WXT 0.21, Vitest 
 | A closed `<dialog>` is visible on load and e2e says "`<dialog>` intercepts pointer events" on the button that should open it | A class with `display: flex` (e.g. `.plover-card`) on the `<dialog>` beats the UA rule `dialog:not([open]) { display: none }` | Add `.your-dialog:not([open]) { display: none; }` next to any layout class put on a `<dialog>` (see `entrypoints/blocked/blocked.css`) |
 | `git status` shows dozens of `tests/**` files modified after `npx prettier --write` from the repo root | Prettier run outside `extension/` ignores the workspace config and rewrites CRLF working-copy files to LF; `git diff --stat` shows no content change | Run prettier from `extension/` (or `pnpm --filter ./extension exec prettier --write`); harmless but noisy. In the same area, the timer card is now about 330 px tall, so on the panel and the 600 px popup it must stay the first card of the Now view (above the task card) or `panel-height.spec` and `checkin.spec` fail |
 | Playwright `locator.check()` on a segmented control says "Clicking the checkbox did not change its state" | The radio `<input>` is 1 px and `opacity: 0` inside a styled `<label class="segment">`, so even `{ force: true }` clicks the wrong spot | Click the label (`p.locator("label.segment", { hasText: "10 min" }).click()`), then assert `toBeChecked()` on the radio |
+| `pnpm build`/`pnpm dev` fails loading `wxt.config.ts` with `Cannot find module '@/...'` | `wxt.config.ts` imports `src/features/auth/handoff.ts`, and the `@/` alias is not set up yet when the config itself loads | Use relative imports (`../../shared/...`) in `handoff.ts` and in anything it imports |
 
 ## Details
 
@@ -141,3 +142,7 @@ Footguns specific to `extension/` (package `plover-extension`, WXT 0.21, Vitest 
 ### Popup tab views and focus
 
 The popup (`Panel`, `surface="popup"`) shows one of Now, Tasks or Blocking; the view is local React state and the other views are unmounted. Anything that focuses on mount (`TimerControls`, `TaskBreakdown`) re-runs when a tab opens again. Gate such effects on a flag that a tab click clears (`arrived` in `Panel`), and request focus for a control in another view with `requestFocus(name)` after `setView`, because the focus effect only finds elements that are mounted. A toast action must not capture state in a closure: store what it needs as data and build the handler at render time.
+
+### `wxt.config.ts` loads `handoff.ts` before aliases exist
+
+`wxt.config.ts` imports the website-handoff host list from `src/features/auth/handoff.ts`. WXT evaluates the config before its Vite alias for `@/` exists, so an `@/` import anywhere in that file's import graph breaks the build at config load. Keep that file and its imports on relative paths; a cleanup that rewrites imports to `@/` must skip it.
