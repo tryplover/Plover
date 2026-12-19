@@ -228,6 +228,7 @@ test("a very short window still shows the whole panel", async ({
   const box = await iframe.boundingBox();
   if (!box) throw new Error("panel not shown");
   expect(box.y + box.height).toBeLessThanOrEqual(250);
+  expect(box.height).toBeGreaterThan(100);
 });
 
 for (const scheme of ["light", "dark"] as const) {
