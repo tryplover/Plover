@@ -1,5 +1,6 @@
-import type { PlanState } from "@/features/plan/limits";
+import { FREE_PLAN, type PlanState } from "@/features/plan/limits";
 import type { Stopwatch } from "@/features/stopwatch/time";
+import { IDLE_TIMER } from "@/features/timer/machine";
 import type { TimerConfig, TimerState } from "@/features/timer/types";
 import type { UsageEvent, UsageProps } from "@/features/usage/events";
 import {
@@ -54,110 +55,161 @@ export const SETTINGS_PARSERS: { [K in keyof Settings]: Parser<Settings[K]> } =
     shareUsage: parseBoolean,
   };
 
-const parseTimerConfig = parseObject<TimerConfig>({
-  workMinutes: parseNumber,
-  shortBreakMinutes: parseNumber,
-  longBreakMinutes: parseNumber,
-  blocksPerLongBreak: parseNumber,
-});
+const DEFAULT_TIMER_CONFIG: TimerConfig = {
+  workMinutes: 25,
+  shortBreakMinutes: 5,
+  longBreakMinutes: 15,
+  blocksPerLongBreak: 4,
+};
 
-const parsePreset = parseObject<TimerPreset>({
-  id: parseString,
-  name: parseString,
-  config: parseTimerConfig,
-});
+const parseTimerConfig = parseObject<TimerConfig>(
+  {
+    workMinutes: parseNumber,
+    shortBreakMinutes: parseNumber,
+    longBreakMinutes: parseNumber,
+    blocksPerLongBreak: parseNumber,
+  },
+  DEFAULT_TIMER_CONFIG,
+);
 
-const parseStopwatch = parseObject<Stopwatch>({
-  taskId: parseNullableString,
-  taskTitle: parseNullableString,
-  startedAt: parseNumber,
-  pausedAt: parseNullableNumber,
-  pausedMs: parseNumber,
-});
+const parsePreset = parseObject<TimerPreset>(
+  { id: parseString, name: parseString, config: parseTimerConfig },
+  { name: "", config: DEFAULT_TIMER_CONFIG },
+);
 
-const parseStep = parseObject<Step>({
-  id: parseString,
-  title: parseString,
-  done: parseBoolean,
-});
+const parseStopwatch = parseObject<Stopwatch>(
+  {
+    taskId: parseNullableString,
+    taskTitle: parseNullableString,
+    startedAt: parseNumber,
+    pausedAt: parseNullableNumber,
+    pausedMs: parseNumber,
+  },
+  { taskId: null, taskTitle: null, pausedAt: null, pausedMs: 0 },
+);
 
-const parseParked = parseObject<ParkedTimer>({
-  remainingMs: parseNumber,
-  blocksCompleted: parseNumber,
-  parkedAt: parseNumber,
-});
+const parseStep = parseObject<Step>(
+  { id: parseString, title: parseString, done: parseBoolean },
+  { title: "", done: false },
+);
 
-const parseTask = parseObject<Task>({
-  id: parseString,
-  title: parseString,
-  steps: parseArray(parseStep),
-  createdAt: parseNumber,
-  doneAt: parseNullableNumber,
-  parked: parseOptional(parseNullable(parseParked)),
-  lastActiveAt: parseOptional(parseNumber),
-});
+const parseParked = parseObject<ParkedTimer>(
+  {
+    remainingMs: parseNumber,
+    blocksCompleted: parseNumber,
+    parkedAt: parseNumber,
+  },
+  { blocksCompleted: 0, parkedAt: 0 },
+);
+
+const parseTask = parseObject<Task>(
+  {
+    id: parseString,
+    title: parseString,
+    steps: parseArray(parseStep),
+    createdAt: parseNumber,
+    doneAt: parseNullableNumber,
+    parked: parseOptional(parseNullable(parseParked)),
+    lastActiveAt: parseOptional(parseNumber),
+  },
+  { title: "", steps: [], createdAt: 0, doneAt: null },
+);
 
 const parseRunningPhase = parseOneOf(["work", "shortBreak", "longBreak"]);
 
-const parseSession = parseObject<Session>({
-  mode: parseOptional(parseOneOf(["stopwatch"])),
-  id: parseString,
-  taskId: parseNullableString,
-  phase: parseRunningPhase,
-  startedAt: parseNumber,
-  endedAt: parseNumber,
-  completed: parseBoolean,
-  cycleId: parseOptional(parseString),
-  pausedMs: parseOptional(parseNumber),
-  taskTitle: parseOptional(parseNullableString),
-  skipped: parseOptional(parseBoolean),
-});
+const parseSession = parseObject<Session>(
+  {
+    mode: parseOptional(parseOneOf(["stopwatch"])),
+    id: parseString,
+    taskId: parseNullableString,
+    phase: parseRunningPhase,
+    startedAt: parseNumber,
+    endedAt: parseNumber,
+    completed: parseBoolean,
+    cycleId: parseOptional(parseString),
+    pausedMs: parseOptional(parseNumber),
+    taskTitle: parseOptional(parseNullableString),
+    skipped: parseOptional(parseBoolean),
+  },
+  { taskId: null, phase: "work", startedAt: 0, endedAt: 0, completed: false },
+);
 
-const parseTimer = parseObject<TimerState>({
-  phase: parseOneOf(["idle", "work", "shortBreak", "longBreak"]),
-  phaseEndsAt: parseNumber,
-  blocksCompleted: parseNumber,
-  pausedAt: parseNullableNumber,
-});
+const parseTimer = parseObject<TimerState>(
+  {
+    phase: parseOneOf(["idle", "work", "shortBreak", "longBreak"]),
+    phaseEndsAt: parseNumber,
+    blocksCompleted: parseNumber,
+    pausedAt: parseNullableNumber,
+  },
+  IDLE_TIMER,
+);
 
-const parseFocus: Parser<LocalState["focus"]> = parseObject({
-  manualBlocking: parseOptional(parseBoolean),
-  on: parseBoolean,
-  startedAt: parseNullableNumber,
-});
+export const DEFAULT_FOCUS: LocalState["focus"] = {
+  on: false,
+  startedAt: null,
+};
 
-const parseTransient = parseObject<Transient>({
-  checkInPending: parseBoolean,
-  checkInTaskId: parseNullableString,
-  nudgeText: parseNullableString,
-  nudgeUntil: parseNumber,
-  celebrateUntil: parseNumber,
-  extendOffer: parseBoolean,
-  awaitingStart: parseBoolean,
-});
+const parseFocus = parseObject<LocalState["focus"]>(
+  {
+    manualBlocking: parseOptional(parseBoolean),
+    on: parseBoolean,
+    startedAt: parseNullableNumber,
+  },
+  DEFAULT_FOCUS,
+);
 
-const parseCalendarEvent = parseObject<CalendarEvent>({
-  id: parseString,
-  title: parseString,
-  start: parseNumber,
-  end: parseNumber,
-  allDay: parseBoolean,
-});
+export const DEFAULT_TRANSIENT: Transient = {
+  checkInPending: false,
+  checkInTaskId: null,
+  nudgeText: null,
+  nudgeUntil: 0,
+  celebrateUntil: 0,
+  extendOffer: false,
+  awaitingStart: false,
+};
 
-const parseCalendarCache = parseObject<LocalState["calendar"]>({
-  events: parseArray(parseCalendarEvent),
-  fetchedAt: parseNumber,
-});
+const parseTransient = parseObject<Transient>(
+  {
+    checkInPending: parseBoolean,
+    checkInTaskId: parseNullableString,
+    nudgeText: parseNullableString,
+    nudgeUntil: parseNumber,
+    celebrateUntil: parseNumber,
+    extendOffer: parseBoolean,
+    awaitingStart: parseBoolean,
+  },
+  DEFAULT_TRANSIENT,
+);
 
-const parsePlan: Parser<PlanState> = (raw) => {
-  const parsed = parseObject<Omit<PlanState, "trialEndsAt">>({
+const parseCalendarEvent = parseObject<CalendarEvent>(
+  {
+    id: parseString,
+    title: parseString,
+    start: parseNumber,
+    end: parseNumber,
+    allDay: parseBoolean,
+  },
+  { title: "(no title)", start: 0, end: 0, allDay: false },
+);
+
+export const DEFAULT_CALENDAR_CACHE: LocalState["calendar"] = {
+  events: [],
+  fetchedAt: 0,
+};
+
+const parseCalendarCache = parseObject<LocalState["calendar"]>(
+  { events: parseArray(parseCalendarEvent), fetchedAt: parseNumber },
+  DEFAULT_CALENDAR_CACHE,
+);
+
+const parsePlan = parseObject<PlanState>(
+  {
     plan: parseOneOf(["free", "paid"]),
     checkedAt: parseNumber,
-  })(raw);
-  if (!parsed || !isRecord(raw)) return undefined;
-  const trialEndsAt = parseNullableNumber(raw.trialEndsAt ?? null);
-  return trialEndsAt === undefined ? undefined : { ...parsed, trialEndsAt };
-};
+    trialEndsAt: parseNullableNumber,
+  },
+  FREE_PLAN,
+);
 
 function parseUsageProps(raw: unknown): UsageProps | undefined {
   if (!isRecord(raw)) return undefined;
@@ -170,18 +222,26 @@ function parseUsageProps(raw: unknown): UsageProps | undefined {
   return props;
 }
 
-const parseUsageEvent = parseObject<UsageEvent>({
-  id: parseString,
-  event: parseString,
-  props: parseUsageProps,
-  at: parseNumber,
-  version: parseString,
-});
+const parseUsageEvent = parseObject<UsageEvent>(
+  {
+    id: parseString,
+    event: parseString,
+    props: parseUsageProps,
+    at: parseNumber,
+    version: parseString,
+  },
+  { event: "", props: {}, at: 0, version: "" },
+);
 
-const parseUsage = parseObject<LocalState["usage"]>({
-  outbox: parseArray(parseUsageEvent),
-  lastOpened: parseNumberRecord,
-});
+export const DEFAULT_USAGE: LocalState["usage"] = {
+  outbox: [],
+  lastOpened: {},
+};
+
+const parseUsage = parseObject<LocalState["usage"]>(
+  { outbox: parseArray(parseUsageEvent), lastOpened: parseNumberRecord },
+  DEFAULT_USAGE,
+);
 
 export const LOCAL_PARSERS: {
   [K in keyof LocalState]: Parser<LocalState[K]>;

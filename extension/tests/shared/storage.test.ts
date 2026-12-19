@@ -134,18 +134,69 @@ describe("malformed stored data", () => {
     expect(await getLocal("activeTaskId")).toBeNull();
   });
 
-  it("keeps well-formed tasks and drops malformed ones", async () => {
-    const good = {
-      id: "t1",
-      title: "Write",
-      steps: [{ id: "s", title: "Outline", done: false }],
-      createdAt: 1,
-      doneAt: null,
-    };
+  const GOOD_TASK = {
+    id: "t1",
+    title: "Write",
+    steps: [{ id: "s", title: "Outline", done: false }],
+    createdAt: 1,
+    doneAt: null,
+  };
+
+  it("keeps a task saved by an older version that lacks a field", async () => {
+    const old: Partial<typeof GOOD_TASK> = { ...GOOD_TASK };
+    delete old.createdAt;
+    await fakeBrowser.storage.local.set({ tasks: [old] });
+    expect(await getLocal("tasks")).toEqual([{ ...GOOD_TASK, createdAt: 0 }]);
+  });
+
+  it("keeps a running timer that lacks a newer field", async () => {
     await fakeBrowser.storage.local.set({
-      tasks: [good, { id: "t2" }, { ...good, id: "t3", steps: "x" }, null],
+      timer: { phase: "work", phaseEndsAt: 9_000, pausedAt: null },
     });
-    expect(await getLocal("tasks")).toEqual([good]);
+    expect(await getLocal("timer")).toEqual({
+      phase: "work",
+      phaseEndsAt: 9_000,
+      blocksCompleted: 0,
+      pausedAt: null,
+    });
+  });
+
+  it("keeps a task with one wrong-typed field and defaults that field", async () => {
+    await fakeBrowser.storage.local.set({
+      tasks: [{ ...GOOD_TASK, title: 42, steps: "x" }],
+    });
+    expect(await getLocal("tasks")).toEqual([
+      { ...GOOD_TASK, title: "", steps: [] },
+    ]);
+  });
+
+  it("drops a task without an id and keeps the rest", async () => {
+    const noId: Partial<typeof GOOD_TASK> = { ...GOOD_TASK };
+    delete noId.id;
+    await fakeBrowser.storage.local.set({
+      tasks: [noId, null, GOOD_TASK, { ...GOOD_TASK, id: 5 }],
+    });
+    expect(await getLocal("tasks")).toEqual([GOOD_TASK]);
+  });
+
+  it("keeps a step with a wrong field and a session missing one", async () => {
+    await fakeBrowser.storage.local.set({
+      tasks: [{ ...GOOD_TASK, steps: [{ id: "s", title: "A", done: "no" }] }],
+      sessions: [{ id: "x", phase: "work", startedAt: 1, endedAt: 2 }],
+    });
+    expect((await getLocal("tasks"))[0]?.steps).toEqual([
+      { id: "s", title: "A", done: false },
+    ]);
+    expect(await getLocal("sessions")).toEqual([
+      {
+        id: "x",
+        taskId: null,
+        phase: "work",
+        startedAt: 1,
+        endedAt: 2,
+        completed: false,
+      },
+    ]);
   });
 
   it("loadLocalState parses every key and keeps valid values", async () => {
@@ -167,10 +218,14 @@ describe("malformed stored data", () => {
     expect(state.tasks).toEqual([]);
   });
 
-  it("rejects a plan with an unknown tier", async () => {
+  it("defaults a plan with an unknown tier but keeps its other fields", async () => {
     await fakeBrowser.storage.local.set({
       plan: { plan: "enterprise", checkedAt: 1, trialEndsAt: null },
     });
-    expect(await getLocal("plan")).toEqual(DEFAULT_LOCAL.plan);
+    expect(await getLocal("plan")).toEqual({
+      plan: "free",
+      checkedAt: 1,
+      trialEndsAt: null,
+    });
   });
 });

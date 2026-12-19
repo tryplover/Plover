@@ -84,10 +84,13 @@ export async function requestToken(interactive: boolean): Promise<TokenResult> {
 
 const TOKEN_KEY = "googleToken";
 
-export const parseGoogleToken = parseObject<GoogleToken>({
-  accessToken: parseString,
-  expiresAt: parseNumber,
-});
+export const parseGoogleToken = parseObject<GoogleToken>(
+  {
+    accessToken: parseString,
+    expiresAt: parseNumber,
+  },
+  {},
+);
 
 async function readToken(): Promise<GoogleToken | null> {
   const stored = await browser.storage.session.get(TOKEN_KEY);

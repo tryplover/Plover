@@ -2,7 +2,14 @@ import { browser } from "wxt/browser";
 import { FREE_PLAN } from "@/features/plan/limits";
 import { IDLE_TIMER } from "@/features/timer/machine";
 import type { TimerConfig } from "@/features/timer/types";
-import { LOCAL_PARSERS, SETTINGS_PARSERS } from "@/shared/local-parsers";
+import {
+  DEFAULT_CALENDAR_CACHE,
+  DEFAULT_FOCUS,
+  DEFAULT_TRANSIENT,
+  DEFAULT_USAGE,
+  LOCAL_PARSERS,
+  SETTINGS_PARSERS,
+} from "@/shared/local-parsers";
 import { isRecord } from "@/shared/parse";
 import type { LocalState, Settings } from "@/shared/types";
 
@@ -33,27 +40,19 @@ export const DEFAULT_LOCAL: LocalState = {
   cycleId: null,
   phasePausedMs: 0,
   sessions: [],
-  focus: { on: false, startedAt: null },
+  focus: DEFAULT_FOCUS,
   blockingOn: false,
-  transient: {
-    checkInPending: false,
-    checkInTaskId: null,
-    nudgeText: null,
-    nudgeUntil: 0,
-    celebrateUntil: 0,
-    extendOffer: false,
-    awaitingStart: false,
-  },
+  transient: DEFAULT_TRANSIENT,
   justFiveUntil: null,
   needsSignIn: true,
-  calendar: { events: [], fetchedAt: 0 },
+  calendar: DEFAULT_CALENDAR_CACHE,
   calendarConnected: false,
   siteBannerDismissedUntil: 0,
   peeks: {},
   calendarHintDismissed: false,
   dragHintSeen: false,
   plan: FREE_PLAN,
-  usage: { outbox: [], lastOpened: {} },
+  usage: DEFAULT_USAGE,
 };
 
 const SETTINGS_KEY = "settings";

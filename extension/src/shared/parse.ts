@@ -67,17 +67,21 @@ export function parseOptional<T>(
 
 type Shape<T> = { [K in keyof T]-?: FieldParser<T[K]> };
 
-export function parseObject<T extends object>(shape: Shape<T>): Parser<T> {
+export function parseObject<T extends object>(
+  shape: Shape<T>,
+  defaults: { [K in keyof T]?: T[K] },
+): Parser<T> {
   const fields = Object.entries<FieldParser<unknown>>(shape);
+  const fallbacks: Record<string, unknown> = defaults;
   return (raw) => {
     if (!isRecord(raw)) return undefined;
     const out: Record<string, unknown> = {};
     for (const [key, parser] of fields) {
-      const value = raw[key];
-      if (value === undefined && parser[OPTIONAL]) continue;
-      const parsed = parser(value);
-      if (parsed === undefined) return undefined;
-      out[key] = parsed;
+      const parsed = parser(raw[key]);
+      if (parsed !== undefined) out[key] = parsed;
+      else if (parser[OPTIONAL]) continue;
+      else if (fallbacks[key] !== undefined) out[key] = fallbacks[key];
+      else return undefined;
     }
     return out as T;
   };

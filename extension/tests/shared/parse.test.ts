@@ -60,24 +60,43 @@ describe("parseNumberRecord", () => {
 });
 
 describe("parseObject", () => {
-  const parse = parseObject<{ id: string; note?: string }>({
-    id: parseString,
-    note: parseOptional(parseString),
-  });
+  const parse = parseObject<{ id: string; count: number; note?: string }>(
+    { id: parseString, count: parseNumber, note: parseOptional(parseString) },
+    { count: 7 },
+  );
 
   it("parses required and optional fields", () => {
-    expect(parse({ id: "a" })).toEqual({ id: "a" });
-    expect(parse({ id: "a", note: "n" })).toEqual({ id: "a", note: "n" });
+    expect(parse({ id: "a", count: 1 })).toEqual({ id: "a", count: 1 });
+    expect(parse({ id: "a", count: 1, note: "n" })).toEqual({
+      id: "a",
+      count: 1,
+      note: "n",
+    });
   });
 
-  it("rejects a missing required field, a bad optional one and non-objects", () => {
-    expect(parse({})).toBeUndefined();
-    expect(parse({ id: "a", note: 1 })).toBeUndefined();
+  it("fills a missing or wrong-typed field from its default", () => {
+    expect(parse({ id: "a" })).toEqual({ id: "a", count: 7 });
+    expect(parse({ id: "a", count: "x" })).toEqual({ id: "a", count: 7 });
+  });
+
+  it("drops a wrong-typed optional field and keeps the object", () => {
+    expect(parse({ id: "a", count: 1, note: 5 })).toEqual({
+      id: "a",
+      count: 1,
+    });
+  });
+
+  it("rejects a missing identity field and non-objects", () => {
+    expect(parse({ count: 1 })).toBeUndefined();
+    expect(parse({ id: 3, count: 1 })).toBeUndefined();
     expect(parse(null)).toBeUndefined();
     expect(parse("a")).toBeUndefined();
   });
 
   it("drops unknown fields", () => {
-    expect(parse({ id: "a", extra: 1 })).toEqual({ id: "a" });
+    expect(parse({ id: "a", count: 1, extra: 1 })).toEqual({
+      id: "a",
+      count: 1,
+    });
   });
 });
