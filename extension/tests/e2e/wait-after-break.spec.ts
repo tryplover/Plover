@@ -41,24 +41,24 @@ test.describe("after a break", () => {
     extensionId,
     serviceWorker,
   }) => {
-    const p = await context.newPage();
-    await p.setViewportSize({ width: 380, height: 600 });
-    await p.goto(`chrome-extension://${extensionId}/popup.html`);
-    await expect(p.getByText("Short break", { exact: true })).toBeVisible();
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 380, height: 600 });
+    await page.goto(`chrome-extension://${extensionId}/popup.html`);
+    await expect(page.getByText("Short break", { exact: true })).toBeVisible();
 
     await endBreak(serviceWorker);
-    await expect(p.getByText(READY)).toBeVisible();
-    const start = p.getByRole("button", { name: "Start" });
+    await expect(page.getByText(READY)).toBeVisible();
+    const start = page.getByRole("button", { name: "Start" });
     await expect(start).toBeVisible();
-    await expect(p.getByRole("button", { name: /^Skip/ })).toHaveCount(0);
-    await expect(p.getByText("25:00")).toBeVisible();
-    await p.waitForTimeout(2200);
-    await expect(p.getByText("25:00")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Skip/ })).toHaveCount(0);
+    await expect(page.getByText("25:00")).toBeVisible();
+    await page.waitForTimeout(2200);
+    await expect(page.getByText("25:00")).toBeVisible();
 
     await start.click();
-    await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();
-    await expect(p.getByText(READY)).toHaveCount(0);
-    await expect(p.getByText("24:5")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(page.getByText(READY)).toHaveCount(0);
+    await expect(page.getByText("24:5")).toBeVisible({ timeout: 5000 });
   });
 
   test("starts by itself when the setting is on and the check-in is answered", async ({
@@ -69,15 +69,15 @@ test.describe("after a break", () => {
     await serviceWorker.evaluate(() =>
       chrome.storage.sync.set({ settings: { autoStartWork: true } }),
     );
-    const p = await context.newPage();
-    await p.setViewportSize({ width: 380, height: 600 });
-    await p.goto(`chrome-extension://${extensionId}/popup.html`);
-    await expect(p.getByText("Short break", { exact: true })).toBeVisible();
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 380, height: 600 });
+    await page.goto(`chrome-extension://${extensionId}/popup.html`);
+    await expect(page.getByText("Short break", { exact: true })).toBeVisible();
     await endBreak(serviceWorker);
     await expect(
-      p.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
+      page.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
     ).toBeVisible();
-    await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();
-    await expect(p.getByText(READY)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(page.getByText(READY)).toHaveCount(0);
   });
 });

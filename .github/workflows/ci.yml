@@ -12,7 +12,12 @@ concurrency:
 jobs:
   quality:
     name: Typecheck / Lint / Test
-    runs-on: ubuntu-latest
+    # Self-hosted runners run only trusted code: pushes and branches of this repo, never fork PRs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, windows]
+    defaults:
+      run:
+        shell: 'C:\PROGRA~1\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}'
     timeout-minutes: 15
 
     steps:
@@ -61,7 +66,10 @@ jobs:
     name: Build test zip
     if: github.event_name == 'push'
     needs: quality
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows]
+    defaults:
+      run:
+        shell: 'C:\PROGRA~1\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}'
     timeout-minutes: 15
 
     steps:

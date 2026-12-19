@@ -37,18 +37,18 @@ test("panel grows to show the timer controls of a running block", async ({
     phaseStartedAt: now,
     cycleId: "c1",
   });
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1280, height: 720 });
-  await p.goto(testPage);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
-  await p.mouse.click(BUDDY.x, BUDDY.y);
-  const iframe = p.locator('iframe[src*="panel.html"]');
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  await page.mouse.click(BUDDY.x, BUDDY.y);
+  const iframe = page.locator('iframe[src*="panel.html"]');
   await expect(iframe).toBeVisible();
   const pause = iframe.contentFrame().getByRole("button", { name: "Pause" });
   await expect(pause).toBeVisible();
   await expect(pause).toBeInViewport({ ratio: 1 });
-  await shot(p, "panel-height-running");
+  await shot(page, "panel-height-running");
 });
 
 test("panel fits its content when the content is short", async ({
@@ -59,14 +59,14 @@ test("panel fits its content when the content is short", async ({
 }) => {
   await signIn();
   await seed({ calendarHintDismissed: true });
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1280, height: 1200 });
-  await p.goto(testPage);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 1200 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
   const face = playerBox(1280, 1200).face;
-  await p.mouse.click(face.x, face.y);
-  const iframe = p.locator('iframe[src*="panel.html"]');
+  await page.mouse.click(face.x, face.y);
+  const iframe = page.locator('iframe[src*="panel.html"]');
   await expect(iframe).toBeVisible();
   const frame = await (await iframe.elementHandle())?.contentFrame();
   await expect
@@ -96,9 +96,9 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
         id: "t1",
         title:
           "Resume the thesis chapter: fix every build error and get the review ready",
-        steps: Array.from({ length: 7 }, (_, i) => ({
-          id: `s${i}`,
-          title: `Step ${i + 1}: reproduce the failing chapter build on a clean checkout of the thesis repo`,
+        steps: Array.from({ length: 7 }, (_, index) => ({
+          id: `s${index}`,
+          title: `Step ${index + 1}: reproduce the failing chapter build on a clean checkout of the thesis repo`,
           done: false,
         })),
         createdAt: now - 60_000,
@@ -117,13 +117,13 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
     phaseStartedAt: now,
     cycleId: "c1",
   });
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1280, height: 800 });
-  await p.goto(testPage);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
-  await p.mouse.click(1280 - 16 - 32, 800 - 16 - 35);
-  const iframe = p.locator('iframe[src*="panel.html"]');
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  await page.mouse.click(1280 - 16 - 32, 800 - 16 - 35);
+  const iframe = page.locator('iframe[src*="panel.html"]');
   await expect(iframe).toBeVisible();
   const frame = iframe.contentFrame();
   const pause = frame.getByRole("button", { name: "Pause" });
@@ -141,7 +141,7 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
   if (!list || !cur) throw new Error("steps not rendered");
   expect(cur.y).toBeGreaterThanOrEqual(list.y - 1);
   expect(cur.y + cur.height).toBeLessThanOrEqual(list.y + list.height + 1);
-  await shot(p, "panel-height-long-task");
+  await shot(page, "panel-height-long-task");
 });
 
 test("a short window scales the idle panel down as one block", async ({
@@ -152,14 +152,14 @@ test("a short window scales the idle panel down as one block", async ({
 }) => {
   await signIn();
   await seed({ calendarHintDismissed: true });
-  const p = await context.newPage();
-  await p.setViewportSize({ width: 1280, height: 560 });
-  await p.goto(testPage);
-  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await p.waitForTimeout(1000);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
   const face = playerBox(1280, 560).face;
-  await p.mouse.click(face.x, face.y);
-  const iframe = p.locator('iframe[src*="panel.html"]');
+  await page.mouse.click(face.x, face.y);
+  const iframe = page.locator('iframe[src*="panel.html"]');
   await expect(iframe).toBeVisible();
   const frame = iframe.contentFrame();
   const start = frame.getByRole("button", { name: "Start timer" });
@@ -180,8 +180,8 @@ test("a short window scales the idle panel down as one block", async ({
       (document.scrollingElement?.clientHeight ?? 0),
   );
   expect(scrollable).toBe(false);
-  const besidePanel = await p.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.tagName,
+  const besidePanel = await page.evaluate(
+    ([left, top]) => document.elementFromPoint(left, top)?.tagName,
     [box.x - 20, box.y + box.height / 2] as const,
   );
   expect(besidePanel).toMatch(/^(BODY|HTML)$/);
@@ -189,8 +189,8 @@ test("a short window scales the idle panel down as one block", async ({
   const target = await frame
     .getByRole("button", { name: "Just 5 min" })
     .evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      const rect = el.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     });
   const after = await iframe.boundingBox();
   const naturalAfter = await iframe.evaluate(
@@ -198,7 +198,10 @@ test("a short window scales the idle panel down as one block", async ({
   );
   if (!after) throw new Error("panel not shown");
   const scale = after.height / naturalAfter;
-  await p.mouse.click(after.x + target.x * scale, after.y + target.y * scale);
+  await page.mouse.click(
+    after.x + target.x * scale,
+    after.y + target.y * scale,
+  );
   await expect(frame.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
@@ -211,23 +214,25 @@ for (const scheme of ["light", "dark"] as const) {
   }) => {
     await signIn();
     await seed({ calendarHintDismissed: true });
-    const p = await context.newPage();
-    await p.emulateMedia({ colorScheme: scheme });
-    await p.setViewportSize({ width: 1280, height: 900 });
-    await p.goto(testPage);
-    await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-    await p.waitForTimeout(1000);
+    const page = await context.newPage();
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(testPage);
+    await expect(page.locator("plover-buddy")).toBeAttached({
+      timeout: 15_000,
+    });
+    await page.waitForTimeout(1000);
     const face = playerBox(1280, 900).face;
-    await p.mouse.click(face.x, face.y);
-    const iframe = p.locator('iframe[src*="panel.html"]');
+    await page.mouse.click(face.x, face.y);
+    const iframe = page.locator('iframe[src*="panel.html"]');
     await expect(iframe).toBeVisible();
-    await p.waitForTimeout(500);
+    await page.waitForTimeout(500);
     const box = await iframe.boundingBox();
     if (!box) throw new Error("panel not shown");
-    const png = await p.screenshot({
+    const png = await page.screenshot({
       clip: { x: box.x, y: box.y, width: 3, height: 3 },
     });
-    const pixel = await p.evaluate(async (b64) => {
+    const pixel = await page.evaluate(async (b64) => {
       const img = new Image();
       img.src = `data:image/png;base64,${b64}`;
       await img.decode();
@@ -239,7 +244,7 @@ for (const scheme of ["light", "dark"] as const) {
       return Array.from(ctx?.getImageData(0, 0, 1, 1).data ?? []);
     }, png.toString("base64"));
     expect(
-      pixel.slice(0, 3).every((v) => v >= 235),
+      pixel.slice(0, 3).every((channel) => channel >= 235),
       `corner pixel ${pixel}`,
     ).toBe(true);
   });

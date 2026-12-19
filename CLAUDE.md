@@ -48,9 +48,9 @@ and agents, and every subagent brief says to read the two docs.
   [docs/engineering-principles.md](docs/engineering-principles.md): delete
   before you add, parse at the boundary, fix root causes, prove it on the real
   thing, test behavior not internals.
-- **Add no new lint warnings**, and fix the ones in functions you touch. The
-  style rules (`id-length`, `max-lines-per-function`, `complexity`, ...) are
-  warnings while the existing code is cleaned up.
+- **Lint is clean and stays clean.** The style rules (`id-length`,
+  `max-lines-per-function`, `complexity`, ...) are errors: fix the code, don't
+  disable the rule.
 - **`scripts/check-code-rules.mjs`** (run by CI) fails on `@ts-ignore`,
   `@ts-nocheck`, `@ts-expect-error`, `as any`, an `eslint-disable` with no
   `-- reason`, and on more `as unknown as` casts, unparsed `.json()` casts or
@@ -299,8 +299,10 @@ task steps.
   instrumentation + the coverage artifact upload only run on the `pull_request`
   trigger (that's the only place the 60% gate can still block a merge); the
   `push: main` run does a plain `pnpm test` to avoid paying for
-  coverage overhead on a run with no PR left to gate. Ubuntu-only for now (add
-  macOS/Windows when packaging matters). Each `push: main` run also builds an unversioned
+  coverage overhead on a run with no PR left to gate. Every workflow runs on the
+  self-hosted Windows runners (`[self-hosted, windows]`, Git Bash shell), not
+  GitHub-hosted ones. The repo is public, so PR jobs skip fork PRs: a fork must
+  never run code on those machines. Each `push: main` run also builds an unversioned
   test build and attaches it to the run (30 days). Store releases happen only
   when someone pushes a `vX.Y.Z` tag (`release.yml`; see `docs/RELEASING.md`).
 - **Pre-commit** runs `lint-staged` via husky → eslint --fix + prettier --write

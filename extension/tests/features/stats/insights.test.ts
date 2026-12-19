@@ -24,12 +24,12 @@ it("compares full Monday weeks across years and excludes this week", () => {
     steps: [],
     doneAt: work(4).startedAt,
   } satisfies Task;
-  const data = insights(
-    "paid",
-    [work(-3), work(-2, 10), work(4), work(5), work(7)],
-    [done],
-    today,
-  );
+  const data = insights({
+    plan: "paid",
+    sessions: [work(-3), work(-2, 10), work(4), work(5), work(7)],
+    tasks: [done],
+    now: today,
+  });
   expect(data.weeks.map((week) => week.focusMs / 60000)).toEqual([
     0, 0, 25, 35,
   ]);
@@ -38,16 +38,16 @@ it("compares full Monday weeks across years and excludes this week", () => {
   expect(data.days.at(-1)?.focusMs).toBe(25 * 60000);
 });
 it("excludes breaks, pauses and future days, and counts partial work", () => {
-  const data = insights(
-    "paid",
-    [
+  const data = insights({
+    plan: "paid",
+    sessions: [
       { ...work(5), phase: "longBreak" },
       { ...work(6), pausedMs: 60000 * 5, completed: false },
       work(8),
     ],
-    [],
-    today,
-  );
+    tasks: [],
+    now: today,
+  });
   expect(data.totalMs).toBe(20 * 60000);
   expect(data.topTasks[0]?.focusMs).toBe(data.totalMs);
   expect(data.streak).toBe(1);
@@ -55,26 +55,41 @@ it("excludes breaks, pauses and future days, and counts partial work", () => {
 });
 it("counts continuous local dates through yesterday, including older history", () => {
   const runs = Array.from({ length: 32 }, (_, index) => work(6 - index));
-  const data = insights("paid", [...runs, work(6, 10, 11)], [], today);
+  const data = insights({
+    plan: "paid",
+    sessions: [...runs, work(6, 10, 11)],
+    tasks: [],
+    now: today,
+  });
   expect(data.streak).toBe(32);
   expect(data.activeDays).toBe(27);
   expect(data.peakHour).toBe(9);
   expect(data.bestDay?.focusMs).toBe(35 * 60000);
-  expect(insights("paid", [...runs, work(7)], [], today).streak).toBe(33);
-  expect(insights("paid", [work(4)], [], today).streak).toBe(0);
+  expect(
+    insights({
+      plan: "paid",
+      sessions: [...runs, work(7)],
+      tasks: [],
+      now: today,
+    }).streak,
+  ).toBe(33);
+  expect(
+    insights({ plan: "paid", sessions: [work(4)], tasks: [], now: today })
+      .streak,
+  ).toBe(0);
 });
 it("keeps empty history and tied start hours neutral", () => {
-  const empty = insights("paid", [], [], today);
+  const empty = insights({ plan: "paid", sessions: [], tasks: [], now: today });
   expect(empty.bestDay).toBeUndefined();
   expect(empty.activeDays).toBe(0);
   expect(empty.peakHour).toBeNull();
   expect(
-    insights(
-      "paid",
-      [work(1), work(2), work(3, 25, 10), work(4, 25, 10)],
-      [],
-      today,
-    ).peakHour,
+    insights({
+      plan: "paid",
+      sessions: [work(1), work(2), work(3, 25, 10), work(4, 25, 10)],
+      tasks: [],
+      now: today,
+    }).peakHour,
   ).toBeNull();
 });
 it("uses calendar midnights around clock changes", () => {
@@ -91,7 +106,13 @@ it("cuts off free aggregates, streaks and earlier pages at local midnight", () =
   const current = Array.from({ length: 7 }, (_, index) =>
     work(index + 1, 25, 0),
   );
-  const data = insights("free", [older, ...current], [], today, 5);
+  const data = insights({
+    plan: "free",
+    sessions: [older, ...current],
+    tasks: [],
+    now: today,
+    page: 5,
+  });
   expect(data.days).toHaveLength(7);
   expect(data.days[0]?.dayStart).toBe(work(1, 25, 0).startedAt);
   expect(data.totalMs).toBe(175 * 60000);
@@ -99,26 +120,43 @@ it("cuts off free aggregates, streaks and earlier pages at local midnight", () =
   expect(data.weeks).toEqual([]);
   expect(data.hasEarlier).toBe(true);
   expect(JSON.stringify(data)).not.toContain("Hidden");
-  expect(insights("free", current, [], today).hasEarlier).toBe(false);
+  expect(
+    insights({ plan: "free", sessions: current, tasks: [], now: today })
+      .hasEarlier,
+  ).toBe(false);
 });
 it("lets paid users reach sessions older than the initial calendar", () => {
   const sessions = [work(-65), work(6)];
-  const first = insights("paid", sessions, [], today);
+  const first = insights({ plan: "paid", sessions, tasks: [], now: today });
   expect(first.hasEarlier).toBe(true);
-  const older = insights("paid", sessions, [], today, 2);
+  const older = insights({
+    plan: "paid",
+    sessions,
+    tasks: [],
+    now: today,
+    page: 2,
+  });
   expect(older.hasEarlier).toBe(false);
   expect(older.totalMs).toBe(25 * 60000);
   expect(
     older.days.some((day) => day.dayStart === work(-65, 25, 0).startedAt),
   ).toBe(true);
-  expect(insights("free", [work(-65)], [], today).totalMs).toBe(0);
+  expect(
+    insights({ plan: "free", sessions: [work(-65)], tasks: [], now: today })
+      .totalMs,
+  ).toBe(0);
 });
 it("groups top tasks by title, ignoring case and spacing, newest spelling", () => {
   const first = { ...work(5), taskId: "a", taskTitle: "write  report" };
   const second = { ...work(6), taskId: "b", taskTitle: " Write Report " };
   const third = { ...work(4, 50), taskId: "c", taskTitle: "Email" };
   const loose = { ...work(3, 5), taskId: null, taskTitle: null };
-  const data = insights("paid", [first, second, third, loose], [], today);
+  const data = insights({
+    plan: "paid",
+    sessions: [first, second, third, loose],
+    tasks: [],
+    now: today,
+  });
   expect(
     data.topTasks.map((top) => [top.title, top.focusMs / 60000, top.taskId]),
   ).toEqual([

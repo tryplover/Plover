@@ -33,18 +33,24 @@ function placeFrame(
   wrapper.style[horizontal] = `${MARGIN}px`;
 }
 
-function scaleFrame(
-  iframe: HTMLIFrameElement,
-  corner: BuddyCorner,
-  content: number,
-  offset: number,
-): void {
+interface PanelLayout {
+  corner: BuddyCorner;
+  content: number;
+  offset: number;
+}
+
+function scaleFrame(iframe: HTMLIFrameElement, layout: PanelLayout): void {
+  const { corner, content, offset } = layout;
   const scale = panelScale(content, window.innerHeight, offset, MARGIN);
   const vertical = corner.startsWith("top") ? "top" : "bottom";
   const horizontal = corner.endsWith("left") ? "left" : "right";
   iframe.style.height = `${content}px`;
   iframe.style.transformOrigin = `${vertical} ${horizontal}`;
   iframe.style.transform = scale < 1 ? `scale(${scale})` : "none";
+}
+
+function colorSchemeFor(theme: Theme): string {
+  return theme === "system" ? "light dark" : theme;
 }
 
 const WRAPPER_STYLE = {
@@ -102,39 +108,40 @@ function createStyledFrame(ctx: ContentScriptContext, height: number) {
   });
 }
 
+function initialLayout(): PanelLayout {
+  return {
+    corner: "bottom-right",
+    content: DEFAULT_PANEL_HEIGHT,
+    offset: panelOffset("medium", MARGIN, GAP, MENU_HEIGHT),
+  };
+}
+
 export function createPanelFrame(
   ctx: ContentScriptContext,
 ): PanelFrame & { remove(): void } {
-  let offset = panelOffset("medium", MARGIN, GAP, MENU_HEIGHT);
-  let content = DEFAULT_PANEL_HEIGHT;
   const frame = createStyledFrame(ctx, DEFAULT_PANEL_HEIGHT);
-  let corner: BuddyCorner = "bottom-right";
+  const layout = initialLayout();
   let mounted = false;
-  const apply = () => {
-    scaleFrame(frame.iframe, corner, content, offset);
-  };
+  const apply = () => scaleFrame(frame.iframe, layout);
   window.addEventListener("resize", apply);
   return {
-    show(nextCorner, size) {
-      corner = nextCorner;
-      if (!mounted) {
-        frame.mount();
-        mounted = true;
-      }
-      offset = panelOffset(size, MARGIN, GAP, MENU_HEIGHT);
+    show(corner, size) {
+      if (!mounted) frame.mount();
+      mounted = true;
+      layout.corner = corner;
+      layout.offset = panelOffset(size, MARGIN, GAP, MENU_HEIGHT);
       apply();
-      placeFrame(frame.wrapper, corner, offset);
+      placeFrame(frame.wrapper, corner, layout.offset);
       frame.wrapper.style.display = "block";
     },
     setTheme(theme) {
-      frame.iframe.style.colorScheme =
-        theme === "system" ? "light dark" : theme;
+      frame.iframe.style.colorScheme = colorSchemeFor(theme);
     },
     hide() {
       frame.wrapper.style.display = "none";
     },
     setContentHeight(px) {
-      content = px;
+      layout.content = px;
       apply();
     },
     frameWindow: () => (mounted ? frame.iframe.contentWindow : null),

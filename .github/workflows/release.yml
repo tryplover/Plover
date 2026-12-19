@@ -23,7 +23,10 @@ concurrency:
 jobs:
   release:
     name: Build, archive and publish
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows]
+    defaults:
+      run:
+        shell: 'C:\PROGRA~1\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}'
     timeout-minutes: 20
     permissions:
       contents: write
@@ -168,8 +171,8 @@ jobs:
           # The secret is often pasted straight from the JSON key file: the whole file, or the
           # private_key value with literal "\n" and quotes. Turn any of those into a PEM.
           key="$CHROME_SERVICE_ACCOUNT_PRIVATE_KEY"
-          if printf '%s' "$key" | jq -e .private_key >/dev/null 2>&1; then
-            key="$(printf '%s' "$key" | jq -r .private_key)"
+          if from_json="$(printf '%s' "$key" | node -e 'const k = JSON.parse(require("fs").readFileSync(0, "utf8")).private_key; if (typeof k !== "string") process.exit(1); process.stdout.write(k)' 2>/dev/null)"; then
+            key="$from_json"
           fi
           key="${key#\"}"
           key="${key%\"}"

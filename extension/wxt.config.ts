@@ -12,12 +12,13 @@ export default defineConfig({
         matches: [
           ...WEBSITE_ORIGINS.prod,
           ...(wxt.config.mode === "development" ? WEBSITE_ORIGINS.dev : []),
-        ].map((o) => `${o}/*`),
+        ].map((origin) => `${origin}/*`),
       };
-      const war = generated.web_accessible_resources ?? [];
-      generated.web_accessible_resources = war.filter(
-        (r) => typeof r === "string" || r.matches?.length !== 0,
-      ) as typeof war;
+      const resources = generated.web_accessible_resources ?? [];
+      generated.web_accessible_resources = resources.filter(
+        (resource) =>
+          typeof resource === "string" || resource.matches?.length !== 0,
+      ) as typeof resources;
     },
   },
 });

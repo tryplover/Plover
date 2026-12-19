@@ -40,6 +40,7 @@ ode_modules`. To clean up such a copy, delete the junctions without recursion (P
 | `gh pr create` exits with code 4 and prints nothing | The PR may still have been created. Run `gh pr list --head <branch> --state all` before retrying, or you open a duplicate |
 | On Windows, right after a commit (lint-staged ran prettier), `git status` still shows the committed files as modified and `git rebase` fails with "cannot rebase: You have unstaged changes" | The leftover diff is CRLF/LF only: confirm with `git diff --ignore-cr-at-eol --stat` (empty output), then `git checkout -- <paths>` and rebase. Don't stash it or make a second commit |
 | Splitting a stacked PR's non-paywall hunks onto `main` | `git diff origin/<parent>...origin/<pr> -- <paths> > x.patch` for the popup/UI paths only, check `git diff --stat origin/<parent> origin/main -- <paths>` is empty for them, then `git apply --3way x.patch` on a branch cut from `origin/main`. Review the result for helpers the PR imported from plan-only modules (e.g. `dayOffset` from `features/stats/insights`) and move them into a main-side module; hand-port files where main differs (here `popup-no-scroll.spec.ts`, `Panel.css` padding) |
+| The `Design doc updated` check still fails after you added the `no-design-change` label and pressed Re-run | The workflow reads labels from the event that started the run; a re-run replays that old event without the label | Don't re-run. Adding the label fires a new `labeled` run; that run is the one that counts (or push a commit) |
 
 ## Details
 
@@ -128,3 +129,7 @@ The search API now rejects `search/issues` queries that don't say whether they w
 ### Resolving DESIGN.md merge conflicts
 
 Several PRs each append a §11 changelog line, so merging `main` into a branch often conflicts there, and keeping both sides is correct. On 2026-11-13 a §4.1 conflict (the panel bullets edited by both #574 and #576) was resolved the same way and left the old "320×480" **Click** and **Closing the panel** bullets beside the new ones. Only auto-resolve hunks whose lines are all changelog entries (`- 20…`); resolve anything else by hand, then grep the section for duplicates.
+
+### Re-running the design-doc check reuses the stale label list
+
+`design-doc.yml` reads `github.event.pull_request.labels`. A re-run of a run started before the label was added replays the original event, so it fails again. Adding the label starts its own `labeled` run, which passes; look at that one.

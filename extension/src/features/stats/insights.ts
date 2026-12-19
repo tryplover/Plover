@@ -145,14 +145,19 @@ function weeklyComparison(
 
 export const INSIGHTS_PORT = "plover-insights";
 export type InsightsSnapshot = ReturnType<typeof insights>;
-// eslint-disable-next-line max-params -- state-port.ts (another owner) calls this with five arguments
-export function insights(
-  plan: Plan,
-  sessions: Session[],
-  tasks: Task[],
-  now: number,
+export function insights({
+  plan,
+  sessions,
+  tasks,
+  now,
   page = 0,
-) {
+}: {
+  plan: Plan;
+  sessions: Session[];
+  tasks: Task[];
+  now: number;
+  page?: number;
+}) {
   const window = insightsWindow(plan, now, page);
   const { paid, length, end, since, until } = window;
   const scan = scanSessions(sessions, tasks, window);

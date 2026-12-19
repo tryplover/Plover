@@ -36,11 +36,14 @@ export function usePanelState(snap: BuddySnapshot | null) {
 
 export function usePanelFrame(
   panel: PanelFrame,
-  shown: boolean,
-  corner: BuddyCorner,
-  size: BuddySize,
-  theme: Theme,
+  view: {
+    shown: boolean;
+    corner: BuddyCorner;
+    size: BuddySize;
+    theme: Theme;
+  },
 ) {
+  const { shown, corner, size, theme } = view;
   useEffect(() => panel.setTheme(theme), [panel, theme]);
   useEffect(() => {
     if (shown) panel.show(corner, size);
