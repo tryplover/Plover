@@ -87,42 +87,9 @@
   gap: var(--space-24);
   font: var(--type-body);
 }
-.history .segmented {
-  display: inline-flex;
-  align-self: flex-start;
-  border: 3px solid var(--color-ink-soft);
-  border-radius: var(--radius-12);
-  overflow: hidden;
-}
 .history .segment {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-16);
-  border: none;
-  background: var(--color-bg-card);
-  color: inherit;
+  min-height: 40px;
   font: var(--type-label);
-  cursor: pointer;
-}
-.history .segment + .segment {
-  border-left: 3px solid var(--color-ink-soft);
-}
-.history .segment:has(input:checked) {
-  background: var(--color-state-on);
-  color: var(--color-ink-strong);
-}
-.history .segment:has(input:focus-visible) {
-  outline: 3px solid var(--color-ink-strong);
-  outline-offset: -6px;
-}
-.history .segment input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  margin: 0;
 }
 .history-search {
   width: 100%;
@@ -374,10 +341,6 @@
   margin-top: var(--space-8);
 }
 
-.history .segment:has(input:checked) {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 @media (max-width: 540px) {
   .week-pager {
     justify-content: space-between;

@@ -114,11 +114,15 @@ Circles (icon buttons, the play/pause plate, the ring) use `50%`.
 - **No drop shadows.** Separation comes from colour (card on base), outline and spacing. Inset rings inside round buttons are part of the button, not elevation.
 - Surfaces carry the subtle `--texture-grain` noise. It is texture, not colour.
 
-## 7. Sizes that are not tokens
+## 7. Option slider
+
+A choice between a few modes is one slider, everywhere: a track with `--radius-12` corners and 4 px inner padding on `--color-bg-base`, and a thumb with `--radius-8` corners, a 2 px `--color-ink-soft` outline and `--color-state-on` fill. The thumb slides to the chosen option (260 ms ease-out on position and width); with reduced motion it moves at once. Labels are label-small (label on History), `--color-ink-soft` unchosen and `--color-ink-strong` chosen.
+
+## 8. Sizes that are not tokens
 
 These are component dimensions, not part of the scale: `--size-control` (44 px minimum hit area), `--size-icon` (20 px), `--size-round-button` (62 px play/pause plate), the 62 × 36 toggle, the 26 px checkbox, the popup's 380 × 600 frame and the bird.
 
-## 8. Checking a change
+## 9. Checking a change
 
 - `grep -rnE "#[0-9a-fA-F]{3,8}\b|font-size: [0-9]|font-weight: [^6]" extension/src --include=*.css` lists nothing outside `tokens.css`.
 - Look at the screen in both themes, and at its emptiest state (paused, zero progress, empty list).
