@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { toCsv } from "@/features/stats/stats";
+import { toCsv } from "@/features/stats/export-csv";
 import { plural } from "@/features/tasks/parking";
 import type { Session, Task } from "@/shared/types";
 import { useCommand } from "@/ui/hooks/useCommand";

@@ -1,3 +1,5 @@
+import { addDays, startOfDay } from "@/features/stats/days";
+import { focusMs, isPomodoro } from "@/features/stats/session";
 import type { Session, Task } from "@/shared/types";
 
 export interface TaskStats {
@@ -6,17 +8,11 @@ export interface TaskStats {
 }
 
 export function taskStats(task: Task, sessions: Session[]): TaskStats {
-  let blocks = 0;
-  let focusMs = 0;
-  for (const session of sessions) {
-    if (session.taskId !== task.id || session.phase !== "work") continue;
-    focusMs += Math.max(
-      0,
-      session.endedAt - session.startedAt - (session.pausedMs ?? 0),
-    );
-    if (session.completed && session.mode !== "stopwatch") blocks += 1;
-  }
-  return { blocks, focusMs };
+  const own = sessions.filter((session) => session.taskId === task.id);
+  return {
+    blocks: own.filter(isPomodoro).length,
+    focusMs: own.reduce((sum, session) => sum + focusMs(session), 0),
+  };
 }
 
 export function formatDuration(ms: number): string {
@@ -25,35 +21,23 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
 }
 
-function dayStart(ms: number): number {
-  const date = new Date(ms);
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-  ).getTime();
-}
-
 function dayLabel(dayMs: number, now: number): string {
-  const today = new Date(dayStart(now));
-  if (dayMs === today.getTime()) return "Today";
-  const yesterday = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() - 1,
-  );
-  if (dayMs === yesterday.getTime()) return "Yesterday";
+  const today = startOfDay(now);
+  if (dayMs === today) return "Today";
+  if (dayMs === addDays(today, -1)) return "Yesterday";
   const date = new Date(dayMs);
   return date.toLocaleDateString(undefined, {
     weekday: "short",
     month: "short",
     day: "numeric",
-    ...(date.getFullYear() !== today.getFullYear() && { year: "numeric" }),
+    ...(date.getFullYear() !== new Date(today).getFullYear() && {
+      year: "numeric",
+    }),
   });
 }
 
 export function lastWorkedLabel(ts: number, now: number): string {
-  const days = Math.round((dayStart(now) - dayStart(ts)) / 86400000);
+  const days = Math.round((startOfDay(now) - startOfDay(ts)) / 86400000);
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   const date = new Date(ts);
@@ -77,7 +61,7 @@ export function groupDoneByDay(
     .sort((first, second) => (second.doneAt ?? 0) - (first.doneAt ?? 0));
   const groups: { day: number; label: string; tasks: Task[] }[] = [];
   for (const task of done) {
-    const day = dayStart(task.doneAt ?? 0);
+    const day = startOfDay(task.doneAt ?? 0);
     const last = groups[groups.length - 1];
     if (last && last.day === day) last.tasks.push(task);
     else groups.push({ day, label: dayLabel(day, now), tasks: [task] });

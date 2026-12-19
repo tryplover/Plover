@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { InsightsSnapshot } from "@/features/stats/insights";
-import { dayOffset } from "@/features/stats/stats";
+import { addDays } from "@/features/stats/days";
 import { FREE_LIMITS } from "@/features/plan/limits";
 import { plural } from "@/features/tasks/parking";
 import { UpgradeNote } from "@/ui/components/UpgradeNote";
@@ -182,7 +182,7 @@ function WeeksCard({ weeks, page }: { weeks: Week[]; page: number }) {
     <section className="plover-card insight">
       <h2 className="plover-card-title">
         {page ? "Complete week" : "Last week"} · {date(last.from)} –{" "}
-        {date(dayOffset(last.from, 6))}
+        {date(addDays(last.from, 6))}
       </h2>
       <p className="history-summary">
         {duration(last.focusMs)} focused · {plural(last.tasksDone, "task")}{" "}
@@ -193,7 +193,7 @@ function WeeksCard({ weeks, page }: { weeks: Week[]; page: number }) {
         {weeks.map((week) => (
           <li key={week.from}>
             <span>
-              {date(week.from)} – {date(dayOffset(week.from, 6))}
+              {date(week.from)} – {date(addDays(week.from, 6))}
             </span>
             <span className="week-track">
               <span style={{ width: (week.focusMs / scale) * 100 + "%" }} />

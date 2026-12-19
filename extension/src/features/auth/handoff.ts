@@ -1,3 +1,5 @@
+import { isRecord } from "../../shared/parse";
+
 export const WEBSITE_ORIGINS = {
   prod: ["https://tryplover.com"],
   dev: ["http://localhost:5173"],
@@ -34,8 +36,8 @@ export function isTrustedWebsiteSender(
 }
 
 export function parseExternalMessage(msg: unknown): ExternalMessage | null {
-  if (typeof msg !== "object" || msg === null) return null;
-  const { type, tokenHash } = msg as { type?: unknown; tokenHash?: unknown };
+  if (!isRecord(msg)) return null;
+  const { type, tokenHash } = msg;
   if (type === "plover/ping") return { type: "ping" };
   if (
     type === "plover/handoff" &&

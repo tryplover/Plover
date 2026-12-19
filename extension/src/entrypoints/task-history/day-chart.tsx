@@ -1,9 +1,9 @@
 import { useState } from "react";
+import { addDays } from "@/features/stats/days";
 import { formatDuration } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
 import {
   dailyFocus,
-  dayOffset,
   focusByTask,
   type DayFocus,
   type StatsRange,
@@ -132,10 +132,10 @@ export function DayChart({
   range: StatsRange;
 }) {
   const [offset, setOffset] = useState(0);
-  const end = dayOffset(now, -offset);
+  const end = addDays(now, -offset);
   const count = visibleDayCount(range, now);
   const days = dailyFocus(sessions, end, count);
-  const first = dayOffset(end, 1 - count);
+  const first = addDays(end, 1 - count);
   const [selected, setSelected] = useState(days.length - 1);
   const selectedDay = days[selected];
 

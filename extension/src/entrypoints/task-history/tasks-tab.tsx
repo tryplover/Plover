@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { groupDoneByDay, taskStats } from "@/features/tasks/history";
-import { inProgressTasks, vaultSearch } from "@/features/stats/stats";
+import { inProgressTasks, vaultSearch } from "@/features/tasks/search";
 import type { Session, Task } from "@/shared/types";
 import { InProgressCard, TaskCard } from "./task-cards";
 import { useTaskActions } from "./use-task-actions";

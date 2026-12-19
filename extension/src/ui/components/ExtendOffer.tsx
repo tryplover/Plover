@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
-import { sendCommand } from "@/shared/messages";
+import { useCommand } from "@/ui/hooks/useCommand";
 
 export function ExtendOffer({ onShown }: { onShown: () => void }) {
   const keepRef = useRef<HTMLButtonElement>(null);
   const shown = useRef(onShown);
+  const { run, error } = useCommand();
   useEffect(() => {
     keepRef.current?.focus();
     shown.current();
@@ -18,18 +19,19 @@ export function ExtendOffer({ onShown }: { onShown: () => void }) {
           ref={keepRef}
           type="button"
           className="plover-btn-brand"
-          onClick={() => void sendCommand({ type: "timer/keepGoing" })}
+          onClick={() => void run({ type: "timer/keepGoing" })}
         >
           Keep going
         </button>
         <button
           type="button"
           className="plover-btn-secondary"
-          onClick={() => void sendCommand({ type: "timer/stopHere" })}
+          onClick={() => void run({ type: "timer/stopHere" })}
         >
           Stop here
         </button>
       </div>
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }

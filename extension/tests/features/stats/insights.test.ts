@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Session, Task } from "@/shared/types";
 import { insights } from "@/features/stats/insights";
-import { dayOffset } from "@/features/stats/stats";
+import { addDays } from "@/features/stats/days";
 
 const today = new Date(2026, 0, 7).getTime();
 function work(day: number, minutes = 25, hour = 9): Session {
@@ -30,7 +30,9 @@ it("compares full Monday weeks across years and excludes this week", () => {
     [done],
     today,
   );
-  expect(data.weeks.map((w) => w.focusMs / 60000)).toEqual([0, 0, 25, 35]);
+  expect(data.weeks.map((week) => week.focusMs / 60000)).toEqual([
+    0, 0, 25, 35,
+  ]);
   expect(data.weeks.at(-1)?.tasksDone).toBe(1);
   expect(data.days).toHaveLength(28);
   expect(data.days.at(-1)?.focusMs).toBe(25 * 60000);
@@ -52,7 +54,7 @@ it("excludes breaks, pauses and future days, and counts partial work", () => {
   expect(data.peakHour).toBeNull();
 });
 it("counts continuous local dates through yesterday, including older history", () => {
-  const runs = Array.from({ length: 32 }, (_, i) => work(6 - i));
+  const runs = Array.from({ length: 32 }, (_, index) => work(6 - index));
   const data = insights("paid", [...runs, work(6, 10, 11)], [], today);
   expect(data.streak).toBe(32);
   expect(data.activeDays).toBe(27);
@@ -76,17 +78,19 @@ it("keeps empty history and tied start hours neutral", () => {
   ).toBeNull();
 });
 it("uses calendar midnights around clock changes", () => {
-  expect(dayOffset(new Date(2026, 2, 8, 18).getTime(), 1)).toBe(
+  expect(addDays(new Date(2026, 2, 8, 18).getTime(), 1)).toBe(
     new Date(2026, 2, 9).getTime(),
   );
-  expect(dayOffset(new Date(2026, 10, 1, 18).getTime(), -1)).toBe(
+  expect(addDays(new Date(2026, 10, 1, 18).getTime(), -1)).toBe(
     new Date(2026, 9, 31).getTime(),
   );
 });
 
 it("cuts off free aggregates, streaks and earlier pages at local midnight", () => {
   const older = { ...work(0, 60), taskId: "old", taskTitle: "Hidden" };
-  const current = Array.from({ length: 7 }, (_, i) => work(i + 1, 25, 0));
+  const current = Array.from({ length: 7 }, (_, index) =>
+    work(index + 1, 25, 0),
+  );
   const data = insights("free", [older, ...current], [], today, 5);
   expect(data.days).toHaveLength(7);
   expect(data.days[0]?.dayStart).toBe(work(1, 25, 0).startedAt);
@@ -110,13 +114,13 @@ it("lets paid users reach sessions older than the initial calendar", () => {
   expect(insights("free", [work(-65)], [], today).totalMs).toBe(0);
 });
 it("groups top tasks by title, ignoring case and spacing, newest spelling", () => {
-  const a = { ...work(5), taskId: "a", taskTitle: "write  report" };
-  const b = { ...work(6), taskId: "b", taskTitle: " Write Report " };
-  const c = { ...work(4, 50), taskId: "c", taskTitle: "Email" };
+  const first = { ...work(5), taskId: "a", taskTitle: "write  report" };
+  const second = { ...work(6), taskId: "b", taskTitle: " Write Report " };
+  const third = { ...work(4, 50), taskId: "c", taskTitle: "Email" };
   const loose = { ...work(3, 5), taskId: null, taskTitle: null };
-  const data = insights("paid", [a, b, c, loose], [], today);
+  const data = insights("paid", [first, second, third, loose], [], today);
   expect(
-    data.topTasks.map((t) => [t.title, t.focusMs / 60000, t.taskId]),
+    data.topTasks.map((top) => [top.title, top.focusMs / 60000, top.taskId]),
   ).toEqual([
     ["Email", 50, "c"],
     ["Write Report", 50, "b"],

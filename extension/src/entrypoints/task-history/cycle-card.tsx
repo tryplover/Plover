@@ -5,7 +5,7 @@ import {
   cycleRangeLabel,
   cycleTaskTitles,
   type Cycle,
-} from "@/features/stats/stats";
+} from "@/features/stats/cycles";
 import type { Session } from "@/shared/types";
 
 const PHASE_LABEL: Record<Session["phase"], string> = {

@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { formatDuration } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
+import { groupCycles } from "@/features/stats/cycles";
+import { addDays } from "@/features/stats/days";
+import { paginate } from "@/features/tasks/search";
 import {
-  dayOffset,
-  groupCycles,
-  paginate,
   rangeStart,
   summarize,
   type StatsRange,
@@ -154,7 +154,7 @@ function CyclesCard({
 }
 
 function rangeBounds(range: StatsRange, now: number) {
-  return { from: rangeStart(range, now), to: dayOffset(now, 1) };
+  return { from: rangeStart(range, now), to: addDays(now, 1) };
 }
 
 function sessionsBetween(sessions: Session[], from: number, to: number) {
