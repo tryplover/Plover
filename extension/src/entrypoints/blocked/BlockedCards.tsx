@@ -5,7 +5,7 @@ import { formatClock } from "@/features/timer/clock";
 import { blockedCopy } from "@/features/blocking/blocked-copy";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
 import type { LocalState } from "@/shared/types";
-import { useCommandNotice } from "@/ui/components/useCommandNotice";
+import { useCommand } from "@/ui/hooks/useCommand";
 import { PeekButton } from "./PeekDialog";
 
 type Copy = ReturnType<typeof blockedCopy>;
@@ -128,7 +128,7 @@ function useEndAction(local: LocalState, copy: Copy, onEnded: () => void) {
     local: LocalState;
     copy: Copy;
   } | null>(null);
-  const { run, error, clearError } = useCommandNotice();
+  const { run, error, clearError } = useCommand();
   async function end() {
     setFrozen({ local, copy });
     const ended = await run(

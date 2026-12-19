@@ -3,7 +3,7 @@ import { conflictDuring } from "@/features/calendar/events";
 import type { Command } from "@/shared/messages";
 import type { CalendarEvent, Task } from "@/shared/types";
 import { newKey, type DraftStep } from "@/ui/components/useDraftSteps";
-import { useCommandNotice } from "@/ui/components/useCommandNotice";
+import { useCommand } from "@/ui/hooks/useCommand";
 
 export interface StartOptions {
   endBy?: number;
@@ -55,7 +55,7 @@ export function useTaskStart({
   title,
   steps,
 }: TaskStartArgs) {
-  const { run, error, clearError } = useCommandNotice();
+  const { run, error, clearError } = useCommand();
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<CalendarEvent | null>(null);
 
