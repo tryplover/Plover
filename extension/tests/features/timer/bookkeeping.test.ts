@@ -444,6 +444,49 @@ describe("bookkeep", () => {
     ).toBe("cycle-1");
   });
 
+  it("starts a new cycle when a long break ends and work follows", () => {
+    const longBreakRunning: TimerState = {
+      phase: "longBreak",
+      phaseEndsAt: NOW + 60_000,
+      blocksCompleted: 4,
+      pausedAt: null,
+    };
+    const next: TimerTransition = {
+      state: { ...workRunning, blocksCompleted: 0 },
+      events: [
+        {
+          type: "phase-started",
+          phase: "work",
+          plannedSeconds: 1500,
+          blocksCompleted: 0,
+        },
+      ],
+    };
+    const result = bookkeep(longBreakRunning, next, stored(), {
+      nowMs: NOW,
+      newId,
+    });
+    expect(result.cycleId).toBe("new-id");
+    expect(result.sessions.at(-1)?.cycleId).toBe("cycle-1");
+  });
+
+  it("keeps the cycle while a long break is paused or resumed", () => {
+    const longBreakRunning: TimerState = {
+      phase: "longBreak",
+      phaseEndsAt: NOW + 60_000,
+      blocksCompleted: 4,
+      pausedAt: null,
+    };
+    const paused: TimerTransition = {
+      state: { ...longBreakRunning, pausedAt: NOW },
+      events: [],
+    };
+    expect(
+      bookkeep(longBreakRunning, paused, stored(), { nowMs: NOW, newId })
+        .cycleId,
+    ).toBe("cycle-1");
+  });
+
   it("records pausedMs and resets it for the next phase and idle", () => {
     const next: TimerTransition = {
       state: { ...workRunning, phase: "shortBreak" },

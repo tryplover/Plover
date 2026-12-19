@@ -32,6 +32,7 @@ Footguns from building the v8 "sand, wall and floor" pages. The rules themselves
 | `vh` / `max-height: 30vh` inside the in-page panel makes the height loop | The content script sizes the iframe to the content's height, so `vh` inside it is circular. Use px (the step list is `216px`) and scale the iframe with `panelScale` instead of clamping it. |
 | The in-page panel's transparent corners show black squares in dark mode | Chrome paints an opaque backdrop when an iframe's used `color-scheme` differs from its document's. The panel document is `light dark`; set the iframe element's `colorScheme` to the same value from `settings.theme` (`PanelFrame.setTheme`), not `normal`. |
 | Page clicks next to a scaled-down panel do nothing | `transform: scale` shrinks only the iframe's painting; the wrapper keeps the full-size box and swallows clicks. Give the wrapper `pointer-events: none` and the iframe `pointer-events: auto`. |
+| A data-driven flex strip (`.cycle-strip`, one `<span>` per block) spills past its card when there are hundreds of items | Segments with `flex-basis: 4px` or `min-width: 4px` sum past the card. Use `flex: <grow> 1 0` with `min-width: 0` on the segments, `min-width: 0; overflow: hidden` on the strip, and a 1 px gap when dense. Check 370 segments in a real browser (`scrollWidth <= clientWidth`). |
 
 ### Resize observer undoes the user's scroll
 
