@@ -27,8 +27,8 @@ export function Presets({
       </p>
       <form
         className="settings-row"
-        onSubmit={(e) => {
-          e.preventDefault();
+        onSubmit={(event) => {
+          event.preventDefault();
           void run({ type: "preset/save", name }, "Preset saved.");
         }}
       >
@@ -38,7 +38,7 @@ export function Presets({
           placeholder="Preset name"
           maxLength={40}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(event) => setName(event.target.value)}
         />
         <button
           type="submit"
@@ -51,14 +51,15 @@ export function Presets({
       {!idle && items.length > 0 && (
         <p className="settings-sub">Stop the Pomodoro timer to use a preset.</p>
       )}
-      {items.map(({ id, name, config: c }) => (
+      {items.map(({ id, name, config }) => (
         <div key={id} className="settings-row">
           <div className="settings-text">
             <strong>{name}</strong>
             <span className="settings-sub">
-              {c.workMinutes} min work · {c.shortBreakMinutes} min break ·{" "}
-              {c.longBreakMinutes} min after {c.blocksPerLongBreak}{" "}
-              {c.blocksPerLongBreak === 1 ? "block" : "blocks"}
+              {config.workMinutes} min work · {config.shortBreakMinutes} min
+              break · {config.longBreakMinutes} min after{" "}
+              {config.blocksPerLongBreak}{" "}
+              {config.blocksPerLongBreak === 1 ? "block" : "blocks"}
             </span>
           </div>
           {remove === id ? (

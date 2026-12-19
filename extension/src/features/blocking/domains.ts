@@ -33,20 +33,22 @@ export function siteFromInput(input: string): string | null {
 
 export function droppedPath(input: string): boolean {
   const rest = input.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
-  const i = rest.search(/[/?#]/);
-  return i >= 0 && rest.slice(i) !== "/";
+  const pathStart = rest.search(/[/?#]/);
+  return pathStart >= 0 && rest.slice(pathStart) !== "/";
 }
 
 export function isBlockedUrl(url: string, blocklist: string[]): boolean {
   const host = httpHostname(url);
   if (!host) return false;
-  return cleanBlocklist(blocklist).some((d) => hostMatchesDomain(host, d));
+  return cleanBlocklist(blocklist).some((domain) =>
+    hostMatchesDomain(host, domain),
+  );
 }
 
 export function cleanBlocklist(blocklist: string[]): string[] {
   return blocklist.flatMap((entry) => {
-    const d = normalizeDomain(entry);
-    return d ? [d] : [];
+    const domain = normalizeDomain(entry);
+    return domain ? [domain] : [];
   });
 }
 
@@ -62,7 +64,7 @@ export const STARTER_SITES = [
 export function suggestedSites(blocklist: string[]): string[] {
   const listed = cleanBlocklist(blocklist);
   return STARTER_SITES.filter(
-    (site) => !listed.some((d) => hostMatchesDomain(site, d)),
+    (site) => !listed.some((domain) => hostMatchesDomain(site, domain)),
   );
 }
 

@@ -7,7 +7,8 @@ export function useSyncedSettings(): Settings | null {
   const [settings, setSettings] = useState<Settings | null>(null);
   useEffect(() => {
     let alive = true;
-    const load = () => void getSettings().then((s) => alive && setSettings(s));
+    const load = () =>
+      void getSettings().then((latest) => alive && setSettings(latest));
     load();
     const onChanged: Parameters<
       typeof browser.storage.onChanged.addListener

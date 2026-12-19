@@ -73,8 +73,8 @@ export function registerFocusHandlers(): void {
     return { ok: true };
   });
 
-  onTimerEvent(async (e) => {
-    if (e.type === "stopped" && (await getLocal("focus")).on)
+  onTimerEvent(async (event) => {
+    if (event.type === "stopped" && (await getLocal("focus")).on)
       await setFocus(false);
   });
 

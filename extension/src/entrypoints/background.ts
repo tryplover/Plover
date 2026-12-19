@@ -30,7 +30,7 @@ import {
 export default defineBackground(() => {
   browser.storage.local
     .setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })
-    .catch((e: unknown) => console.error("setAccessLevel failed", e));
+    .catch((error: unknown) => console.error("setAccessLevel failed", error));
   registerStatePort();
   registerTimerHandlers();
   registerPresetHandlers();
@@ -46,8 +46,8 @@ export default defineBackground(() => {
   registerBadge();
   registerUsageHandlers();
 
-  onTimerEvent(async (e) => {
-    if (e.type !== "work-block-completed") return;
+  onTimerEvent(async (event) => {
+    if (event.type !== "work-block-completed") return;
     await notifyCheckIn();
   });
 

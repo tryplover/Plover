@@ -20,7 +20,8 @@ export function buddyMatches(origins: string[]): string[] {
   return [
     ...new Set(
       origins.filter(
-        (o) => /^(\*|https?):\/\//.test(o) && !/^[^:]+:\/\/\*\./.test(o),
+        (origin) =>
+          /^(\*|https?):\/\//.test(origin) && !/^[^:]+:\/\/\*\./.test(origin),
       ),
     ),
   ].sort();
@@ -43,10 +44,10 @@ export function siteOrigin(domain: string): string {
 }
 
 export function hasHostAccess(domain: string, origins: string[]): boolean {
-  return origins.some((o) => {
-    if (o === ALL_SITES) return true;
-    const m = /^\*:\/\/([^/]+)\/\*$/.exec(o);
-    const host = m?.[1];
+  return origins.some((origin) => {
+    if (origin === ALL_SITES) return true;
+    const match = /^\*:\/\/([^/]+)\/\*$/.exec(origin);
+    const host = match?.[1];
     if (!host) return false;
     if (host === "*") return true;
     if (!host.startsWith("*.")) return false;

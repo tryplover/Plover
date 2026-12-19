@@ -18,12 +18,14 @@ export async function resumeTaskNow(
   const now = Date.now();
   if ((await getLocal("timer")).phase !== "idle") await stopAndPark(now);
   const tasks = await getLocal("tasks");
-  const task = tasks.find((t) => t.id === taskId);
+  const task = tasks.find((candidate) => candidate.id === taskId);
   if (!task) return;
   await setLocal({
     activeTaskId: taskId,
-    tasks: tasks.map((t) =>
-      t.id === taskId ? { ...t, parked: null, lastActiveAt: now } : t,
+    tasks: tasks.map((candidate) =>
+      candidate.id === taskId
+        ? { ...candidate, parked: null, lastActiveAt: now }
+        : candidate,
     ),
   });
   const plan = resumePlan(task, await effectiveTimerConfig(), now);
@@ -52,10 +54,12 @@ export function registerTaskHandlers(): void {
   registerHandler("task/save", async ({ task: saved }) => {
     const task = { ...saved, lastActiveAt: saved.lastActiveAt ?? Date.now() };
     const tasks = await getLocal("tasks");
-    const exists = tasks.some((t) => t.id === task.id);
+    const exists = tasks.some((candidate) => candidate.id === task.id);
     await setLocal({
       tasks: exists
-        ? tasks.map((t) => (t.id === task.id ? task : t))
+        ? tasks.map((candidate) =>
+            candidate.id === task.id ? task : candidate,
+          )
         : [...tasks, task],
     });
     return { ok: true, data: { created: !exists } };
@@ -70,15 +74,15 @@ export function registerTaskHandlers(): void {
     const tasks = await getLocal("tasks");
     let becameDone = false;
     const now = Date.now();
-    const next = tasks.map((t) => {
-      if (t.id !== taskId) return t;
-      const steps = t.steps.map((s) => {
-        if (s.id !== stepId) return s;
-        becameDone = !s.done;
-        return { ...s, done: !s.done };
+    const next = tasks.map((task) => {
+      if (task.id !== taskId) return task;
+      const steps = task.steps.map((step) => {
+        if (step.id !== stepId) return step;
+        becameDone = !step.done;
+        return { ...step, done: !step.done };
       });
-      const allDone = steps.length > 0 && steps.every((s) => s.done);
-      return { ...t, steps, doneAt: allDone ? (t.doneAt ?? now) : null };
+      const allDone = steps.length > 0 && steps.every((step) => step.done);
+      return { ...task, steps, doneAt: allDone ? (task.doneAt ?? now) : null };
     });
     const patch: Parameters<typeof setLocal>[0] = { tasks: next };
     if (becameDone) {
@@ -102,13 +106,17 @@ export function registerTaskHandlers(): void {
     const next =
       stepId === null
         ? tasks
-        : tasks.map((t) => {
-            if (t.id !== targetId) return t;
-            const steps = t.steps.map((s) =>
-              s.id === stepId ? { ...s, done: true } : s,
+        : tasks.map((task) => {
+            if (task.id !== targetId) return task;
+            const steps = task.steps.map((step) =>
+              step.id === stepId ? { ...step, done: true } : step,
             );
-            const allDone = steps.every((s) => s.done);
-            return { ...t, steps, doneAt: allDone ? (t.doneAt ?? now) : null };
+            const allDone = steps.every((step) => step.done);
+            return {
+              ...task,
+              steps,
+              doneAt: allDone ? (task.doneAt ?? now) : null,
+            };
           });
     await setLocal({
       tasks: next,
@@ -124,7 +132,7 @@ export function registerTaskHandlers(): void {
   });
 
   registerHandler("task/resume", async ({ taskId, endBy, justFive }) => {
-    const found = (await getLocal("tasks")).find((t) => t.id === taskId);
+    const found = (await getLocal("tasks")).find((task) => task.id === taskId);
     if (!found || found.doneAt !== null) {
       return { ok: false, error: "Task not found" };
     }
@@ -140,8 +148,10 @@ export function registerTaskHandlers(): void {
   registerHandler("task/markDone", async ({ taskId }) => {
     const now = Date.now();
     await setLocal({
-      tasks: (await getLocal("tasks")).map((t) =>
-        t.id === taskId ? { ...t, doneAt: t.doneAt ?? now, parked: null } : t,
+      tasks: (await getLocal("tasks")).map((task) =>
+        task.id === taskId
+          ? { ...task, doneAt: task.doneAt ?? now, parked: null }
+          : task,
       ),
     });
     if ((await getLocal("activeTaskId")) === taskId) await stopAndPark(now);
@@ -157,8 +167,10 @@ export function registerTaskHandlers(): void {
   registerHandler("task/reopen", async ({ taskId }) => {
     const now = Date.now();
     await setLocal({
-      tasks: (await getLocal("tasks")).map((t) =>
-        t.id === taskId ? { ...t, doneAt: null, lastActiveAt: now } : t,
+      tasks: (await getLocal("tasks")).map((task) =>
+        task.id === taskId
+          ? { ...task, doneAt: null, lastActiveAt: now }
+          : task,
       ),
     });
     return { ok: true };
@@ -170,7 +182,7 @@ export function registerTaskHandlers(): void {
     }
     const transient = await getLocal("transient");
     await setLocal({
-      tasks: (await getLocal("tasks")).filter((t) => t.id !== taskId),
+      tasks: (await getLocal("tasks")).filter((task) => task.id !== taskId),
       ...(transient.checkInTaskId === taskId && {
         transient: { ...transient, checkInPending: false, checkInTaskId: null },
       }),
@@ -183,10 +195,10 @@ export function registerTaskHandlers(): void {
       getLocal("tasks"),
       getLocal("transient"),
     ]);
-    const kept = tasks.filter((t) => t.doneAt === null);
+    const kept = tasks.filter((task) => task.doneAt === null);
     const checkInGone =
       transient.checkInTaskId !== null &&
-      !kept.some((t) => t.id === transient.checkInTaskId);
+      !kept.some((task) => task.id === transient.checkInTaskId);
     await setLocal({
       tasks: kept,
       ...(checkInGone && {

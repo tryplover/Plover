@@ -11,8 +11,8 @@ const USAGE_SURFACES = [
 
 export type UsageSurface = (typeof USAGE_SURFACES)[number];
 
-export function isUsageSurface(v: unknown): v is UsageSurface {
-  return (USAGE_SURFACES as readonly unknown[]).includes(v);
+export function isUsageSurface(value: unknown): value is UsageSurface {
+  return (USAGE_SURFACES as readonly unknown[]).includes(value);
 }
 
 export type UsageProps = Record<string, string | number | boolean>;
@@ -123,15 +123,15 @@ export function removeSent(
   sentIds: readonly string[],
 ): UsageEvent[] {
   const sent = new Set(sentIds);
-  return outbox.filter((e) => !sent.has(e.id));
+  return outbox.filter((event) => !sent.has(event.id));
 }
 
-export function toRow(e: UsageEvent): UsageRow {
+export function toRow(usageEvent: UsageEvent): UsageRow {
   return {
-    client_id: e.id,
-    event: e.event,
-    props: e.props,
-    ext_version: e.version,
-    occurred_at: new Date(e.at).toISOString(),
+    client_id: usageEvent.id,
+    event: usageEvent.event,
+    props: usageEvent.props,
+    ext_version: usageEvent.version,
+    occurred_at: new Date(usageEvent.at).toISOString(),
   };
 }

@@ -1,5 +1,5 @@
 import { birdFrame, type BirdFraming, type BirdMood } from "./motion";
-import { BIRD_PARAMS as P, birdGeometry } from "./params";
+import { BIRD_PARAMS as birdParams, birdGeometry } from "./params";
 import { BIRD_FRAGMENT, BIRD_VERTEX } from "./shader";
 
 interface BirdOptions {
@@ -85,20 +85,20 @@ const POKE_COOLDOWN_MS = 900;
 const PIXEL_BUDGET = 140000;
 const DEFAULT_INK = "#6B5545";
 
-const hex = (h: string): [number, number, number] => [
-  parseInt(h.slice(1, 3), 16) / 255,
-  parseInt(h.slice(3, 5), 16) / 255,
-  parseInt(h.slice(5, 7), 16) / 255,
+const hex = (color: string): [number, number, number] => [
+  parseInt(color.slice(1, 3), 16) / 255,
+  parseInt(color.slice(3, 5), 16) / 255,
+  parseInt(color.slice(5, 7), 16) / 255,
 ];
 
 function compile(gl: WebGLRenderingContext, type: number, src: string) {
-  const s = gl.createShader(type);
-  if (!s) throw new Error("shader");
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-    throw new Error(gl.getShaderInfoLog(s) ?? "shader compile failed");
-  return s;
+  const shader = gl.createShader(type);
+  if (!shader) throw new Error("shader");
+  gl.shaderSource(shader, src);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+    throw new Error(gl.getShaderInfoLog(shader) ?? "shader compile failed");
+  return shader;
 }
 
 function webgl(canvas: HTMLCanvasElement): WebGLRenderingContext | null {
@@ -136,18 +136,19 @@ export function startBird(
   const loc = ctx.getAttribLocation(pr, "p");
   ctx.enableVertexAttribArray(loc);
   ctx.vertexAttribPointer(loc, 2, ctx.FLOAT, false, 0, 0);
-  const u = {} as Record<
+  const uniforms = {} as Record<
     (typeof UNIFORMS)[number],
     WebGLUniformLocation | null
   >;
-  for (const n of UNIFORMS) u[n] = ctx.getUniformLocation(pr, n);
+  for (const name of UNIFORMS)
+    uniforms[name] = ctx.getUniformLocation(pr, name);
 
   const still =
     opts.still ??
     (typeof matchMedia === "function" &&
       matchMedia("(prefers-reduced-motion: reduce)").matches);
   const ink = hex(opts.ink ?? DEFAULT_INK);
-  const G = birdGeometry(P);
+  const geometry = birdGeometry(birdParams);
 
   let squashAt = -9e9;
   let raf = 0;
@@ -155,10 +156,10 @@ export function startBird(
   const t0 = performance.now();
 
   function draw(now: number) {
-    const t = (now - t0) / 1000;
-    const step = Math.floor(t * FPS);
+    const elapsedSeconds = (now - t0) / 1000;
+    const step = Math.floor(elapsedSeconds * FPS);
     last = step;
-    const ts = still ? 0 : (step / FPS) * P.speed;
+    const ts = still ? 0 : (step / FPS) * birdParams.speed;
     const dpr0 = window.devicePixelRatio || 1;
     const small2 = canvas.clientHeight <= 220;
     const ss = dpr0 < 1.5 && small2 ? 1.5 : 1;
@@ -168,115 +169,205 @@ export function startBird(
       3,
       Math.sqrt(PIXEL_BUDGET / Math.max(area, 1)),
     );
-    const w = Math.round(canvas.clientWidth * dpr);
-    const h = Math.round(canvas.clientHeight * dpr);
-    if (w === 0 || h === 0) return;
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    const width = Math.round(canvas.clientWidth * dpr);
+    const height = Math.round(canvas.clientHeight * dpr);
+    if (width === 0 || height === 0) return;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
-    ctx.viewport(0, 0, w, h);
+    ctx.viewport(0, 0, width, height);
     const mood = opts.mood();
-    const f = birdFrame(P, {
+    const frame = birdFrame(birdParams, {
       mood,
       ts,
       sinceSquash: (now - squashAt) / 1000,
       framing: opts.framing,
     });
-    ctx.uniform2f(u.R, w, h);
-    ctx.uniform1f(u.YAW, f.yaw);
-    ctx.uniform1f(u.PITCH, f.pitch);
-    ctx.uniform1f(u.PIV, f.pivot);
-    ctx.uniform1f(u.VIEWX, f.viewX);
-    ctx.uniform1f(u.BOB, f.bob);
-    ctx.uniform1f(u.LEAN, f.lean);
-    ctx.uniform3f(u.HO, f.ho[0], f.ho[1], f.ho[2]);
-    ctx.uniform1f(u.BLINK, f.blink);
+    ctx.uniform2f(uniforms.R, width, height);
+    ctx.uniform1f(uniforms.YAW, frame.yaw);
+    ctx.uniform1f(uniforms.PITCH, frame.pitch);
+    ctx.uniform1f(uniforms.PIV, frame.pivot);
+    ctx.uniform1f(uniforms.VIEWX, frame.viewX);
+    ctx.uniform1f(uniforms.BOB, frame.bob);
+    ctx.uniform1f(uniforms.LEAN, frame.lean);
+    ctx.uniform3f(uniforms.HO, frame.ho[0], frame.ho[1], frame.ho[2]);
+    ctx.uniform1f(uniforms.BLINK, frame.blink);
     const dprB = Math.min(dpr0, 2);
     const hB = canvas.clientHeight * dprB;
     ctx.uniform1f(
-      u.LINEW,
-      Math.max(2.2, Math.min(4.5, hB / 90)) * (dpr / dprB) * P.line,
+      uniforms.LINEW,
+      Math.max(2.2, Math.min(4.5, hB / 90)) * (dpr / dprB) * birdParams.line,
     );
     const small = canvas.clientHeight < 160;
-    ctx.uniform1f(u.HATCH, small ? 0 : 1);
-    ctx.uniform1f(u.SQ, f.sq);
-    ctx.uniform3fv(u.INK, ink);
-    ctx.uniform3f(u.BODY, P.bodyW, P.bodyH, P.bodyD);
-    ctx.uniform1f(u.BODYCY, G.bodyCY);
-    ctx.uniform1f(u.HEADR, P.headR);
-    ctx.uniform1f(u.NECK, P.neck);
-    ctx.uniform3f(u.HC, 0, G.headY, P.headZ);
-    ctx.uniform3f(u.WINGP, P.bodyW - P.wingInset, G.bodyCY + P.wingY, P.wingZ);
-    ctx.uniform3f(u.WINGR, P.wingW, P.wingH, P.wingD);
-    ctx.uniform1f(u.WINGT, P.wingTilt * DEG);
-    ctx.uniform4f(u.CUP, P.cupShell, P.cupW, P.cupTipB, P.cupTipT);
-    ctx.uniform3f(u.CUP2, P.wingStyle, P.cupDepth, P.cupBulge);
-    ctx.uniform4f(u.CUP3, 0, P.cupPeak, P.cupFront, P.cupBack);
-    ctx.uniform1f(u.CUP4, P.cupWPeak);
-    ctx.uniform2f(u.CUP5, P.cupTop, P.cupRound);
-    const bz = P.bodyD * P.cupDepth + P.cupFront;
-    ctx.uniform4f(
-      u.TIPA,
-      P.tipRootX,
-      G.bodyCY + P.tipRootY * P.bodyH,
-      P.tipRootZ,
-      P.tipRootR,
+    ctx.uniform1f(uniforms.HATCH, small ? 0 : 1);
+    ctx.uniform1f(uniforms.SQ, frame.sq);
+    ctx.uniform3fv(uniforms.INK, ink);
+    ctx.uniform3f(
+      uniforms.BODY,
+      birdParams.bodyW,
+      birdParams.bodyH,
+      birdParams.bodyD,
     );
-    const tailY = G.bodyCY + P.tailY * P.bodyH;
-    const tailZ = -P.tailLen;
-    ctx.uniform1f(u.BODYZ, P.bodyZ);
-    ctx.uniform1f(u.LEGZ, P.legZ);
-    ctx.uniform4f(u.BACKL, P.tailFan, P.edgeRound, P.backLineW, 0);
-    ctx.uniform4f(u.BACKY, P.backShX, P.backShY, P.backCY, P.backZ);
-    ctx.uniform4f(u.BACKZ, P.backLowX, P.backLowY, P.backThick, P.backTail);
-    ctx.uniform2f(u.BELLY, P.bellyLine, P.bellyShade);
-    ctx.uniform1f(u.GAPK, P.lineGap);
-    ctx.uniform2f(u.EDGT, P.lowEdgeThick, P.lowEdgeTaper);
-    ctx.uniform2f(u.GAPB, P.bellyGap, P.backPlate);
-    ctx.uniform2f(u.BEAKS, P.beakTip, P.beakSharp);
-    ctx.uniform4f(
-      u.LOOK,
-      P.shadeSoft,
-      P.shadeWarm,
-      P.contactShadow,
-      P.rimLight,
+    ctx.uniform1f(uniforms.BODYCY, geometry.bodyCY);
+    ctx.uniform1f(uniforms.HEADR, birdParams.headR);
+    ctx.uniform1f(uniforms.NECK, birdParams.neck);
+    ctx.uniform3f(uniforms.HC, 0, geometry.headY, birdParams.headZ);
+    ctx.uniform3f(
+      uniforms.WINGP,
+      birdParams.bodyW - birdParams.wingInset,
+      geometry.bodyCY + birdParams.wingY,
+      birdParams.wingZ,
     );
-    ctx.uniform1f(u.NECKC, P.neckClean);
+    ctx.uniform3f(
+      uniforms.WINGR,
+      birdParams.wingW,
+      birdParams.wingH,
+      birdParams.wingD,
+    );
+    ctx.uniform1f(uniforms.WINGT, birdParams.wingTilt * DEG);
     ctx.uniform4f(
-      u.TAIL,
+      uniforms.CUP,
+      birdParams.cupShell,
+      birdParams.cupW,
+      birdParams.cupTipB,
+      birdParams.cupTipT,
+    );
+    ctx.uniform3f(
+      uniforms.CUP2,
+      birdParams.wingStyle,
+      birdParams.cupDepth,
+      birdParams.cupBulge,
+    );
+    ctx.uniform4f(
+      uniforms.CUP3,
+      0,
+      birdParams.cupPeak,
+      birdParams.cupFront,
+      birdParams.cupBack,
+    );
+    ctx.uniform1f(uniforms.CUP4, birdParams.cupWPeak);
+    ctx.uniform2f(uniforms.CUP5, birdParams.cupTop, birdParams.cupRound);
+    const bz = birdParams.bodyD * birdParams.cupDepth + birdParams.cupFront;
+    ctx.uniform4f(
+      uniforms.TIPA,
+      birdParams.tipRootX,
+      geometry.bodyCY + birdParams.tipRootY * birdParams.bodyH,
+      birdParams.tipRootZ,
+      birdParams.tipRootR,
+    );
+    const tailY = geometry.bodyCY + birdParams.tailY * birdParams.bodyH;
+    const tailZ = -birdParams.tailLen;
+    ctx.uniform1f(uniforms.BODYZ, birdParams.bodyZ);
+    ctx.uniform1f(uniforms.LEGZ, birdParams.legZ);
+    ctx.uniform4f(
+      uniforms.BACKL,
+      birdParams.tailFan,
+      birdParams.edgeRound,
+      birdParams.backLineW,
+      0,
+    );
+    ctx.uniform4f(
+      uniforms.BACKY,
+      birdParams.backShX,
+      birdParams.backShY,
+      birdParams.backCY,
+      birdParams.backZ,
+    );
+    ctx.uniform4f(
+      uniforms.BACKZ,
+      birdParams.backLowX,
+      birdParams.backLowY,
+      birdParams.backThick,
+      birdParams.backTail,
+    );
+    ctx.uniform2f(uniforms.BELLY, birdParams.bellyLine, birdParams.bellyShade);
+    ctx.uniform1f(uniforms.GAPK, birdParams.lineGap);
+    ctx.uniform2f(
+      uniforms.EDGT,
+      birdParams.lowEdgeThick,
+      birdParams.lowEdgeTaper,
+    );
+    ctx.uniform2f(uniforms.GAPB, birdParams.bellyGap, birdParams.backPlate);
+    ctx.uniform2f(uniforms.BEAKS, birdParams.beakTip, birdParams.beakSharp);
+    ctx.uniform4f(
+      uniforms.LOOK,
+      birdParams.shadeSoft,
+      birdParams.shadeWarm,
+      birdParams.contactShadow,
+      birdParams.rimLight,
+    );
+    ctx.uniform1f(uniforms.NECKC, birdParams.neckClean);
+    ctx.uniform4f(
+      uniforms.TAIL,
       tailY,
       tailZ,
-      P.tailR * Math.min(P.bodyH, P.bodyD),
-      P.tailBlend,
+      birdParams.tailR * Math.min(birdParams.bodyH, birdParams.bodyD),
+      birdParams.tailBlend,
     );
-    ctx.uniform1f(u.TAILT, P.tailTip);
-    ctx.uniform2f(u.TAIL2, -P.tailRootZ, P.tailRootY * P.bodyH);
+    ctx.uniform1f(uniforms.TAILT, birdParams.tailTip);
+    ctx.uniform2f(
+      uniforms.TAIL2,
+      -birdParams.tailRootZ,
+      birdParams.tailRootY * birdParams.bodyH,
+    );
     ctx.uniform4f(
-      u.TIPB,
-      P.tipX,
-      tailY + P.tipY * P.bodyH,
-      tailZ - P.tipLen,
-      P.tipR,
+      uniforms.TIPB,
+      birdParams.tipX,
+      tailY + birdParams.tipY * birdParams.bodyH,
+      tailZ - birdParams.tipLen,
+      birdParams.tipR,
     );
-    ctx.uniform3f(u.TIPC, P.tipBlend, P.tailCover, 0);
-    ctx.uniform2f(u.LOWE, P.lowRise * bz, G.bodyCY + P.lowEndY * P.bodyH);
-    ctx.uniform3f(u.BEAKP, 0, P.beakY, P.headR + P.beakOut);
-    ctx.uniform3f(u.BEAKR, P.beakW, P.beakLen, P.beakT);
-    ctx.uniform1f(u.BEAKA, P.beakAng * DEG);
-    ctx.uniform4f(u.LEG, G.legTop, P.legSep, P.legThick, G.feetY);
-    ctx.uniform2f(u.TOE, P.toeSpread, P.toeFwd);
-    ctx.uniform1f(u.TOEM, P.toeMid);
-    ctx.uniform4f(u.EYE, P.eyeSep, P.eyeY, P.eyeR, P.eyeTall);
-    ctx.uniform4f(u.CHEEK, P.cheekSep, P.cheekY, P.cheekR, P.cheekAmt);
-    ctx.uniform2f(u.CAP, P.capLine, P.capWave);
-    ctx.uniform4f(u.CAPB, P.capBack, P.capCurve, 0, 0);
-    ctx.uniform2f(u.VIEW, f.zoom, f.frameY);
-    ctx.uniform2f(u.SHAD, P.shadowW, P.shadowH);
-    ctx.uniform3fv(u.CREAM, hex(P.cream));
-    ctx.uniform3fv(u.SHADE, hex(P.shade));
-    ctx.uniform3fv(u.BEAK, hex(P.beakC));
-    ctx.uniform3fv(u.BLUSH, hex(P.blush));
+    ctx.uniform3f(uniforms.TIPC, birdParams.tipBlend, birdParams.tailCover, 0);
+    ctx.uniform2f(
+      uniforms.LOWE,
+      birdParams.lowRise * bz,
+      geometry.bodyCY + birdParams.lowEndY * birdParams.bodyH,
+    );
+    ctx.uniform3f(
+      uniforms.BEAKP,
+      0,
+      birdParams.beakY,
+      birdParams.headR + birdParams.beakOut,
+    );
+    ctx.uniform3f(
+      uniforms.BEAKR,
+      birdParams.beakW,
+      birdParams.beakLen,
+      birdParams.beakT,
+    );
+    ctx.uniform1f(uniforms.BEAKA, birdParams.beakAng * DEG);
+    ctx.uniform4f(
+      uniforms.LEG,
+      geometry.legTop,
+      birdParams.legSep,
+      birdParams.legThick,
+      geometry.feetY,
+    );
+    ctx.uniform2f(uniforms.TOE, birdParams.toeSpread, birdParams.toeFwd);
+    ctx.uniform1f(uniforms.TOEM, birdParams.toeMid);
+    ctx.uniform4f(
+      uniforms.EYE,
+      birdParams.eyeSep,
+      birdParams.eyeY,
+      birdParams.eyeR,
+      birdParams.eyeTall,
+    );
+    ctx.uniform4f(
+      uniforms.CHEEK,
+      birdParams.cheekSep,
+      birdParams.cheekY,
+      birdParams.cheekR,
+      birdParams.cheekAmt,
+    );
+    ctx.uniform2f(uniforms.CAP, birdParams.capLine, birdParams.capWave);
+    ctx.uniform4f(uniforms.CAPB, birdParams.capBack, birdParams.capCurve, 0, 0);
+    ctx.uniform2f(uniforms.VIEW, frame.zoom, frame.frameY);
+    ctx.uniform2f(uniforms.SHAD, birdParams.shadowW, birdParams.shadowH);
+    ctx.uniform3fv(uniforms.CREAM, hex(birdParams.cream));
+    ctx.uniform3fv(uniforms.SHADE, hex(birdParams.shade));
+    ctx.uniform3fv(uniforms.BEAK, hex(birdParams.beakC));
+    ctx.uniform3fv(uniforms.BLUSH, hex(birdParams.blush));
     ctx.clearColor(0, 0, 0, 0);
     ctx.clear(ctx.COLOR_BUFFER_BIT);
     ctx.drawArrays(ctx.TRIANGLES, 0, 3);

@@ -8,10 +8,10 @@ const handlers = new Map<
 >();
 
 async function route(alarm: { name: string }): Promise<void> {
-  const h = handlers.get(alarm.name);
-  if (!h) return;
+  const handler = handlers.get(alarm.name);
+  if (!handler) return;
   await runStep(`alarm ${alarm.name}`, () =>
-    h.queued ? enqueue(h.fn) : h.fn(),
+    handler.queued ? enqueue(handler.fn) : handler.fn(),
   );
 }
 

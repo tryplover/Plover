@@ -27,7 +27,7 @@ async function installRules(
   const { origins = [] } = await browser.permissions.getAll();
   const existing = await browser.declarativeNetRequest.getDynamicRules();
   await browser.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: existing.map((r) => r.id),
+    removeRuleIds: existing.map((rule) => rule.id),
     addRules: buildRules(
       blocklist,
       origins,
@@ -114,7 +114,7 @@ async function peek(host: string, minutes: number): Promise<boolean> {
   const now = Date.now();
   const until = now + minutes * 60_000;
   const peeks: Peeks = { ...activePeeks(await getLocal("peeks"), now) };
-  for (const d of domains) peeks[d] = until;
+  for (const domain of domains) peeks[domain] = until;
   await setLocal({ peeks });
   await installRules(blocklist, Object.keys(peeks));
   await armPeekAlarm(peeks);

@@ -42,8 +42,8 @@ export function buildRules(
   blockedPageUrl: string,
   peeked: readonly string[] = [],
 ): chrome.declarativeNetRequest.Rule[] {
-  return withoutPeeked(blocklist, peeked).map((domain, i) => ({
-    id: i + 1,
+  return withoutPeeked(blocklist, peeked).map((domain, index) => ({
+    id: index + 1,
     priority: 1,
     action: hasHostAccess(domain, origins)
       ? {

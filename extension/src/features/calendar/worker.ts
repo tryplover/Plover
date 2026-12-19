@@ -82,16 +82,16 @@ async function fetchEvents(gen: number): Promise<FetchOutcome> {
   try {
     try {
       return await fetchUpcoming(token, Date.now());
-    } catch (e) {
-      if (!(e instanceof CalendarAuthError)) throw e;
+    } catch (error) {
+      if (!(error instanceof CalendarAuthError)) throw error;
       if (gen !== connectGeneration) return "skip";
       await clearToken();
       token = await getCalendarToken(false);
       if (!token) return "disconnect";
       return await fetchUpcoming(token, Date.now());
     }
-  } catch (e) {
-    return e instanceof CalendarAuthError ? "disconnect" : "skip";
+  } catch (error) {
+    return error instanceof CalendarAuthError ? "disconnect" : "skip";
   }
 }
 
@@ -174,11 +174,12 @@ export function registerCalendarHandlers(): void {
   browser.storage.onChanged.addListener((changes, area) => {
     if (isSettingsChange(changes, area)) void enqueue(scheduleHeadsUp);
   });
-  onTimerEvent(async (e) => {
-    if (e.type === "stopped" || e.type === "resumed") return scheduleHeadsUp();
-    if (e.type !== "phase-started") return;
+  onTimerEvent(async (event) => {
+    if (event.type === "stopped" || event.type === "resumed")
+      return scheduleHeadsUp();
+    if (event.type !== "phase-started") return;
     await scheduleHeadsUp();
-    if (e.phase === "work") return;
+    if (event.phase === "work") return;
     if (!(await getLocal("calendarConnected"))) return;
     const [timer, calendar] = await Promise.all([
       getLocal("timer"),

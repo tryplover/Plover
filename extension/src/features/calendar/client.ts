@@ -31,19 +31,21 @@ export async function fetchUpcoming(
     maxResults: "20",
   });
   return withTimeout(FETCH_TIMEOUT_MS, async (signal) => {
-    const res = await fetchImpl(`${EVENTS_URL}?${params}`, {
+    const response = await fetchImpl(`${EVENTS_URL}?${params}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal,
     });
-    if (res.status === 401)
+    if (response.status === 401)
       throw new CalendarAuthError("Calendar token rejected");
-    if (!res.ok) throw new Error(`Calendar request failed: ${res.status}`);
-    return parseEvents(await res.json());
+    if (!response.ok)
+      throw new Error(`Calendar request failed: ${response.status}`);
+    return parseEvents(await response.json());
   });
 }
 
 export type TokenResult =
-  { kind: "token"; token: GoogleToken } | { kind: "failed" };
+  | { kind: "token"; token: GoogleToken }
+  | { kind: "failed" };
 
 const FAILED: TokenResult = { kind: "failed" };
 

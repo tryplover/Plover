@@ -15,16 +15,16 @@ export function Segmented<T extends string | number>({
 }) {
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <label key={o.value} className="segment">
+      {options.map((option) => (
+        <label key={option.value} className="segment">
           <input
             type="radio"
             name={name}
-            value={o.value}
-            checked={value === o.value}
-            onChange={() => onChange(o.value)}
+            value={option.value}
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
           />
-          {o.label}
+          {option.label}
         </label>
       ))}
     </div>

@@ -31,11 +31,13 @@ const SESSION_KEY = /^sb-.+-auth-token$/;
 
 export async function sessionKeys(): Promise<string[]> {
   const all = await browser.storage.local.get(null);
-  return Object.keys(all).filter((k) => SESSION_KEY.test(k));
+  return Object.keys(all).filter((key) => SESSION_KEY.test(key));
 }
 
 export async function isSignedIn(): Promise<boolean> {
   if (await getLocal("needsSignIn")) return false;
   const all = await browser.storage.local.get(null);
-  return Object.entries(all).some(([k, v]) => SESSION_KEY.test(k) && !!v);
+  return Object.entries(all).some(
+    ([key, stored]) => SESSION_KEY.test(key) && !!stored,
+  );
 }

@@ -24,24 +24,29 @@ export interface Bookkeeping {
 
 export function bookkeep(
   prev: TimerState,
-  t: TimerTransition,
+  transition: TimerTransition,
   stored: BookkeepingInput,
   nowMs: number,
   newId: () => string,
   reason?: "skip",
 ): Bookkeeping {
-  const completedBlock = t.events.some(
-    (e) => e.type === "work-block-completed",
+  const completedBlock = transition.events.some(
+    (event) => event.type === "work-block-completed",
   );
-  const stopped = t.events.some((e) => e.type === "stopped");
-  const phaseStarted = t.events.some((e) => e.type === "phase-started");
+  const stopped = transition.events.some((event) => event.type === "stopped");
+  const phaseStarted = transition.events.some(
+    (event) => event.type === "phase-started",
+  );
 
   const sessions = [...stored.sessions];
-  if (prev.phase !== "idle" && (t.state.phase !== prev.phase || phaseStarted)) {
+  if (
+    prev.phase !== "idle" &&
+    (transition.state.phase !== prev.phase || phaseStarted)
+  ) {
     const completed =
       prev.phase === "work"
         ? completedBlock
-        : reason !== "skip" && !stopped && t.state.phase !== "idle";
+        : reason !== "skip" && !stopped && transition.state.phase !== "idle";
     const startedAt = stored.phaseStartedAt ?? nowMs;
     const endedAt = completed ? prev.phaseEndsAt : (prev.pausedAt ?? nowMs);
     const tooShort =
@@ -64,14 +69,14 @@ export function bookkeep(
   }
 
   let cycleId = stored.cycleId;
-  if (t.state.phase === "idle") cycleId = null;
+  if (transition.state.phase === "idle") cycleId = null;
   else if (prev.phase === "idle") cycleId = newId();
 
   let phasePausedMs = stored.phasePausedMs;
-  if (t.state.phase === "idle" || phaseStarted) phasePausedMs = 0;
+  if (transition.state.phase === "idle" || phaseStarted) phasePausedMs = 0;
 
   let phaseStartedAt = stored.phaseStartedAt;
-  if (t.state.phase === "idle") {
+  if (transition.state.phase === "idle") {
     phaseStartedAt = null;
   } else if (phaseStarted) {
     phaseStartedAt = nowMs;

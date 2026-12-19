@@ -26,15 +26,18 @@ export function NavBar({
   showHistory: boolean;
   showSettings: boolean;
 }) {
-  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, value: PanelView) {
+  function onKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    value: PanelView,
+  ) {
     const next = tabKeyTarget(
-      e.key,
-      VIEWS.findIndex((v) => v.value === value),
+      event.key,
+      VIEWS.findIndex((tab) => tab.value === value),
       VIEWS.length,
     );
     const target = next === null ? undefined : VIEWS[next];
     if (!target) return;
-    e.preventDefault();
+    event.preventDefault();
     onView?.(target.value);
     document.getElementById(`plover-tab-${target.value}`)?.focus();
   }
@@ -55,7 +58,7 @@ export function NavBar({
               tabIndex={view === value ? 0 : -1}
               className="plover-tab"
               onClick={() => onView?.(value)}
-              onKeyDown={(e) => onKeyDown(e, value)}
+              onKeyDown={(event) => onKeyDown(event, value)}
             >
               {label}
             </button>

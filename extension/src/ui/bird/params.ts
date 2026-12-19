@@ -126,11 +126,11 @@ interface BirdGeometry {
 }
 
 export function birdGeometry(
-  P: Pick<BirdParams, "legLen" | "bodyH" | "headLift">,
+  params: Pick<BirdParams, "legLen" | "bodyH" | "headLift">,
 ): BirdGeometry {
   const feetY = -1.0;
-  const bodyBottom = feetY + P.legLen;
-  const bodyCY = bodyBottom + P.bodyH;
-  const headY = bodyCY + P.bodyH + P.headLift;
+  const bodyBottom = feetY + params.legLen;
+  const bodyCY = bodyBottom + params.bodyH;
+  const headY = bodyCY + params.bodyH + params.headLift;
   return { feetY, bodyBottom, bodyCY, headY, legTop: bodyBottom + 0.06 };
 }

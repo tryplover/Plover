@@ -24,7 +24,7 @@ export function Toast({
   });
   useEffect(() => {
     if (hovered || focused) return;
-    const t = setTimeout(
+    const timeoutId = setTimeout(
       () =>
         dismiss.current(
           root.current?.contains(root.current.ownerDocument.activeElement) ??
@@ -32,7 +32,7 @@ export function Toast({
         ),
       TOAST_MS,
     );
-    return () => clearTimeout(t);
+    return () => clearTimeout(timeoutId);
   }, [hovered, focused]);
 
   return (
@@ -45,8 +45,9 @@ export function Toast({
         if (skipFocus.current) skipFocus.current = false;
         else setFocused(true);
       }}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget))
+          setFocused(false);
       }}
     >
       <p className="plover-toast-message" title={message}>

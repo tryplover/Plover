@@ -12,7 +12,7 @@ export function registerStopwatchHandlers() {
       taskId === undefined
         ? null
         : (await getLocal("tasks")).find(
-            (t) => t.id === taskId && t.doneAt === null,
+            (candidate) => candidate.id === taskId && candidate.doneAt === null,
           );
     if (taskId !== undefined && !task)
       return { ok: false, error: "Select an open task." };
