@@ -48,9 +48,9 @@ and agents, and every subagent brief says to read the two docs.
   [docs/engineering-principles.md](docs/engineering-principles.md): delete
   before you add, parse at the boundary, fix root causes, prove it on the real
   thing, test behavior not internals.
-- **Add no new lint warnings**, and fix the ones in functions you touch. The
-  style rules (`id-length`, `max-lines-per-function`, `complexity`, ...) are
-  warnings while the existing code is cleaned up.
+- **Lint is clean and stays clean.** The style rules (`id-length`,
+  `max-lines-per-function`, `complexity`, ...) are errors: fix the code, don't
+  disable the rule.
 - **`scripts/check-code-rules.mjs`** (run by CI) fails on `@ts-ignore`,
   `@ts-nocheck`, `@ts-expect-error`, `as any`, an `eslint-disable` with no
   `-- reason`, and on more `as unknown as` casts, unparsed `.json()` casts or

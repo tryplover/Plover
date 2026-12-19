@@ -113,10 +113,10 @@ that restates the next line gets deleted.
 
 ## What lint checks
 
-`extension/eslint.config.js` warns on the mechanical parts: single-letter names (`id-length`), names like `err` and
+`extension/eslint.config.js` enforces the mechanical parts: single-letter names (`id-length`), names like `err` and
 `res` (`id-denylist`), deep nesting (`max-depth`, `max-nested-callbacks`), long functions (`max-lines-per-function`),
 files over 400 lines (`max-lines`), too many parameters (`max-params`) and branchy functions (`complexity`). They are
-warnings while the existing code is cleaned up; new and changed code should add none.
+errors: the codebase passes them all, so reshape the code rather than disabling a rule.
 
 `scripts/check-code-rules.mjs` (run by CI) fails on `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `as any`, an
 `eslint-disable` with no `-- reason`, and a `file://` URL built from a path. It also fails when a file has more
