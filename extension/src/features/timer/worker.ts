@@ -25,6 +25,7 @@ import { bookkeep } from "@/features/timer/bookkeeping";
 import { onAlarm } from "@/worker/alarms";
 import { updateBadge } from "@/features/timer/badge";
 import { registerHandler } from "@/worker/controller";
+import { runStep } from "@/worker/run-step";
 
 const PHASE_ALARM = "timer-phase";
 const JUST_FIVE_ALARM = "just-five";
@@ -164,7 +165,8 @@ async function applyTransition(
   await updateBadge(t.state, nowMs, awaitingStart);
 
   for (const event of t.events) {
-    for (const fn of listeners) await fn(event);
+    for (const fn of listeners)
+      await runStep(`timer event ${event.type} listener`, () => fn(event));
   }
 }
 

@@ -6,6 +6,7 @@ import {
   getLocal,
   getSettings,
   isSettingsChange,
+  isStateChange,
   setLocal,
   timerConfig,
   updateSettings,
@@ -76,5 +77,19 @@ describe("isSettingsChange", () => {
     expect(isSettingsChange({ settings: {} }, "sync")).toBe(true);
     expect(isSettingsChange({ settings: {} }, "local")).toBe(false);
     expect(isSettingsChange({ timer: {} }, "sync")).toBe(false);
+  });
+});
+
+describe("isStateChange", () => {
+  it("is true for settings in sync and local state keys in local", () => {
+    expect(isStateChange({ settings: {} }, "sync")).toBe(true);
+    expect(isStateChange({ timer: {} }, "local")).toBe(true);
+  });
+
+  it("ignores other areas and keys the hook does not read", () => {
+    expect(isStateChange({ googleToken: {} }, "session")).toBe(false);
+    expect(isStateChange({ somethingElse: {} }, "local")).toBe(false);
+    expect(isStateChange({ timer: {} }, "sync")).toBe(false);
+    expect(isStateChange({ settings: {} }, "local")).toBe(false);
   });
 });

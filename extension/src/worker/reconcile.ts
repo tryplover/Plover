@@ -5,16 +5,17 @@ import { reconcilePlan } from "@/features/plan/worker";
 import { syncBuddyScript } from "@/features/site-access/worker";
 import { reconcileUsage } from "@/features/usage/worker";
 import { enqueue } from "@/worker/queue";
+import { runStep } from "@/worker/run-step";
 import { reconcileTimer } from "@/features/timer/worker";
 
 export async function reconcile(): Promise<void> {
   await enqueue(async () => {
-    await reconcileTimer();
-    await reconcileFocus();
-    await settlePeeks();
-    await syncBuddyScript();
+    await runStep("reconcileTimer", reconcileTimer);
+    await runStep("reconcileFocus", reconcileFocus);
+    await runStep("settlePeeks", settlePeeks);
+    await runStep("syncBuddyScript", syncBuddyScript);
   });
-  await reconcileCalendar();
-  await reconcilePlan();
-  await reconcileUsage();
+  await runStep("reconcileCalendar", reconcileCalendar);
+  await runStep("reconcilePlan", reconcilePlan);
+  await runStep("reconcileUsage", reconcileUsage);
 }

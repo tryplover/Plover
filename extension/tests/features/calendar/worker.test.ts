@@ -166,14 +166,27 @@ describe("calendar-refresh", () => {
     expect(init.headers["Authorization"]).toBe("Bearer tok2");
   });
 
-  it("disconnects quietly when silent re-auth fails", async () => {
+  it("disconnects when silent re-auth has failed for over a day", async () => {
     await connected(60);
-    vi.setSystemTime(T0 + 10 * MIN);
+    vi.setSystemTime(T0 + 25 * 60 * MIN);
     launchWebAuthFlow.mockRejectedValue(new Error("interaction required"));
     await fireAlarm("calendar-refresh");
     expect(await getLocal("calendarConnected")).toBe(false);
     expect(await sessionToken()).toBeNull();
     expect((await getLocal("calendar")).events).toEqual([]);
+  });
+
+  it("keeps the connection when silent re-auth fails for a transient reason", async () => {
+    await connected(60);
+    vi.setSystemTime(T0 + 10 * MIN);
+    const before = await getLocal("calendar");
+    launchWebAuthFlow.mockRejectedValue(new Error("network error"));
+    await fireAlarm("calendar-refresh");
+    expect(await getLocal("calendarConnected")).toBe(true);
+    expect(await getLocal("calendar")).toEqual(before);
+    expect(
+      (await fakeBrowser.alarms.get("calendar-refresh"))?.periodInMinutes,
+    ).toBe(15);
   });
 
   it("on 401 retries once silently, then disconnects if that fails", async () => {

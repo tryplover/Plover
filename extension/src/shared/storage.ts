@@ -63,6 +63,15 @@ export function isSettingsChange(
   return area === "sync" && SETTINGS_KEY in changes;
 }
 
+export function isStateChange(
+  changes: Record<string, unknown>,
+  area: string,
+): boolean {
+  if (area === "local")
+    return Object.keys(changes).some((key) => key in DEFAULT_LOCAL);
+  return isSettingsChange(changes, area);
+}
+
 export async function getSettings(): Promise<Settings> {
   const stored = await browser.storage.sync.get(SETTINGS_KEY);
   return {

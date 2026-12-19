@@ -43,9 +43,14 @@ export async function fetchUpcoming(
   });
 }
 
-export async function requestToken(
-  interactive: boolean,
-): Promise<GoogleToken | null> {
+export type TokenResult =
+  { kind: "token"; token: GoogleToken } | { kind: "failed" };
+
+const FAILED: TokenResult = { kind: "failed" };
+
+// launchWebAuthFlow rejects the same way whether the user must act, the network
+// failed or the flow timed out, so a failure is never read as "needs the user".
+export async function requestToken(interactive: boolean): Promise<TokenResult> {
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id", import.meta.env.WXT_GOOGLE_CLIENT_ID ?? "");
   url.searchParams.set("response_type", "token");
@@ -61,16 +66,19 @@ export async function requestToken(
         : { timeoutMsForNonInteractive: SILENT_AUTH_TIMEOUT_MS }),
     });
   } catch {
-    return null;
+    return FAILED;
   }
-  if (!returned) return null;
+  if (!returned) return FAILED;
   const hash = returned.split("#")[1] ?? "";
   const fragment = new URLSearchParams(hash);
   const accessToken = fragment.get("access_token");
   const expiresIn = Number(fragment.get("expires_in"));
   if (!accessToken || !Number.isFinite(expiresIn) || expiresIn <= 0)
-    return null;
-  return { accessToken, expiresAt: Date.now() + expiresIn * 1000 };
+    return FAILED;
+  return {
+    kind: "token",
+    token: { accessToken, expiresAt: Date.now() + expiresIn * 1000 },
+  };
 }
 
 const TOKEN_KEY = "googleToken";
@@ -96,7 +104,7 @@ export async function getCalendarToken(
     return cached.accessToken;
   }
   const fresh = await requestToken(interactive);
-  if (!fresh) return null;
-  await storeToken(fresh);
-  return fresh.accessToken;
+  if (fresh.kind === "failed") return null;
+  await storeToken(fresh.token);
+  return fresh.token.accessToken;
 }
