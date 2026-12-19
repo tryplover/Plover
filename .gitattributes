@@ -1,0 +1,2 @@
+# Check out text files with LF on every OS: the self-hosted Windows runners have core.autocrlf=true.
+* text=auto eol=lf

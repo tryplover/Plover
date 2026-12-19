@@ -12,7 +12,10 @@ jobs:
   fix-lockfile:
     name: Fix Lockfile Mismatch
     if: github.actor == 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows]
+    defaults:
+      run:
+        shell: 'C:\PROGRA~1\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}'
     timeout-minutes: 15
 
     steps:
@@ -37,10 +40,9 @@ jobs:
       - name: Commit and push lockfile changes
         run: |
           if ! git diff --quiet pnpm-lock.yaml; then
-            git config --global user.name "dependabot[bot]"
-            git config --global user.email "49699333+dependabot[bot]@users.noreply.github.com"
             git add pnpm-lock.yaml
-            git commit -m "chore: regenerate pnpm lockfile"
+            git -c user.name="dependabot[bot]" -c user.email="49699333+dependabot[bot]@users.noreply.github.com" \
+              commit -m "chore: regenerate pnpm lockfile"
             git push
           else
             echo "No changes in lockfiles detected."

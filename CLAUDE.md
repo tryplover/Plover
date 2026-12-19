@@ -299,8 +299,10 @@ task steps.
   instrumentation + the coverage artifact upload only run on the `pull_request`
   trigger (that's the only place the 60% gate can still block a merge); the
   `push: main` run does a plain `pnpm test` to avoid paying for
-  coverage overhead on a run with no PR left to gate. Ubuntu-only for now (add
-  macOS/Windows when packaging matters). Each `push: main` run also builds an unversioned
+  coverage overhead on a run with no PR left to gate. Every workflow runs on the
+  self-hosted Windows runners (`[self-hosted, windows]`, Git Bash shell), not
+  GitHub-hosted ones. The repo is public, so PR jobs skip fork PRs: a fork must
+  never run code on those machines. Each `push: main` run also builds an unversioned
   test build and attaches it to the run (30 days). Store releases happen only
   when someone pushes a `vX.Y.Z` tag (`release.yml`; see `docs/RELEASING.md`).
 - **Pre-commit** runs `lint-staged` via husky → eslint --fix + prettier --write
