@@ -284,6 +284,15 @@ describe("auth/signOut", () => {
     expect(await getLocal("needsSignIn")).toBe(true);
   });
 
+  it("forgets the trial notices so the next account starts fresh", async () => {
+    await signedIn(true);
+    await setLocal({ trialSeen: true, trialEndNoticeDismissed: true });
+    sb.signOut.mockResolvedValue({ error: null });
+    await dispatch({ type: "auth/signOut" });
+    expect(await getLocal("trialSeen")).toBe(false);
+    expect(await getLocal("trialEndNoticeDismissed")).toBe(false);
+  });
+
   it("clears the local session and succeeds even if supabase signOut throws", async () => {
     await signedIn(true);
     sb.signOut.mockRejectedValue(new Error("offline"));
