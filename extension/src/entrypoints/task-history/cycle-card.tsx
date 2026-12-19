@@ -14,6 +14,8 @@ const PHASE_LABEL: Record<Session["phase"], string> = {
   longBreak: "Long break",
 };
 
+const DENSE_STRIP = 40;
+
 function segmentDuration(segment: Session): number {
   return Math.max(
     0,
@@ -51,12 +53,16 @@ function CycleStrip({ segments }: { segments: Session[] }) {
     0,
   );
   return (
-    <div className="cycle-strip" aria-hidden="true">
+    <div
+      className="cycle-strip"
+      aria-hidden="true"
+      style={{ gap: segments.length > DENSE_STRIP ? 1 : 2 }}
+    >
       {segments.map((segment) => (
         <span
           key={segment.id}
           className={`cycle-seg cycle-seg-${segment.phase}${segment.skipped || !segment.completed ? " cycle-seg-cut" : ""}`}
-          style={{ flexGrow: segmentSpan(segment) / total, flexBasis: 4 }}
+          style={{ flex: `${segmentSpan(segment) / total} 1 0` }}
         />
       ))}
     </div>

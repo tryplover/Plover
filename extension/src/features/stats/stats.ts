@@ -1,4 +1,5 @@
 import type { Session, Task } from "@/shared/types";
+import { cycleKeyOf } from "./cycles";
 import { addDays, startOfDay, startOfWeek } from "./days";
 import { focusMs, isPomodoro, startedWithin, UNTITLED_TASK } from "./session";
 
@@ -49,9 +50,10 @@ export function summarize(
     tasksDone: 0,
   };
   const cycles = new Set<string>();
+  const keyOf = cycleKeyOf(sessions);
   for (const session of sessions) {
     if (!startedWithin(session, from, to)) continue;
-    countSession(summary, cycles, session);
+    countSession(summary, cycles, session, keyOf);
   }
   summary.cycles = cycles.size;
   summary.tasksDone = tasks.filter(
@@ -64,6 +66,7 @@ function countSession(
   summary: Summary,
   cycles: Set<string>,
   session: Session,
+  keyOf: (session: Session) => string,
 ): void {
   if (session.phase === "shortBreak") summary.shortBreaks += 1;
   else if (session.phase !== "work") summary.longBreaks += 1;
@@ -71,7 +74,7 @@ function countSession(
     summary.focusMs += focusMs(session);
     if (session.mode === "stopwatch") return;
     if (session.completed) summary.pomodoros += 1;
-    cycles.add(session.cycleId ?? session.id);
+    cycles.add(keyOf(session));
   }
 }
 

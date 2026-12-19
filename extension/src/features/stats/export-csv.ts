@@ -1,4 +1,5 @@
 import type { Session } from "@/shared/types";
+import { cycleKeyOf } from "./cycles";
 
 const CSV_HEADER =
   "cycle_id,phase,task,started_at,ended_at,paused_ms,completed,skipped";
@@ -7,9 +8,9 @@ function csvField(value: string): string {
   return /[",\n\r]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
-function csvRow(session: Session): string {
+function csvRow(session: Session, cycleKey: string): string {
   return [
-    session.cycleId ?? session.id,
+    cycleKey,
     session.mode ?? session.phase,
     session.taskTitle ?? "",
     new Date(session.startedAt).toISOString(),
@@ -23,5 +24,9 @@ function csvRow(session: Session): string {
 }
 
 export function toCsv(sessions: Session[]): string {
-  return [CSV_HEADER, ...sessions.map(csvRow)].join("\n");
+  const keyOf = cycleKeyOf(sessions);
+  return [
+    CSV_HEADER,
+    ...sessions.map((session) => csvRow(session, keyOf(session))),
+  ].join("\n");
 }

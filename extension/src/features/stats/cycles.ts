@@ -34,10 +34,34 @@ export function cycleRangeLabel(startedAt: number, endedAt: number): string {
   return `${dateLabel(startedAt)}, ${clockLabel(startedAt)} – ${dateLabel(endedAt)}, ${clockLabel(endedAt)}`;
 }
 
-function sessionsByCycle(sessions: Session[]): Map<string, Session[]> {
-  const byId = new Map<string, Session[]>();
+function byStart(first: Session, second: Session): number {
+  return first.startedAt - second.startedAt;
+}
+
+export function cycleKeyOf(sessions: Session[]): (session: Session) => string {
+  const stored = new Map<string, Session[]>();
   for (const session of sessions) {
     const id = session.cycleId ?? session.id;
+    const list = stored.get(id);
+    if (list) list.push(session);
+    else stored.set(id, [session]);
+  }
+  const keys = new Map<string, string>();
+  for (const [id, list] of stored) {
+    let part = 1;
+    for (const session of list.sort(byStart)) {
+      keys.set(session.id, part === 1 ? id : `${id}-${part}`);
+      if (session.phase === "longBreak") part += 1;
+    }
+  }
+  return (session) => keys.get(session.id) ?? session.cycleId ?? session.id;
+}
+
+function sessionsByCycle(sessions: Session[]): Map<string, Session[]> {
+  const keyOf = cycleKeyOf(sessions);
+  const byId = new Map<string, Session[]>();
+  for (const session of sessions) {
+    const id = keyOf(session);
     const list = byId.get(id);
     if (list) list.push(session);
     else byId.set(id, [session]);
@@ -46,9 +70,7 @@ function sessionsByCycle(sessions: Session[]): Map<string, Session[]> {
 }
 
 function buildCycle(id: string, list: Session[]): Cycle {
-  const segments = [...list].sort(
-    (first, second) => first.startedAt - second.startedAt,
-  );
+  const segments = [...list].sort(byStart);
   return {
     id,
     startedAt: Math.min(...segments.map((segment) => segment.startedAt)),

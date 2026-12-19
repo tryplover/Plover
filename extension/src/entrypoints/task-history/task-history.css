@@ -326,9 +326,11 @@
   gap: 2px;
   height: 10px;
   margin-top: 8px;
+  min-width: 0;
+  overflow: hidden;
 }
 .cycle-seg {
-  min-width: 4px;
+  min-width: 0;
   border-radius: 2px;
 }
 .cycle-seg-work {
