@@ -12,7 +12,7 @@ import {
   type PanelState,
 } from "@/features/buddy/player";
 import { showDragHint } from "@/features/buddy/visibility";
-import type { BuddyCorner, BuddySize } from "@/shared/types";
+import type { BuddyCorner, BuddySize, Theme } from "@/shared/types";
 import type { PanelFrame } from "./panel-frame";
 import { sendLogged } from "./send-logged";
 
@@ -39,7 +39,9 @@ export function usePanelFrame(
   shown: boolean,
   corner: BuddyCorner,
   size: BuddySize,
+  theme: Theme,
 ) {
+  useEffect(() => panel.setTheme(theme), [panel, theme]);
   useEffect(() => {
     if (shown) panel.show(corner, size);
     else panel.hide();

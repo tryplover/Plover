@@ -1,12 +1,12 @@
-export const MIN_PANEL_HEIGHT = 200;
 export const DEFAULT_PANEL_HEIGHT = 480;
+const MIN_PANEL_SCALE = 0.5;
 
-export function panelHeight(
+export function panelScale(
   content: number,
   viewportHeight: number,
   offset: number,
   margin: number,
 ): number {
-  const max = Math.max(MIN_PANEL_HEIGHT, viewportHeight - offset - margin);
-  return Math.min(Math.max(content, MIN_PANEL_HEIGHT), max);
+  const available = viewportHeight - offset - margin;
+  return Math.max(MIN_PANEL_SCALE, Math.min(1, available / content));
 }

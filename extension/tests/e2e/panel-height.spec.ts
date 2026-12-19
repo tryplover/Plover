@@ -143,3 +143,104 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
   expect(cur.y + cur.height).toBeLessThanOrEqual(list.y + list.height + 1);
   await shot(p, "panel-height-long-task");
 });
+
+test("a short window scales the idle panel down as one block", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed({ calendarHintDismissed: true });
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 1280, height: 560 });
+  await p.goto(testPage);
+  await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await p.waitForTimeout(1000);
+  const face = playerBox(1280, 560).face;
+  await p.mouse.click(face.x, face.y);
+  const iframe = p.locator('iframe[src*="panel.html"]');
+  await expect(iframe).toBeVisible();
+  const frame = iframe.contentFrame();
+  const start = frame.getByRole("button", { name: "Start timer" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  const box = await iframe.boundingBox();
+  const natural = await iframe.evaluate(
+    (el) => (el as HTMLElement).offsetHeight,
+  );
+  if (!box) throw new Error("panel not shown");
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(560);
+  expect(box.height).toBeLessThan(natural);
+  const handle = await iframe.elementHandle();
+  const inner = await handle?.contentFrame();
+  const scrollable = await inner?.evaluate(
+    () =>
+      (document.scrollingElement?.scrollHeight ?? 0) >
+      (document.scrollingElement?.clientHeight ?? 0),
+  );
+  expect(scrollable).toBe(false);
+  const besidePanel = await p.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.tagName,
+    [box.x - 20, box.y + box.height / 2] as const,
+  );
+  expect(besidePanel).toMatch(/^(BODY|HTML)$/);
+  await frame.getByRole("textbox").fill("Write the intro");
+  const target = await frame
+    .getByRole("button", { name: "Just 5 min" })
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+  const after = await iframe.boundingBox();
+  const naturalAfter = await iframe.evaluate(
+    (el) => (el as HTMLElement).offsetHeight,
+  );
+  if (!after) throw new Error("panel not shown");
+  const scale = after.height / naturalAfter;
+  await p.mouse.click(after.x + target.x * scale, after.y + target.y * scale);
+  await expect(frame.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the panel's corners show the page, not the tray colour (${scheme})`, async ({
+    context,
+    signIn,
+    seed,
+    testPage,
+  }) => {
+    await signIn();
+    await seed({ calendarHintDismissed: true });
+    const p = await context.newPage();
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.setViewportSize({ width: 1280, height: 900 });
+    await p.goto(testPage);
+    await expect(p.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+    await p.waitForTimeout(1000);
+    const face = playerBox(1280, 900).face;
+    await p.mouse.click(face.x, face.y);
+    const iframe = p.locator('iframe[src*="panel.html"]');
+    await expect(iframe).toBeVisible();
+    await p.waitForTimeout(500);
+    const box = await iframe.boundingBox();
+    if (!box) throw new Error("panel not shown");
+    const png = await p.screenshot({
+      clip: { x: box.x, y: box.y, width: 3, height: 3 },
+    });
+    const pixel = await p.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const ctx = canvas.getContext("2d");
+      ctx?.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+      return Array.from(ctx?.getImageData(0, 0, 1, 1).data ?? []);
+    }, png.toString("base64"));
+    expect(
+      pixel.slice(0, 3).every((v) => v >= 235),
+      `corner pixel ${pixel}`,
+    ).toBe(true);
+  });
+}

@@ -86,7 +86,6 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-buddy {
   padding: 10px 8px 8px;
-  box-shadow: 0 16px 40px -12px rgba(36, 51, 41, 0.18);
 }
 .plover-panel p,
 .plover-panel h2 {
@@ -122,7 +121,7 @@ body:has(> #root > .plover-surface-popup) {
   gap: 2px;
 }
 .plover-steps-active {
-  max-height: 30vh;
+  max-height: 216px;
 }
 .plover-scroll {
   position: relative;

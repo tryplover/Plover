@@ -1,8 +1,8 @@
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import type { BuddyCorner, BuddySize } from "@/shared/types";
+import type { BuddyCorner, BuddySize, Theme } from "@/shared/types";
 import {
   DEFAULT_PANEL_HEIGHT,
-  panelHeight,
+  panelScale,
 } from "@/features/buddy/panel-height";
 import { panelOffset } from "@/features/buddy/size";
 import { GAP, MARGIN, MENU_HEIGHT } from "./layout";
@@ -11,6 +11,7 @@ const PANEL_WIDTH = 320;
 
 export interface PanelFrame {
   show(corner: BuddyCorner, size: BuddySize): void;
+  setTheme(theme: Theme): void;
   hide(): void;
   setContentHeight(px: number): void;
   frameWindow(): Window | null;
@@ -32,8 +33,18 @@ function placeFrame(
   wrapper.style[horizontal] = `${MARGIN}px`;
 }
 
-function fit(content: number, offset: number): number {
-  return panelHeight(content, window.innerHeight, offset, MARGIN);
+function scaleFrame(
+  iframe: HTMLIFrameElement,
+  corner: BuddyCorner,
+  content: number,
+  offset: number,
+): void {
+  const scale = panelScale(content, window.innerHeight, offset, MARGIN);
+  const vertical = corner.startsWith("top") ? "top" : "bottom";
+  const horizontal = corner.endsWith("left") ? "left" : "right";
+  iframe.style.height = `${content}px`;
+  iframe.style.transformOrigin = `${vertical} ${horizontal}`;
+  iframe.style.transform = scale < 1 ? `scale(${scale})` : "none";
 }
 
 const WRAPPER_STYLE = {
@@ -52,6 +63,7 @@ const WRAPPER_STYLE = {
   maxWidth: "none",
   minHeight: "0",
   maxHeight: "none",
+  pointerEvents: "none",
 };
 
 const IFRAME_STYLE = {
@@ -67,9 +79,8 @@ const IFRAME_STYLE = {
   border: "0",
   outline: "0",
   background: "transparent",
-  borderRadius: "12px",
-  boxShadow: "0 4px 24px rgba(0, 0, 0, 0.2)",
-  colorScheme: "normal",
+  filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.18))",
+  pointerEvents: "auto",
 };
 
 function styleFrame(
@@ -96,14 +107,16 @@ export function createPanelFrame(
 ): PanelFrame & { remove(): void } {
   let offset = panelOffset("medium", MARGIN, GAP, MENU_HEIGHT);
   let content = DEFAULT_PANEL_HEIGHT;
-  const frame = createStyledFrame(ctx, fit(DEFAULT_PANEL_HEIGHT, offset));
+  const frame = createStyledFrame(ctx, DEFAULT_PANEL_HEIGHT);
+  let corner: BuddyCorner = "bottom-right";
   let mounted = false;
   const apply = () => {
-    frame.iframe.style.height = `${fit(content, offset)}px`;
+    scaleFrame(frame.iframe, corner, content, offset);
   };
   window.addEventListener("resize", apply);
   return {
-    show(corner, size) {
+    show(nextCorner, size) {
+      corner = nextCorner;
       if (!mounted) {
         frame.mount();
         mounted = true;
@@ -112,6 +125,10 @@ export function createPanelFrame(
       apply();
       placeFrame(frame.wrapper, corner, offset);
       frame.wrapper.style.display = "block";
+    },
+    setTheme(theme) {
+      frame.iframe.style.colorScheme =
+        theme === "system" ? "light dark" : theme;
     },
     hide() {
       frame.wrapper.style.display = "none";
