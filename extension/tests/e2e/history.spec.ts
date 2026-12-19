@@ -9,14 +9,14 @@ test("history: seeded tasks, steps, clear confirm", async ({
 }) => {
   await signIn();
   await seed(seedHistory(Date.now()));
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/task-history.html`);
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/task-history.html`);
   await expect(
-    p.getByText(/\d+ tasks finished · \d+ focus blocks/),
+    page.getByText(/\d+ tasks finished · \d+ focus blocks/),
   ).toBeVisible();
-  await p.getByRole("tab", { name: /Tasks/ }).click();
-  await expect(p.getByText("Fix the login bug").first()).toBeVisible();
-  const inProgress = p.getByRole("region", { name: "In progress" });
+  await page.getByRole("tab", { name: /Tasks/ }).click();
+  await expect(page.getByText("Fix the login bug").first()).toBeVisible();
+  const inProgress = page.getByRole("region", { name: "In progress" });
   await expect(inProgress).toBeVisible();
   await expect(inProgress.getByText("Plan next week")).toBeVisible();
   await expect(
@@ -28,26 +28,28 @@ test("history: seeded tasks, steps, clear confirm", async ({
   await expect(inProgress.getByText("List deadlines")).toBeVisible();
   await inProgress.getByRole("button", { name: /Steps/ }).click();
   await expect(inProgress.getByText("List deadlines")).toHaveCount(0);
-  await shot(p, "history-1-list");
+  await shot(page, "history-1-list");
 
-  await p.getByRole("textbox", { name: "Search tasks" }).fill("plan next");
+  await page.getByRole("textbox", { name: "Search tasks" }).fill("plan next");
   await expect(inProgress.getByText("Plan next week")).toBeVisible();
-  await expect(p.getByText("Fix the login bug")).toHaveCount(0);
-  await p.getByRole("textbox", { name: "Search tasks" }).fill("login");
+  await expect(page.getByText("Fix the login bug")).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Search tasks" }).fill("login");
   await expect(inProgress).toHaveCount(0);
-  await expect(p.getByText("Fix the login bug").first()).toBeVisible();
-  await p.getByRole("textbox", { name: "Search tasks" }).fill("");
+  await expect(page.getByText("Fix the login bug").first()).toBeVisible();
+  await page.getByRole("textbox", { name: "Search tasks" }).fill("");
 
-  await p.getByRole("button", { name: /Steps/ }).first().click();
-  await expect(p.locator(".history-steps").first()).toBeVisible();
-  await shot(p, "history-2-steps");
+  await page.getByRole("button", { name: /Steps/ }).first().click();
+  await expect(page.locator(".history-steps").first()).toBeVisible();
+  await shot(page, "history-2-steps");
 
-  await p.getByRole("button", { name: "Clear history" }).click();
-  await expect(p.getByRole("button", { name: "Cancel" })).toBeVisible();
-  await shot(p, "history-3-clear-confirm");
-  await p.getByRole("button", { name: "Cancel" }).click();
-  await expect(p.getByRole("button", { name: "Cancel" })).toHaveCount(0);
-  await expect(p.getByRole("button", { name: "Clear history" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear history" }).click();
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await shot(page, "history-3-clear-confirm");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Clear history" }),
+  ).toBeVisible();
 });
 
 test("history: reachable and consistent with focus time but no finished task", async ({
@@ -88,18 +90,18 @@ test("history: reachable and consistent with focus time but no finished task", a
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await expect(popup.getByRole("button", { name: "History" })).toBeVisible();
 
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/task-history.html`);
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/task-history.html`);
   await expect(
-    p.getByText("0 tasks finished · 1 focus block · 25 m focused"),
+    page.getByText("0 tasks finished · 1 focus block · 25 m focused"),
   ).toBeVisible();
-  await p.getByText("All time", { exact: true }).click();
+  await page.getByText("All time", { exact: true }).click();
   await expect(
-    p.locator(".stat-tile", { hasText: "Focus time" }),
+    page.locator(".stat-tile", { hasText: "Focus time" }),
   ).toContainText("25 m");
-  await expect(p.locator(".stat-tile", { hasText: "Pomodoros" })).toContainText(
-    "1",
-  );
+  await expect(
+    page.locator(".stat-tile", { hasText: "Pomodoros" }),
+  ).toContainText("1");
 });
 
 test("history: tabs move with arrow keys, Home and End as one Tab stop", async ({
@@ -110,55 +112,55 @@ test("history: tabs move with arrow keys, Home and End as one Tab stop", async (
 }) => {
   await signIn();
   await seed(seedHistory(Date.now()));
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/task-history.html`);
-  const tablist = p.getByRole("tablist", { name: "History view" });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/task-history.html`);
+  const tablist = page.getByRole("tablist", { name: "History view" });
   const preview = process.env.WXT_PRO_PREVIEW === "true";
   const names = preview ? ["Stats", "Tasks", "Insights"] : ["Stats", "Tasks"];
-  const tab = (name: string) => p.getByRole("tab", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true });
   const first = tab("Stats");
   const second = tab("Tasks");
   const last = tab(names[names.length - 1] as string);
   await expect(tablist).toBeVisible();
-  await expect(p.getByRole("tab")).toHaveCount(names.length);
+  await expect(page.getByRole("tab")).toHaveCount(names.length);
 
   await first.focus();
-  await p.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
   await expect(second).toBeFocused();
   await expect(second).toHaveAttribute("aria-selected", "true");
-  await expect(p.getByText("Fix the login bug").first()).toBeVisible();
+  await expect(page.getByText("Fix the login bug").first()).toBeVisible();
 
   for (const name of names.slice(2)) {
-    await p.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
     await expect(tab(name)).toBeFocused();
     await expect(tab(name)).toHaveAttribute("aria-selected", "true");
   }
 
-  await p.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
   await expect(first).toBeFocused();
   await expect(first).toHaveAttribute("aria-selected", "true");
 
-  await p.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
   await expect(last).toBeFocused();
   await expect(last).toHaveAttribute("aria-selected", "true");
 
-  await p.keyboard.press("Home");
+  await page.keyboard.press("Home");
   await expect(first).toBeFocused();
   await expect(first).toHaveAttribute("aria-selected", "true");
 
-  await p.keyboard.press("End");
+  await page.keyboard.press("End");
   await expect(last).toBeFocused();
   await expect(last).toHaveAttribute("aria-selected", "true");
 
-  await p.keyboard.press("Home");
+  await page.keyboard.press("Home");
   await expect(first).toBeFocused();
-  await p.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   for (const name of names.slice(1)) {
     await expect(tab(name)).not.toBeFocused();
     await expect(tab(name)).toHaveAttribute("tabindex", "-1");
   }
   await expect(first).toHaveAttribute("tabindex", "0");
-  await expect(p.locator("#history-panel")).toHaveAttribute(
+  await expect(page.locator("#history-panel")).toHaveAttribute(
     "aria-labelledby",
     "tab-stats",
   );
@@ -173,15 +175,23 @@ test("history: By task lists focus per task for the selected day", async ({
   await signIn();
   const midnight = new Date();
   midnight.setHours(0, 0, 0, 0);
-  const at = (h: number, m = 0) => midnight.getTime() + (h * 60 + m) * 60000;
-  const work = (
-    id: string,
-    taskId: string,
-    taskTitle: string,
-    start: number,
-    minutes: number,
+  const at = (hours: number, minutes = 0) =>
+    midnight.getTime() + (hours * 60 + minutes) * 60000;
+  const work = ({
+    id,
+    taskId,
+    taskTitle,
+    start,
+    minutes,
     completed = true,
-  ) => ({
+  }: {
+    id: string;
+    taskId: string;
+    taskTitle: string;
+    start: number;
+    minutes: number;
+    completed?: boolean;
+  }) => ({
     id,
     taskId,
     phase: "work",
@@ -195,33 +205,64 @@ test("history: By task lists focus per task for the selected day", async ({
   await seed({
     tasks: [],
     sessions: [
-      work("w1", "t1", "Write report", at(9), 25),
+      work({
+        id: "w1",
+        taskId: "t1",
+        taskTitle: "Write report",
+        start: at(9),
+        minutes: 25,
+      }),
       {
-        ...work("b1", "t1", "Write report", at(9, 25), 5),
+        ...work({
+          id: "b1",
+          taskId: "t1",
+          taskTitle: "Write report",
+          start: at(9, 25),
+          minutes: 5,
+        }),
         phase: "shortBreak",
       },
-      work("w2", "t1", "Write report", at(10), 25),
-      work("w3", "t1", "Write report", at(11), 12, false),
-      work("w4", "t2", "Email", at(13), 25),
+      work({
+        id: "w2",
+        taskId: "t1",
+        taskTitle: "Write report",
+        start: at(10),
+        minutes: 25,
+      }),
+      work({
+        id: "w3",
+        taskId: "t1",
+        taskTitle: "Write report",
+        start: at(11),
+        minutes: 12,
+        completed: false,
+      }),
+      work({
+        id: "w4",
+        taskId: "t2",
+        taskTitle: "Email",
+        start: at(13),
+        minutes: 25,
+      }),
     ],
   });
-  const p = await context.newPage();
-  await p.goto(`chrome-extension://${extensionId}/task-history.html`);
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/task-history.html`);
 
-  await p.getByText("All time", { exact: true }).click();
-  const list = p.locator(".by-task li");
-  await expect(p.getByRole("heading", { name: "By task" })).toBeVisible();
+  await page.getByText("All time", { exact: true }).click();
+  const list = page.locator(".by-task li");
+  await expect(page.getByRole("heading", { name: "By task" })).toBeVisible();
   await expect(list).toHaveCount(2);
   await expect(list.nth(0)).toContainText("Write report");
   await expect(list.nth(0)).toContainText("1 h 2 m · 3 blocks");
   await expect(list.nth(1)).toContainText("Email");
   await expect(list.nth(1)).toContainText("25 m · 1 block");
-  await shot(p, "history-4-by-task");
+  await shot(page, "history-4-by-task");
 
-  await p.getByRole("button", { name: "Previous day" }).click();
-  await expect(p.getByText("No focus this day.")).toBeVisible();
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await expect(page.getByText("No focus this day.")).toBeVisible();
   await expect(list).toHaveCount(0);
-  await p.getByRole("button", { name: "Next day" }).click();
+  await page.getByRole("button", { name: "Next day" }).click();
   await expect(list).toHaveCount(2);
 });
 

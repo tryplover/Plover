@@ -18,22 +18,24 @@ test.describe("Just 5 min", () => {
     extensionId,
     serviceWorker,
   }) => {
-    const p = await context.newPage();
-    await p.setViewportSize({ width: 380, height: 600 });
-    await p.goto(`chrome-extension://${extensionId}/popup.html`);
-    await p.getByLabel("What are you working on?").fill("Write the intro");
-    await p.getByRole("button", { name: "Just 5 min" }).click();
-    await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 380, height: 600 });
+    await page.goto(`chrome-extension://${extensionId}/popup.html`);
+    await page.getByLabel("What are you working on?").fill("Write the intro");
+    await page.getByRole("button", { name: "Just 5 min" }).click();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 
     await fireJustFive(serviceWorker);
     await expect(
-      p.getByRole("heading", { name: "5 minutes done. Keep going?" }),
+      page.getByRole("heading", { name: "5 minutes done. Keep going?" }),
     ).toBeVisible();
-    await expect(p.getByRole("button", { name: "Keep going" })).toBeFocused();
-    await p.getByRole("button", { name: "Keep going" }).click();
-    await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();
     await expect(
-      p.getByRole("heading", { name: "5 minutes done. Keep going?" }),
+      page.getByRole("button", { name: "Keep going" }),
+    ).toBeFocused();
+    await page.getByRole("button", { name: "Keep going" }).click();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "5 minutes done. Keep going?" }),
     ).toHaveCount(0);
   });
 
@@ -42,18 +44,18 @@ test.describe("Just 5 min", () => {
     extensionId,
     serviceWorker,
   }) => {
-    const p = await context.newPage();
-    await p.setViewportSize({ width: 380, height: 600 });
-    await p.goto(`chrome-extension://${extensionId}/popup.html`);
-    await p.getByLabel("What are you working on?").fill("Write the intro");
-    await p.getByRole("button", { name: "Just 5 min" }).click();
-    await expect(p.getByRole("button", { name: "Pause" })).toBeVisible();
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 380, height: 600 });
+    await page.goto(`chrome-extension://${extensionId}/popup.html`);
+    await page.getByLabel("What are you working on?").fill("Write the intro");
+    await page.getByRole("button", { name: "Just 5 min" }).click();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 
     await fireJustFive(serviceWorker);
-    await p.getByRole("button", { name: "Stop here" }).click();
-    await expect(p.getByLabel("What are you working on?")).toBeVisible();
-    await p.getByRole("tab", { name: /Tasks/ }).click();
-    await expect(p.getByText("Your tasks")).toBeVisible();
-    await expect(p.getByText("Write the intro")).toBeVisible();
+    await page.getByRole("button", { name: "Stop here" }).click();
+    await expect(page.getByLabel("What are you working on?")).toBeVisible();
+    await page.getByRole("tab", { name: /Tasks/ }).click();
+    await expect(page.getByText("Your tasks")).toBeVisible();
+    await expect(page.getByText("Write the intro")).toBeVisible();
   });
 });
