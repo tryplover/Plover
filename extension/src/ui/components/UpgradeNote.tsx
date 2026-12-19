@@ -7,7 +7,10 @@ import { PRICING_URL } from "@/shared/links";
 function refreshWhenBack(): void {
   const onFocus = () => {
     window.removeEventListener("focus", onFocus);
-    void sendCommand({ type: "plan/refresh" });
+    void sendCommand({ type: "plan/refresh" }).then((result) => {
+      if (!result.ok)
+        console.warn("Plover could not refresh the plan", result.error);
+    });
   };
   window.addEventListener("focus", onFocus);
 }

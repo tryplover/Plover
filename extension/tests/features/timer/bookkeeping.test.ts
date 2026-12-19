@@ -66,8 +66,7 @@ describe("bookkeep", () => {
       breakJustStarted,
       transition,
       stored({ phaseStartedAt: NOW }),
-      NOW,
-      newId,
+      { nowMs: NOW, newId },
     );
 
     expect(out.sessions).toEqual([SESSION]);
@@ -92,7 +91,7 @@ describe("bookkeep", () => {
       ],
     };
 
-    const out = bookkeep(prev, transition, stored(), NOW, newId);
+    const out = bookkeep(prev, transition, stored(), { nowMs: NOW, newId });
 
     expect(out.sessions).toEqual([
       SESSION,
@@ -130,7 +129,10 @@ describe("bookkeep", () => {
       },
       events: [{ type: "work-block-completed", blocksCompleted: 1 }],
     };
-    const out = bookkeep(prev, transition, stored(overrides), NOW, newId);
+    const out = bookkeep(prev, transition, stored(overrides), {
+      nowMs: NOW,
+      newId,
+    });
     expect(out.transient.checkInPending).toBe(false);
     expect(out.sessions.at(-1)?.completed).toBe(true);
   });
@@ -154,8 +156,7 @@ describe("bookkeep", () => {
         phaseStartedAt: NOW - 60_000,
         transient: { ...TRANSIENT, checkInPending: true },
       }),
-      NOW,
-      newId,
+      { nowMs: NOW, newId },
     );
 
     expect(out.sessions.at(-1)).toEqual({
@@ -184,7 +185,10 @@ describe("bookkeep", () => {
       events: [{ type: "stopped", blocksCompleted: 0 }],
     };
 
-    const out = bookkeep(workRunning, transition, stored(), NOW, newId);
+    const out = bookkeep(workRunning, transition, stored(), {
+      nowMs: NOW,
+      newId,
+    });
 
     expect(out.sessions.at(-1)?.endedAt).toBe(NOW);
     expect(out.sessions.at(-1)?.completed).toBe(false);
@@ -205,8 +209,7 @@ describe("bookkeep", () => {
       workRunning,
       transition,
       stored({ phaseStartedAt: null }),
-      NOW,
-      newId,
+      { nowMs: NOW, newId },
     );
 
     expect(out.sessions.at(-1)?.startedAt).toBe(NOW);
@@ -231,7 +234,7 @@ describe("bookkeep", () => {
       ],
     };
 
-    const out = bookkeep(prev, transition, stored(), NOW, newId);
+    const out = bookkeep(prev, transition, stored(), { nowMs: NOW, newId });
 
     expect(out.phaseStartedAt).toBe(NOW);
     expect(out.sessions).toEqual([
@@ -257,7 +260,10 @@ describe("bookkeep", () => {
       events: [],
     };
 
-    const out = bookkeep(workRunning, transition, stored(), NOW, newId);
+    const out = bookkeep(workRunning, transition, stored(), {
+      nowMs: NOW,
+      newId,
+    });
 
     expect(out.phaseStartedAt).toBe(NOW - 1_000);
     expect(out.sessions).toEqual([SESSION]);
@@ -283,8 +289,7 @@ describe("bookkeep", () => {
       },
       transition,
       stored(),
-      NOW,
-      newId,
+      { nowMs: NOW, newId },
     );
 
     expect(out.phaseStartedAt).toBeNull();
@@ -295,7 +300,10 @@ describe("bookkeep", () => {
   it("does not record a session while work continues", () => {
     const transition: TimerTransition = { state: workRunning, events: [] };
 
-    const out = bookkeep(workRunning, transition, stored(), NOW, newId);
+    const out = bookkeep(workRunning, transition, stored(), {
+      nowMs: NOW,
+      newId,
+    });
 
     expect(out.sessions).toEqual([SESSION]);
     expect(out.transient).toBe(TRANSIENT);
@@ -313,7 +321,10 @@ describe("bookkeep", () => {
       events: [{ type: "stopped", blocksCompleted: 0 }],
     };
 
-    bookkeep(workRunning, transition, stored({ sessions }), NOW, newId);
+    bookkeep(workRunning, transition, stored({ sessions }), {
+      nowMs: NOW,
+      newId,
+    });
 
     expect(sessions).toEqual([SESSION]);
   });
@@ -348,7 +359,7 @@ describe("bookkeep", () => {
       events: [{ type: "stopped", blocksCompleted: 1 }],
     };
 
-    const out = bookkeep(prev, transition, stored(), NOW, newId);
+    const out = bookkeep(prev, transition, stored(), { nowMs: NOW, newId });
 
     expect(out.sessions.at(-1)).toMatchObject({
       phase: "shortBreak",
@@ -375,14 +386,11 @@ describe("bookkeep", () => {
         },
       ],
     };
-    const skippedWork = bookkeep(
-      workRunning,
-      toBreak,
-      stored(),
-      NOW,
+    const skippedWork = bookkeep(workRunning, toBreak, stored(), {
+      nowMs: NOW,
       newId,
-      "skip",
-    );
+      reason: "skip",
+    });
     expect(skippedWork.sessions.at(-1)).toMatchObject({
       phase: "work",
       completed: false,
@@ -391,14 +399,11 @@ describe("bookkeep", () => {
     });
     expect(skippedWork.transient.checkInPending).toBe(false);
 
-    const skippedBreak = bookkeep(
-      toBreak.state,
-      startedWork,
-      stored(),
-      NOW,
+    const skippedBreak = bookkeep(toBreak.state, startedWork, stored(), {
+      nowMs: NOW,
       newId,
-      "skip",
-    );
+      reason: "skip",
+    });
     expect(skippedBreak.sessions.at(-1)).toMatchObject({
       phase: "shortBreak",
       completed: false,
@@ -407,13 +412,10 @@ describe("bookkeep", () => {
   });
 
   it("starts a cycle when leaving idle and ends it on idle", () => {
-    const started = bookkeep(
-      idle,
-      startedWork,
-      stored({ cycleId: null }),
-      NOW,
+    const started = bookkeep(idle, startedWork, stored({ cycleId: null }), {
+      nowMs: NOW,
       newId,
-    );
+    });
     expect(started.cycleId).toBe("new-id");
     expect(started.sessions).toEqual([SESSION]);
 
@@ -422,7 +424,7 @@ describe("bookkeep", () => {
       events: [{ type: "stopped", blocksCompleted: 0 }],
     };
     expect(
-      bookkeep(workRunning, stop, stored(), NOW, newId).cycleId,
+      bookkeep(workRunning, stop, stored(), { nowMs: NOW, newId }).cycleId,
     ).toBeNull();
 
     const next: TimerTransition = {
@@ -437,9 +439,9 @@ describe("bookkeep", () => {
         },
       ],
     };
-    expect(bookkeep(workRunning, next, stored(), NOW, newId).cycleId).toBe(
-      "cycle-1",
-    );
+    expect(
+      bookkeep(workRunning, next, stored(), { nowMs: NOW, newId }).cycleId,
+    ).toBe("cycle-1");
   });
 
   it("records pausedMs and resets it for the next phase and idle", () => {
@@ -455,20 +457,19 @@ describe("bookkeep", () => {
         },
       ],
     };
-    const out = bookkeep(
-      workRunning,
-      next,
-      stored({ phasePausedMs: 90_000 }),
-      NOW,
+    const out = bookkeep(workRunning, next, stored({ phasePausedMs: 90_000 }), {
+      nowMs: NOW,
       newId,
-    );
+    });
     expect(out.sessions.at(-1)?.pausedMs).toBe(90_000);
     expect(out.phasePausedMs).toBe(0);
 
     const same: TimerTransition = { state: workRunning, events: [] };
     expect(
-      bookkeep(workRunning, same, stored({ phasePausedMs: 5 }), NOW, newId)
-        .phasePausedMs,
+      bookkeep(workRunning, same, stored({ phasePausedMs: 5 }), {
+        nowMs: NOW,
+        newId,
+      }).phasePausedMs,
     ).toBe(5);
   });
 
@@ -499,8 +500,7 @@ describe("bookkeep", () => {
       prev,
       transition,
       stored({ phaseStartedAt: NOW - 300_000 }),
-      NOW,
-      newId,
+      { nowMs: NOW, newId },
     );
     expect(out.sessions.at(-1)).toMatchObject({
       phase: "shortBreak",
@@ -545,11 +545,12 @@ describe("bookkeep", () => {
       ],
     };
     const base = stored({ phaseStartedAt: NOW - 7_200_000 });
-    expect(bookkeep(waiting, stop, base, NOW, newId).sessions).toEqual([
-      SESSION,
-    ]);
-    expect(bookkeep(waiting, skip, base, NOW, newId, "skip").sessions).toEqual([
-      SESSION,
-    ]);
+    expect(
+      bookkeep(waiting, stop, base, { nowMs: NOW, newId }).sessions,
+    ).toEqual([SESSION]);
+    expect(
+      bookkeep(waiting, skip, base, { nowMs: NOW, newId, reason: "skip" })
+        .sessions,
+    ).toEqual([SESSION]);
   });
 });

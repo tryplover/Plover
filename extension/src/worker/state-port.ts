@@ -30,7 +30,7 @@ async function snapshotAt(
     getLocal("dragHintSeen"),
   ]);
   const windows = [transient.nudgeUntil, transient.celebrateUntil].filter(
-    (t) => t > now,
+    (until) => until > now,
   );
   return {
     snap: {
@@ -60,62 +60,76 @@ export async function buildSnapshot(): Promise<BuddySnapshot> {
   return (await snapshotAt(Date.now())).snap;
 }
 
-export function registerStatePort(): void {
-  browser.runtime.onConnect.addListener((port) => {
-    // The buddy port also serves content scripts. Keep history private to its page.
-    if (port.name === INSIGHTS_PORT) {
-      if (
-        import.meta.env.WXT_PRO_PREVIEW !== "true" ||
-        port.sender?.url !== browser.runtime.getURL("/task-history.html")
-      ) {
-        port.disconnect();
-        return;
-      }
-      let connected = true;
-      port.onDisconnect.addListener(() => {
-        connected = false;
-      });
-      port.onMessage.addListener((page: unknown) => {
-        if (
-          typeof page !== "number" ||
-          !Number.isSafeInteger(page) ||
-          page < 0 ||
-          page > 100000
-        ) {
-          port.disconnect();
-          return;
-        }
-        void readInsights(page).then(
-          (snapshot) => {
-            if (connected) port.postMessage(snapshot);
-          },
-          () => {
-            if (connected) port.disconnect();
-          },
-        );
-      });
+const MAX_INSIGHTS_PAGE = 100000;
+
+function isInsightsPage(page: unknown): page is number {
+  return (
+    typeof page === "number" &&
+    Number.isSafeInteger(page) &&
+    page >= 0 &&
+    page <= MAX_INSIGHTS_PAGE
+  );
+}
+
+function isHistoryPage(port: chrome.runtime.Port): boolean {
+  return (
+    import.meta.env.WXT_PRO_PREVIEW === "true" &&
+    port.sender?.url === browser.runtime.getURL("/task-history.html")
+  );
+}
+
+function serveInsights(port: chrome.runtime.Port): void {
+  // The buddy port also serves content scripts. Keep history private to its page.
+  if (!isHistoryPage(port)) {
+    port.disconnect();
+    return;
+  }
+  let connected = true;
+  port.onDisconnect.addListener(() => {
+    connected = false;
+  });
+  port.onMessage.addListener((page: unknown) => {
+    if (!isInsightsPage(page)) {
+      port.disconnect();
       return;
     }
-    if (port.name !== STATE_PORT) return;
-    let open = true;
-    let expiry: ReturnType<typeof setTimeout> | undefined;
-    const push = () => {
-      void snapshotAt(Date.now()).then(({ snap, expiresIn }) => {
-        if (!open) return;
-        port.postMessage(snap);
-        clearTimeout(expiry);
-        if (expiresIn !== null) expiry = setTimeout(push, expiresIn);
-      });
-    };
-    const onChanged = (_changes: unknown, area: string) => {
-      if (area === "local") push();
-    };
-    port.onDisconnect.addListener(() => {
-      open = false;
+    void readInsights(page).then(
+      (snapshot) => {
+        if (connected) port.postMessage(snapshot);
+      },
+      () => {
+        if (connected) port.disconnect();
+      },
+    );
+  });
+}
+
+function serveBuddyState(port: chrome.runtime.Port): void {
+  let open = true;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+  const push = () => {
+    void snapshotAt(Date.now()).then(({ snap, expiresIn }) => {
+      if (!open) return;
+      port.postMessage(snap);
       clearTimeout(expiry);
-      browser.storage.onChanged.removeListener(onChanged);
+      if (expiresIn !== null) expiry = setTimeout(push, expiresIn);
     });
-    browser.storage.onChanged.addListener(onChanged);
-    push();
+  };
+  const onChanged = (_changes: unknown, area: string) => {
+    if (area === "local") push();
+  };
+  port.onDisconnect.addListener(() => {
+    open = false;
+    clearTimeout(expiry);
+    browser.storage.onChanged.removeListener(onChanged);
+  });
+  browser.storage.onChanged.addListener(onChanged);
+  push();
+}
+
+export function registerStatePort(): void {
+  browser.runtime.onConnect.addListener((port) => {
+    if (port.name === INSIGHTS_PORT) serveInsights(port);
+    else if (port.name === STATE_PORT) serveBuddyState(port);
   });
 }

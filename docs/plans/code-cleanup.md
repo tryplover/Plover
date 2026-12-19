@@ -103,6 +103,30 @@ Each item is one PR on top of the previous. Behaviour stays the same unless the 
   docs-only change (#769) and passed on re-run, so it races layout. Wait for the list to settle before asserting.
 - [ ] B9. Delete this plan and `code-audit/` once Stage B is done.
 
+## Stage B swarm (2026-12-19)
+
+#760–#774 are merged. The base PR adds `ui/hooks/useCommand.ts`: `const { run, error } = useCommand()`; `run(command)`
+returns `Promise<boolean>` (true on `ok`) and sets `error` to the worker's message on `{ ok: false }`. Show it with the
+repo's existing `{error && <p role="alert">{error}</p>}`. Each worker below owns only its files, branches from
+`claude/epic-hamilton-qb8y5t`, and opens one PR with that branch as its base. Its job in its own files: B1 (every
+`void sendCommand` goes through `useCommand`; a toast or view change that says something happened, such as "Done" or
+"Restored", appears only after `run` returns true), B3 (split functions over 40 lines and components over the
+`complexity` limit into named pieces in the same folder), and B7 (fix every lint warning in the owned files). Touch no
+other file except to update an import of something you moved.
+
+| Worker | Owns | Also |
+| --- | --- | --- |
+| W1 panel | `ui/components/Panel.tsx`, `Panel.css`, `entrypoints/panel/**`, `entrypoints/popup/**` | Undo toast after the command lands |
+| W2 options | `entrypoints/options/**`, `entrypoints/welcome/**` | |
+| W3 history | `entrypoints/task-history/**` | |
+| W4 timer UI | `TimerControls`, `TaskBreakdown`, `SavedTasks`, `CheckIn`, `ActiveSteps`, `ExtendOffer`, `StopwatchControls` (all in `ui/components/`), `entrypoints/content/PlayerTime.tsx`, `entrypoints/blocked/**` | B5: move `formatClock` to `features/timer/clock.ts` |
+| W5 site UI | `SignIn`, `CalendarNext`, `BlockingView`, `AllSitesBanner`, `UpgradeNote`, `BlockList`, `SiteAccess`, `Buddy.tsx`, `Toast`, `Room`, `NavBar` (in `ui/components/`), `entrypoints/content/**` except `PlayerTime.tsx` | `SignIn`: drop the unreachable try/catch, parse `auth/password` data |
+| W6 features | `features/stats/**`, `features/timer/**` (not `clock.ts`), `features/plan/**`, `features/buddy/**`, `features/tasks/**` | B4 |
+| W7 boundary | `shared/**`, `worker/**`, `features/auth/**`, `features/calendar/**`, `ui/hooks/**` | B2, B6, the `auth/worker.test.ts` and `state-port.test.ts` sleeps and casts |
+| W8 e2e | `tests/e2e/**` | B8 |
+
+Each worker also owns the tests of its files. B5's shared `NumberStepper`/`ToggleRow`/`Segmented` and B9 come after.
+
 ## Owner decisions
 
 1. **New task start as one command** (finding 5) and **settings writes through the worker** (finding 6): both add a

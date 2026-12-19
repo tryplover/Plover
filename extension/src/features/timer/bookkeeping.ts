@@ -22,76 +22,129 @@ export interface Bookkeeping {
   transient: Transient;
 }
 
+export interface BookkeepingContext {
+  nowMs: number;
+  newId: () => string;
+  reason?: "skip";
+}
+
+function hasEvent(
+  transition: TimerTransition,
+  type: TimerTransition["events"][number]["type"],
+): boolean {
+  return transition.events.some((event) => event.type === type);
+}
+
+function endedPhaseCompleted(
+  prev: TimerState,
+  transition: TimerTransition,
+  reason?: "skip",
+): boolean {
+  if (prev.phase === "work")
+    return hasEvent(transition, "work-block-completed");
+  return (
+    reason !== "skip" &&
+    !hasEvent(transition, "stopped") &&
+    transition.state.phase !== "idle"
+  );
+}
+
+function isTooShort(
+  stored: BookkeepingInput,
+  completed: boolean,
+  startedAt: number,
+  endedAt: number,
+): boolean {
+  return (
+    !completed &&
+    stored.phaseStartedAt !== null &&
+    endedAt - startedAt < MIN_SESSION_MS
+  );
+}
+
+function recordedSession(
+  prev: TimerState,
+  transition: TimerTransition,
+  stored: BookkeepingInput,
+  context: BookkeepingContext,
+): Session | null {
+  if (prev.phase === "idle") return null;
+  const phaseChanged =
+    transition.state.phase !== prev.phase ||
+    hasEvent(transition, "phase-started");
+  if (!phaseChanged) return null;
+  const completed = endedPhaseCompleted(prev, transition, context.reason);
+  const startedAt = stored.phaseStartedAt ?? context.nowMs;
+  const endedAt = completed
+    ? prev.phaseEndsAt
+    : (prev.pausedAt ?? context.nowMs);
+  if (isTooShort(stored, completed, startedAt, endedAt)) return null;
+  return {
+    id: context.newId(),
+    taskId: stored.activeTaskId,
+    phase: prev.phase,
+    startedAt,
+    endedAt,
+    completed,
+    cycleId: stored.cycleId ?? undefined,
+    pausedMs: stored.phasePausedMs,
+    taskTitle: stored.activeTaskTitle,
+    ...(context.reason === "skip" && { skipped: true }),
+  };
+}
+
+function nextCycleId(
+  prev: TimerState,
+  transition: TimerTransition,
+  stored: BookkeepingInput,
+  newId: () => string,
+): string | null {
+  if (transition.state.phase === "idle") return null;
+  if (prev.phase === "idle") return newId();
+  return stored.cycleId;
+}
+
+function nextCheckIn(
+  transition: TimerTransition,
+  stored: BookkeepingInput,
+): Transient {
+  if (hasEvent(transition, "work-block-completed") && stored.hasOpenStep) {
+    return {
+      ...stored.transient,
+      checkInPending: true,
+      checkInTaskId: stored.activeTaskId,
+    };
+  }
+  if (hasEvent(transition, "stopped")) {
+    return { ...stored.transient, checkInPending: false };
+  }
+  return stored.transient;
+}
+
+function nextPhaseTiming(
+  transition: TimerTransition,
+  stored: BookkeepingInput,
+  nowMs: number,
+): Pick<Bookkeeping, "phaseStartedAt" | "phasePausedMs"> {
+  const reset = transition.state.phase === "idle";
+  const started = hasEvent(transition, "phase-started");
+  return {
+    phasePausedMs: reset || started ? 0 : stored.phasePausedMs,
+    phaseStartedAt: reset ? null : started ? nowMs : stored.phaseStartedAt,
+  };
+}
+
 export function bookkeep(
   prev: TimerState,
   transition: TimerTransition,
   stored: BookkeepingInput,
-  nowMs: number,
-  newId: () => string,
-  reason?: "skip",
+  context: BookkeepingContext,
 ): Bookkeeping {
-  const completedBlock = transition.events.some(
-    (event) => event.type === "work-block-completed",
-  );
-  const stopped = transition.events.some((event) => event.type === "stopped");
-  const phaseStarted = transition.events.some(
-    (event) => event.type === "phase-started",
-  );
-
-  const sessions = [...stored.sessions];
-  if (
-    prev.phase !== "idle" &&
-    (transition.state.phase !== prev.phase || phaseStarted)
-  ) {
-    const completed =
-      prev.phase === "work"
-        ? completedBlock
-        : reason !== "skip" && !stopped && transition.state.phase !== "idle";
-    const startedAt = stored.phaseStartedAt ?? nowMs;
-    const endedAt = completed ? prev.phaseEndsAt : (prev.pausedAt ?? nowMs);
-    const tooShort =
-      !completed &&
-      stored.phaseStartedAt !== null &&
-      endedAt - startedAt < MIN_SESSION_MS;
-    if (!tooShort)
-      sessions.push({
-        id: newId(),
-        taskId: stored.activeTaskId,
-        phase: prev.phase,
-        startedAt,
-        endedAt,
-        completed,
-        cycleId: stored.cycleId ?? undefined,
-        pausedMs: stored.phasePausedMs,
-        taskTitle: stored.activeTaskTitle,
-        ...(reason === "skip" && { skipped: true }),
-      });
-  }
-
-  let cycleId = stored.cycleId;
-  if (transition.state.phase === "idle") cycleId = null;
-  else if (prev.phase === "idle") cycleId = newId();
-
-  let phasePausedMs = stored.phasePausedMs;
-  if (transition.state.phase === "idle" || phaseStarted) phasePausedMs = 0;
-
-  let phaseStartedAt = stored.phaseStartedAt;
-  if (transition.state.phase === "idle") {
-    phaseStartedAt = null;
-  } else if (phaseStarted) {
-    phaseStartedAt = nowMs;
-  }
-
-  let transient = stored.transient;
-  if (completedBlock && stored.hasOpenStep) {
-    transient = {
-      ...transient,
-      checkInPending: true,
-      checkInTaskId: stored.activeTaskId,
-    };
-  } else if (stopped) {
-    transient = { ...transient, checkInPending: false };
-  }
-
-  return { phaseStartedAt, cycleId, phasePausedMs, sessions, transient };
+  const session = recordedSession(prev, transition, stored, context);
+  return {
+    ...nextPhaseTiming(transition, stored, context.nowMs),
+    cycleId: nextCycleId(prev, transition, stored, context.newId),
+    sessions: session ? [...stored.sessions, session] : [...stored.sessions],
+    transient: nextCheckIn(transition, stored),
+  };
 }

@@ -1,5 +1,6 @@
 import { browser } from "wxt/browser";
 import type { CalendarEvent } from "@/shared/types";
+import { parseNumber, parseObject, parseString } from "@/shared/parse";
 import { withTimeout } from "@/shared/with-timeout";
 import { parseEvents } from "@/features/calendar/events";
 
@@ -44,8 +45,7 @@ export async function fetchUpcoming(
 }
 
 export type TokenResult =
-  | { kind: "token"; token: GoogleToken }
-  | { kind: "failed" };
+  { kind: "token"; token: GoogleToken } | { kind: "failed" };
 
 const FAILED: TokenResult = { kind: "failed" };
 
@@ -84,9 +84,17 @@ export async function requestToken(interactive: boolean): Promise<TokenResult> {
 
 const TOKEN_KEY = "googleToken";
 
+export const parseGoogleToken = parseObject<GoogleToken>(
+  {
+    accessToken: parseString,
+    expiresAt: parseNumber,
+  },
+  {},
+);
+
 async function readToken(): Promise<GoogleToken | null> {
   const stored = await browser.storage.session.get(TOKEN_KEY);
-  return (stored[TOKEN_KEY] as GoogleToken | undefined) ?? null;
+  return parseGoogleToken(stored[TOKEN_KEY]) ?? null;
 }
 
 export async function storeToken(token: GoogleToken): Promise<void> {
