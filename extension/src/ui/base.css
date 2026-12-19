@@ -623,7 +623,7 @@ button.plover-chip {
     transparent 1400px,
     var(--color-bg-base) 1400px
   );
-  overflow: hidden;
+  overflow: clip;
 }
 .plover-sheet::after {
   content: "";

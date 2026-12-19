@@ -713,6 +713,10 @@ body:has(> #root > .plover-surface-popup) {
 .plover-view[hidden] {
   display: none;
 }
+.plover-view:has(.plover-toggle-card .plover-conflict)
+  > :not(.plover-idle, .plover-floor, [role="alert"]) {
+  display: none;
+}
 .plover-surface-popup .plover-toast {
   position: absolute;
   right: var(--space-16);

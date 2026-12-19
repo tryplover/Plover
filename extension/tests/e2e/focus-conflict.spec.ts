@@ -48,5 +48,15 @@ test("focus toggle: conflict offer scrolls into view and takes focus", async ({
   if (!box) throw new Error("no bounding box");
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(vh);
+  const view = await page.evaluate(() => {
+    const el = document.querySelector(".plover-view");
+    if (!el) return null;
+    const bottom = el.getBoundingClientRect().bottom;
+    const overflow = Array.from(el.children)
+      .filter((child) => !child.matches(".plover-floor, .plover-sr"))
+      .map((child) => child.getBoundingClientRect().bottom - bottom);
+    return { scrollTop: el.scrollTop, overflow: Math.max(0, ...overflow) };
+  });
+  expect(view).toEqual({ scrollTop: 0, overflow: 0 });
   await shot(page, "focus-conflict");
 });
