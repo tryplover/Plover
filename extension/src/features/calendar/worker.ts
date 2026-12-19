@@ -132,7 +132,11 @@ export function registerCalendarHandlers(): void {
     await enqueue(async () => {
       connectGeneration++;
       await storeToken(token);
-      await setLocal({ calendarConnected: true });
+      const { events } = await getLocal("calendar");
+      await setLocal({
+        calendarConnected: true,
+        calendar: { events, fetchedAt: Date.now() },
+      });
       await browser.alarms.create(REFRESH_ALARM, {
         periodInMinutes: REFRESH_MINUTES,
       });

@@ -3,8 +3,7 @@ import type { CalendarEvent } from "@/shared/types";
 import { withTimeout } from "@/shared/with-timeout";
 import { parseEvents } from "@/features/calendar/events";
 
-const CALENDAR_SCOPE =
-  "https://www.googleapis.com/auth/calendar.readonly";
+const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
 const EVENTS_URL =
   "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const FETCH_TIMEOUT_MS = 10_000;
