@@ -176,6 +176,18 @@ describe("calendar-refresh", () => {
     expect((await getLocal("calendar")).events).toEqual([]);
   });
 
+  it("starts the staleness clock at connect when the first fetch fails", async () => {
+    fetchMock.mockResolvedValue(new Response("down", { status: 503 }));
+    await connected(60);
+    launchWebAuthFlow.mockRejectedValue(new Error("offline"));
+    vi.setSystemTime(T0 + 2 * 60 * MIN);
+    await fireAlarm("calendar-refresh");
+    expect(await getLocal("calendarConnected")).toBe(true);
+    vi.setSystemTime(T0 + 25 * 60 * MIN);
+    await fireAlarm("calendar-refresh");
+    expect(await getLocal("calendarConnected")).toBe(false);
+  });
+
   it("keeps the connection when silent re-auth fails for a transient reason", async () => {
     await connected(60);
     vi.setSystemTime(T0 + 10 * MIN);
