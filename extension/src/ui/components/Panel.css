@@ -883,3 +883,45 @@ body:has(> #root > .plover-surface-popup) {
   flex: none;
   width: 40px;
 }
+
+.plover-surface-buddy .plover-view:has(> .plover-panel-bird),
+.plover-panel-bird ~ .plover-idle:not([hidden]),
+.plover-panel-bird ~ .plover-idle .plover-breakdown form {
+  gap: 10px;
+}
+.plover-panel .plover-panel-bird {
+  margin: -11px 0 -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  transform: none;
+}
+.plover-panel-bird img {
+  aspect-ratio: 276 / 115;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.plover-panel-bird ~ .plover-idle .plover-breakdown {
+  padding: 14px;
+  gap: 10px;
+}
+.plover-panel-bird
+  ~ .plover-idle
+  .plover-breakdown
+  > form
+  > input[type="text"] {
+  min-height: 46px;
+}
+.plover-panel-bird ~ .plover-idle .plover-toggle-card {
+  margin-top: 4px;
+  padding: 12px 14px;
+}
+.plover-panel-bird ~ .plover-idle .plover-toggle-desc {
+  line-height: 1.25;
+}
+
+.plover-surface-buddy .plover-view:has(> .plover-panel-bird) {
+  padding-bottom: 16px;
+}

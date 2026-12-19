@@ -8,7 +8,11 @@ import { CalendarHint, CalendarNext } from "@/ui/components/CalendarNext";
 import { CheckIn } from "@/ui/components/CheckIn";
 import { ExtendOffer } from "@/ui/components/ExtendOffer";
 import { FocusSwitch } from "@/ui/components/PanelFocusSwitch";
-import type { PanelContext } from "@/ui/components/panel-layout";
+import { PanelBird } from "@/ui/components/PanelBird";
+import {
+  showsSandyBird,
+  type PanelContext,
+} from "@/ui/components/panel-layout";
 import { Segmented } from "@/ui/components/Segmented";
 import { SignIn } from "@/ui/components/SignIn";
 import { SiteAccess } from "@/ui/components/SiteAccess";
@@ -63,6 +67,7 @@ function IdleHero({
   onWatchMode: (watch: boolean) => void;
 }) {
   const { surface, local, facts } = ctx;
+  if (showsSandyBird(ctx)) return <PanelBird />;
   const plain = !facts.signedOutIdle && !local.stopwatch;
   return (
     <div className="plover-buddy-large">
