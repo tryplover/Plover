@@ -9,6 +9,7 @@ export interface PlanState {
 }
 
 export const FREE_LIMITS = {
+  insightsDays: 7,
   maxBlockedSites: 3,
   workMinutePresets: [15, 25],
   defaultWorkMinutes: 25,
@@ -28,6 +29,16 @@ export const FREE_PLAN: PlanState = {
 
 export function isPaid(plan: Plan): boolean {
   return plan === "paid";
+}
+
+export function insightsSince(plan: Plan, nowMs: number): number {
+  if (isPaid(plan)) return 0;
+  const day = new Date(nowMs);
+  return new Date(
+    day.getFullYear(),
+    day.getMonth(),
+    day.getDate() - FREE_LIMITS.insightsDays + 1,
+  ).getTime();
 }
 
 export function maxBlockedSites(plan: Plan): number {

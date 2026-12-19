@@ -50,7 +50,7 @@ test.describe("after a break", () => {
     await expect(p.getByText(READY)).toBeVisible();
     const start = p.getByRole("button", { name: "Start" });
     await expect(start).toBeVisible();
-    await expect(p.getByRole("button", { name: "Skip" })).toHaveCount(0);
+    await expect(p.getByRole("button", { name: /^Skip/ })).toHaveCount(0);
     await expect(p.getByText("25:00")).toBeVisible();
     await p.waitForTimeout(2200);
     await expect(p.getByText("25:00")).toBeVisible();

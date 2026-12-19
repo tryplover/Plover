@@ -39,3 +39,29 @@ test("sign-in fields keep their names after entry and switching to create accoun
     "true",
   );
 });
+
+test("forgot password opens a reset form with the email kept and returns", async ({
+  context,
+  extensionId,
+  seed,
+}) => {
+  await seed({ needsSignIn: true });
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+
+  await popup.getByLabel("Email", { exact: true }).fill("reader@example.com");
+  await popup.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(
+    popup.getByRole("heading", { name: "Reset your password" }),
+  ).toBeVisible();
+  await expect(popup.getByLabel("Email", { exact: true })).toHaveValue(
+    "reader@example.com",
+  );
+  await expect(
+    popup.getByRole("button", { name: "Send reset link" }),
+  ).toBeVisible();
+  await expect(popup.getByLabel("Password", { exact: true })).toHaveCount(0);
+
+  await popup.getByRole("button", { name: "Back to sign in" }).click();
+  await expect(popup.getByLabel("Password", { exact: true })).toBeVisible();
+});
