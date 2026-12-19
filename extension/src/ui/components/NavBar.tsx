@@ -13,6 +13,96 @@ const VIEWS: readonly { value: PanelView; label: string }[] = [
 
 export const VIEW_PANEL_ID = "plover-view";
 
+function viewForKey(key: string, current: PanelView): PanelView | undefined {
+  const next = tabKeyTarget(
+    key,
+    VIEWS.findIndex((tab) => tab.value === current),
+    VIEWS.length,
+  );
+  return next === null ? undefined : VIEWS[next]?.value;
+}
+
+function ViewTabs({
+  view,
+  onView,
+}: {
+  view: PanelView;
+  onView?: (view: PanelView) => void;
+}) {
+  function onKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    value: PanelView,
+  ) {
+    const target = viewForKey(event.key, value);
+    if (!target) return;
+    event.preventDefault();
+    onView?.(target);
+    document.getElementById(`plover-tab-${target}`)?.focus();
+  }
+
+  return (
+    <div className="plover-tabs" role="tablist" aria-label="View">
+      {VIEWS.map(({ value, label }) => (
+        <button
+          key={value}
+          type="button"
+          role="tab"
+          id={`plover-tab-${value}`}
+          aria-selected={view === value}
+          aria-controls={VIEW_PANEL_ID}
+          tabIndex={view === value ? 0 : -1}
+          className="plover-tab"
+          onClick={() => onView?.(value)}
+          onKeyDown={(event) => onKeyDown(event, value)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function openHistory(): void {
+  void browser.tabs.create({
+    url: browser.runtime.getURL("/task-history.html"),
+  });
+}
+
+function NavIcons({
+  showHistory,
+  showSettings,
+}: {
+  showHistory: boolean;
+  showSettings: boolean;
+}) {
+  return (
+    <div className="plover-nav-icons">
+      {showHistory && (
+        <button
+          type="button"
+          className="plover-btn-icon is-outlined"
+          aria-label="History"
+          title="History"
+          onClick={openHistory}
+        >
+          <Icon name="history" />
+        </button>
+      )}
+      {showSettings && (
+        <button
+          type="button"
+          className="plover-btn-icon is-outlined"
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => void browser.runtime.openOptionsPage()}
+        >
+          <Icon name="settings" size={15} strokeWidth={2.4} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function NavBar({
   view,
   onView,
@@ -26,73 +116,11 @@ export function NavBar({
   showHistory: boolean;
   showSettings: boolean;
 }) {
-  function onKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    value: PanelView,
-  ) {
-    const next = tabKeyTarget(
-      event.key,
-      VIEWS.findIndex((tab) => tab.value === value),
-      VIEWS.length,
-    );
-    const target = next === null ? undefined : VIEWS[next];
-    if (!target) return;
-    event.preventDefault();
-    onView?.(target.value);
-    document.getElementById(`plover-tab-${target.value}`)?.focus();
-  }
-
   return (
     <nav className="plover-nav" aria-label="Plover">
       {!view && label && <p className="plover-eyebrow">{label}</p>}
-      {view && (
-        <div className="plover-tabs" role="tablist" aria-label="View">
-          {VIEWS.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              id={`plover-tab-${value}`}
-              aria-selected={view === value}
-              aria-controls={VIEW_PANEL_ID}
-              tabIndex={view === value ? 0 : -1}
-              className="plover-tab"
-              onClick={() => onView?.(value)}
-              onKeyDown={(event) => onKeyDown(event, value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="plover-nav-icons">
-        {showHistory && (
-          <button
-            type="button"
-            className="plover-btn-icon is-outlined"
-            aria-label="History"
-            title="History"
-            onClick={() =>
-              void browser.tabs.create({
-                url: browser.runtime.getURL("/task-history.html"),
-              })
-            }
-          >
-            <Icon name="history" />
-          </button>
-        )}
-        {showSettings && (
-          <button
-            type="button"
-            className="plover-btn-icon is-outlined"
-            aria-label="Settings"
-            title="Settings"
-            onClick={() => void browser.runtime.openOptionsPage()}
-          >
-            <Icon name="settings" size={15} strokeWidth={2.4} />
-          </button>
-        )}
-      </div>
+      {view && <ViewTabs view={view} onView={onView} />}
+      <NavIcons showHistory={showHistory} showSettings={showSettings} />
     </nav>
   );
 }

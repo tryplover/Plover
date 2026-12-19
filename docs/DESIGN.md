@@ -589,6 +589,7 @@ The extension side shipped (§4.9). Still pending: the plover-website `/reset-pa
 - 2026-12-17: **Just 5 min** buttons, the "Keep going?" offer card and buddy bubble ship; §9.8 moves into §4.5.
 - 2026-12-17: Settings steppers are spinbuttons: value and unit announced, Home/End, one Tab stop per row (#586; §4.11).
 - 2026-12-19: the popup and panel show a command's error inline and show Done/Deleted/Restored only once the worker confirms (§5.2).
+- 2026-12-19: sign-in, calendar and blocking controls show a command's error inline (§5.2).
 
 ### Stopwatch preview
 
