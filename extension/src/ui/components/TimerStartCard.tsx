@@ -75,14 +75,18 @@ interface BeginOptions {
 function useTimerStart({ local, workMinutes, now }: PanelContext) {
   const { run, error } = useCommand();
   const [busy, setBusy] = useState(false);
-  const [conflict, setConflict] = useState<CalendarEvent | null>(null);
+  const [found, setFound] = useState<{
+    event: CalendarEvent;
+    minutes: number;
+  } | null>(null);
+  const conflict = found?.minutes === workMinutes ? found.event : null;
 
   async function begin({ endBy, checked = false }: BeginOptions = {}) {
     if (busy) return;
     const clash = checked
       ? null
       : conflictDuring(local.calendar.events, now, now + workMinutes * 60_000);
-    setConflict(clash);
+    setFound(clash && { event: clash, minutes: workMinutes });
     if (clash) return;
     setBusy(true);
     await run({ type: "timer/start", endBy });
