@@ -11,8 +11,7 @@ test("blocked page: names the site, then offers to continue", async ({
   await signIn();
   await serviceWorker.evaluate(() =>
     chrome.storage.local.set({
-      blockingOn: true,
-      focus: { on: false, startedAt: null },
+      focus: { on: true, startedAt: Date.now() },
     }),
   );
   const page = await context.newPage();
@@ -26,7 +25,7 @@ test("blocked page: names the site, then offers to continue", async ({
   ).toBeVisible();
   await shot(page, "blocked-1-site");
   await serviceWorker.evaluate(() =>
-    chrome.storage.local.set({ blockingOn: false }),
+    chrome.storage.local.set({ focus: { on: false, startedAt: null } }),
   );
   const link = page.getByRole("link", { name: "Continue to news.example.com" });
   await expect(link).toBeVisible();
@@ -49,8 +48,7 @@ test("blocked page: opens the site for a few minutes", async ({
   );
   await serviceWorker.evaluate(async () => {
     await chrome.storage.local.set({
-      blockingOn: true,
-      focus: { on: false, startedAt: null },
+      focus: { on: true, startedAt: Date.now() },
     });
     await chrome.storage.sync.set({ settings: { blocklist: ["example.com"] } });
   });
@@ -121,8 +119,7 @@ test("blocked page: Back to work skips the site in a tab blocked while open", as
   await lone.waitForURL(target);
   await serviceWorker.evaluate(async () => {
     await chrome.storage.local.set({
-      blockingOn: true,
-      focus: { on: false, startedAt: null },
+      focus: { on: true, startedAt: Date.now() },
     });
     await chrome.storage.sync.set({ settings: { blocklist: ["example.com"] } });
   });
@@ -143,7 +140,6 @@ test("blocked page: shows the task and asks before ending focus", async ({
   await signIn();
   await serviceWorker.evaluate(() =>
     chrome.storage.local.set({
-      blockingOn: true,
       focus: { on: true, startedAt: Date.now() },
       activeTaskId: "t1",
       tasks: [
@@ -162,6 +158,9 @@ test("blocked page: shows the task and asks before ending focus", async ({
   );
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+  await expect(
+    page.getByRole("heading", { name: "Blocked while focus mode is on" }),
+  ).toBeVisible();
   await expect(
     page.getByText("You were on: Write the essay · Draft the hook"),
   ).toBeVisible();
@@ -182,36 +181,10 @@ test("blocked page: shows the task and asks before ending focus", async ({
     });
   expect(await on()).toBe(true);
   await page.getByRole("button", { name: "End focus early" }).click();
+  await expect(
+    page.getByText("This ends focus mode and unblocks all sites."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "End focus", exact: true }).click();
   await expect.poll(on).toBe(false);
-});
-
-test("ending focus keeps manual blocking until separately disabled", async ({
-  context,
-  extensionId,
-  signIn,
-  seed,
-}) => {
-  await signIn();
-  await seed({
-    blockingOn: true,
-    focus: { on: true, startedAt: Date.now(), manualBlocking: true },
-  });
-  const page = await context.newPage();
-  await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
-  await page.getByRole("button", { name: "End focus early" }).click();
-  await expect(
-    page.getByText(/Ending focus keeps manual blocking on/),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "End focus", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Blocked until you turn blocking off" }),
-  ).toBeVisible();
-  const off = page.getByRole("button", { name: "Turn blocking off" });
-  await off.click();
-  await page
-    .getByRole("group", { name: "Confirm" })
-    .getByRole("button", { name: "Turn blocking off" })
-    .click();
   await expect(page.getByRole("link", { name: /Continue to/ })).toBeVisible();
 });

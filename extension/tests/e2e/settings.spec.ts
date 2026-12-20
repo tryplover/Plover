@@ -219,8 +219,8 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
   await expect(
     popup.getByRole("button", { name: "Remove youtube.com" }),
   ).toBeVisible();
-  const blockNow = popup.getByRole("switch", { name: "Block sites now" });
-  await expect(blockNow).not.toBeChecked();
+  const focusMode = popup.getByRole("switch", { name: "Focus mode" });
+  await expect(focusMode).not.toBeChecked();
   await expect(
     popup.getByRole("button", { name: "Turn on blocking" }),
   ).toHaveCount(0);
@@ -236,9 +236,9 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
   await expect.poll(blocklist).toEqual(["youtube.com", "reddit.com"]);
   await shot(popup, "popup-6-blocking-list");
 
-  await expect(blockNow).not.toBeChecked();
-  await blockNow.click();
-  await expect(blockNow).toBeChecked();
+  await expect(focusMode).not.toBeChecked();
+  await focusMode.click();
+  await expect(focusMode).toBeChecked();
 
   await popup.getByRole("button", { name: "Remove youtube.com" }).click();
   await expect.poll(blocklist).toEqual(["reddit.com"]);
