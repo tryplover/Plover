@@ -115,17 +115,6 @@
   gap: 8px;
   font: var(--type-body);
 }
-.welcome-tick {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--color-state-on);
-  color: var(--color-ink-soft);
-  font: var(--type-label-small);
-}
 .welcome-step .plover-btn-secondary {
   align-self: flex-start;
 }

@@ -91,18 +91,21 @@ function StepButton({
   );
 }
 
-function StepperReadout({ unit, said }: { unit: string; said: string }) {
+/** The value and its unit, centred together whatever the value's width. */
+function StepperValue({
+  id,
+  unit,
+  ...bounds
+}: Bounds & { id: string; unit: string }) {
   return (
-    <>
+    <span className="stepper-value">
+      <StepperInput id={id} unit={unit} {...bounds} />
       {unit && (
         <span className="stepper-unit" aria-hidden>
           {unit}
         </span>
       )}
-      <span className="plover-sr" aria-live="polite">
-        {said}
-      </span>
-    </>
+    </span>
   );
 }
 
@@ -130,8 +133,10 @@ export function Stepper({
           disabled={value <= min}
           onClick={() => step(Math.max(min, value - 1))}
         />
-        <StepperInput id={id} unit={unit} {...bounds} />
-        <StepperReadout unit={unit} said={said} />
+        <StepperValue id={id} unit={unit} {...bounds} />
+        <span className="plover-sr" aria-live="polite">
+          {said}
+        </span>
         <StepButton
           direction="plus"
           label={label}

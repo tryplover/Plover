@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
+import { DoneMark } from "../../ui/visuals/DoneMark";
 
 export function DoneNote({ children }: { children: ReactNode }) {
   return (
     <p className="welcome-done">
-      <span aria-hidden="true" className="welcome-tick">
-        ✓
-      </span>
+      <DoneMark />
       {children}
     </p>
   );

@@ -22,8 +22,8 @@ describe("SETTING_RANGES", () => {
   it("holds the settings page ranges", () => {
     expect(SETTING_RANGES).toEqual({
       workMinutes: { min: 5, max: 90 },
-      shortBreakMinutes: { min: 1, max: 30 },
-      longBreakMinutes: { min: 1, max: 60 },
+      shortBreakMinutes: { min: 1, max: 15 },
+      longBreakMinutes: { min: 5, max: 45 },
       blocksPerLongBreak: { min: 1, max: 10 },
       focusNudgeMinutes: { min: 5, max: 60 },
     });

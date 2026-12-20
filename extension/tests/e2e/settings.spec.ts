@@ -25,9 +25,11 @@ test("settings: stepper and the free work-length choice", async ({
   await page.getByRole("button", { name: "Increase short break" }).click();
   await expect(field).toHaveValue("2");
   await expect(field).toHaveAttribute("aria-valuetext", "2 minutes");
-  await expect(field.locator("..").locator(".plover-sr")).toHaveText(
-    "2 minutes",
-  );
+  await expect(
+    field
+      .locator("xpath=ancestor::div[contains(@class, 'stepper')][1]")
+      .locator(".plover-sr"),
+  ).toHaveText("2 minutes");
   await field.press("ArrowUp");
   await expect(field).toHaveValue("3");
   await field.press("Home");

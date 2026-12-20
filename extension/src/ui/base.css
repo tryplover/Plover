@@ -248,6 +248,27 @@ input[type="checkbox"]:checked::after {
   mask: url("./assets/tick.svg") center / 18px 18px no-repeat;
 }
 
+/* Round done mark (ui/visuals/DoneMark): green fill, brown outline,
+   brown tick in the same colour as the outline. */
+.plover-done-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--color-ink-soft);
+  border-radius: var(--radius-full);
+  background: var(--color-state-on);
+}
+.plover-done-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink-soft);
+  mask: url("./assets/tick.svg") center / 14px 14px no-repeat;
+}
+
 a {
   color: var(--color-ink-soft);
   text-decoration: underline;
