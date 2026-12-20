@@ -78,17 +78,21 @@ export function showHistoryTab(local: LocalState): boolean {
   return !local.needsSignIn;
 }
 
-export function showsSandyBird({ facts, local }: PanelContext): boolean {
-  return facts.idle && facts.buddy === "idle" && !local.stopwatch;
+type HeroInputs = Pick<PanelContext, "facts" | "local">;
+
+const SANDY_MOODS: ReadonlySet<BuddyMood> = new Set(["idle", "focus"]);
+
+export function showsSandyBird({ facts, local }: HeroInputs): boolean {
+  return facts.idle && SANDY_MOODS.has(facts.buddy) && !local.stopwatch;
 }
 
-function showsModeSwitch({ facts, local }: PanelContext): boolean {
+function showsModeSwitch({ facts, local }: HeroInputs): boolean {
   return !facts.signedOutIdle && !local.stopwatch;
 }
 
 export type IdleHero = "sandy" | "modeSwitch" | "buddy";
 
-export function idleHeroFor(ctx: PanelContext): IdleHero {
+export function idleHeroFor(ctx: HeroInputs): IdleHero {
   if (showsSandyBird(ctx)) return "sandy";
   return showsModeSwitch(ctx) ? "modeSwitch" : "buddy";
 }
