@@ -129,6 +129,7 @@ function NoInsightsYet() {
         }
         message="Finish your first focus block to see it here."
       />
+      <SeeFullHistory />
     </div>
   );
 }

@@ -31,6 +31,9 @@ test("a new signed-in user finds Insights in the popup and History says what wil
   await expect(
     popup.getByText("Finish your first focus block to see it here."),
   ).toBeVisible();
+  await expect(
+    popup.getByRole("button", { name: "See full history" }),
+  ).toBeVisible();
   await shot(popup, "pro-discoverable-popup-new-user");
 
   const page = await context.newPage();
