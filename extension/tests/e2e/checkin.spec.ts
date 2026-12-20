@@ -132,9 +132,7 @@ test("idle check-in: focus lands on the task box and a later start is not yanked
   await expect(
     page.getByRole("heading", { name: "Which step did you finish?" }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("textbox", { name: "What are you working on?" }),
-  ).toBeFocused();
+  await expect(page.getByRole("button", { name: "Start timer" })).toBeFocused();
   await expect(page.locator(".plover-sr")).toHaveText("Check-in skipped.");
 
   await page.getByRole("tab", { name: "Tasks" }).click();

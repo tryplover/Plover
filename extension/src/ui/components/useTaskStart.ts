@@ -8,7 +8,6 @@ import { useCommand } from "@/ui/hooks/useCommand";
 export interface StartOptions {
   endBy?: number;
   checked?: boolean;
-  justFive?: boolean;
 }
 
 function buildTask(text: string, draft: DraftStep[]): Task {
@@ -29,15 +28,11 @@ type RunCommand = (command: Command) => Promise<boolean>;
 async function saveAndStart(
   run: RunCommand,
   task: Task,
-  options: StartOptions,
-) {
-  if (!(await run({ type: "task/save", task }))) return;
-  if (!(await run({ type: "task/setActive", taskId: task.id }))) return;
-  await run({
-    type: "timer/start",
-    endBy: options.endBy,
-    justFive: options.justFive || undefined,
-  });
+  endBy: number | undefined,
+): Promise<boolean> {
+  if (!(await run({ type: "task/save", task }))) return false;
+  if (!(await run({ type: "task/setActive", taskId: task.id }))) return false;
+  return run({ type: "timer/start", endBy });
 }
 
 interface TaskStartArgs {
@@ -56,37 +51,45 @@ export function useTaskStart({
   steps,
 }: TaskStartArgs) {
   const { run, error, clearError } = useCommand();
-  const [busy, setBusy] = useState(false);
+  const { busy, whileBusy } = useBusy();
   const [conflict, setConflict] = useState<CalendarEvent | null>(null);
 
   async function addToList(): Promise<boolean> {
     const text = title.trim();
     if (!text || !steps) return false;
     setConflict(null);
-    setBusy(true);
-    const saved = await run({
-      type: "task/save",
-      task: buildTask(text, steps),
-    });
-    setBusy(false);
-    return saved;
+    return whileBusy(() =>
+      run({ type: "task/save", task: buildTask(text, steps) }),
+    );
   }
 
-  async function start(options: StartOptions = {}) {
+  function blockedByConflict({ checked }: StartOptions): boolean {
+    const clash = checked
+      ? null
+      : conflictDuring(events, now, now + workMinutes * 60_000);
+    setConflict(clash);
+    return clash !== null;
+  }
+
+  async function start(options: StartOptions = {}): Promise<boolean> {
     const text = title.trim();
-    if (!text) return;
-    if (!options.checked) {
-      const clash = conflictDuring(events, now, now + workMinutes * 60_000);
-      if (clash) {
-        setConflict(clash);
-        return;
-      }
-    }
-    setConflict(null);
-    setBusy(true);
-    await saveAndStart(run, buildTask(text, steps ?? []), options);
-    setBusy(false);
+    if (!text || blockedByConflict(options)) return false;
+    const task = buildTask(text, steps ?? []);
+    return whileBusy(() => saveAndStart(run, task, options.endBy));
   }
 
   return { busy, error, clearError, conflict, addToList, start };
+}
+
+function useBusy() {
+  const [busy, setBusy] = useState(false);
+  async function whileBusy<T>(work: () => Promise<T>): Promise<T> {
+    setBusy(true);
+    try {
+      return await work();
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, whileBusy };
 }

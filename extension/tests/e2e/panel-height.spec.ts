@@ -185,13 +185,10 @@ test("a short window scales the idle panel down as one block", async ({
     [box.x - 20, box.y + box.height / 2] as const,
   );
   expect(besidePanel).toMatch(/^(BODY|HTML)$/);
-  await frame.getByRole("textbox").fill("Write the intro");
-  const target = await frame
-    .getByRole("button", { name: "Just 5 min" })
-    .evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    });
+  const target = await start.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  });
   const after = await iframe.boundingBox();
   const naturalAfter = await iframe.evaluate(
     (el) => (el as HTMLElement).offsetHeight,

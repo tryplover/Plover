@@ -154,7 +154,7 @@ test("running with 8 steps keeps Pause and the NOW step in view", async ({
   await expectNoPageScroll(page, "running");
 });
 
-test("running with 4 short steps shows at least 3 fully inside the task card", async ({
+test("running with 5 short steps shows at least 3 fully inside the task card", async ({
   context,
   extensionId,
   signIn,
@@ -162,7 +162,7 @@ test("running with 4 short steps shows at least 3 fully inside the task card", a
 }) => {
   await signIn();
   await seed({
-    tasks: [task("t1", "Fix the login bug", 4)],
+    tasks: [task("t1", "Fix the login bug", 5)],
     activeTaskId: "t1",
     timer: {
       phase: "work",
@@ -193,12 +193,17 @@ test("running with 4 short steps shows at least 3 fully inside the task card", a
     expect(box.y + box.height).toBeLessThanOrEqual(cardBox.y + cardBox.height);
   }
   const more = page.getByRole("button", { name: /^\d+ more steps? ↓$/ });
-  await expect(more).toHaveText("1 more step ↓");
+  await expect(more).toHaveText("2 more steps ↓");
   await expect(more).toBeInViewport({ ratio: 1 });
-  await expectNoPageScroll(page, "running-4-steps");
+  await expectNoPageScroll(page, "running-5-steps");
   await more.click();
   await expect(
     page.getByRole("checkbox", { name: "Step 4 of Fix the login bug" }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(more).toHaveText("1 more step ↓");
+  await more.click();
+  await expect(
+    page.getByRole("checkbox", { name: "Step 5 of Fix the login bug" }),
   ).toBeInViewport({ ratio: 1 });
   await expect(more).toHaveCount(0);
 });
@@ -371,4 +376,153 @@ test("check-in while the timer waits keeps its steps inside the card", async ({
     ratio: 1,
   });
   await expectNoPageScroll(page, "checkin-waiting");
+});
+
+for (const plan of ["free", "paid"] as const) {
+  test(`idle timer card with a picked task on ${plan} fits the frame`, async ({
+    context,
+    extensionId,
+    signIn,
+    seed,
+  }) => {
+    await signIn();
+    await seed({
+      plan: { plan, checkedAt: now() },
+      tasks: [task("t1", "Fix the login bug", 2)],
+      activeTaskId: "t1",
+    });
+    const page = await context.newPage();
+    await open(page, extensionId);
+    await expect(page.getByText("Working on: Fix the login bug")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Start timer" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expectNoPageScroll(page, `timer-active-${plan}`);
+  });
+}
+
+for (const count of [0, 8]) {
+  test(`Tasks with the task form open and ${count} saved tasks fits the frame`, async ({
+    context,
+    extensionId,
+    signIn,
+    seed,
+  }) => {
+    await signIn();
+    await seed({
+      tasks: Array.from({ length: count }, (_, index) =>
+        task(`t${index}`, `Saved task ${index + 1}`, 1),
+      ),
+    });
+    const page = await context.newPage();
+    await open(page, extensionId);
+    await page.getByRole("tab", { name: "Tasks" }).click();
+    await page.getByRole("button", { name: "Add a task" }).click();
+    await expect(
+      page.getByRole("textbox", { name: "What are you working on?" }),
+    ).toBeFocused();
+    await expectNoPageScroll(page, `tasks-form-${count}`);
+  });
+}
+
+test("Insights with older history on Free fits the frame", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  const session = (id: string, daysAgo: number) => {
+    const endedAt = now() - daysAgo * 86_400_000 - 1000;
+    return {
+      id,
+      taskId: null,
+      phase: "work",
+      startedAt: endedAt - 25 * 60_000,
+      endedAt,
+      completed: true,
+      cycleId: id,
+      pausedMs: 0,
+      taskTitle: null,
+    };
+  };
+  await seed({
+    plan: { plan: "free", checkedAt: now() },
+    sessions: [session("a", 0), session("b", 2), session("c", 30)],
+  });
+  const page = await context.newPage();
+  await open(page, extensionId);
+  await page.getByRole("tab", { name: "Insights" }).click();
+  await expect(
+    page.getByRole("button", { name: "See full history" }),
+  ).toBeInViewport({ ratio: 1 });
+  await expectNoPageScroll(page, "insights-free");
+});
+
+const calendarEvent = (minutesAhead: number) => ({
+  id: "ev1",
+  title: "Team standup with the whole design group",
+  start: now() + minutesAhead * 60_000,
+  end: now() + (minutesAhead + 30) * 60_000,
+  allDay: false,
+});
+
+const TRIAL = {
+  plan: "paid",
+  checkedAt: now(),
+  trialEndsAt: now() + 5 * 86_400_000,
+};
+
+for (const plan of ["free", "paid"] as const) {
+  test(`timer card with the calendar conflict offer open on ${plan} fits the frame`, async ({
+    context,
+    extensionId,
+    signIn,
+    seed,
+  }) => {
+    await signIn();
+    await seed({
+      plan: { plan, checkedAt: now() },
+      tasks: [task("t1", "Fix the login bug", 2)],
+      activeTaskId: "t1",
+      calendarConnected: true,
+      calendar: { events: [calendarEvent(10)], fetchedAt: now() },
+    });
+    const page = await context.newPage();
+    await open(page, extensionId);
+    await page.getByRole("button", { name: "Start timer" }).click();
+    await expect(
+      page.locator(".plover-timer-start .plover-conflict"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Start timer" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expectNoPageScroll(page, `conflict-offer-${plan}`);
+  });
+}
+
+test("Pro stepper with the trial line and the next calendar event fits the frame", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    plan: TRIAL,
+    tasks: [task("t1", "Fix the login bug", 2)],
+    activeTaskId: "t1",
+    calendarConnected: true,
+    calendar: { events: [calendarEvent(45)], fetchedAt: now() },
+    siteBannerDismissedUntil: 0,
+  });
+  const page = await context.newPage();
+  await open(page, extensionId);
+  await expect(page.locator(".plover-length-custom")).toBeVisible();
+  await expect(page.getByText("Team standup")).toBeVisible();
+  await expect(page.getByText(/trial/i).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start timer" }),
+  ).toBeInViewport({ ratio: 1 });
+  await expectNoPageScroll(page, "timer-trial-calendar-banner");
 });

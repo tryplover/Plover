@@ -19,7 +19,7 @@ const TITLES = {
   pro: "Included in Plover Pro",
 } as const;
 
-test("a new signed-in user finds History from the popup and sees what will appear", async ({
+test("a new signed-in user finds Insights in the popup and History says what will appear", async ({
   context,
   extensionId,
   signIn,
@@ -27,16 +27,17 @@ test("a new signed-in user finds History from the popup and sees what will appea
   await signIn();
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  const history = popup.getByRole("button", { name: "History and Insights" });
-  await expect(history).toBeVisible();
-  await expect(history).toHaveAttribute("title", "History and Insights");
+  await popup.getByRole("tab", { name: "Insights" }).click();
+  await expect(
+    popup.getByText("Finish your first focus block to see it here."),
+  ).toBeVisible();
+  await expect(
+    popup.getByRole("button", { name: "See full history" }),
+  ).toBeVisible();
   await shot(popup, "pro-discoverable-popup-new-user");
 
-  const [page] = await Promise.all([
-    context.waitForEvent("page"),
-    history.click(),
-  ]);
-  await page.waitForLoadState();
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/task-history.html`);
   await expect(page.getByRole("tab", { name: "Insights" })).toBeVisible();
   await expect(
     page.getByText("Finish your first focus block to see it here."),

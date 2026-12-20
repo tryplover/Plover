@@ -1,14 +1,15 @@
 import type { KeyboardEvent } from "react";
 import { browser } from "wxt/browser";
-import { Icon } from "@/ui/components/Icon";
+import { Icon, type IconName } from "@/ui/components/Icon";
 import { tabKeyTarget } from "@/ui/tab-keys";
 
-export type PanelView = "now" | "tasks" | "blocking";
+export type PanelView = "now" | "tasks" | "blocking" | "insights";
 
-const VIEWS: readonly { value: PanelView; label: string }[] = [
-  { value: "now", label: "Now" },
+const VIEWS: readonly { value: PanelView; label: string; icon?: IconName }[] = [
+  { value: "now", label: "Timer", icon: "timer" },
   { value: "tasks", label: "Tasks" },
   { value: "blocking", label: "Blocking" },
+  { value: "insights", label: "Insights" },
 ];
 
 export const VIEW_PANEL_ID = "plover-view";
@@ -42,7 +43,7 @@ function ViewTabs({
 
   return (
     <div className="plover-tabs" role="tablist" aria-label="View">
-      {VIEWS.map(({ value, label }) => (
+      {VIEWS.map(({ value, label, icon }) => (
         <button
           key={value}
           type="button"
@@ -50,19 +51,21 @@ function ViewTabs({
           id={`plover-tab-${value}`}
           aria-selected={view === value}
           aria-controls={VIEW_PANEL_ID}
+          aria-label={icon ? label : undefined}
+          title={icon ? label : undefined}
           tabIndex={view === value ? 0 : -1}
-          className="plover-tab"
+          className={icon ? "plover-tab plover-tab-icon" : "plover-tab"}
           onClick={() => onView?.(value)}
           onKeyDown={(event) => onKeyDown(event, value)}
         >
-          {label}
+          {icon ? <Icon name={icon} size={22} strokeWidth={2.4} /> : label}
         </button>
       ))}
     </div>
   );
 }
 
-function openHistory(): void {
+export function openHistory(): void {
   void browser.tabs.create({
     url: browser.runtime.getURL("/task-history.html"),
   });
