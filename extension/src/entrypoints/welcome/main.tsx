@@ -3,20 +3,20 @@ import type { ReactNode, RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import { PRIVACY_POLICY_URL } from "@/shared/links";
 import type { Settings } from "@/shared/types";
-import { Buddy } from "@/ui/components/Buddy";
 import { Room } from "@/ui/components/Room";
+import { SandyBird, type SandyReaction } from "@/ui/components/SandyBird";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
 import { BlockStep } from "./BlockStep";
 import { PinStep } from "./PinStep";
-import { SignInStep } from "./steps";
+import { IntroStep, SignInStep } from "./steps";
 import { STEP_COUNT, useStepSlide } from "./useStepSlide";
 import "@/ui/base.css";
 import "./welcome.css";
 
-const CELEBRATE_MS = 1800;
+const CELEBRATIONS: SandyReaction[] = ["swoop", "sneeze"];
 const FLOOR_Y = 24 + 160;
 
 function Progress({ step }: { step: number }) {
@@ -44,26 +44,26 @@ function Progress({ step }: { step: number }) {
 }
 
 function useCelebration() {
-  const [party, setParty] = useState(0);
-  const [active, setActive] = useState(false);
+  const [play, setPlay] = useState<{ reaction: SandyReaction; cue: number }>({
+    reaction: "peek",
+    cue: 1,
+  });
   const celebrate = useCallback(() => {
-    setParty((count) => count + 1);
-    setActive(true);
+    setPlay(({ cue }) => ({
+      reaction: CELEBRATIONS[cue % CELEBRATIONS.length] ?? "swoop",
+      cue: cue + 1,
+    }));
   }, []);
-  useEffect(() => {
-    if (party === 0) return;
-    const id = setTimeout(() => setActive(false), CELEBRATE_MS);
-    return () => clearTimeout(id);
-  }, [party]);
-  return { party, active, celebrate };
+  return { ...play, celebrate };
 }
 
-function useBecameTrue(value: boolean, onTrue: () => void) {
-  const prev = useRef(value);
+function useBecameTrue(value: boolean, onTrue: () => void, enabled = true) {
+  const prev = useRef<boolean | null>(null);
   useEffect(() => {
-    if (value && !prev.current) onTrue();
+    if (!enabled) return;
+    if (value && prev.current === false) onTrue();
     prev.current = value;
-  }, [value, onTrue]);
+  }, [value, onTrue, enabled]);
 }
 
 function StepContent({
@@ -81,8 +81,9 @@ function StepContent({
   celebrate: () => void;
   buddyRef: RefObject<HTMLDivElement | null>;
 }) {
-  if (step === 0) return <SignInStep needsSignIn={needsSignIn} onNext={next} />;
-  if (step === 1) {
+  if (step === 0) return <IntroStep onNext={next} />;
+  if (step === 1) return <SignInStep needsSignIn={needsSignIn} onNext={next} />;
+  if (step === 2) {
     return (
       <BlockStep blocklist={blocklist} onNext={next} onCelebrate={celebrate} />
     );
@@ -138,11 +139,8 @@ function PrivacyNote() {
   );
 }
 
-function useWelcomeEvents(celebrate: () => void) {
+function useWelcomeEvents() {
   const { run } = useCommand();
-  useEffect(() => {
-    celebrate();
-  }, [celebrate]);
   useEffect(() => {
     void run({ type: "usage/opened", surface: "welcome" });
   }, [run]);
@@ -150,21 +148,17 @@ function useWelcomeEvents(celebrate: () => void) {
 
 function WelcomeBuddy({
   buddyRef,
-  party,
-  active,
+  reaction,
+  cue,
 }: {
   buddyRef: RefObject<HTMLDivElement | null>;
-  party: number;
-  active: boolean;
+  reaction: SandyReaction;
+  cue: number;
 }) {
   return (
     <div className="welcome-wall">
       <div ref={buddyRef} className="welcome-buddy">
-        <Buddy
-          key={party}
-          state={active ? "celebrating" : "working"}
-          placement="stand"
-        />
+        <SandyBird reaction={reaction} cue={cue} />
       </div>
     </div>
   );
@@ -173,14 +167,14 @@ function WelcomeBuddy({
 function Welcome() {
   const { settings, local, ready } = useExtensionState();
   const siteAccess = useSiteAccess();
-  const { party, active, celebrate } = useCelebration();
+  const { reaction, cue, celebrate } = useCelebration();
   const buddyRef = useRef<HTMLDivElement>(null);
   const { step, next, back, cardRef, stepRef, viewRef } = useStepSlide(
     `${ready}|${local.needsSignIn}|${settings.blocklist.length}|${siteAccess}`,
   );
-  useBecameTrue(ready && !local.needsSignIn, celebrate);
-  useBecameTrue(siteAccess, celebrate);
-  useWelcomeEvents(celebrate);
+  useBecameTrue(!local.needsSignIn, celebrate, ready);
+  useBecameTrue(siteAccess, celebrate, ready);
+  useWelcomeEvents();
 
   if (!ready) return null;
 
@@ -189,7 +183,7 @@ function Welcome() {
       <div className="welcome-stage">
         <Progress step={step} />
         <Room floorY={FLOOR_Y} className="welcome-room">
-          <WelcomeBuddy buddyRef={buddyRef} party={party} active={active} />
+          <WelcomeBuddy buddyRef={buddyRef} reaction={reaction} cue={cue} />
           <WelcomeCard
             step={step}
             cardRef={cardRef}
