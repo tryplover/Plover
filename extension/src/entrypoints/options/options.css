@@ -146,3 +146,34 @@
 .timer-presets .settings-row {
   flex-wrap: wrap;
 }
+.options .plan-features {
+  padding: 0 0 4px;
+}
+.options .plan-features .settings-subhead {
+  padding-top: 8px;
+  border-top: none;
+}
+.options .plan-features ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.options .plan-features li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.options .plan-features li > :last-child {
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+.options .plan-features a {
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+}

@@ -77,11 +77,7 @@ export function derivePanelFacts(local: LocalState, now: number): PanelFacts {
 }
 
 export function showHistoryTab(local: LocalState): boolean {
-  return (
-    !local.needsSignIn &&
-    (local.sessions.length > 0 ||
-      local.tasks.some((task) => task.doneAt !== null))
-  );
+  return !local.needsSignIn;
 }
 
 export function showsSandyBird({ facts, local }: PanelContext): boolean {

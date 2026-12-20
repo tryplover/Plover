@@ -36,6 +36,22 @@ export const PRO_FEATURE_NOTE = {
   presets: "Timer presets are part of Plover Pro.",
 } as const;
 
+export const PRO_FEATURES = [
+  { name: "Unlimited blocked sites", where: "Blocking", target: "blocking" },
+  { name: "Any work-block length", where: "Settings · Focus", target: "focus" },
+  {
+    name: "Stopwatch",
+    where: "Timer · Stopwatch switch",
+    target: null,
+  },
+  { name: "Timer presets", where: "Settings · Focus", target: "focus" },
+  {
+    name: "Full Insights history",
+    where: "History · Insights",
+    target: "history",
+  },
+] as const;
+
 export function canUseStopwatch(plan: Plan): boolean {
   return isPaid(plan);
 }
