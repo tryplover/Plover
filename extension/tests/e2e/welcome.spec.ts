@@ -10,9 +10,18 @@ test("welcome walks account, block distractions and pin", async ({
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/welcome.html`);
 
-  await expect(page.getByRole("group", { name: "Step 1 of 3" })).toBeAttached();
+  await expect(page.getByRole("group", { name: "Step 1 of 4" })).toBeAttached();
   await expect(
-    page.getByRole("heading", { name: "Hi, I'm Plover" }),
+    page.getByRole("heading", { name: "Hi, I'm Plover." }),
+  ).toBeVisible();
+  await expect(page.locator(".welcome-buddy img")).toHaveAttribute(
+    "src",
+    /\/sandy\//,
+  );
+  await page.getByRole("button", { name: "Get started" }).click();
+  await expect(page.getByRole("group", { name: "Step 2 of 4" })).toBeAttached();
+  await expect(
+    page.getByRole("heading", { name: "Create your account" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create account" }),
@@ -27,9 +36,15 @@ test("welcome walks account, block distractions and pin", async ({
 
   await seed({ needsSignIn: false });
   await expect(
+    page.getByRole("heading", { name: "You're signed in." }),
+  ).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("group", { name: "Step 2 of 4" })).toBeAttached();
+  await page.getByRole("button", { name: "Choose distractions" }).click();
+  await expect(
     page.getByRole("heading", { name: "What pulls you off track?" }),
   ).toBeVisible();
-  await expect(page.getByRole("group", { name: "Step 2 of 3" })).toBeAttached();
+  await expect(page.getByRole("group", { name: "Step 3 of 4" })).toBeAttached();
   await expect(
     page.getByRole("button", { name: "Skip for now" }),
   ).toBeVisible();
@@ -67,11 +82,58 @@ test("welcome walks account, block distractions and pin", async ({
   await expect(
     page.getByRole("heading", { name: "Pin me so I'm one click away" }),
   ).toBeVisible();
-  await expect(page.getByRole("group", { name: "Step 3 of 3" })).toBeAttached();
+  await expect(page.getByRole("group", { name: "Step 4 of 4" })).toBeAttached();
   await expect(page.locator(".welcome-step")).toHaveCount(1);
   await page.getByRole("button", { name: "Back" }).click();
   await expect(
     page.getByRole("heading", { name: "What pulls you off track?" }),
   ).toBeVisible();
   await expect(page.locator(".welcome-step")).toHaveCount(1);
+});
+
+test("signing in elsewhere does not skip the signed-in step", async ({
+  context,
+  extensionId,
+  seed,
+}) => {
+  await seed({ needsSignIn: true });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/welcome.html`);
+  await page.getByRole("button", { name: "Get started" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Create your account" }),
+  ).toBeVisible();
+
+  await seed({ needsSignIn: false });
+  await expect(
+    page.getByRole("heading", { name: "You're signed in." }),
+  ).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(
+    page.getByRole("heading", { name: "You're signed in." }),
+  ).toBeVisible();
+  await expect(page.getByRole("group", { name: "Step 2 of 4" })).toBeAttached();
+});
+
+test("an already signed-in user still sees the intro first", async ({
+  context,
+  extensionId,
+  seed,
+}) => {
+  await seed({ needsSignIn: false });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/welcome.html`);
+  await expect(page.getByRole("group", { name: "Step 1 of 4" })).toBeAttached();
+  await expect(
+    page.getByRole("heading", { name: "Hi, I'm Plover." }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Get started" }).click();
+  await expect(
+    page.getByRole("heading", { name: "You're signed in." }),
+  ).toBeVisible();
+  await expect(page.locator(".welcome-step")).toHaveCount(1);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Hi, I'm Plover." }),
+  ).toBeVisible();
 });
