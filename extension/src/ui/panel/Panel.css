@@ -664,7 +664,7 @@ body:has(> #root > .plover-surface-popup) {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-8);
-  padding: 0 var(--space-8) 0 var(--space-12);
+  padding: 0 var(--space-8) 0 var(--space-24);
 }
 .plover-surface-buddy .plover-nav {
   align-items: center;
@@ -675,7 +675,7 @@ body:has(> #root > .plover-surface-popup) {
   align-items: center;
   gap: var(--space-8);
   margin-left: auto;
-  padding-bottom: var(--space-4);
+  padding-bottom: 0;
 }
 .plover-surface-buddy .plover-nav-icons {
   padding-bottom: 0;
