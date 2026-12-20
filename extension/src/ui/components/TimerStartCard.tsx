@@ -56,7 +56,7 @@ function WorkingOn({ task, onClear }: { task: Task; onClear: () => void }) {
       </p>
       <button
         type="button"
-        className="plover-btn-icon"
+        className="plover-btn-icon is-small"
         aria-label={`Clear task: ${task.title}`}
         title="Clear task"
         onClick={onClear}

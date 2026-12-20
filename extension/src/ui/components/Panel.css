@@ -95,6 +95,7 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-buddy {
   padding: 10px 8px 8px;
+  overflow: clip;
 }
 .plover-panel p,
 .plover-panel h2 {
@@ -712,7 +713,6 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-breakdown-header > .plover-btn-icon {
   flex: none;
-  margin: -10px -10px -10px 0;
 }
 .plover-panel .plover-view > .plover-empty-fill {
   flex-grow: 1;
@@ -987,8 +987,7 @@ body:has(> #root > .plover-surface-popup) {
   min-height: 46px;
 }
 .plover-panel-bird ~ .plover-idle .plover-toggle-card {
-  margin-top: 4px;
-  padding: 12px 14px;
+  padding: 14px;
 }
 .plover-panel-bird ~ .plover-idle .plover-toggle-desc {
   line-height: 1.25;
