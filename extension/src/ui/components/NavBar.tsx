@@ -81,8 +81,8 @@ function NavIcons({
         <button
           type="button"
           className="plover-btn-icon is-outlined"
-          aria-label="History"
-          title="History"
+          aria-label="History and Insights"
+          title="History and Insights"
           onClick={openHistory}
         >
           <Icon name="history" />

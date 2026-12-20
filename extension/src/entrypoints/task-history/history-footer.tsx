@@ -151,6 +151,7 @@ function ExportButtons({
   sessions: Session[];
   now: number;
 }) {
+  if (sessions.length === 0) return null;
   const stamp = new Date(now).toLocaleDateString("en-CA");
   const exported = { exportedAt: new Date(now).toISOString(), tasks, sessions };
   return (
