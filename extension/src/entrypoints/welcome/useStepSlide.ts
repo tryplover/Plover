@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { reducedMotion } from "./motion";
 
-export const STEP_COUNT = 3;
+export const STEP_COUNT = 4;
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 const SLIDE_MS = 300;
 
