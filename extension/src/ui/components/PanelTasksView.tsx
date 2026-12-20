@@ -22,6 +22,7 @@ export function TasksView(props: TasksViewProps) {
   const { open } = sortSavedTasks(local.tasks, local.activeTaskId);
   const canAdd = ctx.facts.idle && !local.stopwatch;
   const formOpen = canAdd && adding;
+  if (!canAdd && adding) setAdding(false);
   function close() {
     setAdding(false);
     ctx.announcer.requestFocus("add-task");

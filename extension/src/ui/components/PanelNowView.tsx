@@ -177,6 +177,10 @@ function IdleBody({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
   );
 }
 
+function useCloseFormWhenBusy(ctx: PanelContext, ui: NowUiState) {
+  if (!ctx.facts.idle && ui.addingTask) ui.setAddingTask(false);
+}
+
 function PanelTimerOrTask({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
   const { local, now, workMinutes, announcer } = ctx;
   const { addingTask, setAddingTask } = ui;
@@ -291,6 +295,7 @@ export function NowView(props: NowViewProps) {
   const { ctx, ui } = props;
   const { local, now, facts } = ctx;
   const { watchMode, setWatchMode } = ui;
+  useCloseFormWhenBusy(ctx, ui);
   const showWatch =
     !!local.stopwatch || (watchMode && facts.idle && !local.needsSignIn);
   return (
