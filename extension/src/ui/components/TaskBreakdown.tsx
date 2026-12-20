@@ -151,7 +151,7 @@ function BreakdownHeader({ onClose }: { onClose: () => void }) {
       </label>
       <button
         type="button"
-        className="plover-btn-icon"
+        className="plover-btn-icon is-small"
         aria-label="Close the task form"
         title="Close"
         onClick={onClose}
