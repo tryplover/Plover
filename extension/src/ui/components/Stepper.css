@@ -1,0 +1,43 @@
+:is(.options, .plover-panel) .stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:is(.options, .plover-panel) .stepper-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+:is(.options, .plover-panel) .stepper-btn:disabled {
+  opacity: 0.35;
+}
+:is(.options, .plover-panel) .stepper input {
+  box-sizing: border-box;
+  width: 52px;
+  height: 40px;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+:is(.options, .plover-panel) .stepper input:focus {
+  border-color: var(--color-border-control);
+}
+:is(.options, .plover-panel) .stepper-unit {
+  width: 28px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
