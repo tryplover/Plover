@@ -507,6 +507,29 @@ body:has(> #root > .plover-surface-popup) {
   flex-wrap: wrap;
   gap: 12px;
 }
+.plover-surface-popup .plover-conflict {
+  gap: 8px;
+  padding: 12px;
+}
+.plover-surface-popup .plover-conflict .plover-row {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.plover-surface-popup
+  .plover-view:has(.plover-chip, .plover-conflict)
+  > .plover-panel-bird,
+.plover-surface-popup
+  .plover-view:has(.plover-timer-start .plover-conflict)
+  .plover-toggle-card,
+.plover-surface-popup
+  .plover-view:has(.plover-timer-start .plover-conflict)
+  > .plover-card:has(.plover-chip) {
+  display: none;
+}
+.plover-surface-popup .plover-view > .plover-card:has(.plover-chip) {
+  padding-block: 14px;
+}
+
 .plover-conflict .plover-btn-compact {
   height: auto;
   min-height: 44px;

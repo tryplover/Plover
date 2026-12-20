@@ -458,3 +458,71 @@ test("Insights with older history on Free fits the frame", async ({
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(page, "insights-free");
 });
+
+const calendarEvent = (minutesAhead: number) => ({
+  id: "ev1",
+  title: "Team standup with the whole design group",
+  start: now() + minutesAhead * 60_000,
+  end: now() + (minutesAhead + 30) * 60_000,
+  allDay: false,
+});
+
+const TRIAL = {
+  plan: "paid",
+  checkedAt: now(),
+  trialEndsAt: now() + 5 * 86_400_000,
+};
+
+for (const plan of ["free", "paid"] as const) {
+  test(`timer card with the calendar conflict offer open on ${plan} fits the frame`, async ({
+    context,
+    extensionId,
+    signIn,
+    seed,
+  }) => {
+    await signIn();
+    await seed({
+      plan: { plan, checkedAt: now() },
+      tasks: [task("t1", "Fix the login bug", 2)],
+      activeTaskId: "t1",
+      calendarConnected: true,
+      calendar: { events: [calendarEvent(10)], fetchedAt: now() },
+    });
+    const page = await context.newPage();
+    await open(page, extensionId);
+    await page.getByRole("button", { name: "Start timer" }).click();
+    await expect(
+      page.locator(".plover-timer-start .plover-conflict"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Start timer" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expectNoPageScroll(page, `conflict-offer-${plan}`);
+  });
+}
+
+test("Pro stepper with the trial line and the next calendar event fits the frame", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    plan: TRIAL,
+    tasks: [task("t1", "Fix the login bug", 2)],
+    activeTaskId: "t1",
+    calendarConnected: true,
+    calendar: { events: [calendarEvent(45)], fetchedAt: now() },
+    siteBannerDismissedUntil: 0,
+  });
+  const page = await context.newPage();
+  await open(page, extensionId);
+  await expect(page.locator(".plover-length-custom")).toBeVisible();
+  await expect(page.getByText("Team standup")).toBeVisible();
+  await expect(page.getByText(/trial/i).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start timer" }),
+  ).toBeInViewport({ ratio: 1 });
+  await expectNoPageScroll(page, "timer-trial-calendar-banner");
+});
