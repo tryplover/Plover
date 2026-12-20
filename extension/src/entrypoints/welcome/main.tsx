@@ -58,9 +58,10 @@ function useCelebration() {
 }
 
 function useBecameTrue(value: boolean, onTrue: () => void, enabled = true) {
-  const prev = useRef(value);
+  const prev = useRef<boolean | null>(null);
   useEffect(() => {
-    if (enabled && value && !prev.current) onTrue();
+    if (!enabled) return;
+    if (value && prev.current === false) onTrue();
     prev.current = value;
   }, [value, onTrue, enabled]);
 }
@@ -172,7 +173,7 @@ function Welcome() {
     `${ready}|${local.needsSignIn}|${settings.blocklist.length}|${siteAccess}`,
   );
   useBecameTrue(!local.needsSignIn, celebrate, ready);
-  useBecameTrue(siteAccess, celebrate);
+  useBecameTrue(siteAccess, celebrate, ready);
   useWelcomeEvents();
 
   if (!ready) return null;
