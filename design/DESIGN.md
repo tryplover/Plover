@@ -138,7 +138,7 @@ Page-only pieces live beside their page: Settings rows in `entrypoints/options/r
 
 ## 9. Sizes that are not tokens
 
-These are component dimensions, not part of the scale: `--size-control` (44 px minimum hit area), `--size-icon` (20 px), `--size-round-button` (62 px play/pause plate), `--size-button` (36 px text buttons: `Button` variants share it with `--radius-12` corners and a 2 px outline), the 62 × 36 toggle, the 26 px checkbox, the popup's 380 × 600 frame and the bird.
+These are component dimensions, not part of the scale: `--size-control` (44 px minimum hit area), `--size-icon` (20 px), `--size-round-button` (62 px play/pause plate), `--size-button` (36 px: text buttons, text inputs and chips all share it with `--radius-12` corners, a 2 px outline and 12 px side padding), the 62 × 36 toggle, the 26 px checkbox, the popup's 380 × 600 frame and the bird.
 
 ## 10. Checking a change
 

@@ -86,7 +86,9 @@ a:focus-visible {
 }
 
 /* Every text button (the Button component's variants) has one shape: the
-   Settings nav item's. Round and icon buttons stay circles. */
+   Settings nav item's. Text inputs and chips share it (36px, 2px outline,
+   12px corners, 12px side padding), so controls in a row line up. Round
+   and icon buttons stay circles. */
 .plover-btn-secondary,
 .plover-btn-compact,
 .plover-btn-brand,
@@ -208,9 +210,9 @@ input[type="number"],
 .plover-watch select {
   box-sizing: border-box;
   width: 100%;
-  min-height: 48px;
-  padding: var(--space-8) var(--space-16);
-  border: 3px solid var(--color-ink-soft);
+  min-height: var(--size-button);
+  padding: 0 var(--space-12);
+  border: 2px solid var(--color-ink-soft);
   border-radius: var(--radius-12);
   background: var(--color-bg-card);
   color: var(--color-ink-soft);
@@ -265,9 +267,9 @@ a {
   gap: var(--space-4);
   max-width: 100%;
   margin: 0;
-  min-height: 44px;
+  min-height: var(--size-button);
   padding: 0 var(--space-12) 0 30px;
-  border: 3px solid var(--color-ink-soft);
+  border: 2px solid var(--color-ink-soft);
   border-radius: var(--radius-12);
   background: var(--color-bg-card);
   color: var(--color-ink-soft);
@@ -500,7 +502,7 @@ button.plover-chip {
 .plover-blocklist-add {
   display: flex;
   gap: var(--space-8);
-  align-items: stretch;
+  align-items: center;
 }
 .plover-blocklist-add input {
   flex: 1;
@@ -508,9 +510,6 @@ button.plover-chip {
 }
 .plover-blocklist-add button {
   flex: none;
-}
-.plover-blocklist-add input {
-  min-height: 48px;
 }
 .plover-blocklist-hint {
   margin: 0;
