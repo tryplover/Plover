@@ -13,9 +13,9 @@ Last updated: 2026-12-20. The 2026-12-16 version is in git history.
 | --- | --- |
 | Price | $1.99 USD / month, $14.99 USD / year. No lifetime plan. (2026-12-15) |
 | Free | Pomodoro, focus mode, buddy, Calendar, History, export, up to 3 blocked sites, 15 or 25 min work blocks, last 7 days of Insights |
-| Pro | Unlimited blocked sites, any work-block length (5–90 min), stopwatch, full Insights history |
+| Pro | Unlimited blocked sites, any work-block length (5–90 min), stopwatch, timer presets, full Insights history |
 | Trial | 7 days of Pro from sign-up (`auth user.created_at`), no card. Built in the extension (#751), no database change. |
-| Stopwatch | Shipped as a Pro preview (#739, #740). The selector reads Timer / Stopwatch. (2026-12-16) |
+| Stopwatch | Pro (#739, #740). The selector reads Timer / Stopwatch. In every build since the Pro unlock (2026-12-20). |
 | Presets (#741) | Pro, like custom work-block lengths. (2026-12-16) |
 | Plan source of truth | `public.profiles.plan` (`'free' \| 'paid'`), written only by the Stripe webhook in plover-website. The worker caches it in `local.plan` and enforces limits; the UI only explains them. |
 
@@ -26,13 +26,15 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
 - **Store:** v0.3.1 (2026-12-13). Main has 117 merges since, none released.
   Store users still have the Chrome freeze that #750 fixed.
 - **Merged since v0.3.1:** Free and Pro plans with a 7-day trial (#726, #727,
-  #731, #751) and trial messages (#790); Stopwatch preview, presets and test
+  #731, #751) and trial messages (#790); Stopwatch, presets and test
   builds (#739–#743); Just 5 min (#766), Skip labels (#765), stepper
   spinbuttons (#767); Settings on one page; Forgot password (#760); the
   in-page panel scales as one block (#791), loads at its last size (#795) and
   shows Sandy, who plays a random reaction each time it opens (#792, #796);
   History cycles end at the long break (#794); the 2026-12-19 code audit and
-  cleanup (#768–#789) with lint style rules as errors.
+  cleanup (#768–#789) with lint style rules as errors; the Pro unlock: the
+  `WXT_PRO_PREVIEW` flag is gone, every build has the Stopwatch, timer presets
+  and the History Insights tab, and the plan gates them (DESIGN §4.16, §4.17).
 - **Open PRs:** #793 (draft, Liyu) moves every workflow to a self-hosted Linux
   runner. Website: #193 (`/reset-password`), #191 (Stripe checkout and
   pricing), #171 (pricing copy without AI claims), and older ones.
@@ -69,8 +71,7 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
 ## 4. Beta test checklist
 
 Build: copy `extension/.env.example` to `extension/.env` and fill in the
-Supabase URL and anon key and the Google client ID. Leave `WXT_PRO_PREVIEW`
-unset, or the real plan behaviour and Sandy are hidden. Then `pnpm install &&
+Supabase URL and anon key and the Google client ID. Then `pnpm install &&
 pnpm build` and load `extension/.output/chrome-mv3` unpacked. Google sign-in
 and Calendar need this unpacked ID's `https://<id>.chromiumapp.org/` in
 Supabase Redirect URLs and the Google client (`docs/RUNNING.md`); email and
@@ -86,7 +87,9 @@ password sign-in works without it.
       window shrinks the panel as one block; corners are clean in light and
       dark.
 - [ ] Timer: Just 5 min, Skip to break / Skip break, the Keep going? offer,
-      the Stopwatch (Pro only).
+      the Stopwatch (Pro only; Free sees an upgrade note in Stopwatch mode).
+- [ ] Settings → Focus → Timer presets: save and use one on Pro; Free sees an
+      upgrade note.
 - [ ] Focus mode blocks a listed site and the blocked page returns you.
 - [ ] Forgot password sends an email (only to team addresses until SMTP).
 - [ ] Chrome stays responsive when the bird first draws (the v0.3.1 freeze).
@@ -141,5 +144,4 @@ password sign-in works without it.
   across midnight count.
 - Leftovers from #746 (closed unmerged 2026-12-17; check each still applies):
   group Insights top tasks by title, not task ID; make day and week navigation
-  distinct; give total focus time more weight; replace the `WXT_PRO_PREVIEW`
-  flag (`shared/preview.ts`) with the real plan and delete it and its CI step.
+  distinct; give total focus time more weight.
