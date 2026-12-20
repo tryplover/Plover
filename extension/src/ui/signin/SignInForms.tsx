@@ -1,3 +1,4 @@
+import { Button } from "@/ui/buttons/Button";
 import type { FormEvent } from "react";
 
 type Mode = "signIn" | "signUp";
@@ -39,13 +40,13 @@ export function ResetForm({
     <>
       <form onSubmit={onSubmit}>
         <EmailInput value={email} onChange={onEmail} />
-        <button type="submit" className="plover-btn-brand" disabled={busy}>
+        <Button type="submit" variant="brand" disabled={busy}>
           Send reset link
-        </button>
+        </Button>
       </form>
-      <button type="button" className="plover-btn-text" onClick={onBack}>
+      <Button variant="text" onClick={onBack}>
         Back to sign in
-      </button>
+      </Button>
     </>
   );
 }
@@ -98,17 +99,13 @@ export function PasswordForm({
       <EmailInput value={email} onChange={onEmail} />
       <PasswordInput mode={mode} value={password} onChange={onPassword} />
       {mode === "signIn" && (
-        <button
-          type="button"
-          className="plover-btn-text signin-forgot"
-          onClick={onForgot}
-        >
+        <Button variant="text" className="signin-forgot" onClick={onForgot}>
           Forgot password?
-        </button>
+        </Button>
       )}
-      <button type="submit" className="plover-btn-brand" disabled={busy}>
+      <Button type="submit" variant="brand" disabled={busy}>
         {action}
-      </button>
+      </Button>
     </form>
   );
 }

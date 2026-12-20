@@ -1,3 +1,4 @@
+import { Card } from "@/ui/cards/Card";
 import { conflictDuring } from "@/features/calendar/events";
 import type { LocalState } from "@/shared/types";
 import { ConflictOffer } from "@/ui/calendar/CalendarNext";
@@ -44,7 +45,7 @@ export function BlockNowCard({ ctx }: { ctx: PanelContext }) {
   if (surface !== "buddy" || local.focus.on || settings.blocklist.length === 0)
     return null;
   return (
-    <div className="plover-card plover-toggle-card is-compact">
+    <Card className="plover-toggle-card is-compact">
       <ToggleRow
         label="Block sites now"
         checked={local.blockingOn}
@@ -52,7 +53,7 @@ export function BlockNowCard({ ctx }: { ctx: PanelContext }) {
           void run({ type: "blocking/set", on: !local.blockingOn })
         }
       />
-    </div>
+    </Card>
   );
 }
 
@@ -79,7 +80,7 @@ export function FocusConflictCard({ ctx }: { ctx: PanelContext }) {
   const { conflict, start } = useFocusToggle(ctx);
   if (!conflict) return null;
   return (
-    <div className="plover-card plover-toggle-card">
+    <Card className="plover-toggle-card">
       <ConflictOffer
         event={conflict}
         now={ctx.now}
@@ -87,6 +88,6 @@ export function FocusConflictCard({ ctx }: { ctx: PanelContext }) {
         onShorten={(endBy) => start(endBy)}
         onAnyway={() => start()}
       />
-    </div>
+    </Card>
   );
 }

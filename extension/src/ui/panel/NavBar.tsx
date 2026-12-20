@@ -1,7 +1,7 @@
-import type { KeyboardEvent } from "react";
 import { browser } from "wxt/browser";
 import { Icon } from "@/ui/visuals/Icon";
-import { tabKeyTarget } from "@/ui/tabs/tab-keys";
+import { FolderTabs } from "@/ui/tabs/FolderTabs";
+import { IconButton } from "@/ui/buttons/IconButton";
 
 export type PanelView = "now" | "tasks" | "blocking";
 
@@ -13,15 +13,6 @@ const VIEWS: readonly { value: PanelView; label: string }[] = [
 
 export const VIEW_PANEL_ID = "plover-view";
 
-function viewForKey(key: string, current: PanelView): PanelView | undefined {
-  const next = tabKeyTarget(
-    key,
-    VIEWS.findIndex((tab) => tab.value === current),
-    VIEWS.length,
-  );
-  return next === null ? undefined : VIEWS[next]?.value;
-}
-
 function ViewTabs({
   view,
   onView,
@@ -29,36 +20,15 @@ function ViewTabs({
   view: PanelView;
   onView?: (view: PanelView) => void;
 }) {
-  function onKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    value: PanelView,
-  ) {
-    const target = viewForKey(event.key, value);
-    if (!target) return;
-    event.preventDefault();
-    onView?.(target);
-    document.getElementById(`plover-tab-${target}`)?.focus();
-  }
-
   return (
-    <div className="plover-tabs" role="tablist" aria-label="View">
-      {VIEWS.map(({ value, label }) => (
-        <button
-          key={value}
-          type="button"
-          role="tab"
-          id={`plover-tab-${value}`}
-          aria-selected={view === value}
-          aria-controls={VIEW_PANEL_ID}
-          tabIndex={view === value ? 0 : -1}
-          className="plover-tab"
-          onClick={() => onView?.(value)}
-          onKeyDown={(event) => onKeyDown(event, value)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <FolderTabs
+      items={VIEWS}
+      value={view}
+      onChange={(next) => onView?.(next)}
+      label="View"
+      idFor={(value) => `plover-tab-${value}`}
+      panelId={VIEW_PANEL_ID}
+    />
   );
 }
 
@@ -78,26 +48,24 @@ function NavIcons({
   return (
     <div className="plover-nav-icons">
       {showHistory && (
-        <button
-          type="button"
-          className="plover-btn-icon is-outlined"
-          aria-label="History"
+        <IconButton
+          className="is-outlined"
+          label="History"
           title="History"
           onClick={openHistory}
         >
           <Icon name="history" />
-        </button>
+        </IconButton>
       )}
       {showSettings && (
-        <button
-          type="button"
-          className="plover-btn-icon is-outlined"
-          aria-label="Settings"
+        <IconButton
+          className="is-outlined"
+          label="Settings"
           title="Settings"
           onClick={() => void browser.runtime.openOptionsPage()}
         >
           <Icon name="settings" size={15} strokeWidth={2.4} />
-        </button>
+        </IconButton>
       )}
     </div>
   );

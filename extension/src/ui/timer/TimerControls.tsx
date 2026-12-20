@@ -1,3 +1,7 @@
+import { Card } from "@/ui/cards/Card";
+import { Button } from "@/ui/buttons/Button";
+import { IconButton } from "@/ui/buttons/IconButton";
+import { RoundButton } from "@/ui/buttons/RoundButton";
 import { useEffect, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { Command } from "@/shared/messages";
@@ -39,11 +43,9 @@ function PlayButton({
 }) {
   const label = awaitingStart ? "Start" : paused ? "Resume" : "Pause";
   return (
-    <button
+    <RoundButton
       ref={pauseRef}
       data-focus-target="timer"
-      type="button"
-      className="plover-btn-round"
       aria-label={label}
       title={label}
       onClick={() =>
@@ -56,22 +58,21 @@ function PlayButton({
         size={24}
         strokeWidth={paused ? 2 : 3.4}
       />
-    </button>
+    </RoundButton>
   );
 }
 
 function SkipButton({ isBreak, run }: { isBreak: boolean; run: RunCommand }) {
   const label = isBreak ? "Skip break" : "Skip to break";
   return (
-    <button
-      type="button"
-      className="plover-btn-icon is-outlined"
-      aria-label={label}
+    <IconButton
+      className="is-outlined"
+      label={label}
       title={label}
       onClick={() => void run({ type: "timer/skip" })}
     >
       <Icon name="skip" size={17} strokeWidth={2.6} />
-    </button>
+    </IconButton>
   );
 }
 
@@ -84,27 +85,25 @@ function EndButton({
 }) {
   if (onDone) {
     return (
-      <button
-        type="button"
-        className="plover-btn-icon is-outlined"
-        aria-label="Mark task done"
+      <IconButton
+        className="is-outlined"
+        label="Mark task done"
         title="Mark task done"
         onClick={onDone}
       >
         <Icon name="check" size={18} strokeWidth={2.8} />
-      </button>
+      </IconButton>
     );
   }
   return (
-    <button
-      type="button"
-      className="plover-btn-icon is-outlined"
-      aria-label="Stop"
+    <IconButton
+      className="is-outlined"
+      label="Stop"
       title="Stop"
       onClick={() => void run({ type: "timer/stop" })}
     >
       <Icon name="stop" size={17} strokeWidth={2.6} />
-    </button>
+    </IconButton>
   );
 }
 
@@ -140,13 +139,12 @@ function TimerSide(props: SideProps) {
         <EndButton onDone={onDone} run={run} />
       </div>
       {canPark && (
-        <button
-          type="button"
-          className="plover-btn-secondary"
+        <Button
+          variant="secondary"
           onClick={() => void run({ type: "task/park" })}
         >
           Save for later
-        </button>
+        </Button>
       )}
       {error && <p role="alert">{error}</p>}
     </div>
@@ -171,7 +169,7 @@ export function TimerControls(props: TimerControlsProps) {
   return (
     <div className="plover-run">
       {buddy && <div className="plover-peek">{buddy}</div>}
-      <div className="plover-timer plover-card">
+      <Card className="plover-timer">
         <TimerRing
           timer={timer}
           timing={timing}
@@ -186,7 +184,7 @@ export function TimerControls(props: TimerControlsProps) {
           autoFocusPause={props.autoFocusPause ?? false}
           focusStart={props.focusStart ?? true}
         />
-      </div>
+      </Card>
     </div>
   );
 }

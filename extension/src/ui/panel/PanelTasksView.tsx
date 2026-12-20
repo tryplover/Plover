@@ -1,3 +1,5 @@
+import { Card } from "@/ui/cards/Card";
+import { Button } from "@/ui/buttons/Button";
 import { sortSavedTasks } from "@/features/tasks/parking";
 import type { Task } from "@/shared/types";
 import { Buddy } from "@/ui/visuals/Buddy";
@@ -21,7 +23,7 @@ function NoSavedTasks({
   onAddTask: () => void;
 }) {
   return (
-    <div className="plover-card">
+    <Card>
       <EmptyState
         buddy={
           <div className="plover-buddy-small">
@@ -31,17 +33,13 @@ function NoSavedTasks({
         message="No saved tasks yet."
         action={
           idle ? (
-            <button
-              type="button"
-              className="plover-btn-secondary"
-              onClick={onAddTask}
-            >
+            <Button variant="secondary" onClick={onAddTask}>
               Add a task
-            </button>
+            </Button>
           ) : undefined
         }
       />
-    </div>
+    </Card>
   );
 }
 

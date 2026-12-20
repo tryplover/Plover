@@ -1,6 +1,5 @@
-import type { KeyboardEvent } from "react";
 import type { LocalState } from "@/shared/types";
-import { tabKeyTarget } from "@/ui/tabs/tab-keys";
+import { FolderTabs } from "@/ui/tabs/FolderTabs";
 import { Insights } from "./Insights";
 import { StatsTab } from "./stats-tab";
 import { TasksTab } from "./tasks-tab";
@@ -18,19 +17,7 @@ const TAB_LABEL: Record<Tab, string> = {
   insights: "Insights",
 };
 
-function onTabKeyDown(
-  event: KeyboardEvent<HTMLButtonElement>,
-  value: Tab,
-  onTab: (tab: Tab) => void,
-) {
-  const next = tabKeyTarget(event.key, TABS.indexOf(value), TABS.length);
-  if (next === null) return;
-  const target = TABS[next];
-  if (!target) return;
-  event.preventDefault();
-  onTab(target);
-  document.getElementById(`tab-${target}`)?.focus();
-}
+const TAB_ITEMS = TABS.map((value) => ({ value, label: TAB_LABEL[value] }));
 
 export function HistoryTabs({
   tab,
@@ -40,28 +27,15 @@ export function HistoryTabs({
   onTab: (tab: Tab) => void;
 }) {
   return (
-    <div
-      className="plover-tabs history-tabs"
-      role="tablist"
-      aria-label="History view"
-    >
-      {TABS.map((value) => (
-        <button
-          key={value}
-          type="button"
-          role="tab"
-          id={`tab-${value}`}
-          aria-selected={tab === value}
-          aria-controls="history-panel"
-          tabIndex={tab === value ? 0 : -1}
-          className="plover-tab"
-          onClick={() => onTab(value)}
-          onKeyDown={(event) => onTabKeyDown(event, value, onTab)}
-        >
-          {TAB_LABEL[value]}
-        </button>
-      ))}
-    </div>
+    <FolderTabs
+      items={TAB_ITEMS}
+      value={tab}
+      onChange={onTab}
+      label="History view"
+      idFor={(value) => `tab-${value}`}
+      panelId="history-panel"
+      className="history-tabs"
+    />
   );
 }
 

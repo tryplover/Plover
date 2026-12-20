@@ -1,3 +1,4 @@
+import { Button } from "@/ui/buttons/Button";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { droppedPath, siteFromInput } from "@/features/blocking/domains";
@@ -133,18 +134,17 @@ function BlockItem({
           <span className="plover-sr"> (not blocked on the free plan)</span>
         )}
       </span>
-      <button
+      <Button
         ref={(button) => {
           if (button) removeRefs.current.set(domain, button);
           else removeRefs.current.delete(domain);
         }}
-        type="button"
-        className="plover-btn-secondary"
+        variant="secondary"
         aria-label={`Remove ${domain}`}
         onClick={onRemove}
       >
         Remove
-      </button>
+      </Button>
     </li>
   );
 }
@@ -238,9 +238,9 @@ function AddRow({
         onChange={(event) => onDraft(event.target.value)}
         onKeyDown={(event) => event.key === "Enter" && onAdd()}
       />
-      <button type="button" className="plover-btn-compact" onClick={onAdd}>
+      <Button variant="compact" onClick={onAdd}>
         Add
-      </button>
+      </Button>
     </div>
   );
 }
@@ -272,14 +272,10 @@ function AddControls({
       />
       {state.error && <p role="alert">{state.error}</p>}
       {currentSite && (
-        <button
-          type="button"
-          className="plover-btn-add"
-          onClick={() => state.addDomain(currentSite)}
-        >
+        <Button variant="add" onClick={() => state.addDomain(currentSite)}>
           <Icon name="plus" />
           Block {currentSite}
-        </button>
+        </Button>
       )}
       {suggestions.length > 0 && (
         <QuickAdd suggestions={suggestions} onAdd={state.addDomain} />

@@ -1,3 +1,4 @@
+import { Button } from "@/ui/buttons/Button";
 import { useEffect, useRef, useState } from "react";
 import type { Task } from "@/shared/types";
 import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
@@ -74,13 +75,13 @@ export function CheckIn({
         Which step did you finish?
       </h2>
       <CheckInSteps open={open} answer={answer} />
-      <button
-        type="button"
-        className="plover-btn-secondary plover-checkin-none"
+      <Button
+        variant="secondary"
+        className="plover-checkin-none"
         onClick={() => void answer(null, "Check-in skipped.")}
       >
         None yet
-      </button>
+      </Button>
       {error && <p role="alert">{error}</p>}
     </div>
   );

@@ -1,3 +1,4 @@
+import { Card } from "@/ui/cards/Card";
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { currentTabDomain, suggestedSites } from "@/features/blocking/domains";
@@ -86,8 +87,7 @@ export function BlockingView({
 }) {
   const tabUrl = useActiveTabUrl();
   return (
-    <div className="plover-card plover-card-fill">
-      <h2 className="plover-card-title">Blocked sites</h2>
+    <Card className="plover-card-fill" title="Blocked sites">
       <BlockingToggle blockingOn={blockingOn} focusOn={focusOn} />
       <hr className="plover-divider" />
       <BlockList
@@ -100,6 +100,6 @@ export function BlockingView({
         currentSite={currentTabDomain(tabUrl, blocklist)}
         emptyState={<EmptyBlockList />}
       />
-    </div>
+    </Card>
   );
 }

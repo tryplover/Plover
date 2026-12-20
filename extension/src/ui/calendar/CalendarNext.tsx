@@ -1,3 +1,5 @@
+import { Card } from "@/ui/cards/Card";
+import { Button } from "@/ui/buttons/Button";
 import { useEffect, useRef, useState } from "react";
 import {
   calendarHintVisible,
@@ -21,7 +23,7 @@ export function CalendarNext({
   if (!next) return null;
   const mins = Math.ceil((next.start - now) / 60_000);
   return (
-    <div className="plover-card">
+    <Card>
       <p className="plover-chip">
         <span className="plover-chip-title" title={next.title}>
           {next.title}
@@ -30,7 +32,7 @@ export function CalendarNext({
           {mins <= 0 ? "now" : `in ${mins} min`}
         </span>
       </p>
-    </div>
+    </Card>
   );
 }
 
@@ -51,22 +53,20 @@ function HintCard() {
     <div className="plover-hint" role="region" aria-label="Google Calendar">
       <p>
         See meetings next to your blocks ·{" "}
-        <button
-          type="button"
-          className="plover-btn-text"
+        <Button
+          variant="text"
           onClick={() => void run({ type: "calendar/connect" })}
         >
           Connect Google Calendar
-        </button>
+        </Button>
       </p>
-      <button
-        type="button"
-        className="plover-btn-text"
+      <Button
+        variant="text"
         aria-label="Dismiss"
         onClick={() => void run({ type: "calendar/dismissHint" })}
       >
         ×
-      </button>
+      </Button>
       {error && <p role="alert">{error}</p>}
     </div>
   );
@@ -96,17 +96,13 @@ function ConflictActions({
   return (
     <div className="plover-row">
       {minutes !== null && (
-        <button
-          type="button"
-          className="plover-btn-compact"
-          onClick={onShorten}
-        >
+        <Button variant="compact" onClick={onShorten}>
           Shorten to {minutes} min
-        </button>
+        </Button>
       )}
-      <button type="button" className="plover-btn-secondary" onClick={onAnyway}>
+      <Button variant="secondary" onClick={onAnyway}>
         Start anyway
-      </button>
+      </Button>
     </div>
   );
 }

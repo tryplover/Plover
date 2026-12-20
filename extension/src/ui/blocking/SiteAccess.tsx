@@ -1,3 +1,4 @@
+import { Button } from "@/ui/buttons/Button";
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { bannerState, originForUrl } from "@/features/site-access/origins";
@@ -59,12 +60,8 @@ export function SiteAccess({
     return <AllSitesBanner onSite={canOfferSite ? requestSite : undefined} />;
   if (!canOfferSite || allSites) return null;
   return (
-    <button
-      type="button"
-      className="plover-btn-secondary plover-link"
-      onClick={requestSite}
-    >
+    <Button variant="secondary" className="plover-link" onClick={requestSite}>
       Show Plover on this site
-    </button>
+    </Button>
   );
 }

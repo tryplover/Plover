@@ -1,3 +1,4 @@
+import { Button } from "@/ui/buttons/Button";
 import { useEffect, useRef } from "react";
 import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
 import { useCommand } from "@/ui/hooks/useCommand";
@@ -15,21 +16,19 @@ export function ExtendOffer({ onShown }: { onShown: () => void }) {
       <h2 className="plover-heading">{EXTEND_OFFER_TEXT}</h2>
       <p>Keep going turns this into a full block. Stop here saves your time.</p>
       <div className="plover-row">
-        <button
+        <Button
           ref={keepRef}
-          type="button"
-          className="plover-btn-brand"
+          variant="brand"
           onClick={() => void run({ type: "timer/keepGoing" })}
         >
           Keep going
-        </button>
-        <button
-          type="button"
-          className="plover-btn-secondary"
+        </Button>
+        <Button
+          variant="secondary"
           onClick={() => void run({ type: "timer/stopHere" })}
         >
           Stop here
-        </button>
+        </Button>
       </div>
       {error && <p role="alert">{error}</p>}
     </div>

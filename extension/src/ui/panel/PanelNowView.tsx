@@ -1,3 +1,5 @@
+import { Card } from "@/ui/cards/Card";
+import { Button } from "@/ui/buttons/Button";
 import { useState } from "react";
 import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
 import type { Task } from "@/shared/types";
@@ -86,7 +88,7 @@ function TaskCard({ ctx }: { ctx: PanelContext }) {
   const { titledTask, asking, offer, checkInTask, activeTask } = facts;
   if (!titledTask && !asking) return null;
   return (
-    <div className="plover-card plover-card-fill">
+    <Card className="plover-card-fill">
       {titledTask &&
         (asking ? (
           <p className="plover-eyebrow">{titledTask.title}</p>
@@ -103,20 +105,20 @@ function TaskCard({ ctx }: { ctx: PanelContext }) {
       ) : (
         activeTask && <ActiveSteps task={activeTask} />
       )}
-    </div>
+    </Card>
   );
 }
 
 function IdleCheckIn({ ctx }: { ctx: PanelContext }) {
   const { checkInTask } = ctx.facts;
   return (
-    <div className="plover-card">
+    <Card>
       {checkInTask && <p className="plover-eyebrow">{checkInTask.title}</p>}
       <CheckIn
         task={checkInTask}
         onAnswered={(message) => ctx.announcer.announce(message, "task-input")}
       />
-    </div>
+    </Card>
   );
 }
 
@@ -124,13 +126,9 @@ function ReauthBanner({ ui }: { ui: NowUiState }) {
   const { reauth: open, setReauth: setOpen } = ui;
   return (
     <div className="plover-banner">
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        onClick={() => setOpen(!open)}
-      >
+      <Button variant="secondary" onClick={() => setOpen(!open)}>
         Sign in again
-      </button>
+      </Button>
       {open && <SignIn intro={false} />}
     </div>
   );

@@ -1,3 +1,6 @@
+import { Card } from "@/ui/cards/Card";
+import { Button } from "@/ui/buttons/Button";
+import { IconButton } from "@/ui/buttons/IconButton";
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { conflictDuring } from "@/features/calendar/events";
@@ -89,35 +92,32 @@ function MenuTrigger({
   onClick: () => void;
 }) {
   return (
-    <button
+    <IconButton
       ref={(el) => {
         if (el) triggerRefs.current.set(task.id, el);
         else triggerRefs.current.delete(task.id);
       }}
-      type="button"
-      className="plover-btn-icon"
-      aria-label={`More actions for ${task.title}`}
+      label={`More actions for ${task.title}`}
       aria-expanded={menuOpen}
       aria-controls={`plover-saved-menu-${task.id}`}
       onClick={onClick}
     >
       <Icon name="more" />
-    </button>
+    </IconButton>
   );
 }
 
 function StartButton({ task, onClick }: { task: Task; onClick: () => void }) {
   const action = task.parked ? "Resume" : "Start";
   return (
-    <button
-      type="button"
-      className="plover-btn-compact"
+    <Button
+      variant="compact"
       aria-label={`${action} ${task.title}`}
       data-focus-target={`resume-${task.id}`}
       onClick={onClick}
     >
       {action}
-    </button>
+    </Button>
   );
 }
 
@@ -357,10 +357,10 @@ export function SavedTasks(props: SavedTasksProps) {
   const { conflict, error, tryResume, resume } = useResume(props);
   const { open } = sortSavedTasks(props.tasks, props.activeTaskId);
   return (
-    <div className="plover-saved plover-card plover-card-fill">
-      <h2 className="plover-card-title">
-        Your tasks{open.length > 0 && ` · ${open.length}`}
-      </h2>
+    <Card
+      className="plover-saved plover-card-fill"
+      title={<>Your tasks{open.length > 0 && ` · ${open.length}`}</>}
+    >
       {error && (
         <p className="plover-saved-meta" role="alert">
           {error}
@@ -373,6 +373,6 @@ export function SavedTasks(props: SavedTasksProps) {
         tryResume={tryResume}
         resume={resume}
       />
-    </div>
+    </Card>
   );
 }

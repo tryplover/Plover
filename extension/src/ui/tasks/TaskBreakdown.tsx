@@ -1,3 +1,5 @@
+import { Card } from "@/ui/cards/Card";
+import { Button } from "@/ui/buttons/Button";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 import type { CalendarEvent } from "@/shared/types";
@@ -26,27 +28,25 @@ function TitleButtons({
   return (
     <>
       <div className="plover-row plover-row-even">
-        <button type="submit" className="plover-btn-secondary" disabled={busy}>
+        <Button type="submit" variant="secondary" disabled={busy}>
           Add steps
-        </button>
-        <button
-          type="button"
-          className="plover-btn-compact"
+        </Button>
+        <Button
+          variant="compact"
           disabled={busy}
           onClick={() => onJustStart(false)}
         >
           Start timer
-        </button>
+        </Button>
       </div>
       <div className="plover-row plover-row-end">
-        <button
-          type="button"
-          className="plover-btn-secondary"
+        <Button
+          variant="secondary"
           disabled={busy}
           onClick={() => onJustStart(true)}
         >
           Just 5 min
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -157,7 +157,7 @@ function useBreakdown(props: TaskBreakdownProps) {
 export function TaskBreakdown(props: TaskBreakdownProps) {
   const { field, draft, task, canSubmit, ...actions } = useBreakdown(props);
   return (
-    <div className="plover-breakdown plover-card">
+    <Card className="plover-breakdown">
       <label htmlFor="plover-task-title" className="plover-heading">
         What are you working on?
       </label>
@@ -189,6 +189,6 @@ export function TaskBreakdown(props: TaskBreakdownProps) {
       )}
       {field.notice && <p role="status">{field.notice}</p>}
       {task.error && <p role="alert">{task.error}</p>}
-    </div>
+    </Card>
   );
 }

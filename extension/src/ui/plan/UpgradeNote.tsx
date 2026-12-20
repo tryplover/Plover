@@ -1,3 +1,4 @@
+import { Button } from "@/ui/buttons/Button";
 import type { ReactNode } from "react";
 import { browser } from "wxt/browser";
 import { maxBlockedSites, type Plan } from "@/features/plan/limits";
@@ -24,14 +25,13 @@ export function UpgradeNote({ message }: { message: string }) {
   return (
     <div className="plover-upgrade">
       <p className="plover-upgrade-text">{message}</p>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      <Button
+        variant="secondary"
         aria-label="Upgrade to Plover Pro (opens tryplover.com)"
         onClick={openPricing}
       >
         Upgrade
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { Button } from "@/ui/buttons/Button";
+import { IconButton } from "@/ui/buttons/IconButton";
 import type { FormEvent, KeyboardEvent } from "react";
 import { Icon, type IconName } from "@/ui/visuals/Icon";
 import type { DraftSteps, DraftStep } from "@/ui/tasks/useDraftSteps";
@@ -34,15 +36,9 @@ function RowButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className="plover-btn-icon"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-    >
+    <IconButton label={label} disabled={disabled} onClick={onClick}>
       <Icon name={icon} />
-    </button>
+    </IconButton>
   );
 }
 
@@ -133,30 +129,17 @@ function StepsFooter({
 }) {
   return (
     <>
-      <button
-        type="button"
-        className="plover-btn-add"
-        onClick={() => onAddStep()}
-      >
+      <Button variant="add" onClick={() => onAddStep()}>
         <Icon name="plus" />
         Add step
-      </button>
+      </Button>
       <div className="plover-row">
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          disabled={!canSubmit}
-          onClick={onAddToList}
-        >
+        <Button variant="secondary" disabled={!canSubmit} onClick={onAddToList}>
           Add to list
-        </button>
-        <button
-          type="submit"
-          className="plover-btn-brand"
-          disabled={!canSubmit}
-        >
+        </Button>
+        <Button type="submit" variant="brand" disabled={!canSubmit}>
           Start timer
-        </button>
+        </Button>
       </div>
     </>
   );

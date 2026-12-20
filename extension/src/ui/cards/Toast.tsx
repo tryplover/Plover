@@ -1,3 +1,4 @@
+import { Button } from "@/ui/buttons/Button";
 import { useEffect, useRef, useState } from "react";
 
 const TOAST_MS = 5000;
@@ -33,14 +34,9 @@ function ToastAction({
   onAction?: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className="plover-btn-compact"
-      autoFocus
-      onClick={onAction}
-    >
+    <Button variant="compact" autoFocus onClick={onAction}>
       {label}
-    </button>
+    </Button>
   );
 }
 

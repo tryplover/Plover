@@ -1,13 +1,9 @@
-import {
-  useState,
-  type ElementType,
-  type FormEvent,
-  type KeyboardEvent,
-} from "react";
+import { Button } from "@/ui/buttons/Button";
+import { useState, type ElementType, type FormEvent } from "react";
 import { browser } from "wxt/browser";
 import { CONNECT_URL } from "@/shared/links";
 import { sendCommand, type Command } from "@/shared/messages";
-import { tabKeyTarget } from "@/ui/tabs/tab-keys";
+import { TabList } from "@/ui/tabs/TabList";
 import { PasswordForm, ResetForm } from "./SignInForms";
 import { needsEmailConfirmation } from "./sign-in-result";
 import "./SignIn.css";
@@ -98,6 +94,11 @@ function useSignInFlow(defaultMode: Mode) {
   };
 }
 
+const MODE_ITEMS = MODES.map((mode) => ({
+  value: mode,
+  label: COPY[mode].action,
+}));
+
 function ModeTabs({
   mode,
   onPick,
@@ -105,33 +106,15 @@ function ModeTabs({
   mode: Mode;
   onPick: (next: Mode) => void;
 }) {
-  function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
-    const next = tabKeyTarget(event.key, MODES.indexOf(mode), MODES.length);
-    const target = next === null ? undefined : MODES[next];
-    if (!target) return;
-    event.preventDefault();
-    onPick(target);
-    const tabs = event.currentTarget.parentElement?.children;
-    (tabs?.[next ?? 0] as HTMLElement | undefined)?.focus();
-  }
-
   return (
-    <div className="signin-switch" role="tablist" aria-label="Account">
-      {MODES.map((tabMode) => (
-        <button
-          key={tabMode}
-          type="button"
-          role="tab"
-          aria-selected={mode === tabMode}
-          tabIndex={mode === tabMode ? 0 : -1}
-          className="signin-tab"
-          onClick={() => onPick(tabMode)}
-          onKeyDown={onTabKey}
-        >
-          {COPY[tabMode].action}
-        </button>
-      ))}
-    </div>
+    <TabList
+      items={MODE_ITEMS}
+      value={mode}
+      onChange={onPick}
+      label="Account"
+      className="signin-switch"
+      tabClassName="signin-tab"
+    />
   );
 }
 
@@ -161,13 +144,12 @@ function WebsiteLink() {
   return (
     <p className="signin-web">
       Prefer the website?{" "}
-      <button
-        type="button"
-        className="plover-btn-text"
+      <Button
+        variant="text"
         onClick={() => void browser.tabs.create({ url: CONNECT_URL })}
       >
         Continue on tryplover.com
-      </button>
+      </Button>
     </p>
   );
 }
@@ -187,14 +169,14 @@ function SignInBody({ flow }: { flow: SignInFlow }) {
     );
   return (
     <>
-      <button
-        type="button"
-        className="plover-btn-secondary plover-signin-google"
+      <Button
+        variant="secondary"
+        className="plover-signin-google"
         disabled={flow.busy}
         onClick={flow.signInWithGoogle}
       >
         Continue with Google
-      </button>
+      </Button>
       <p className="signin-or" aria-hidden="true">
         or
       </p>
