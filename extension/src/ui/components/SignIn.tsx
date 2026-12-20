@@ -139,16 +139,19 @@ function Intro({
   Heading,
   resetting,
   mode,
+  signUpTitle,
 }: {
   Heading: ElementType;
   resetting: boolean;
   mode: Mode;
+  signUpTitle?: string;
 }) {
   const copy = COPY[mode];
+  const title = mode === "signUp" ? signUpTitle : undefined;
   return (
     <div className="signin-intro">
       <Heading className="plover-heading signin-title" tabIndex={-1}>
-        {resetting ? "Reset your password" : copy.title}
+        {resetting ? "Reset your password" : (title ?? copy.title)}
       </Heading>
       <p className="signin-muted">
         {resetting ? "I'll email you a link to set a new one." : copy.body}
@@ -217,11 +220,13 @@ export function SignIn({
   defaultMode = "signIn",
   intro = true,
   signUpNote,
+  signUpTitle,
   Heading = "h2",
 }: {
   defaultMode?: Mode;
   intro?: boolean;
   signUpNote?: string;
+  signUpTitle?: string;
   Heading?: ElementType;
 }) {
   const flow = useSignInFlow(defaultMode);
@@ -230,7 +235,12 @@ export function SignIn({
     <div className="signin">
       <ModeTabs mode={flow.mode} onPick={flow.pickMode} />
       {intro && (
-        <Intro Heading={Heading} resetting={flow.resetting} mode={flow.mode} />
+        <Intro
+          Heading={Heading}
+          resetting={flow.resetting}
+          mode={flow.mode}
+          signUpTitle={signUpTitle}
+        />
       )}
       <SignInBody flow={flow} />
       {flow.mode === "signUp" && !flow.resetting && signUpNote && (
