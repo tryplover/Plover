@@ -200,11 +200,11 @@ test("running with 3 steps shows no more-steps cue, with 10 it counts the rest",
   await expect(page.locator(".plover-steps-more")).toHaveCount(0);
   await seed({ tasks: [task("t1", "Fix the login bug", 10)], ...running });
   const more = page.getByRole("button", { name: /^\d+ more steps? ↓$/ });
-  await expect(more).toHaveText("7 more steps ↓");
+  await expect(more).toHaveText("5 more steps ↓");
   await expect(more).toBeInViewport({ ratio: 1 });
   await more.click();
   await expect(
-    page.getByRole("checkbox", { name: "Step 4 of Fix the login bug" }),
+    page.getByRole("checkbox", { name: "Step 6 of Fix the login bug" }),
   ).toBeInViewport({ ratio: 1 });
 });
 

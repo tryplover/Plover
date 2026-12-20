@@ -85,8 +85,8 @@ export function showHistoryTab(local: LocalState): boolean {
 }
 
 const NOW_FLOOR_Y = {
-  popup: { idle: 197, running: 42 },
-  buddy: { idle: 118, running: 44 },
+  popup: { idle: 197, running: 58 },
+  buddy: { idle: 118, running: 60 },
 } as const;
 
 const OTHER_VIEW_FLOOR_Y = 56;

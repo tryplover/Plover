@@ -864,11 +864,25 @@ body:has(> #root > .plover-surface-popup) {
 .plover-buddy-large {
   position: relative;
 }
-.plover-focus-corner {
+.plover-view.plover-sheet > .plover-focus-corner {
   position: absolute;
-  top: 0;
-  right: var(--space-8);
+  top: var(--space-8);
+  right: var(--space-16);
   z-index: 3;
+}
+/* Running: the room grows to hold the corner switch, and the bird peeking
+   over the timer card moves to the left to leave it room. */
+.plover-surface-popup .plover-run,
+.plover-surface-buddy .plover-run {
+  padding-top: calc(var(--space-48) + var(--space-16));
+}
+.plover-surface-popup .plover-peek {
+  right: auto;
+  left: 28px;
+}
+.plover-surface-buddy .plover-peek {
+  right: auto;
+  left: 18px;
 }
 .plover-toggle.is-corner {
   flex-direction: column-reverse;

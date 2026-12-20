@@ -8,9 +8,9 @@ import { CalendarHint, CalendarNext } from "@/ui/components/CalendarNext";
 import { CheckIn } from "@/ui/components/CheckIn";
 import { ExtendOffer } from "@/ui/components/ExtendOffer";
 import {
+  BlockNowCard,
   FocusConflictCard,
   FocusCorner,
-  FocusSwitch,
 } from "@/ui/components/PanelFocusSwitch";
 import type { PanelContext } from "@/ui/components/panel-layout";
 import { Segmented } from "@/ui/components/Segmented";
@@ -70,7 +70,6 @@ function IdleHero({
   const plain = !facts.signedOutIdle && !local.stopwatch;
   return (
     <div className="plover-buddy-large">
-      {!facts.signedOutIdle && !local.stopwatch && <FocusCorner ctx={ctx} />}
       <Buddy state={facts.buddy} />
       {proPreview && plain ? (
         <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
@@ -148,6 +147,7 @@ function IdleBody({ ctx }: { ctx: PanelContext }) {
         autoFocus={surface === "popup" && !facts.signedOutIdle}
       />
       <FocusConflictCard ctx={ctx} />
+      <BlockNowCard ctx={ctx} />
       <CalendarHint
         connected={local.calendarConnected}
         dismissed={local.calendarHintDismissed}
@@ -165,13 +165,13 @@ function WatchBody({ ctx }: { ctx: PanelContext }) {
         watch={local.stopwatch}
         now={now}
       />
-      {local.stopwatch && !local.needsSignIn && <FocusSwitch ctx={ctx} />}
+      {local.stopwatch && !local.needsSignIn && <BlockNowCard ctx={ctx} />}
     </>
   );
 }
 
 function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
-  const { surface, local, now, facts } = ctx;
+  const { local, now, facts } = ctx;
   const { activeTask, asking } = facts;
   const card = <TaskCard ctx={ctx} />;
   const checkInPending = local.transient.checkInPending;
@@ -192,7 +192,7 @@ function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
         buddy={<Buddy state={facts.buddy} placement="peek" />}
       />
       {!asking && card}
-      {!(surface === "popup" && asking) && <FocusSwitch ctx={ctx} />}
+      <BlockNowCard ctx={ctx} />
     </>
   );
 }
@@ -247,8 +247,13 @@ export function NowView(props: NowViewProps) {
   const showWatch =
     !!local.stopwatch ||
     (proPreview && watchMode && facts.idle && !local.needsSignIn);
+  const corner =
+    !facts.signedOutIdle &&
+    !local.needsSignIn &&
+    (!showWatch || !!local.stopwatch);
   return (
     <>
+      {corner && <FocusCorner ctx={ctx} />}
       <NowHeader ctx={ctx} showWatch={showWatch} onWatchMode={setWatchMode} />
       <NowSignIn ctx={ctx} ui={ui} />
       <CalendarNext
