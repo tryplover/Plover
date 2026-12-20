@@ -8,7 +8,7 @@ import {
   derivePanelFacts,
   eyebrowFor,
   floorYFor,
-  showsSandyBird,
+  idleHeroFor,
   showHistoryTab,
   type PanelContext,
   type PanelSurface,
@@ -21,7 +21,6 @@ import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 import { usePanelToast } from "@/ui/components/usePanelToast";
 import { usePanelCommand } from "@/ui/hooks/usePanelCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
-import { proPreview } from "@/shared/preview";
 import "./Panel.css";
 
 interface PanelReadyProps {
@@ -119,12 +118,9 @@ function PanelSheet(props: {
   const { ctx, activeView, error, children } = props;
   const { surface, facts } = ctx;
   const popup = surface === "popup";
-  const preview = proPreview && facts.idle && activeView === "now";
   return (
     <div
-      className={
-        "plover-view plover-sheet" + (preview ? " plover-preview" : "")
-      }
+      className="plover-view plover-sheet"
       id={VIEW_PANEL_ID}
       role={popup ? "tabpanel" : undefined}
       aria-labelledby={popup ? `plover-tab-${activeView}` : undefined}
@@ -137,7 +133,7 @@ function PanelSheet(props: {
       >
         <path
           d={floorPath(
-            floorYFor(surface, activeView, facts.idle, showsSandyBird(ctx)),
+            floorYFor(surface, activeView, facts.idle, idleHeroFor(ctx)),
           )}
         />
       </svg>

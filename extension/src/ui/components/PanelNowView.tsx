@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
-import { isOnTrial, trialEndedNoticeVisible } from "@/features/plan/limits";
+import {
+  canUseStopwatch,
+  isOnTrial,
+  trialEndedNoticeVisible,
+} from "@/features/plan/limits";
 import type { Task } from "@/shared/types";
-import { proPreview } from "@/shared/preview";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
 import { Buddy } from "@/ui/components/Buddy";
 import { CalendarHint, CalendarNext } from "@/ui/components/CalendarNext";
@@ -10,10 +13,7 @@ import { CheckIn } from "@/ui/components/CheckIn";
 import { ExtendOffer } from "@/ui/components/ExtendOffer";
 import { FocusSwitch } from "@/ui/components/PanelFocusSwitch";
 import { PanelBird } from "@/ui/components/PanelBird";
-import {
-  showsSandyBird,
-  type PanelContext,
-} from "@/ui/components/panel-layout";
+import { idleHeroFor, type PanelContext } from "@/ui/components/panel-layout";
 import { Segmented } from "@/ui/components/Segmented";
 import { SignIn } from "@/ui/components/SignIn";
 import { SiteAccess } from "@/ui/components/SiteAccess";
@@ -68,18 +68,21 @@ function IdleHero({
   showWatch: boolean;
   onWatchMode: (watch: boolean) => void;
 }) {
-  const { surface, local, facts } = ctx;
-  if (showsSandyBird(ctx)) return <PanelBird />;
-  const plain = !facts.signedOutIdle && !local.stopwatch;
+  const hero = idleHeroFor(ctx);
+  const modeSwitch = hero !== "buddy" && (
+    <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
+  );
+  if (hero === "sandy")
+    return (
+      <>
+        <PanelBird />
+        {modeSwitch}
+      </>
+    );
   return (
     <div className="plover-buddy-large">
-      <Buddy state={facts.buddy} />
-      {proPreview && plain ? (
-        <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
-      ) : (
-        surface === "popup" &&
-        plain && <p className="plover-tagline">Ready when you are.</p>
-      )}
+      <Buddy state={ctx.facts.buddy} />
+      {modeSwitch}
     </div>
   );
 }
@@ -173,6 +176,7 @@ function WatchBody({ ctx }: { ctx: PanelContext }) {
         tasks={local.tasks}
         watch={local.stopwatch}
         now={now}
+        canStart={canUseStopwatch(local.plan.plan)}
       />
       {local.stopwatch && !local.needsSignIn && <FocusSwitch ctx={ctx} />}
     </>
@@ -254,8 +258,7 @@ export function NowView(props: NowViewProps) {
   const { local, now, facts } = ctx;
   const { watchMode, setWatchMode } = ui;
   const showWatch =
-    !!local.stopwatch ||
-    (proPreview && watchMode && facts.idle && !local.needsSignIn);
+    !!local.stopwatch || (watchMode && facts.idle && !local.needsSignIn);
   return (
     <>
       <NowHeader ctx={ctx} showWatch={showWatch} onWatchMode={setWatchMode} />
