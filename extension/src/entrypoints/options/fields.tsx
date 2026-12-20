@@ -1,8 +1,10 @@
+import { SectionCard } from "@/ui/cards/SectionCard";
 import { useId, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { clampInput } from "@/shared/number-input";
 import { Icon } from "@/ui/visuals/Icon";
 import { ToggleRow } from "@/ui/controls/ToggleRow";
+import { SettingsRow } from "./rows";
 import type { SectionId } from "./sections";
 
 function spoken(unit: string, amount: number): string {
@@ -115,7 +117,7 @@ export function Stepper({
     setSaid(spoken(unit, amount));
   };
   return (
-    <div className="settings-row">
+    <SettingsRow>
       <label htmlFor={id} className="settings-title">
         {label}
       </label>
@@ -135,7 +137,7 @@ export function Stepper({
         />
         <StepperReadout unit={unit} said={said} />
       </div>
-    </div>
+    </SettingsRow>
   );
 }
 
@@ -160,9 +162,9 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section
+    <SectionCard
       id={id}
-      className="plover-card settings-card"
+      className="settings-card"
       aria-labelledby={`${id}-title`}
       hidden={!active}
     >
@@ -170,6 +172,6 @@ export function Section({
         {title}
       </h2>
       {children}
-    </section>
+    </SectionCard>
   );
 }

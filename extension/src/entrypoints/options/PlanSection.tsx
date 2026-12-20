@@ -5,9 +5,11 @@ import {
   isOnTrial,
   isPaid,
 } from "@/features/plan/limits";
+import { Button } from "@/ui/buttons/Button";
 import { openPricing } from "@/ui/plan/UpgradeNote";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { Section } from "./fields";
+import { SettingsRow, SettingsRows, SettingsText } from "./rows";
 import type { SectionProps } from "./sections";
 
 function checkedLabel(checkedAt: number): string {
@@ -50,21 +52,15 @@ function PlanRow({
   trialEndsAt: number | null;
 }) {
   return (
-    <div className="settings-row">
-      <span className="settings-text">
-        <span className="settings-title">
-          {planTitle(onTrial, paid, trialEndsAt)}
-        </span>
-        <span className="settings-sub">{planDescription(onTrial, paid)}</span>
-      </span>
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        onClick={openPricing}
-      >
+    <SettingsRow>
+      <SettingsText
+        title={planTitle(onTrial, paid, trialEndsAt)}
+        sub={planDescription(onTrial, paid)}
+      />
+      <Button variant="secondary" onClick={openPricing}>
         {paid ? "Manage plan" : "Upgrade"}
-      </button>
-    </div>
+      </Button>
+    </SettingsRow>
   );
 }
 
@@ -82,22 +78,20 @@ function RefreshRow({ checkedAt }: { checkedAt: number }) {
   }
 
   return (
-    <div className="settings-row">
-      <span className="settings-text">
-        <span className="settings-title">Just upgraded?</span>
-        <span className="settings-sub" aria-live="polite">
-          {status ?? checkedLabel(checkedAt)}
-        </span>
-      </span>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+    <SettingsRow>
+      <SettingsText
+        title="Just upgraded?"
+        sub={status ?? checkedLabel(checkedAt)}
+        live
+      />
+      <Button
+        variant="secondary"
         disabled={busy}
         onClick={() => void refresh()}
       >
         Refresh
-      </button>
-    </div>
+      </Button>
+    </SettingsRow>
   );
 }
 
@@ -108,10 +102,10 @@ export function PlanSection({ local, active }: SectionProps) {
   const paid = isPaid(plan) && !onTrial;
   return (
     <Section id="plan" title="Plan" active={active}>
-      <div className="settings-rows">
+      <SettingsRows>
         <PlanRow onTrial={onTrial} paid={paid} trialEndsAt={trialEndsAt} />
         <RefreshRow checkedAt={checkedAt} />
-      </div>
+      </SettingsRows>
     </Section>
   );
 }

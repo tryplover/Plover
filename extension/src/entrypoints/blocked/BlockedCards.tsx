@@ -6,6 +6,8 @@ import { blockedCopy } from "@/features/blocking/blocked-copy";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
 import type { LocalState } from "@/shared/types";
 import { useCommand } from "@/ui/hooks/useCommand";
+import { Button } from "@/ui/buttons/Button";
+import { BlockedCard } from "./BlockedCard";
 import { PeekButton } from "./PeekDialog";
 
 type Copy = ReturnType<typeof blockedCopy>;
@@ -18,7 +20,7 @@ export function FocusOverCard({
   site: string | null;
 }) {
   return (
-    <section className="plover-card blocked-card">
+    <BlockedCard>
       <h1>Focus is over — you&apos;re free to go.</h1>
       {destination && site && (
         <div className="blocked-actions">
@@ -27,7 +29,7 @@ export function FocusOverCard({
           </a>
         </div>
       )}
-    </section>
+    </BlockedCard>
   );
 }
 
@@ -66,23 +68,17 @@ function ConfirmButtons({
 }) {
   return (
     <div className="blocked-confirm-actions">
-      <button
-        type="button"
-        className="plover-btn-danger"
-        disabled={busy}
-        onClick={onEnd}
-      >
+      <Button variant="danger" disabled={busy} onClick={onEnd}>
         {endLabel(copy)}
-      </button>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      </Button>
+      <Button
+        variant="secondary"
         ref={keepRef}
         disabled={busy}
         onClick={onKeep}
       >
         Keep going
-      </button>
+      </Button>
     </div>
   );
 }
@@ -153,14 +149,9 @@ function EndBlocking({ local, copy }: { local: LocalState; copy: Copy }) {
   };
   if (!confirming) {
     return (
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        ref={endRef}
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="secondary" ref={endRef} onClick={() => setOpen(true)}>
         {copy.action === "endFocus" ? "End focus early" : endLabel(copy)}
-      </button>
+      </Button>
     );
   }
   return (
@@ -205,7 +196,7 @@ export function BlockingCard({
 }) {
   const copy = blockedCopy(local);
   return (
-    <section className="plover-card blocked-card">
+    <BlockedCard>
       {site && <p className="blocked-site">{site}</p>}
       <h1>{copy.heading}</h1>
       <TaskLine local={local} />
@@ -215,14 +206,14 @@ export function BlockingCard({
         </p>
       )}
       <div className="blocked-actions">
-        <button type="button" className="plover-btn-brand" onClick={onLeave}>
+        <Button variant="brand" onClick={onLeave}>
           {canGoBack ? "Back to work" : "Close tab"}
-        </button>
+        </Button>
         <EndBlocking local={local} copy={copy} />
         {destination && site && (
           <PeekButton site={site} destination={destination} />
         )}
       </div>
-    </section>
+    </BlockedCard>
   );
 }

@@ -119,11 +119,26 @@ Circles (icon buttons, the play/pause plate, the ring) use `50%`.
 
 A choice between a few modes is one slider, everywhere: a track with `--radius-12` corners and 4 px inner padding on `--color-bg-base`, and a thumb with `--radius-8` corners, a 2 px `--color-ink-soft` outline and `--color-state-on` fill. The thumb slides to the chosen option (260 ms ease-out on position and width); with reduced motion it moves at once. The Settings nav uses the same slide for its current item, but in a container (`--color-bg-card` fill, 2 px `--color-ink-soft` outline, `--radius-12`) with brown text. Both use `ui/hooks/useSlidingThumb.ts`. Labels are label-small (label on History), `--color-ink-soft` unchosen and `--color-ink-strong` chosen.
 
-## 8. Sizes that are not tokens
+## 8. Components
+
+UI is built from shared components in `extension/src/ui/`, grouped by purpose. Use them; never hand-roll their markup.
+
+| Folder | Components |
+|---|---|
+| `buttons/` | `Button` (`variant`: secondary, brand, compact, danger, text, add), `IconButton` (needs `label`), `RoundButton` |
+| `tabs/` | `TabList` (roles, roving focus, arrow keys), `FolderTabs` (the folder-tab header) |
+| `cards/` | `Card` (`div`), `SectionCard` (`section`), both with an optional `title`; `EmptyState`, `Toast` |
+| `controls/` | `Segmented` (option slider), `ToggleRow` (switch) |
+| `visuals/` | `Buddy`, `bird/`, `Room` (floor), `TimerRing`, `Progress`, `Icon` |
+| `panel/`, `tasks/`, `timer/`, `blocking/`, `calendar/`, `signin/`, `plan/` | the popup and in-page panel features |
+
+Page-only pieces live beside their page: Settings rows in `entrypoints/options/rows.tsx`, History's `components/` and `charts/`, the mini player's `content/PlayerControls.tsx`.
+
+## 9. Sizes that are not tokens
 
 These are component dimensions, not part of the scale: `--size-control` (44 px minimum hit area), `--size-icon` (20 px), `--size-round-button` (62 px play/pause plate), the 62 × 36 toggle, the 26 px checkbox, the popup's 380 × 600 frame and the bird.
 
-## 9. Checking a change
+## 10. Checking a change
 
 - `grep -rnE "#[0-9a-fA-F]{3,8}\b|font-size: [0-9]|font-weight: [^6]" extension/src --include=*.css` lists nothing outside `tokens.css`.
 - Look at the screen in both themes, and at its emptiest state (paused, zero progress, empty list).

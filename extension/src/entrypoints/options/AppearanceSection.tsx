@@ -1,6 +1,7 @@
 import type { Theme } from "@/shared/types";
 import { Segmented } from "@/ui/controls/Segmented";
 import { Section } from "./fields";
+import { SettingsRow, SettingsRows, SettingsText } from "./rows";
 import type { SectionProps } from "./sections";
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -13,16 +14,16 @@ export function AppearanceSection({ settings, save, active }: SectionProps) {
   const { theme } = settings;
   return (
     <Section id="appearance" title="Appearance" active={active}>
-      <div className="settings-rows">
-        <div className="settings-row">
-          <span className="settings-text">
-            <span className="settings-title">Theme</span>
-            {theme === "system" && (
-              <span className="settings-sub">
-                Matches your computer&apos;s setting.
-              </span>
-            )}
-          </span>
+      <SettingsRows>
+        <SettingsRow>
+          <SettingsText
+            title="Theme"
+            sub={
+              theme === "system"
+                ? "Matches your computer's setting."
+                : undefined
+            }
+          />
           <Segmented
             name="theme"
             label="Appearance"
@@ -30,8 +31,8 @@ export function AppearanceSection({ settings, save, active }: SectionProps) {
             value={theme}
             onChange={(value) => save({ theme: value })}
           />
-        </div>
-      </div>
+        </SettingsRow>
+      </SettingsRows>
     </Section>
   );
 }

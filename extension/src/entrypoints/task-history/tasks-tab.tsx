@@ -1,23 +1,21 @@
+import { SectionCard } from "@/ui/cards/SectionCard";
 import { useState } from "react";
 import { groupDoneByDay, taskStats } from "@/features/tasks/history";
 import { inProgressTasks, vaultSearch } from "@/features/tasks/search";
 import type { Session, Task } from "@/shared/types";
+import { Button } from "@/ui/buttons/Button";
+import { Card } from "@/ui/cards/Card";
 import { InProgressCard, TaskCard } from "./task-cards";
 import { useTaskActions } from "./use-task-actions";
 
 function DeletedNotice({ task, onUndo }: { task: Task; onUndo: () => void }) {
   return (
-    <div className="history-status plover-card" role="status">
+    <Card className="history-status" role="status">
       <span>Deleted “{task.title}”</span>
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        autoFocus
-        onClick={onUndo}
-      >
+      <Button variant="secondary" autoFocus onClick={onUndo}>
         Undo
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }
 
@@ -32,7 +30,7 @@ function InProgressSection({
 }) {
   if (tasks.length === 0) return null;
   return (
-    <section className="plover-card" aria-labelledby="history-in-progress">
+    <SectionCard aria-labelledby="history-in-progress">
       <h2 className="plover-card-title" id="history-in-progress">
         In progress
       </h2>
@@ -50,15 +48,15 @@ function InProgressSection({
           );
         })}
       </ul>
-    </section>
+    </SectionCard>
   );
 }
 
 function EmptyCard({ children }: { children: string }) {
   return (
-    <div className="plover-card">
+    <Card>
       <p className="history-empty">{children}</p>
-    </div>
+    </Card>
   );
 }
 
@@ -149,7 +147,7 @@ function DoneSections({
     <>
       <DoneEmpty empty={noGroups && !hasDeleted} noMatch={noMatch} />
       {sections.map((section) => (
-        <section key={section.label ?? "matches"} className="plover-card">
+        <SectionCard key={section.label ?? "matches"}>
           {section.label && (
             <h2 className="plover-card-title">{section.label}</h2>
           )}
@@ -158,7 +156,7 @@ function DoneSections({
             searching={searching}
             {...listProps}
           />
-        </section>
+        </SectionCard>
       ))}
     </>
   );

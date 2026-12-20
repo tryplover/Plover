@@ -1,3 +1,4 @@
+import { SectionCard } from "@/ui/cards/SectionCard";
 import { useRef, useState } from "react";
 import { formatDuration } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
@@ -11,9 +12,11 @@ import {
   type Summary,
 } from "@/features/stats/stats";
 import type { Session, Task } from "@/shared/types";
-import { Icon } from "@/ui/visuals/Icon";
 import { Segmented } from "@/ui/controls/Segmented";
+import { Card } from "@/ui/cards/Card";
 import { CycleCard } from "./cycle-card";
+import { Pager } from "./components/pager";
+import { StatTile } from "./components/stat-tile";
 import { DayChart } from "./day-chart";
 
 const PAGE_SIZE = 10;
@@ -22,24 +25,6 @@ const RANGES: { value: StatsRange; label: string }[] = [
   { value: "week", label: "This week" },
   { value: "all", label: "All time" },
 ];
-
-function StatTile({
-  value,
-  label,
-  detail,
-}: {
-  value: string | number;
-  label: string;
-  detail?: string;
-}) {
-  return (
-    <div className="stat-tile">
-      <p className="stat-value">{value}</p>
-      <p className="history-meta">{label}</p>
-      {detail && <p className="history-meta">{detail}</p>}
-    </div>
-  );
-}
 
 function SummaryCard({
   range,
@@ -51,7 +36,7 @@ function SummaryCard({
   onRange: (range: StatsRange) => void;
 }) {
   return (
-    <section className="plover-card">
+    <SectionCard>
       <Segmented
         name="range"
         label="Range"
@@ -72,7 +57,7 @@ function SummaryCard({
       <p className="history-summary">
         {`${plural(summary.tasksDone, "task")} finished`}
       </p>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -86,29 +71,24 @@ function CyclesPager({
   onPage: (page: number) => void;
 }) {
   return (
-    <nav className="pager" aria-label="Cycles pages">
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        disabled={page === 1}
-        onClick={() => onPage(page - 1)}
-      >
-        <Icon name="chevron-up" />
-        Previous
-      </button>
+    <Pager
+      className="pager"
+      label="Cycles pages"
+      previous={{
+        label: "Previous",
+        disabled: page === 1,
+        onClick: () => onPage(page - 1),
+      }}
+      next={{
+        label: "Next",
+        disabled: page === pages,
+        onClick: () => onPage(page + 1),
+      }}
+    >
       <span className="history-meta" aria-live="polite">
         {`Page ${page} of ${pages}`}
       </span>
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        disabled={page === pages}
-        onClick={() => onPage(page + 1)}
-      >
-        Next
-        <Icon name="chevron-down" />
-      </button>
-    </nav>
+    </Pager>
   );
 }
 
@@ -134,7 +114,7 @@ function CyclesCard({
   }
 
   return (
-    <section className="plover-card" ref={cardRef}>
+    <SectionCard ref={cardRef}>
       <h2 className="plover-card-title">
         {hasStopwatch ? "Cycles and stopwatch sessions" : "Cycles"}
       </h2>
@@ -149,7 +129,7 @@ function CyclesCard({
       {current.pages > 1 && (
         <CyclesPager page={current.page} pages={current.pages} onPage={goTo} />
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -165,11 +145,11 @@ function sessionsBetween(sessions: Session[], from: number, to: number) {
 
 function EmptyStats() {
   return (
-    <div className="plover-card">
+    <Card>
       <p className="history-empty">
         No sessions yet. Start a focus block and your stats show up here.
       </p>
-    </div>
+    </Card>
   );
 }
 

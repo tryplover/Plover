@@ -9,6 +9,7 @@ import {
 } from "@/features/blocking/domains";
 import { updateSettings } from "@/shared/storage";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
+import { Button } from "@/ui/buttons/Button";
 import { Heading } from "./Heading";
 import { SiteLogo, hasSiteLogo } from "./site-logos";
 
@@ -100,9 +101,9 @@ function AddSite({ onAdd }: { onAdd: (domain: string) => void }) {
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => event.key === "Enter" && addDraft()}
         />
-        <button type="button" className="plover-btn-compact" onClick={addDraft}>
+        <Button variant="compact" onClick={addDraft}>
           Add
-        </button>
+        </Button>
       </div>
       {error && <p role="alert">{error}</p>}
     </>
@@ -128,17 +129,16 @@ function AllowAccess({ onNext }: { onNext: () => void }) {
         Chrome will ask to let me read and change sites. I only use it to block
         and to sit in the corner.
       </p>
-      <button
-        type="button"
-        className="plover-btn-brand"
+      <Button
+        variant="brand"
         disabled={busy}
         onClick={() => void allowAndContinue()}
       >
         Allow and continue
-      </button>
-      <button type="button" className="plover-btn-secondary" onClick={onNext}>
+      </Button>
+      <Button variant="secondary" onClick={onNext}>
         Not now
-      </button>
+      </Button>
     </>
   );
 }
@@ -154,9 +154,9 @@ function BlockActions({
 }) {
   if (needsAccess) return <AllowAccess onNext={onNext} />;
   return (
-    <button type="button" className="plover-btn-brand" onClick={onNext}>
+    <Button variant="brand" onClick={onNext}>
       {hasSites ? "Continue" : "Skip for now"}
-    </button>
+    </Button>
   );
 }
 

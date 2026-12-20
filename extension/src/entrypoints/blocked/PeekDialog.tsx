@@ -6,6 +6,8 @@ import {
   PEEK_MIN_MINUTES,
 } from "@/features/blocking/peeks";
 import { clampInput } from "@/shared/number-input";
+import { Button } from "@/ui/buttons/Button";
+import { IconButton } from "@/ui/buttons/IconButton";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 const clamp = (value: number) =>
@@ -53,15 +55,14 @@ function StepButton({
   children: string;
 }) {
   return (
-    <button
-      type="button"
-      className="plover-btn-icon is-outlined"
-      aria-label={label}
+    <IconButton
+      label={label}
+      className="is-outlined"
       disabled={disabled}
       onClick={onClick}
     >
       {children}
-    </button>
+    </IconButton>
   );
 }
 
@@ -114,17 +115,12 @@ function PeekActions({
 }) {
   return (
     <div className="blocked-actions">
-      <button
-        type="button"
-        className="plover-btn-brand"
-        disabled={busy}
-        onClick={() => onOpen()}
-      >
+      <Button variant="brand" disabled={busy} onClick={() => onOpen()}>
         Open for {minutes} min
-      </button>
-      <button type="button" className="plover-btn-secondary" onClick={onCancel}>
+      </Button>
+      <Button variant="secondary" onClick={onCancel}>
         Cancel
-      </button>
+      </Button>
     </div>
   );
 }
@@ -202,17 +198,17 @@ export function PeekButton(target: PeekTarget) {
   const [failed, setFailed] = useState(false);
   return (
     <>
-      <button
+      <Button
         ref={trigger}
-        type="button"
-        className="plover-btn-secondary blocked-peek"
+        variant="secondary"
+        className="blocked-peek"
         onClick={() => {
           setFailed(false);
           dialog.current?.showModal();
         }}
       >
         Open for a few minutes…
-      </button>
+      </Button>
       <dialog
         ref={dialog}
         className="plover-card blocked-dialog"

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { SignIn } from "@/ui/signin/SignIn";
+import { Button } from "@/ui/buttons/Button";
 import { Heading } from "./Heading";
+import { DoneNote } from "./DoneNote";
 
 export function SignInStep({
   needsSignIn,
@@ -21,15 +23,10 @@ export function SignInStep({
   return (
     <>
       <Heading>You&apos;re all set up</Heading>
-      <p className="welcome-done">
-        <span aria-hidden="true" className="welcome-tick">
-          ✓
-        </span>
-        You&apos;re signed in.
-      </p>
-      <button type="button" className="plover-btn-brand" onClick={onNext}>
+      <DoneNote>You&apos;re signed in.</DoneNote>
+      <Button variant="brand" onClick={onNext}>
         Continue
-      </button>
+      </Button>
     </>
   );
 }

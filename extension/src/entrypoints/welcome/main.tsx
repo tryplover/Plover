@@ -1,8 +1,10 @@
+import { SectionCard } from "@/ui/cards/SectionCard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import { PRIVACY_POLICY_URL } from "@/shared/links";
 import type { Settings } from "@/shared/types";
+import { Button } from "@/ui/buttons/Button";
 import { Buddy } from "@/ui/visuals/Buddy";
 import { Room } from "@/ui/visuals/Room";
 import { useCommand } from "@/ui/hooks/useCommand";
@@ -106,7 +108,7 @@ function WelcomeCard({
   children: ReactNode;
 }) {
   return (
-    <section ref={cardRef} className="plover-card welcome-card">
+    <SectionCard ref={cardRef} className="welcome-card">
       <div ref={viewRef} className="welcome-viewport">
         <div className="welcome-track">
           <div key={step} ref={stepRef} className="welcome-step">
@@ -115,15 +117,11 @@ function WelcomeCard({
         </div>
       </div>
       {step > 0 && (
-        <button
-          type="button"
-          className="plover-btn-secondary welcome-back"
-          onClick={onBack}
-        >
+        <Button variant="secondary" className="welcome-back" onClick={onBack}>
           Back
-        </button>
+        </Button>
       )}
-    </section>
+    </SectionCard>
   );
 }
 

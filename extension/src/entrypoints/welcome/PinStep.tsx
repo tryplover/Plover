@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { browser } from "wxt/browser";
+import { Button } from "@/ui/buttons/Button";
+import { DoneNote } from "./DoneNote";
 import { Heading } from "./Heading";
 import { PinChrome } from "./PinChrome";
 import { usePinDemo, usePinnedToToolbar } from "./pin-demo";
@@ -13,14 +15,7 @@ function PinStatus({ pinned }: { pinned: boolean | null }) {
       </p>
     );
   }
-  return (
-    <p className="welcome-done">
-      <span aria-hidden="true" className="welcome-tick">
-        ✓
-      </span>
-      You pinned me.
-    </p>
-  );
+  return <DoneNote>You pinned me.</DoneNote>;
 }
 
 function useCelebrateOnPin(pinned: boolean | null, onCelebrate: () => void) {
@@ -50,24 +45,22 @@ export function PinStep({
       <PinStatus pinned={pinned} />
       <PinChrome phase={phase} showLogo={showLogo} puzzleRef={puzzleRef} />
       {!pinned && (
-        <button
-          type="button"
-          className="plover-btn-secondary"
+        <Button
+          variant="secondary"
           onClick={() => setReplay((count) => count + 1)}
         >
           Show me again
-        </button>
+        </Button>
       )}
       <p className="welcome-note">Or press Alt+Shift+O to open me.</p>
-      <button
-        type="button"
-        className="plover-btn-brand"
+      <Button
+        variant="brand"
         onClick={() =>
           void browser.action.openPopup().catch(() => window.close())
         }
       >
         Start my first task
-      </button>
+      </Button>
     </>
   );
 }

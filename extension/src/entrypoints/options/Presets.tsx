@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { TimerPreset } from "@/shared/types";
 import type { Command } from "@/shared/messages";
+import { Button } from "@/ui/buttons/Button";
 import { useCommand } from "@/ui/hooks/useCommand";
+import { SettingsRow } from "./rows";
 
 function usePresetCommands() {
   const [notice, setNotice] = useState("");
@@ -38,13 +40,9 @@ function PresetForm({
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
-      <button
-        type="submit"
-        className="plover-btn-secondary"
-        disabled={!name.trim()}
-      >
+      <Button type="submit" variant="secondary" disabled={!name.trim()}>
         Save preset
-      </button>
+      </Button>
     </form>
   );
 }
@@ -64,22 +62,17 @@ interface RowActions {
 function ConfirmDelete({ preset, onConfirm, onRun }: RowActions) {
   return (
     <>
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        onClick={() => onConfirm(null)}
-      >
+      <Button variant="secondary" onClick={() => onConfirm(null)}>
         Cancel
-      </button>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      </Button>
+      <Button
+        variant="secondary"
         onClick={() =>
           onRun({ type: "preset/delete", id: preset.id }, "Preset deleted.")
         }
       >
         Confirm delete
-      </button>
+      </Button>
     </>
   );
 }
@@ -88,23 +81,21 @@ function UseOrDelete({ preset, idle, onConfirm, onRun }: RowActions) {
   const { id, name } = preset;
   return (
     <>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      <Button
+        variant="secondary"
         disabled={!idle}
         aria-label={"Use " + name}
         onClick={() => onRun({ type: "preset/apply", id }, name + " applied.")}
       >
         Use
-      </button>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      </Button>
+      <Button
+        variant="secondary"
         aria-label={"Delete " + name}
         onClick={() => onConfirm(id)}
       >
         Delete
-      </button>
+      </Button>
     </>
   );
 }
@@ -115,7 +106,7 @@ function PresetRow({
 }: RowActions & { confirming: boolean }) {
   const { preset } = actions;
   return (
-    <div className="settings-row">
+    <SettingsRow>
       <div className="settings-text">
         <strong>{preset.name}</strong>
         <span className="settings-sub">{presetSummary(preset)}</span>
@@ -125,7 +116,7 @@ function PresetRow({
       ) : (
         <UseOrDelete {...actions} />
       )}
-    </div>
+    </SettingsRow>
   );
 }
 

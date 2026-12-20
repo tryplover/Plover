@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
-import { normalizeDomain } from "@/features/blocking/domains";
 import type { BuddySnapshot } from "@/features/buddy/buddy-state";
 import {
   playerMode,
@@ -9,11 +8,11 @@ import {
 } from "@/features/buddy/player";
 import { PLAYER_SCALE } from "@/features/buddy/size";
 import { isBuddyVisible } from "@/features/buddy/visibility";
-import { updateSettings } from "@/shared/storage";
 import type { BuddyCorner, BuddySize, Settings } from "@/shared/types";
 import { Buddy } from "@/ui/visuals/Buddy";
-import { Icon } from "@/ui/visuals/Icon";
 import { useBuddySnapshot } from "@/ui/hooks/useBuddySnapshot";
+import { HideMenu } from "./HideMenu";
+import { PauseButton, StartButtons, ToggleButton } from "./PlayerControls";
 import { PlayerTime } from "./PlayerTime";
 import { MARGIN } from "./layout";
 import type { PanelFrame } from "./panel-frame";
@@ -57,111 +56,6 @@ export function BuddyApp({ panel, hostEl }: PanelHost) {
   if (!settings || fullscreen || !isBuddyVisible(location.href, settings))
     return null;
   return <BuddyView settings={settings} panel={panel} hostEl={hostEl} />;
-}
-
-function HideMenu({
-  settings,
-  hint,
-  below,
-}: {
-  settings: Settings;
-  hint: boolean;
-  below: boolean;
-}) {
-  const host = normalizeDomain(location.hostname);
-  return (
-    <div className={`plover-buddy-menu ${below ? "plover-below" : ""}`}>
-      <div className="plover-row">
-        {hint && <p className="plover-drag-hint">Drag me if I'm in the way</p>}
-        {host && (
-          <button
-            type="button"
-            className="plover-primary"
-            onClick={() =>
-              void updateSettings({
-                hiddenSites: [...new Set([...settings.hiddenSites, host])],
-              })
-            }
-          >
-            Hide on this site
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => void updateSettings({ hideEverywhere: true })}
-        >
-          Hide everywhere
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function StartButtons({
-  mode,
-  onStart,
-}: {
-  mode: PlayerMode;
-  onStart: () => void;
-}) {
-  if (mode === "idle")
-    return (
-      <button type="button" className="plover-player-start" onClick={onStart}>
-        Start
-      </button>
-    );
-  if (mode === "waiting")
-    return (
-      <button
-        type="button"
-        className="plover-player-start"
-        onClick={() => void sendLogged({ type: "timer/resume" })}
-      >
-        Start next block
-      </button>
-    );
-  return null;
-}
-
-function PauseButton({ mode }: { mode: PlayerMode }) {
-  const label = mode === "paused" ? "Resume" : "Pause";
-  return (
-    <button
-      type="button"
-      className="plover-player-btn is-filled"
-      aria-label={label}
-      title={label}
-      onClick={() =>
-        void sendLogged({
-          type: mode === "paused" ? "timer/resume" : "timer/pause",
-        })
-      }
-    >
-      <Icon name={mode === "paused" ? "play" : "pause"} filled />
-    </button>
-  );
-}
-
-function ToggleButton({
-  open,
-  onToggle,
-}: {
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const label = open ? "Close Plover" : "Open Plover";
-  return (
-    <button
-      type="button"
-      className="plover-player-btn"
-      aria-label={label}
-      aria-expanded={open}
-      title={label}
-      onClick={onToggle}
-    >
-      <Icon name={open ? "collapse" : "expand"} />
-    </button>
-  );
 }
 
 interface PlayerProps {

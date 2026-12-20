@@ -1,5 +1,7 @@
+import { Button } from "@/ui/buttons/Button";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { Section, Toggle } from "./fields";
+import { SettingsRow, SettingsRows, SettingsText } from "./rows";
 import type { SectionProps } from "./sections";
 
 function SignedInRow({
@@ -11,22 +13,18 @@ function SignedInRow({
 }) {
   if (needsSignIn) {
     return (
-      <span className="settings-text">
-        <span className="settings-title">Not signed in</span>
-        <span className="settings-sub">Sign in from the Plover popup.</span>
-      </span>
+      <SettingsText
+        title="Not signed in"
+        sub="Sign in from the Plover popup."
+      />
     );
   }
   return (
     <>
       <span className="settings-title">Signed in to Plover</span>
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        onClick={onSignOut}
-      >
+      <Button variant="secondary" onClick={onSignOut}>
         Sign out
-      </button>
+      </Button>
     </>
   );
 }
@@ -40,20 +38,20 @@ export function AccountSection({
   const { run, error } = useCommand();
   return (
     <Section id="account" title="Account" active={active}>
-      <div className="settings-rows">
-        <div className="settings-row">
+      <SettingsRows>
+        <SettingsRow>
           <SignedInRow
             needsSignIn={local.needsSignIn}
             onSignOut={() => void run({ type: "auth/signOut" })}
           />
-        </div>
+        </SettingsRow>
         <Toggle
           label="Share usage stats"
           description="Which features you use and when, never your tasks or sites."
           checked={settings.shareUsage}
           onChange={() => save({ shareUsage: !settings.shareUsage })}
         />
-      </div>
+      </SettingsRows>
       {error && <p role="alert">{error}</p>}
     </Section>
   );

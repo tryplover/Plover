@@ -1,3 +1,4 @@
+import { SectionCard } from "@/ui/cards/SectionCard";
 import { useState } from "react";
 import { addDays } from "@/features/stats/days";
 import { formatDuration } from "@/features/tasks/history";
@@ -9,8 +10,9 @@ import {
   type StatsRange,
 } from "@/features/stats/stats";
 import type { Session } from "@/shared/types";
-import { Icon } from "@/ui/visuals/Icon";
-import { DayBars } from "./day-bars";
+import { DayBars } from "./charts/day-bars";
+import { TaskRows } from "./charts/task-rows";
+import { Pager } from "./components/pager";
 
 const DAYS_IN_WEEK = 7;
 
@@ -34,30 +36,25 @@ function WeekPager({
   onShift: (weeks: number) => void;
 }) {
   return (
-    <nav className="pager week-pager" aria-label="Week">
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        disabled={!hasEarlier}
-        onClick={() => onShift(1)}
-      >
-        <Icon name="chevron-up" />
-        Previous week
-      </button>
+    <Pager
+      className="pager week-pager"
+      label="Week"
+      previous={{
+        label: "Previous week",
+        disabled: !hasEarlier,
+        onClick: () => onShift(1),
+      }}
+      next={{
+        label: "Next week",
+        disabled: !hasLater,
+        onClick: () => onShift(-1),
+      }}
+    >
       <span className="history-summary">
         {new Date(first).toLocaleDateString()} –{" "}
         {new Date(end).toLocaleDateString()}
       </span>
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        disabled={!hasLater}
-        onClick={() => onShift(-1)}
-      >
-        Next week
-        <Icon name="chevron-down" />
-      </button>
-    </nav>
+    </Pager>
   );
 }
 
@@ -70,20 +67,17 @@ function ByTask({ sessions, day }: { sessions: Session[]; day: DayFocus }) {
       {rows.length === 0 ? (
         <p className="by-task-empty">No focus this day.</p>
       ) : (
-        <ul className="by-task">
-          {rows.map((row) => (
-            <li key={row.taskId ?? "untitled"}>
-              <span className="by-task-title" title={row.title}>
-                {row.title}
-              </span>
-              <span className="by-task-value">
-                {row.blocks > 0
-                  ? `${formatDuration(row.focusMs)} · ${plural(row.blocks, "block")}`
-                  : formatDuration(row.focusMs)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <TaskRows
+          rows={rows.map((row) => ({
+            key: row.taskId ?? "untitled",
+            title: row.title,
+            name: row.title,
+            value:
+              row.blocks > 0
+                ? `${formatDuration(row.focusMs)} · ${plural(row.blocks, "block")}`
+                : formatDuration(row.focusMs),
+          }))}
+        />
       )}
     </section>
   );
@@ -145,7 +139,7 @@ export function DayChart({
   }
 
   return (
-    <section className="plover-card">
+    <SectionCard>
       <h2 className="plover-card-title">Daily focus</h2>
       {range === "all" && (
         <WeekPager
@@ -161,6 +155,6 @@ export function DayChart({
       )}
       {selectedDay && <DayDetail sessions={sessions} day={selectedDay} />}
       <DayTable days={days} />
-    </section>
+    </SectionCard>
   );
 }

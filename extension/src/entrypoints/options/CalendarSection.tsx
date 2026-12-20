@@ -1,6 +1,8 @@
+import { Button } from "@/ui/buttons/Button";
 import { Segmented } from "@/ui/controls/Segmented";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { Section } from "./fields";
+import { ControlRow, SettingsRow, SettingsRows, SettingsText } from "./rows";
 import type { SectionProps } from "./sections";
 
 const HEADS_UP: { value: number; label: string }[] = [
@@ -17,17 +19,15 @@ function ConnectRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="settings-row">
-      <span className="settings-text">
-        <span className="settings-title">Google Calendar</span>
-        <span className="settings-sub">
-          {connected ? "Connected (read-only)." : "Not connected."}
-        </span>
-      </span>
-      <button type="button" className="plover-btn-secondary" onClick={onToggle}>
+    <SettingsRow>
+      <SettingsText
+        title="Google Calendar"
+        sub={connected ? "Connected (read-only)." : "Not connected."}
+      />
+      <Button variant="secondary" onClick={onToggle}>
         {connected ? "Disconnect" : "Connect"}
-      </button>
-    </div>
+      </Button>
+    </SettingsRow>
   );
 }
 
@@ -41,7 +41,7 @@ export function CalendarSection({
   const connected = local.calendarConnected;
   return (
     <Section id="calendar" title="Calendar" active={active}>
-      <div className="settings-rows">
+      <SettingsRows>
         <ConnectRow
           connected={connected}
           onToggle={() =>
@@ -50,8 +50,7 @@ export function CalendarSection({
             })
           }
         />
-        <div className="settings-row">
-          <span className="settings-title">Warn me before meetings</span>
+        <ControlRow title="Warn me before meetings">
           <Segmented
             name="headsUp"
             label="Warn me before meetings"
@@ -59,8 +58,8 @@ export function CalendarSection({
             value={settings.headsUpMinutes}
             onChange={(headsUpMinutes) => save({ headsUpMinutes })}
           />
-        </div>
-      </div>
+        </ControlRow>
+      </SettingsRows>
       {error && <p role="alert">{error}</p>}
     </Section>
   );

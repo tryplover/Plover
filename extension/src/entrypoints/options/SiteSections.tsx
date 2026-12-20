@@ -6,6 +6,7 @@ import { Segmented } from "@/ui/controls/Segmented";
 import { blockLimitProps } from "@/ui/plan/UpgradeNote";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { Section, Toggle } from "./fields";
+import { ControlRow, SettingsRows } from "./rows";
 import type { SectionProps } from "./sections";
 
 const SIZES: { value: BuddySize; label: string }[] = [
@@ -41,7 +42,7 @@ export function AppearsSection({ settings, save, active }: SectionProps) {
   const allSites = useSiteAccess();
   return (
     <Section id="appears" title="Where Plover appears" active={active}>
-      <div className="settings-rows">
+      <SettingsRows>
         <Toggle
           label="Show Plover on all sites"
           checked={allSites}
@@ -56,8 +57,7 @@ export function AppearsSection({ settings, save, active }: SectionProps) {
           checked={settings.hideEverywhere}
           onChange={() => save({ hideEverywhere: !settings.hideEverywhere })}
         />
-        <div className="settings-row">
-          <span className="settings-title">Size on pages</span>
+        <ControlRow title="Size on pages">
           <Segmented
             name="buddySize"
             label="Size on pages"
@@ -65,8 +65,8 @@ export function AppearsSection({ settings, save, active }: SectionProps) {
             value={settings.buddySize}
             onChange={(buddySize) => save({ buddySize })}
           />
-        </div>
-      </div>
+        </ControlRow>
+      </SettingsRows>
       <h3 className="settings-subhead">Sites without the buddy</h3>
       <BlockList
         inputLabel="Sites without the buddy"

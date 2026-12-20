@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { toCsv } from "@/features/stats/export-csv";
 import { plural } from "@/features/tasks/parking";
 import type { Session, Task } from "@/shared/types";
+import { Button } from "@/ui/buttons/Button";
+import { Card } from "@/ui/cards/Card";
 import { useCommand } from "@/ui/hooks/useCommand";
+import { ActionRow } from "./components/action-row";
 import { download } from "./download";
 
 function ClearButtons({
@@ -15,19 +18,14 @@ function ClearButtons({
   onClose: () => void;
 }) {
   return (
-    <div className="history-actions plover-card-actions">
-      <button type="button" className="plover-btn-danger" onClick={onClear}>
+    <ActionRow>
+      <Button variant="danger" onClick={onClear}>
         Clear
-      </button>
-      <button
-        ref={cancelRef}
-        type="button"
-        className="plover-btn-secondary"
-        onClick={onClose}
-      >
+      </Button>
+      <Button ref={cancelRef} variant="secondary" onClick={onClose}>
         Cancel
-      </button>
-    </div>
+      </Button>
+    </ActionRow>
   );
 }
 
@@ -65,8 +63,8 @@ function ClearConfirm({
   const hasDone = doneCount > 0;
 
   return (
-    <div
-      className="history-clear-confirm plover-card"
+    <Card
+      className="history-clear-confirm"
       role="group"
       aria-label="Confirm clear history"
       onKeyDown={(event) => {
@@ -88,7 +86,7 @@ function ClearConfirm({
         onClear={() => onClear(alsoStats)}
         onClose={onClose}
       />
-    </div>
+    </Card>
   );
 }
 
@@ -131,14 +129,9 @@ function ClearTrigger({
   onClick: () => void;
 }) {
   return (
-    <button
-      ref={triggerRef}
-      type="button"
-      className="plover-btn-danger"
-      onClick={onClick}
-    >
+    <Button ref={triggerRef} variant="danger" onClick={onClick}>
       Clear history
-    </button>
+    </Button>
   );
 }
 
@@ -155,18 +148,16 @@ function ExportButtons({
   const exported = { exportedAt: new Date(now).toISOString(), tasks, sessions };
   return (
     <>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      <Button
+        variant="secondary"
         onClick={() =>
           download(`plover-sessions-${stamp}.csv`, "text/csv", toCsv(sessions))
         }
       >
         Download CSV
-      </button>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      </Button>
+      <Button
+        variant="secondary"
         onClick={() =>
           download(
             `plover-sessions-${stamp}.json`,
@@ -176,7 +167,7 @@ function ExportButtons({
         }
       >
         Download JSON
-      </button>
+      </Button>
     </>
   );
 }
@@ -200,7 +191,7 @@ export function HistoryFooter({
 
   return (
     <footer className="history-footer">
-      <div className="history-actions plover-card-actions">
+      <ActionRow>
         <ExportButtons tasks={tasks} sessions={sessions} now={now} />
         {canClear && !confirmClear && (
           <ClearTrigger
@@ -208,7 +199,7 @@ export function HistoryFooter({
             onClick={() => setConfirmClear(true)}
           />
         )}
-      </div>
+      </ActionRow>
       {error && <p role="alert">{error}</p>}
       {confirmClear && canClear && (
         <ClearConfirm

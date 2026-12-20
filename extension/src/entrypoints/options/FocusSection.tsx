@@ -11,6 +11,7 @@ import { Segmented } from "@/ui/controls/Segmented";
 import { UpgradeNote } from "@/ui/plan/UpgradeNote";
 import { Section, Stepper, Toggle } from "./fields";
 import { Presets } from "./Presets";
+import { ControlRow, SettingsRow, SettingsRows } from "./rows";
 import type { SaveSettings, SectionProps } from "./sections";
 
 type NumberKey = keyof typeof SETTING_RANGES;
@@ -46,8 +47,7 @@ function FreeWorkMinutes({
   }).workMinutes;
   return (
     <>
-      <div className="settings-row">
-        <span className="settings-title">{label}</span>
+      <ControlRow title={label}>
         <Segmented
           name="workMinutes"
           label={label}
@@ -55,8 +55,8 @@ function FreeWorkMinutes({
           value={clampWorkMinutes(plan, settings.workMinutes)}
           onChange={(workMinutes) => save({ workMinutes })}
         />
-      </div>
-      <div className="settings-row settings-upgrade">
+      </ControlRow>
+      <SettingsRow className="settings-upgrade">
         <UpgradeNote
           message={
             workCapped
@@ -64,7 +64,7 @@ function FreeWorkMinutes({
               : "Custom lengths with Plover Pro."
           }
         />
-      </div>
+      </SettingsRow>
     </>
   );
 }
@@ -97,7 +97,7 @@ function NumberFields({ settings, local, save }: Omit<SectionProps, "active">) {
 export function FocusSection({ settings, local, save, active }: SectionProps) {
   return (
     <Section id="focus" title="Focus" active={active}>
-      <div className="settings-rows">
+      <SettingsRows>
         <NumberFields settings={settings} local={local} save={save} />
         <Toggle
           label="Start the next block automatically"
@@ -109,7 +109,7 @@ export function FocusSection({ settings, local, save, active }: SectionProps) {
           checked={settings.autoStartWork}
           onChange={() => save({ autoStartWork: !settings.autoStartWork })}
         />
-      </div>
+      </SettingsRows>
       {proPreview && !local.needsSignIn && (
         <Presets items={local.presets} idle={local.timer.phase === "idle"} />
       )}

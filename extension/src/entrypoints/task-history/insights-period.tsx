@@ -1,9 +1,13 @@
+import { SectionCard } from "@/ui/cards/SectionCard";
+import { addDays } from "@/features/stats/days";
 import { useState } from "react";
 import type { InsightsSnapshot } from "@/features/stats/insights";
-import { addDays } from "@/features/stats/days";
 import { FREE_LIMITS } from "@/features/plan/limits";
 import { plural } from "@/features/tasks/parking";
+import { Button } from "@/ui/buttons/Button";
 import { UpgradeNote } from "@/ui/plan/UpgradeNote";
+import { TaskRows } from "./charts/task-rows";
+import { WeekBars } from "./charts/week-bars";
 import { ActivityDetail } from "./insights-activity";
 import { date, duration } from "./insights-format";
 
@@ -42,22 +46,20 @@ function PeriodPager({
 }) {
   return (
     <div className="insight-heading">
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      <Button
+        variant="secondary"
         disabled={!data.hasEarlier}
         onClick={() => setPage(page + 1)}
       >
         Earlier 28 days
-      </button>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      </Button>
+      <Button
+        variant="secondary"
         disabled={!page}
         onClick={() => setPage(page - 1)}
       >
         Later 28 days
-      </button>
+      </Button>
     </div>
   );
 }
@@ -148,7 +150,7 @@ function ActivityCard({
     data.days.find((day) => day.dayStart === selected) ?? data.days.at(-1);
   if (!current) return null;
   return (
-    <section className="plover-card insight" aria-label="Focus activity">
+    <SectionCard className="insight" aria-label="Focus activity">
       <ActivityHeading data={data} period={period} />
       <PeriodTotals data={data} />
       {data.bestDay ? (
@@ -158,7 +160,7 @@ function ActivityCard({
       )}
       <StreakNotes streak={data.streak} page={page} />
       <PeriodExtras data={data} page={page} quiet={quiet} setPage={setPage} />
-    </section>
+    </SectionCard>
   );
 }
 
@@ -177,9 +179,8 @@ function WeeksCard({ weeks, page }: { weeks: Week[]; page: number }) {
   const last = weeks.at(-1);
   const previous = weeks.at(-2);
   if (!last || !previous) return null;
-  const scale = Math.max(...weeks.map((week) => week.focusMs), 1);
   return (
-    <section className="plover-card insight">
+    <SectionCard className="insight">
       <h2 className="plover-card-title">
         {page ? "Complete week" : "Last week"} · {date(last.from)} –{" "}
         {date(addDays(last.from, 6))}
@@ -189,20 +190,8 @@ function WeeksCard({ weeks, page }: { weeks: Week[]; page: number }) {
         finished
       </p>
       <p>{weekComparison(last, previous)}</p>
-      <ol className="insight-weeks" aria-label="Last four complete weeks">
-        {weeks.map((week) => (
-          <li key={week.from}>
-            <span>
-              {date(week.from)} – {date(addDays(week.from, 6))}
-            </span>
-            <span className="week-track">
-              <span style={{ width: (week.focusMs / scale) * 100 + "%" }} />
-            </span>
-            <strong>{duration(week.focusMs)}</strong>
-          </li>
-        ))}
-      </ol>
-    </section>
+      <WeekBars weeks={weeks} />
+    </SectionCard>
   );
 }
 
@@ -215,19 +204,18 @@ function TopTasksCard({
 }) {
   if (tasks.length === 0) return null;
   return (
-    <section className="plover-card insight">
+    <SectionCard className="insight">
       <h2 className="plover-card-title">Top tasks · {period}</h2>
-      <ol className="by-task">
-        {tasks.map((row) => (
-          <li key={row.taskId ?? "unassigned"}>
-            <span className="by-task-title" title={row.title}>
-              {row.taskId === null ? "Unassigned" : row.title}
-            </span>
-            <strong className="by-task-value">{duration(row.focusMs)}</strong>
-          </li>
-        ))}
-      </ol>
-    </section>
+      <TaskRows
+        ordered
+        rows={tasks.map((row) => ({
+          key: row.taskId ?? "unassigned",
+          title: row.title,
+          name: row.taskId === null ? "Unassigned" : row.title,
+          value: duration(row.focusMs),
+        }))}
+      />
+    </SectionCard>
   );
 }
 

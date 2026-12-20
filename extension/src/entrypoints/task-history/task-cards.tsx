@@ -2,8 +2,10 @@ import { useState } from "react";
 import { formatDuration, lastWorkedLabel } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
 import type { Task } from "@/shared/types";
+import { Button } from "@/ui/buttons/Button";
 import { Icon } from "@/ui/visuals/Icon";
 import { Progress } from "@/ui/visuals/Progress";
+import { ActionRow } from "./components/action-row";
 
 function stepsDoneCount(task: Task): number {
   return task.steps.filter((step) => step.done).length;
@@ -65,9 +67,8 @@ function StepsToggle({
 }) {
   if (task.steps.length === 0) return null;
   return (
-    <button
-      type="button"
-      className="plover-btn-secondary"
+    <Button
+      variant="secondary"
       aria-label={`Steps for ${task.title}`}
       aria-expanded={open}
       aria-controls={`history-steps-${task.id}`}
@@ -75,7 +76,7 @@ function StepsToggle({
     >
       Steps
       <Icon name={open ? "chevron-up" : "chevron-down"} />
-    </button>
+    </Button>
   );
 }
 
@@ -90,22 +91,20 @@ function DoneActions({
 }) {
   return (
     <>
-      <button
-        type="button"
-        className="plover-btn-secondary"
+      <Button
+        variant="secondary"
         aria-label={`Reopen ${task.title}`}
         onClick={onReopen}
       >
         Reopen
-      </button>
-      <button
-        type="button"
-        className="plover-btn-danger"
+      </Button>
+      <Button
+        variant="danger"
         aria-label={`Delete ${task.title}`}
         onClick={onDelete}
       >
         Delete
-      </button>
+      </Button>
     </>
   );
 }
@@ -137,10 +136,10 @@ export function TaskCard({
       <p className="history-title">{task.title}</p>
       <p className="history-meta">{meta}</p>
       {open && <StepsList task={task} />}
-      <div className="history-actions plover-card-actions">
+      <ActionRow>
         <StepsToggle task={task} open={open} onToggle={() => setOpen(!open)} />
         <DoneActions task={task} onReopen={onReopen} onDelete={onDelete} />
-      </div>
+      </ActionRow>
     </li>
   );
 }
@@ -174,13 +173,13 @@ export function InProgressCard({
       )}
       {open && <StepsList task={task} />}
       {hasSteps && (
-        <div className="history-actions plover-card-actions">
+        <ActionRow>
           <StepsToggle
             task={task}
             open={open}
             onToggle={() => setOpen(!open)}
           />
-        </div>
+        </ActionRow>
       )}
     </li>
   );
