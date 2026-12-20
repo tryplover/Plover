@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   calendarHintVisible,
   nextEvent,
@@ -72,18 +72,6 @@ function HintCard() {
   );
 }
 
-function useFocusOnMount(takeFocus: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!takeFocus) return;
-    const el = ref.current;
-    if (!el) return;
-    el.scrollIntoView({ block: "nearest", behavior: "auto" });
-    el.querySelector("button")?.focus({ preventScroll: true });
-  }, [takeFocus]);
-  return ref;
-}
-
 function ConflictActions({
   minutes,
   onShorten,
@@ -116,15 +104,12 @@ export function ConflictOffer({
   now,
   onShorten,
   onAnyway,
-  takeFocus = false,
 }: {
   event: CalendarEvent;
   now: number;
   onShorten: (endBy: number) => void;
   onAnyway: () => void;
-  takeFocus?: boolean;
 }) {
-  const ref = useFocusOnMount(takeFocus);
   const [tooClose, setTooClose] = useState(false);
   const minutes = shortenMinutes(event, now);
   const canShorten = !tooClose && minutes !== null;
@@ -137,7 +122,6 @@ export function ConflictOffer({
 
   return (
     <div
-      ref={ref}
       className="plover-conflict"
       role="alert"
       aria-label={`Calendar conflict with ${event.title}`}
