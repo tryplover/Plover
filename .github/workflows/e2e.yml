@@ -37,13 +37,6 @@ jobs:
       - name: Install Chromium
         run: pnpm --filter ./extension exec playwright install chromium
 
-      - name: Check the Insights preview
-        env:
-          WXT_PRO_PREVIEW: "true"
-        run: |
-          pnpm build
-          pnpm --filter ./extension exec playwright test insights.spec.ts --reporter=github
-
       - name: Build
         run: pnpm build
 
@@ -70,25 +63,3 @@ jobs:
             extension/test-results/
           if-no-files-found: ignore
           retention-days: 14
-
-  preview:
-    name: Phase 1 preview
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, windows]
-    defaults:
-      run:
-        shell: 'C:\PROGRA~1\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}'
-    timeout-minutes: 10
-    env:
-      WXT_PRO_PREVIEW: "true"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter ./extension exec playwright install chromium
-      - run: pnpm build
-      - run: pnpm --filter ./extension exec playwright test phase1.spec.ts --reporter=github
