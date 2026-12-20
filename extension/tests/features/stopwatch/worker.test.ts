@@ -3,19 +3,24 @@ import { toCsv } from "@/features/stats/export-csv";
 import { summarize, dailyFocus } from "@/features/stats/stats";
 import { taskStats } from "@/features/tasks/history";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatch } from "@/worker/controller";
 import { getLocal, setLocal } from "@/shared/storage";
 import { registerStopwatchHandlers } from "@/features/stopwatch/worker";
 import { formatStopwatch } from "@/features/stopwatch/time";
 
 const now = 1_750_000_000_000;
+const paidPlan = () => ({
+  plan: "paid" as const,
+  checkedAt: now,
+  trialEndsAt: null,
+});
 beforeEach(async () => {
   fakeBrowser.reset();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now);
   await fakeBrowser.storage.local.set({ "sb-test-auth-token": "{}" });
-  await setLocal({ needsSignIn: false });
+  await setLocal({ needsSignIn: false, plan: paidPlan() });
   registerStopwatchHandlers();
 });
 afterEach(() => {
@@ -112,5 +117,46 @@ it("supports unassigned work and ignores accidental subsecond starts", async () 
   expect((await getLocal("sessions"))[0]).toMatchObject({
     taskId: null,
     taskTitle: null,
+  });
+});
+
+describe("plan", () => {
+  it("refuses to start on Free and starts on Pro or a trial", async () => {
+    await setLocal({
+      plan: { plan: "free", checkedAt: now, trialEndsAt: null },
+    });
+    expect(await dispatch({ type: "stopwatch/start" })).toEqual({
+      ok: false,
+      error: "The stopwatch is part of Plover Pro.",
+    });
+    expect(await getLocal("stopwatch")).toBeNull();
+    const trialEndsAt = now + 3 * 86_400_000;
+    await setLocal({ plan: { plan: "paid", checkedAt: now, trialEndsAt } });
+    expect((await dispatch({ type: "stopwatch/start" })).ok).toBe(true);
+    expect(await getLocal("stopwatch")).not.toBeNull();
+  });
+
+  it("lets a stopwatch started on Pro pause, resume and stop after a downgrade", async () => {
+    await dispatch({ type: "stopwatch/start" });
+    await setLocal({
+      plan: { plan: "free", checkedAt: now, trialEndsAt: null },
+    });
+    vi.setSystemTime(now + 60_000);
+    expect((await dispatch({ type: "stopwatch/pause" })).ok).toBe(true);
+    expect((await getLocal("stopwatch"))?.pausedAt).toBe(now + 60_000);
+    vi.setSystemTime(now + 120_000);
+    expect((await dispatch({ type: "stopwatch/resume" })).ok).toBe(true);
+    expect((await getLocal("stopwatch"))?.pausedAt).toBeNull();
+    vi.setSystemTime(now + 180_000);
+    expect((await dispatch({ type: "stopwatch/stop" })).ok).toBe(true);
+    expect(await getLocal("stopwatch")).toBeNull();
+    expect(await getLocal("sessions")).toMatchObject([
+      {
+        mode: "stopwatch",
+        startedAt: now,
+        endedAt: now + 180_000,
+        pausedMs: 60_000,
+      },
+    ]);
   });
 });

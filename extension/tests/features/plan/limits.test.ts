@@ -3,6 +3,8 @@ import {
   FREE_LIMITS,
   PLAN_GRACE_MS,
   canAddBlockedSite,
+  canUsePresets,
+  canUseStopwatch,
   clampEndBy,
   clampRunningWork,
   clampTimerConfig,
@@ -41,6 +43,13 @@ describe("free limits", () => {
   it("isPaid", () => {
     expect(isPaid("paid")).toBe(true);
     expect(isPaid("free")).toBe(false);
+  });
+
+  it("keep the stopwatch and timer presets for Pro", () => {
+    expect(canUseStopwatch("paid")).toBe(true);
+    expect(canUseStopwatch("free")).toBe(false);
+    expect(canUsePresets("paid")).toBe(true);
+    expect(canUsePresets("free")).toBe(false);
   });
 });
 

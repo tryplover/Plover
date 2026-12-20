@@ -1,6 +1,6 @@
 import { setFocus } from "@/features/focus/worker";
+import { PRO_FEATURE_NOTE, canUseStopwatch } from "@/features/plan/limits";
 import { getLocal, setLocal } from "@/shared/storage";
-import { proPreview } from "@/shared/preview";
 import type { Task } from "@/shared/types";
 import { registerHandler } from "@/worker/controller";
 
@@ -13,7 +13,8 @@ async function findOpenTask(taskId: string) {
 type Startable = { task: Task | null } | { error: string };
 
 async function startableTask(taskId: string | undefined): Promise<Startable> {
-  if (!proPreview) return { error: "Preview disabled." };
+  if (!canUseStopwatch((await getLocal("plan")).plan))
+    return { error: PRO_FEATURE_NOTE.stopwatch };
   if ((await getLocal("timer")).phase !== "idle")
     return { error: "Stop the Pomodoro timer first." };
   if (taskId === undefined) return { task: null };
