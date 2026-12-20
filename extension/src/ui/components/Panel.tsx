@@ -68,11 +68,7 @@ function PanelTasks(props: {
       ctx={ctx}
       markDone={(task) => void toast.markDone(task)}
       deleteTask={(task) => void toast.deleteTask(task)}
-      onAddTask={() => {
-        setView("now");
-        ctx.announcer.requestFocus("task-input");
-      }}
-      onResumed={() => setView("now")}
+      onStarted={() => setView("now")}
     />
   );
 }

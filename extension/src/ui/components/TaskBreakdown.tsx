@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, RefObject } from "react";
+import type { FormEvent, KeyboardEvent, RefObject } from "react";
 import type { CalendarEvent } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { DraftStepsForm } from "@/ui/components/DraftStepsForm";
+import { Icon } from "@/ui/components/Icon";
 import { useDraftSteps } from "@/ui/components/useDraftSteps";
-import { useTaskStart } from "@/ui/components/useTaskStart";
+import { useTaskStart, type StartOptions } from "@/ui/components/useTaskStart";
 
-function useTitleFocus(autoFocus: boolean) {
+function useTitleFocus() {
   const titleRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!autoFocus) return;
-    const active = document.activeElement;
-    if (!active || active === document.body) titleRef.current?.focus();
-  }, [autoFocus]);
+  useEffect(() => titleRef.current?.focus(), []);
   return titleRef;
 }
 
@@ -21,34 +18,22 @@ function TitleButtons({
   onJustStart,
 }: {
   busy: boolean;
-  onJustStart: (justFive: boolean) => void;
+  onJustStart: () => void;
 }) {
   return (
-    <>
-      <div className="plover-row">
-        <button type="submit" className="plover-btn-secondary" disabled={busy}>
-          Add steps
-        </button>
-        <button
-          type="button"
-          className="plover-btn-compact"
-          disabled={busy}
-          onClick={() => onJustStart(false)}
-        >
-          Start timer
-        </button>
-      </div>
-      <div className="plover-row plover-row-end">
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          disabled={busy}
-          onClick={() => onJustStart(true)}
-        >
-          Just 5 min
-        </button>
-      </div>
-    </>
+    <div className="plover-row">
+      <button type="submit" className="plover-btn-secondary" disabled={busy}>
+        Add steps
+      </button>
+      <button
+        type="button"
+        className="plover-btn-compact"
+        disabled={busy}
+        onClick={onJustStart}
+      >
+        Start timer
+      </button>
+    </div>
   );
 }
 
@@ -67,7 +52,7 @@ function TitleForm({
   busy: boolean;
   onTitleChange: (title: string) => void;
   onAddSteps: () => void;
-  onJustStart: (justFive: boolean) => void;
+  onJustStart: () => void;
 }) {
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -78,7 +63,6 @@ function TitleForm({
       <input
         ref={titleRef}
         id="plover-task-title"
-        data-focus-target="task-input"
         type="text"
         placeholder="Write the intro for the essay"
         value={title}
@@ -93,13 +77,14 @@ interface TaskBreakdownProps {
   events: CalendarEvent[];
   workMinutes: number;
   now: number;
-  autoFocus?: boolean;
+  onStarted: () => void;
+  onClose: () => void;
 }
 
-function useTitleField(autoFocus: boolean) {
+function useTitleField() {
   const [title, setTitle] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  const titleRef = useTitleFocus(autoFocus);
+  const titleRef = useTitleFocus();
   return {
     title,
     notice,
@@ -123,13 +108,16 @@ function useTitleField(autoFocus: boolean) {
 }
 
 function useBreakdown(props: TaskBreakdownProps) {
-  const field = useTitleField(props.autoFocus ?? false);
+  const field = useTitleField();
   const draft = useDraftSteps();
   const task = useTaskStart({
     ...props,
     title: field.title,
     steps: draft.steps,
   });
+  async function start(options?: StartOptions) {
+    if (await task.start(options)) props.onStarted();
+  }
   return {
     field,
     draft,
@@ -148,19 +136,48 @@ function useBreakdown(props: TaskBreakdownProps) {
     addSteps() {
       if (!field.missing()) draft.open();
     },
-    justStart(justFive: boolean) {
-      if (!task.busy && !field.missing()) void task.start({ justFive });
+    start,
+    justStart() {
+      if (!task.busy && !field.missing()) void start();
     },
+  };
+}
+
+function BreakdownHeader({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="plover-breakdown-header">
+      <label htmlFor="plover-task-title" className="plover-heading">
+        What are you working on?
+      </label>
+      <button
+        type="button"
+        className="plover-btn-icon"
+        aria-label="Close the task form"
+        title="Close"
+        onClick={onClose}
+      >
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  );
+}
+
+function closeOnEscape(onClose: () => void) {
+  return (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    onClose();
   };
 }
 
 export function TaskBreakdown(props: TaskBreakdownProps) {
   const { field, draft, task, canSubmit, ...actions } = useBreakdown(props);
   return (
-    <div className="plover-breakdown plover-card">
-      <label htmlFor="plover-task-title" className="plover-heading">
-        What are you working on?
-      </label>
+    <div
+      className="plover-breakdown plover-card"
+      onKeyDown={closeOnEscape(props.onClose)}
+    >
+      <BreakdownHeader onClose={props.onClose} />
       <TitleForm
         titleRef={field.titleRef}
         title={field.title}
@@ -175,7 +192,7 @@ export function TaskBreakdown(props: TaskBreakdownProps) {
           steps={draft.steps}
           draft={draft}
           canSubmit={canSubmit}
-          onSubmit={() => void task.start()}
+          onSubmit={() => void actions.start()}
           onAddToList={() => void actions.addToList()}
         />
       )}
@@ -183,8 +200,8 @@ export function TaskBreakdown(props: TaskBreakdownProps) {
         <ConflictOffer
           event={task.conflict}
           now={props.now}
-          onShorten={(endBy) => void task.start({ endBy, checked: true })}
-          onAnyway={() => void task.start({ checked: true })}
+          onShorten={(endBy) => void actions.start({ endBy, checked: true })}
+          onAnyway={() => void actions.start({ checked: true })}
         />
       )}
       {field.notice && <p role="status">{field.notice}</p>}

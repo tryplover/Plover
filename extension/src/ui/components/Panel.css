@@ -39,6 +39,9 @@
 .plover-surface-popup::after {
   content: none;
 }
+.plover-surface-popup .segment {
+  min-height: 34px;
+}
 html:has(> body > #root > .plover-surface-popup),
 body:has(> #root > .plover-surface-popup) {
   overflow: hidden;
@@ -685,13 +688,6 @@ body:has(> #root > .plover-surface-popup) {
 .plover-breakdown .plover-row:not(:has(> .plover-btn-brand)) {
   flex-wrap: nowrap;
 }
-.plover-breakdown .plover-row-end {
-  justify-content: flex-end;
-  margin-top: -6px;
-}
-.plover-breakdown .plover-row-end > .plover-btn-secondary {
-  flex: none;
-}
 .plover-surface-buddy .plover-breakdown .plover-row button {
   min-height: 46px;
   padding: 0 10px 2px;
@@ -707,6 +703,19 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-buddy .plover-breakdown .plover-heading {
   font-size: 18px;
+}
+.plover-breakdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plover-breakdown-header > .plover-btn-icon {
+  flex: none;
+  margin: -10px -10px -10px 0;
+}
+.plover-tasks-empty {
+  justify-content: center;
 }
 
 .plover-nav {
@@ -954,6 +963,10 @@ body:has(> #root > .plover-surface-popup) {
 .plover-panel .plover-panel-bird {
   margin: -11px 0 -10px;
   border-radius: 10px;
+}
+.plover-surface-popup .plover-panel-bird {
+  align-self: center;
+  width: 276px;
 }
 .plover-panel-bird img {
   aspect-ratio: 276 / 115;

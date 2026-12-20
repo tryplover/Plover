@@ -18,14 +18,24 @@ import { Segmented } from "@/ui/components/Segmented";
 import { SignIn } from "@/ui/components/SignIn";
 import { SiteAccess } from "@/ui/components/SiteAccess";
 import { StopwatchControls } from "@/ui/components/StopwatchControls";
+import { AddTaskButton } from "@/ui/components/AddTaskButton";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
+import { TimerStartCard } from "@/ui/components/TimerStartCard";
 import { TimerControls } from "@/ui/components/TimerControls";
 import { TrialEndedNotice, TrialLine } from "@/ui/components/TrialNotices";
 
 export function useNowUiState() {
   const [watchMode, setWatchMode] = useState(false);
   const [reauth, setReauth] = useState(false);
-  return { watchMode, setWatchMode, reauth, setReauth };
+  const [addingTask, setAddingTask] = useState(false);
+  return {
+    watchMode,
+    setWatchMode,
+    reauth,
+    setReauth,
+    addingTask,
+    setAddingTask,
+  };
 }
 
 type NowUiState = ReturnType<typeof useNowUiState>;
@@ -120,7 +130,7 @@ function IdleCheckIn({ ctx }: { ctx: PanelContext }) {
       {checkInTask && <p className="plover-eyebrow">{checkInTask.title}</p>}
       <CheckIn
         task={checkInTask}
-        onAnswered={(message) => ctx.announcer.announce(message, "task-input")}
+        onAnswered={(message) => ctx.announcer.announce(message, "start-timer")}
       />
     </div>
   );
@@ -142,29 +152,53 @@ function ReauthBanner({ ui }: { ui: NowUiState }) {
   );
 }
 
-function IdleBody({ ctx }: { ctx: PanelContext }) {
-  const { surface, local, now, workMinutes, facts } = ctx;
+function IdleBody({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
+  const { surface, local, now, facts } = ctx;
   const trialMessage =
     isOnTrial(local.plan.trialEndsAt, now) ||
     trialEndedNoticeVisible(local, now);
   return (
     <div className="plover-idle" hidden={facts.signedOutIdle}>
-      <TaskBreakdown
-        events={local.calendar.events}
-        workMinutes={workMinutes}
-        now={now}
-        autoFocus={surface === "popup" && !facts.signedOutIdle}
-      />
+      {surface === "buddy" ? (
+        <PanelTimerOrTask ctx={ctx} ui={ui} />
+      ) : (
+        <TimerStartCard ctx={ctx} autoFocus={!facts.signedOutIdle} />
+      )}
       <FocusSwitch ctx={ctx} />
       <TrialLine plan={local.plan} now={now} />
       <TrialEndedNotice local={local} now={now} />
-      {!trialMessage && (
+      {!trialMessage && !facts.activeTask && (
         <CalendarHint
           connected={local.calendarConnected}
           dismissed={local.calendarHintDismissed}
         />
       )}
     </div>
+  );
+}
+
+function PanelTimerOrTask({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
+  const { local, now, workMinutes, announcer } = ctx;
+  const { addingTask, setAddingTask } = ui;
+  function close() {
+    setAddingTask(false);
+    announcer.requestFocus("add-task");
+  }
+  if (addingTask)
+    return (
+      <TaskBreakdown
+        events={local.calendar.events}
+        workMinutes={workMinutes}
+        now={now}
+        onStarted={() => setAddingTask(false)}
+        onClose={close}
+      />
+    );
+  return (
+    <>
+      <TimerStartCard ctx={ctx} autoFocus={false} />
+      <AddTaskButton onClick={() => setAddingTask(true)} />
+    </>
   );
 }
 
@@ -213,7 +247,7 @@ function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
 function NowBody(props: NowViewProps & { showWatch: boolean }) {
   const { ctx, showWatch } = props;
   if (showWatch) return <WatchBody ctx={ctx} />;
-  if (ctx.facts.idle) return <IdleBody ctx={ctx} />;
+  if (ctx.facts.idle) return <IdleBody ctx={ctx} ui={props.ui} />;
   return <RunningBody {...props} />;
 }
 
