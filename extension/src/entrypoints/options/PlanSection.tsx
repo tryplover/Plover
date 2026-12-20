@@ -8,6 +8,7 @@ import {
 import { openPricing } from "@/ui/components/UpgradeNote";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { Section } from "./fields";
+import { PlanFeatures } from "./PlanFeatures";
 import type { SectionProps } from "./sections";
 
 function checkedLabel(checkedAt: number): string {
@@ -101,6 +102,11 @@ function RefreshRow({ checkedAt }: { checkedAt: number }) {
   );
 }
 
+function featuresTitle(onTrial: boolean, paid: boolean): string {
+  if (onTrial) return "Included in your trial";
+  return paid ? "Included in Plover Pro" : "Plover Pro adds";
+}
+
 export function PlanSection({ local, active }: SectionProps) {
   const { plan, checkedAt, trialEndsAt = null } = local.plan;
   const [now] = useState(Date.now);
@@ -110,6 +116,7 @@ export function PlanSection({ local, active }: SectionProps) {
     <Section id="plan" title="Plan" active={active}>
       <div className="settings-rows">
         <PlanRow onTrial={onTrial} paid={paid} trialEndsAt={trialEndsAt} />
+        <PlanFeatures title={featuresTitle(onTrial, paid)} />
         <RefreshRow checkedAt={checkedAt} />
       </div>
     </Section>
