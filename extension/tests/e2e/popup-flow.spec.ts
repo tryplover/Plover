@@ -1,6 +1,14 @@
 import { expect, shot, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
+async function openTaskForm(page: Page) {
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page.getByRole("button", { name: "Add a task" }).click();
+  const input = page.getByRole("textbox", { name: "What are you working on?" });
+  await expect(input).toBeFocused();
+  return input;
+}
+
 async function openStepEditor(page: Page, signIn: () => Promise<void>) {
   await page.getByRole("button", { name: "Add steps" }).click();
   await expect(page.locator('input[aria-label="Step 1"]')).toBeAttached();
@@ -19,9 +27,8 @@ test("popup: start, pause, skip, mark done, undo", async ({
   const page = await context.newPage();
   await page.setViewportSize({ width: 420, height: 720 });
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  const input = page.getByRole("textbox", { name: "What are you working on?" });
-  await expect(input).toBeVisible();
   await expect(page.getByRole("status")).toHaveCount(1);
+  const input = await openTaskForm(page);
   await input.pressSequentially(title);
   await openStepEditor(page, signIn);
   await page
@@ -39,10 +46,14 @@ test("popup: start, pause, skip, mark done, undo", async ({
     page.getByRole("button", { name: "Delete step 2: Draft the hook" }),
   ).toBeVisible();
   await shot(page, "popup-1-steps");
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Start timer" }).click();
   await expect(
     page.locator(".plover-phase").filter({ hasText: /^Focus$/ }),
   ).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Timer" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await expect(page.getByRole("button", { name: "Pause" })).toBeFocused();
   await expect(page.getByRole("status").first()).toHaveText(
     "Focus block started",
@@ -106,9 +117,7 @@ test("popup: add to list without starting", async ({
   const page = await context.newPage();
   await page.setViewportSize({ width: 420, height: 720 });
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  await page
-    .getByRole("textbox", { name: "What are you working on?" })
-    .pressSequentially(title);
+  await (await openTaskForm(page)).pressSequentially(title);
   await openStepEditor(page, signIn);
   await page.getByRole("textbox", { name: "Step 1" }).fill("Pick a topic");
   await page.getByRole("button", { name: "Add step" }).click();
@@ -120,7 +129,6 @@ test("popup: add to list without starting", async ({
   await expect(
     page.getByRole("textbox", { name: "What are you working on?" }),
   ).toHaveValue("");
-  await page.getByRole("tab", { name: "Tasks" }).click();
   await expect(page.getByText("Your tasks")).toBeVisible();
   await expect(page.getByText(title).first()).toBeVisible();
   await expect(
@@ -212,7 +220,7 @@ test("popup: Start timer begins a block with the title only", async ({
   const page = await context.newPage();
   await page.setViewportSize({ width: 420, height: 720 });
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  const input = page.getByRole("textbox", { name: "What are you working on?" });
+  const input = await openTaskForm(page);
   await page.getByRole("button", { name: "Start timer" }).click();
   await expect(
     page.getByText("Type what you're working on first."),

@@ -195,7 +195,9 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
   await popup.setViewportSize({ width: 420, height: 720 });
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.getByRole("tab", { name: "Tasks" }).click();
-  await expect(popup.getByText("No saved tasks yet.")).toBeVisible();
+  await expect(
+    popup.getByText("Tasks you add or pause wait here."),
+  ).toBeVisible();
   await shot(popup, "popup-7-tasks-empty");
   await popup.getByRole("button", { name: "Add a task" }).click();
   await expect(
