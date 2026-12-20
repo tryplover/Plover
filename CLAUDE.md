@@ -260,7 +260,7 @@ task steps.
 - Pomodoro timer with one self-reported check-in per work block (MV3:
   `chrome.alarms` + stored end timestamps, never a ticking worker)
 - Site/tab blocking built into the extension (`declarativeNetRequest`)
-- Focus mode: timer + blocking + quiet buddy in one switch
+- Focus mode: blocking + quiet buddy in one switch (independent of the timer)
 - Read-only Google Calendar (`calendar.readonly`, via
   `chrome.identity.launchWebAuthFlow` so it works in all Chromium browsers)
 - Required Supabase sign-in; all Chromium browsers (Chrome, Edge, Brave, Arc)
