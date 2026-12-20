@@ -119,7 +119,7 @@ Circles (icon buttons, the play/pause plate, the ring) use `50%`.
 
 A choice between a few modes is one slider, everywhere: a track with `--radius-16` corners (the thumb's 12 plus the 4 px padding, so corners stay concentric), a 3 px outline and 4 px inner padding on `--color-bg-base`, and a thumb shaped like a Button: `--size-button` tall, `--radius-12` corners, a 2 px `--color-ink-soft` outline and `--color-state-on` fill. The thumb slides to the chosen option (260 ms ease-out on position and width); with reduced motion it moves at once. The Settings nav uses the same slide for its current item, but in a container (`--color-bg-card` fill, 2 px `--color-ink-soft` outline, `--radius-12`) with brown text. Both use `ui/hooks/useSlidingThumb.ts`. Labels are label (16 px), `--color-ink-soft` unchosen and `--color-ink-strong` chosen.
 
-The Settings stepper uses the same track, holding a button-shaped − and + and the value with its unit between them, centred together for any value.
+The Settings stepper uses the same track, holding a button-shaped − and + with the number centred between them; the unit sits outside the track.
 
 ## 8. Components
 

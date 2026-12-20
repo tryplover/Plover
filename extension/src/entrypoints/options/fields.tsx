@@ -91,20 +91,20 @@ function StepButton({
   );
 }
 
-/** The value and its unit, centred together whatever the value's width. */
-function StepperValue({
-  id,
-  unit,
-  ...bounds
-}: Bounds & { id: string; unit: string }) {
+/** The unit sits outside the track, in a fixed-width column so every
+    track lines up, unit or not. */
+function StepperUnit({ unit }: { unit: string }) {
   return (
-    <span className="stepper-value">
-      <StepperInput id={id} unit={unit} {...bounds} />
-      {unit && (
-        <span className="stepper-unit" aria-hidden>
-          {unit}
-        </span>
-      )}
+    <span className="stepper-unit" aria-hidden>
+      {unit}
+    </span>
+  );
+}
+
+function Said({ said }: { said: string }) {
+  return (
+    <span className="plover-sr" aria-live="polite">
+      {said}
     </span>
   );
 }
@@ -126,23 +126,24 @@ export function Stepper({
       <label htmlFor={id} className="settings-title">
         {label}
       </label>
-      <div className="stepper">
-        <StepButton
-          direction="minus"
-          label={label}
-          disabled={value <= min}
-          onClick={() => step(Math.max(min, value - 1))}
-        />
-        <StepperValue id={id} unit={unit} {...bounds} />
-        <span className="plover-sr" aria-live="polite">
-          {said}
-        </span>
-        <StepButton
-          direction="plus"
-          label={label}
-          disabled={value >= max}
-          onClick={() => step(Math.min(max, value + 1))}
-        />
+      <div className="stepper-group">
+        <div className="stepper">
+          <StepButton
+            direction="minus"
+            label={label}
+            disabled={value <= min}
+            onClick={() => step(Math.max(min, value - 1))}
+          />
+          <StepperInput id={id} unit={unit} {...bounds} />
+          <Said said={said} />
+          <StepButton
+            direction="plus"
+            label={label}
+            disabled={value >= max}
+            onClick={() => step(Math.min(max, value + 1))}
+          />
+        </div>
+        <StepperUnit unit={unit} />
       </div>
     </SettingsRow>
   );

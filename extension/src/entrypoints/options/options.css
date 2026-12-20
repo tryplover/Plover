@@ -116,11 +116,17 @@
   color: var(--color-ink-soft);
   font: var(--type-body);
 }
+/* A subhead after a list of rows: the divider belongs to the last row
+   (12px under it, like every other row), so each row stays centred
+   between its lines. */
 .options .settings-subhead {
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-12);
-  border-top: 2px dashed var(--color-bg-tab);
+  margin: 0;
   font: var(--type-label);
+}
+.options
+  .settings-rows:has(+ .settings-subhead, + .timer-presets)
+  > .settings-row:last-child {
+  border-bottom: 2px dashed var(--color-bg-tab);
 }
 .options .settings-card .plover-btn-secondary {
   flex: none;
@@ -147,8 +153,8 @@
   }
 }
 /* A stepper reads like the option slider: one track, with the − and +
-   buttons shaped like every other Button and the value (and its unit)
-   between them. Every stepper is the same width. */
+   buttons shaped like every other Button and the number centred between
+   them. Every stepper is the same width; the unit sits outside. */
 .options .stepper {
   display: inline-flex;
   flex: none;
@@ -175,45 +181,33 @@
 .options .stepper-btn:disabled {
   opacity: 0.35;
 }
-.options .stepper-value {
+.options .stepper input {
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  width: 68px;
+  width: 52px;
+  min-height: var(--size-button);
   height: var(--size-button);
+  padding: 0;
   border: 2px solid transparent;
   border-radius: var(--radius-12);
-  cursor: text;
-}
-.options .stepper-value:focus-within {
-  border-color: var(--color-ink-soft);
-}
-.options .stepper input {
-  box-sizing: content-box;
-  field-sizing: content;
-  width: auto;
-  min-width: 1ch;
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
   background: transparent;
   color: var(--color-ink-soft);
   font: var(--type-label);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.options .stepper input:focus-visible {
-  outline: none;
+.options .stepper input:focus {
+  border-color: var(--color-ink-soft);
 }
-.options .stepper-value:has(input:focus-visible) {
-  outline: 3px solid var(--color-ink-strong);
-  outline-offset: 3px;
+/* The unit stands outside the track, after it, in a fixed column so the
+   tracks of every stepper line up whether they have a unit or not. */
+.options .stepper-group {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
 }
 .options .stepper-unit {
+  width: 28px;
   color: var(--color-ink-soft);
   font: var(--type-label-small);
 }
