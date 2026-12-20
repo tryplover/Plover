@@ -883,6 +883,51 @@ body:has(> #root > .plover-surface-popup) {
   flex: none;
   width: 40px;
 }
+.plover-trial-line .plover-trial-link:hover,
+.plover-trial-line .plover-trial-close:hover {
+  color: var(--color-text-primary);
+}
+.plover-trial-link:hover {
+  text-decoration-thickness: 2px;
+}
+.plover-trial-link::before {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+.plover-trial-line {
+  padding-inline: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.plover-trial-line .plover-trial-close {
+  position: relative;
+  display: inline;
+  min-height: 0;
+  margin-left: 8px;
+  padding: 0 4px;
+  color: inherit;
+  font-size: 15px;
+  line-height: inherit;
+  text-decoration: none;
+}
+.plover-trial-close::before {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+.plover-trial-line .plover-trial-link {
+  position: relative;
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
 
 .plover-surface-buddy .plover-view:has(> .plover-panel-bird),
 .plover-panel-bird ~ .plover-idle:not([hidden]),

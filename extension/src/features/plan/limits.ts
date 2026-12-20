@@ -115,6 +115,24 @@ export function isOnTrial(trialEndsAt: number | null, nowMs: number): boolean {
   return trialEndsAt !== null && nowMs < trialEndsAt;
 }
 
+export function trialEndedNoticeVisible(
+  state: {
+    trialSeen: boolean;
+    trialEndNoticeDismissed: boolean;
+    plan: PlanState;
+  },
+  nowMs: number,
+): boolean {
+  const { plan, trialEndsAt } = state.plan;
+  return (
+    state.trialSeen &&
+    !state.trialEndNoticeDismissed &&
+    plan === "free" &&
+    trialEndsAt !== null &&
+    nowMs >= trialEndsAt
+  );
+}
+
 export function trialEndsFrom(createdAt: unknown): number | null {
   const created = typeof createdAt === "string" ? Date.parse(createdAt) : NaN;
   return Number.isNaN(created) ? null : created + TRIAL_MS;
@@ -122,7 +140,7 @@ export function trialEndsFrom(createdAt: unknown): number | null {
 
 export type PlanFetch =
   | { kind: "signedOut" }
-  | { kind: "ok"; plan: Plan; trialEndsAt: number | null }
+  | { kind: "ok"; plan: Plan; trialEndsAt: number | null; userId?: string }
   | { kind: "failed" };
 
 export function nextPlanState(

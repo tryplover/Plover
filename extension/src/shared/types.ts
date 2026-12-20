@@ -111,6 +111,9 @@ export interface LocalState {
   siteBannerDismissedUntil: number;
   peeks: Record<string, number>;
   calendarHintDismissed: boolean;
+  trialNoticeOwner: string | null;
+  trialSeen: boolean;
+  trialEndNoticeDismissed: boolean;
   dragHintSeen: boolean;
   plan: PlanState;
   usage: { outbox: UsageEvent[]; lastOpened: Record<string, number> };
