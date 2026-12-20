@@ -48,18 +48,20 @@
 .welcome-wall {
   display: flex;
   justify-content: center;
+  align-items: flex-end;
   height: 160px;
 }
 .welcome-buddy {
   flex: none;
-  width: 130px;
-  height: 169px;
+  width: 384px;
+  max-width: 100%;
+  aspect-ratio: 420 / 175;
   transform-origin: 50% 100%;
 }
-.welcome-buddy .plover-buddy {
-  --plover-buddy-w: 130px;
-  --plover-buddy-h: 169px;
-  cursor: default;
+.welcome-buddy img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .welcome-card {
