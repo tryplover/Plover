@@ -5,6 +5,7 @@ import { getSupabase } from "@/features/auth/supabase";
 import {
   PLAN_REFRESH_MINUTES,
   devPlanOverride,
+  isOnTrial,
   nextPlanState,
   parsePlan,
   trialEndsFrom,
@@ -41,6 +42,7 @@ export async function fetchPlan(): Promise<PlanFetch> {
         kind: "ok",
         plan: parsePlan((data as { plan?: unknown } | null)?.plan),
         trialEndsAt: trialEndsFrom(user?.created_at),
+        userId,
       };
     });
   } catch {
@@ -63,11 +65,26 @@ export async function storePlan(next: PlanState): Promise<void> {
     await reapplyBlocking();
 }
 
+async function claimTrialNotice(fetched: PlanFetch): Promise<void> {
+  if (fetched.kind !== "ok" || !fetched.userId) return;
+  if (fetched.userId === (await getLocal("trialNoticeOwner"))) return;
+  await setLocal({
+    trialNoticeOwner: fetched.userId,
+    trialSeen: false,
+    trialEndNoticeDismissed: false,
+  });
+}
+
 export async function refreshPlan(): Promise<PlanState> {
   const fetched = devOverride() ?? (await fetchPlan());
   return enqueue(async () => {
+    await claimTrialNotice(fetched);
     const next = nextPlanState(await getLocal("plan"), fetched, Date.now());
     await storePlan(next);
+    if (fetched.kind === "ok" && fetched.plan === "paid")
+      await setLocal({ trialSeen: false });
+    else if (isOnTrial(next.trialEndsAt, Date.now()))
+      await setLocal({ trialSeen: true });
     return next;
   });
 }
@@ -86,6 +103,11 @@ export function registerPlanHandlers(): void {
     ok: true,
     data: await refreshPlan(),
   }));
+
+  registerHandler("plan/dismissTrialNotice", async () => {
+    await setLocal({ trialEndNoticeDismissed: true });
+    return { ok: true };
+  });
 
   onAlarm(
     PLAN_ALARM,

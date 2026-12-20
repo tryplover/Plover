@@ -216,10 +216,12 @@ function SignInBody({ flow }: { flow: SignInFlow }) {
 export function SignIn({
   defaultMode = "signIn",
   intro = true,
+  signUpNote,
   Heading = "h2",
 }: {
   defaultMode?: Mode;
   intro?: boolean;
+  signUpNote?: string;
   Heading?: ElementType;
 }) {
   const flow = useSignInFlow(defaultMode);
@@ -231,6 +233,9 @@ export function SignIn({
         <Intro Heading={Heading} resetting={flow.resetting} mode={flow.mode} />
       )}
       <SignInBody flow={flow} />
+      {flow.mode === "signUp" && !flow.resetting && signUpNote && (
+        <p className="signin-muted">{signUpNote}</p>
+      )}
       {flow.error && <p role="alert">{flow.error}</p>}
       {flow.notice && <p role="status">{flow.notice}</p>}
       <WebsiteLink />
