@@ -78,7 +78,6 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-panel .plover-card > .plover-btn-secondary {
   align-self: flex-start;
-  min-height: 46px;
   font: var(--type-label);
 }
 .plover-surface-buddy {
@@ -150,9 +149,6 @@ body:has(> #root > .plover-surface-popup) {
 .plover-steps-active.plover-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--color-ink-soft) transparent;
-}
-.plover-breakdown .plover-row:has(> .plover-btn-brand) button {
-  padding-inline: var(--space-12);
 }
 .plover-steps-active > .plover-step {
   flex-shrink: 0;
@@ -266,10 +262,7 @@ body:has(> #root > .plover-surface-popup) {
   .plover-card.plover-timer
   .plover-timer-side
   > .plover-btn-secondary {
-  padding: 0 var(--space-12);
   position: relative;
-  min-height: 36px;
-  font: var(--type-label-small);
   white-space: nowrap;
 }
 .plover-panel.plover-surface-popup
@@ -361,8 +354,6 @@ body:has(> #root > .plover-surface-popup) {
   .plover-timer-side
   > .plover-btn-secondary {
   align-self: center;
-  min-height: 46px;
-  font: var(--type-label);
 }
 .plover-clock {
   font: 600 calc(var(--ring-size) * 0.22) / 1 var(--font-display);
@@ -479,7 +470,6 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-conflict .plover-btn-compact {
   height: auto;
-  min-height: 44px;
   padding-top: var(--space-8);
   padding-bottom: var(--space-8);
 }
@@ -638,9 +628,7 @@ body:has(> #root > .plover-surface-popup) {
 }
 
 .plover-breakdown .plover-row button {
-  min-height: 46px;
   white-space: nowrap;
-  padding: 0 var(--space-16) 2px;
   font: var(--type-label);
 }
 .plover-breakdown > form > input[type="text"] {
@@ -660,8 +648,6 @@ body:has(> #root > .plover-surface-popup) {
   flex: none;
 }
 .plover-surface-buddy .plover-breakdown .plover-row button {
-  min-height: 46px;
-  padding: 0 var(--space-8) 2px;
   font: var(--type-label);
 }
 .plover-breakdown .plover-row {
@@ -754,8 +740,6 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-toast .plover-btn-compact {
   flex: none;
-  min-height: 44px;
-  padding: 0 var(--space-16);
   font: var(--type-label-small);
 }
 

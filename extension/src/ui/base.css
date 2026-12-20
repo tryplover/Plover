@@ -85,16 +85,25 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+/* Every text button (the Button component's variants) has one shape: the
+   Settings nav item's. Round and icon buttons stay circles. */
+.plover-btn-secondary,
+.plover-btn-compact,
+.plover-btn-brand,
+.plover-btn-danger,
+.plover-btn-add {
+  min-height: var(--size-button);
+  padding: 0 var(--space-12);
+  border-width: 2px;
+  border-radius: var(--radius-12);
+  font: var(--type-label);
+}
 .plover-btn-compact {
-  min-height: 44px;
-  padding: 0 var(--space-16);
   border-color: var(--color-ink-soft);
   background: var(--color-state-on);
   color: var(--color-ink-strong);
 }
 .plover-btn-brand {
-  min-height: 46px;
-  padding: 0 var(--space-24);
   border-color: var(--color-ink-soft);
   background: var(--color-state-on);
   color: var(--color-ink-strong);
@@ -500,8 +509,7 @@ button.plover-chip {
 .plover-blocklist-add button {
   flex: none;
 }
-.plover-blocklist-add input,
-.plover-blocklist-add .plover-btn-compact {
+.plover-blocklist-add input {
   min-height: 48px;
 }
 .plover-blocklist-hint {
@@ -531,9 +539,6 @@ button.plover-chip {
 }
 .plover-blocklist .plover-btn-secondary {
   flex: none;
-  min-height: 44px;
-  padding: 0 var(--space-12);
-  font: var(--type-label-small);
   color: var(--color-ink-soft);
 }
 
@@ -566,9 +571,6 @@ button.plover-chip {
 }
 .plover-upgrade .plover-btn-secondary {
   flex: none;
-  min-height: 44px;
-  padding: 0 var(--space-12);
-  font: var(--type-label-small);
 }
 
 .plover-tabs {

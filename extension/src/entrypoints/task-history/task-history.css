@@ -349,9 +349,6 @@
     order: -1;
     flex-basis: 100%;
   }
-  .week-pager .plover-btn-secondary {
-    padding-inline: var(--space-12);
-  }
   .history-room {
     padding: var(--space-12);
   }

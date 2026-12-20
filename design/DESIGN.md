@@ -101,10 +101,10 @@ The bigger the thing, the rounder it is.
 | --- | --- | --- |
 | `--radius-4` | 4 | Progress and timeline bars |
 | `--radius-8` | 8 | Checkboxes, chart bars |
-| `--radius-12` | 12 | Inputs, tabs, tiles, cards inside cards |
+| `--radius-12` | 12 | Text buttons, inputs, tabs, tiles, cards inside cards |
 | `--radius-16` | 16 | Cards, overlays, toast |
 | `--radius-24` | 24 | Popup, page panels, dialogs |
-| `--radius-full` | 999 | Buttons, toggles, pills |
+| `--radius-full` | 999 | Toggles, round and icon buttons, pills |
 
 Circles (icon buttons, the play/pause plate, the ring) use `50%`.
 
@@ -136,7 +136,7 @@ Page-only pieces live beside their page: Settings rows in `entrypoints/options/r
 
 ## 9. Sizes that are not tokens
 
-These are component dimensions, not part of the scale: `--size-control` (44 px minimum hit area), `--size-icon` (20 px), `--size-round-button` (62 px play/pause plate), the 62 × 36 toggle, the 26 px checkbox, the popup's 380 × 600 frame and the bird.
+These are component dimensions, not part of the scale: `--size-control` (44 px minimum hit area), `--size-icon` (20 px), `--size-round-button` (62 px play/pause plate), `--size-button` (36 px text buttons: `Button` variants share it with `--radius-12` corners and a 2 px outline), the 62 × 36 toggle, the 26 px checkbox, the popup's 380 × 600 frame and the bird.
 
 ## 10. Checking a change
 
