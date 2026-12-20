@@ -936,11 +936,7 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-panel .plover-panel-bird {
   margin: -11px 0 -10px;
-  padding: 0;
-  border: 0;
   border-radius: 10px;
-  background: transparent;
-  transform: none;
 }
 .plover-panel-bird img {
   aspect-ratio: 276 / 115;
