@@ -78,10 +78,7 @@ function isInsightsPage(page: unknown): page is number {
 }
 
 function isHistoryPage(port: chrome.runtime.Port): boolean {
-  return (
-    import.meta.env.WXT_PRO_PREVIEW === "true" &&
-    port.sender?.url === browser.runtime.getURL("/task-history.html")
-  );
+  return port.sender?.url === browser.runtime.getURL("/task-history.html");
 }
 
 function serveInsights(port: chrome.runtime.Port): void {

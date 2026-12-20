@@ -31,6 +31,19 @@ export function isPaid(plan: Plan): boolean {
   return plan === "paid";
 }
 
+export const PRO_FEATURE_NOTE = {
+  stopwatch: "The stopwatch is part of Plover Pro.",
+  presets: "Timer presets are part of Plover Pro.",
+} as const;
+
+export function canUseStopwatch(plan: Plan): boolean {
+  return isPaid(plan);
+}
+
+export function canUsePresets(plan: Plan): boolean {
+  return isPaid(plan);
+}
+
 export function insightsSince(plan: Plan, nowMs: number): number {
   if (isPaid(plan)) return 0;
   const day = new Date(nowMs);
