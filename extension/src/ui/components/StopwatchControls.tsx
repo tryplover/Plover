@@ -1,7 +1,9 @@
 import type { Task } from "@/shared/types";
 import type { Command } from "@/shared/messages";
 import { useState } from "react";
+import { PRO_FEATURE_NOTE } from "@/features/plan/limits";
 import { formatStopwatch, type Stopwatch } from "@/features/stopwatch/time";
+import { UpgradeNote } from "@/ui/components/UpgradeNote";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 type RunCommand = (command: Command) => Promise<boolean>;
@@ -60,14 +62,31 @@ function RunningButtons({ watch, run }: { watch: Stopwatch; run: RunCommand }) {
   );
 }
 
+function StartButton({
+  canStart,
+  onStart,
+}: {
+  canStart: boolean;
+  onStart: () => void;
+}) {
+  if (!canStart) return <UpgradeNote message={PRO_FEATURE_NOTE.stopwatch} />;
+  return (
+    <button type="button" className="plover-btn-brand" onClick={onStart}>
+      Start stopwatch
+    </button>
+  );
+}
+
 export function StopwatchControls({
   tasks,
   watch,
   now,
+  canStart,
 }: {
   tasks: Task[];
   watch: Stopwatch | null;
   now: number;
+  canStart: boolean;
 }) {
   const [selected, setSelected] = useState("");
   const open = tasks.filter((task) => task.doneAt === null);
@@ -75,25 +94,24 @@ export function StopwatchControls({
   const { run, error } = useCommand();
   return (
     <div className="plover-card plover-watch">
-      <StopwatchHeader
-        watch={watch}
-        open={open}
-        taskId={taskId}
-        onSelect={setSelected}
-      />
+      {(watch || canStart) && (
+        <StopwatchHeader
+          watch={watch}
+          open={open}
+          taskId={taskId}
+          onSelect={setSelected}
+        />
+      )}
       <strong className="plover-clock" role="timer" aria-label="Elapsed time">
         {formatStopwatch(watch, now)}
       </strong>
       {watch ? (
         <RunningButtons watch={watch} run={run} />
       ) : (
-        <button
-          type="button"
-          className="plover-btn-brand"
-          onClick={() => void run({ type: "stopwatch/start", taskId })}
-        >
-          Start stopwatch
-        </button>
+        <StartButton
+          canStart={canStart}
+          onStart={() => void run({ type: "stopwatch/start", taskId })}
+        />
       )}
       {error && <p role="alert">{error}</p>}
     </div>

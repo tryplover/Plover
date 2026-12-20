@@ -1,6 +1,5 @@
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
-import { proPreview } from "@/shared/preview";
 import type { TimerPhase } from "@/features/timer/types";
 import type { CalendarEvent, LocalState, Settings, Task } from "@/shared/types";
 import type { Command } from "@/shared/messages";
@@ -94,15 +93,30 @@ export function showsSandyBird({
     surface === "buddy" &&
     facts.idle &&
     facts.buddy === "idle" &&
-    !local.stopwatch &&
-    !proPreview
+    !local.stopwatch
   );
 }
 
-const NOW_FLOOR_Y = {
-  popup: { idle: 130, running: 42 },
-  buddy: { idle: 92, running: 44 },
-} as const;
+function showsModeSwitch({ facts, local }: PanelContext): boolean {
+  return !facts.signedOutIdle && !local.stopwatch;
+}
+
+export type IdleHero = "sandy" | "modeSwitch" | "buddy";
+
+export function idleHeroFor(ctx: PanelContext): IdleHero {
+  if (showsSandyBird(ctx)) return "sandy";
+  return showsModeSwitch(ctx) ? "modeSwitch" : "buddy";
+}
+
+const IDLE_FLOOR_Y: Record<PanelSurface, Record<IdleHero, number>> = {
+  popup: { sandy: 106, modeSwitch: 76, buddy: 130 },
+  buddy: { sandy: 106, modeSwitch: 92, buddy: 92 },
+};
+
+const RUNNING_FLOOR_Y: Record<PanelSurface, number> = {
+  popup: 42,
+  buddy: 44,
+};
 
 const OTHER_VIEW_FLOOR_Y = 56;
 
@@ -110,9 +124,8 @@ export function floorYFor(
   surface: PanelSurface,
   view: PanelView,
   idle: boolean,
-  sandy = false,
+  hero: IdleHero = "buddy",
 ): number {
   if (view !== "now") return OTHER_VIEW_FLOOR_Y;
-  if (sandy) return 106;
-  return NOW_FLOOR_Y[surface][idle ? "idle" : "running"];
+  return idle ? IDLE_FLOOR_Y[surface][hero] : RUNNING_FLOOR_Y[surface];
 }

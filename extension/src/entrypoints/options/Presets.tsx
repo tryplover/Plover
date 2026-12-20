@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { TimerPreset } from "@/shared/types";
 import type { Command } from "@/shared/messages";
+import { PRO_FEATURE_NOTE } from "@/features/plan/limits";
+import { UpgradeNote } from "@/ui/components/UpgradeNote";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 function usePresetCommands() {
@@ -144,15 +146,31 @@ function PresetsIntro() {
 export function Presets({
   items,
   idle,
+  canUse,
 }: {
   items: TimerPreset[];
   idle: boolean;
+  canUse: boolean;
 }) {
-  const { notice, error, confirming, setConfirming, runCommand } =
-    usePresetCommands();
   return (
     <div className="timer-presets">
       <PresetsIntro />
+      {canUse ? (
+        <PresetList items={items} idle={idle} />
+      ) : (
+        <div className="settings-row settings-upgrade">
+          <UpgradeNote message={PRO_FEATURE_NOTE.presets} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PresetList({ items, idle }: { items: TimerPreset[]; idle: boolean }) {
+  const { notice, error, confirming, setConfirming, runCommand } =
+    usePresetCommands();
+  return (
+    <>
       <PresetForm
         onSave={(name) =>
           runCommand({ type: "preset/save", name }, "Preset saved.")
@@ -175,6 +193,6 @@ export function Presets({
         {notice}
       </p>
       {error && <p role="alert">{error}</p>}
-    </div>
+    </>
   );
 }

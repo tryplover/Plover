@@ -392,11 +392,6 @@ body:has(> #root > .plover-surface-popup) {
   gap: 2px;
   padding-top: 4px;
 }
-.plover-tagline {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
 .plover-buddy-large .plover-buddy {
   width: 130px;
   height: auto;
@@ -410,6 +405,18 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-surface-buddy .plover-buddy-large .plover-buddy {
   width: 64px;
+}
+.plover-surface-popup .plover-buddy-large:has(> .segmented) {
+  padding-top: 0;
+}
+.plover-surface-popup .plover-buddy-large:has(> .segmented) .plover-buddy {
+  width: 52px;
+}
+.plover-surface-popup .plover-buddy-large .segment {
+  min-height: 34px;
+}
+.plover-view > .segmented {
+  align-self: center;
 }
 .plover-buddy-small .plover-buddy {
   width: 72px;
@@ -837,11 +844,15 @@ body:has(> #root > .plover-surface-popup) {
   width: 76px;
 }
 
-.plover-panel .plover-preview {
-  overflow-y: auto;
-}
 .plover-watch {
   align-items: center;
+}
+.plover-watch .plover-upgrade {
+  flex-direction: column;
+  text-align: center;
+}
+.plover-watch .plover-upgrade-text {
+  flex: none;
 }
 .plover-watch p {
   max-width: 100%;
