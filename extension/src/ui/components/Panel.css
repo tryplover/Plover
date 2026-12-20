@@ -714,7 +714,8 @@ body:has(> #root > .plover-surface-popup) {
   flex: none;
   margin: -10px -10px -10px 0;
 }
-.plover-tasks-empty {
+.plover-panel .plover-view > .plover-empty-fill {
+  flex-grow: 1;
   justify-content: center;
 }
 
@@ -995,4 +996,18 @@ body:has(> #root > .plover-surface-popup) {
 
 .plover-surface-buddy .plover-view:has(> .plover-panel-bird) {
   padding-bottom: 16px;
+}
+.plover-surface-popup .plover-tab {
+  padding-inline: 11px;
+}
+.plover-surface-popup .plover-tab[aria-selected="true"] {
+  padding-inline: 13px;
+}
+.plover-tab-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plover-surface-popup .plover-empty-fill .plover-buddy-small .plover-buddy {
+  width: 72px;
 }

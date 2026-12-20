@@ -83,7 +83,7 @@ function TaskList({
 
 function NoSavedTasks({ onAddTask }: { onAddTask?: () => void }) {
   return (
-    <div className="plover-card plover-card-fill plover-tasks-empty">
+    <div className="plover-card plover-card-fill plover-empty-fill">
       <EmptyState
         buddy={
           <div className="plover-buddy-small">

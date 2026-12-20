@@ -13,6 +13,7 @@ import {
   type PanelContext,
   type PanelSurface,
 } from "@/ui/components/panel-layout";
+import { InsightsView } from "@/ui/components/PanelInsightsView";
 import { NowView, useNowUiState } from "@/ui/components/PanelNowView";
 import { TasksView } from "@/ui/components/PanelTasksView";
 import { floorPath } from "@/ui/components/Room";
@@ -95,6 +96,7 @@ function PanelContent(props: {
     );
   if (view === "tasks")
     return <PanelTasks ctx={ctx} toast={toast} setView={setView} />;
+  if (view === "insights") return <InsightsView ctx={ctx} />;
   return (
     <BlockingView
       blocklist={settings.blocklist}
@@ -155,7 +157,7 @@ function PanelNav(props: {
         local.focus.on,
         local.transient.awaitingStart,
       )}
-      showHistory={showHistoryTab(local)}
+      showHistory={surface !== "popup" && showHistoryTab(local)}
       showSettings={!local.needsSignIn}
     />
   );
