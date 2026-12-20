@@ -125,6 +125,13 @@ body:has(> #root > .plover-surface-popup) {
   overflow-y: auto;
   scrollbar-width: none;
 }
+/* A scroll box clips on every side, so a hovered button (which grows a
+   little) or a focus ring at the edge would be cut. Room inside the box,
+   paid back by an equal negative margin, keeps the layout where it was. */
+.plover-panel .plover-scroll {
+  margin: calc(-1 * var(--space-8));
+  padding: var(--space-8);
+}
 .plover-scroll-above {
   mask-image: linear-gradient(to bottom, transparent, #000 24px);
 }

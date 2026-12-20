@@ -233,6 +233,22 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
   await expect(input).toBeFocused();
   await expect.poll(blocklist).toEqual(["youtube.com", "reddit.com"]);
   await shot(popup, "popup-6-blocking-list");
+  // A hovered button grows a little; the scrolling list must leave room
+  // around it so its outline is never clipped.
+  const remove = popup.getByRole("button", { name: "Remove youtube.com" });
+  await remove.hover();
+  const room = await remove.evaluate((el) => {
+    const list = el.closest(".plover-scroll");
+    if (!list) return -1;
+    const btn = el.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    return Math.min(
+      btn.top - box.top,
+      box.right - btn.right,
+      box.bottom - btn.bottom,
+    );
+  });
+  expect(room).toBeGreaterThanOrEqual(5);
 
   await expect(blockNow).not.toBeChecked();
   await blockNow.click();
