@@ -76,12 +76,12 @@ function taskAndTimerEvent(
       return { event: "task_created", props: { steps: cmd.task.steps.length } };
     case "task/markDone":
       return { event: "task_done", props: {} };
-    case "timer/start":
     case "task/resume":
       return {
         event: "timer_started",
         props: { via: cmd.type, justFive: cmd.justFive === true },
       };
+    case "timer/start":
     case "task/startRecent":
       return {
         event: "timer_started",
