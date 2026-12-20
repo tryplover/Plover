@@ -128,8 +128,8 @@ function NoInsightsYet() {
           </div>
         }
         message="Finish your first focus block to see it here."
+        action={<SeeFullHistory />}
       />
-      <SeeFullHistory />
     </div>
   );
 }
