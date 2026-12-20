@@ -115,8 +115,7 @@ test("history: tabs move with arrow keys, Home and End as one Tab stop", async (
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/task-history.html`);
   const tablist = page.getByRole("tablist", { name: "History view" });
-  const preview = process.env.WXT_PRO_PREVIEW === "true";
-  const names = preview ? ["Stats", "Tasks", "Insights"] : ["Stats", "Tasks"];
+  const names = ["Stats", "Tasks", "Insights"];
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
   const first = tab("Stats");
   const second = tab("Tasks");

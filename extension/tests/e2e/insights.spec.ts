@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-test("History only exposes insights in a preview build", async ({
+test("History shows insights, 7 days on Free and all history on Pro", async ({
   page,
   extensionId,
   signIn,
@@ -25,12 +25,7 @@ test("History only exposes insights in a preview build", async ({
   await seed({ sessions: [recent], plan: free });
   await page.goto(`chrome-extension://${extensionId}/task-history.html`);
   await expect(page.getByRole("tab", { name: "Stats" })).toBeVisible();
-  const insights = page.getByRole("tab", { name: "Insights" });
-  if (process.env.WXT_PRO_PREVIEW !== "true") {
-    await expect(insights).toHaveCount(0);
-    return;
-  }
-  await insights.click();
+  await page.getByRole("tab", { name: "Insights" }).click();
   await expect(page.locator(".activity-day")).toHaveCount(7);
   await expect(page.locator(".by-task li")).toContainText("Plan launch");
   const today = page.locator(".activity-day").last();

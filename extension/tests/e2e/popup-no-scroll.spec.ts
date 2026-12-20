@@ -2,7 +2,6 @@ import { expect, shot, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const now = () => Date.now();
-const preview = process.env.WXT_PRO_PREVIEW === "true";
 
 function task(id: string, title: string, steps: number, extra = {}) {
   return {
@@ -96,13 +95,35 @@ test("idle Now with the calendar hint fits the frame", async ({
   const page = await context.newPage();
   await open(page, extensionId);
   await expect(
-    preview
-      ? page.getByRole("radiogroup", { name: "Timer mode" })
-      : page.getByText("Ready when you are."),
+    page.getByRole("radiogroup", { name: "Timer mode" }),
   ).toBeVisible();
   await expect(page.locator(".plover-hint")).toBeVisible();
   await expectNoPageScroll(page, "idle");
 });
+
+for (const plan of ["free", "paid"] as const) {
+  test(`idle Stopwatch mode on ${plan} fits the frame`, async ({
+    context,
+    extensionId,
+    signIn,
+    seed,
+  }) => {
+    await signIn();
+    await seed({
+      plan: { plan, checkedAt: now() },
+      tasks: [task("t1", "Fix the login bug", 0)],
+    });
+    const page = await context.newPage();
+    await open(page, extensionId);
+    await page.getByText("Stopwatch", { exact: true }).click();
+    await expect(
+      plan === "paid"
+        ? page.getByRole("button", { name: "Start stopwatch" })
+        : page.getByText("The stopwatch is part of Plover Pro."),
+    ).toBeInViewport({ ratio: 1 });
+    await expectNoPageScroll(page, `stopwatch-${plan}`);
+  });
+}
 
 test("running with 8 steps keeps Pause and the NOW step in view", async ({
   context,
