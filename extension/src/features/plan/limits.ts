@@ -41,7 +41,7 @@ export const PRO_FEATURES = [
   { name: "Any work-block length", where: "Settings · Focus", target: "focus" },
   {
     name: "Stopwatch",
-    where: "the Timer / Stopwatch switch on the Now tab",
+    where: "Timer · Stopwatch switch",
     target: null,
   },
   { name: "Timer presets", where: "Settings · Focus", target: "focus" },

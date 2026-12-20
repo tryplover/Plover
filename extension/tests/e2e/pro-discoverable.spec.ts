@@ -72,9 +72,7 @@ for (const kind of ["free", "trial", "pro"] as const) {
       "Full Insights history",
     ])
       await expect(list.getByText(name, { exact: true })).toBeVisible();
-    await expect(
-      list.getByText("the Timer / Stopwatch switch on the Now tab"),
-    ).toBeVisible();
+    await expect(list.getByText("Timer · Stopwatch switch")).toBeVisible();
     await expect(
       list.getByRole("link", { name: "History · Insights" }),
     ).toBeVisible();
