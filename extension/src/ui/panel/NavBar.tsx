@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from "react";
 import { browser } from "wxt/browser";
-import { Icon } from "@/ui/components/Icon";
-import { tabKeyTarget } from "@/ui/tab-keys";
+import { Icon } from "@/ui/visuals/Icon";
+import { tabKeyTarget } from "@/ui/tabs/tab-keys";
 
 export type PanelView = "now" | "tasks" | "blocking";
 

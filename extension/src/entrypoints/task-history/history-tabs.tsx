@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 import type { LocalState } from "@/shared/types";
-import { tabKeyTarget } from "@/ui/tab-keys";
+import { tabKeyTarget } from "@/ui/tabs/tab-keys";
 import { Insights } from "./Insights";
 import { StatsTab } from "./stats-tab";
 import { TasksTab } from "./tasks-tab";

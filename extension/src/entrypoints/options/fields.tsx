@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { clampInput } from "@/shared/number-input";
-import { Icon } from "@/ui/components/Icon";
-import { ToggleRow } from "@/ui/components/ToggleRow";
+import { Icon } from "@/ui/visuals/Icon";
+import { ToggleRow } from "@/ui/controls/ToggleRow";
 import type { SectionId } from "./sections";
 
 function spoken(unit: string, amount: number): string {

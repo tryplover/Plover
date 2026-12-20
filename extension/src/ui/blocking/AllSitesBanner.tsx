@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
 import { ALL_SITES } from "@/features/site-access/origins";
-import { Icon } from "@/ui/components/Icon";
+import { Icon } from "@/ui/visuals/Icon";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 export function AllSitesBanner({ onSite }: { onSite?: () => void }) {

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { droppedPath, siteFromInput } from "@/features/blocking/domains";
-import { Icon } from "@/ui/components/Icon";
+import { Icon } from "@/ui/visuals/Icon";
 import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 
 function neighbourOf(items: string[], index: number): string | null {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsEmailConfirmation } from "@/ui/components/sign-in-result";
+import { needsEmailConfirmation } from "@/ui/signin/sign-in-result";
 
 describe("needsEmailConfirmation", () => {
   it("is true only when the worker asked for email confirmation", () => {

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 import type { CalendarEvent } from "@/shared/types";
-import { ConflictOffer } from "@/ui/components/CalendarNext";
-import { DraftStepsForm } from "@/ui/components/DraftStepsForm";
-import { useDraftSteps } from "@/ui/components/useDraftSteps";
-import { useTaskStart } from "@/ui/components/useTaskStart";
+import { ConflictOffer } from "@/ui/calendar/CalendarNext";
+import { DraftStepsForm } from "@/ui/tasks/DraftStepsForm";
+import { useDraftSteps } from "@/ui/tasks/useDraftSteps";
+import { useTaskStart } from "@/ui/tasks/useTaskStart";
 
 function useTitleFocus(autoFocus: boolean) {
   const titleRef = useRef<HTMLInputElement>(null);

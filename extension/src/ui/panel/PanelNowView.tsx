@@ -2,23 +2,23 @@ import { useState } from "react";
 import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
 import type { Task } from "@/shared/types";
 import { proPreview } from "@/shared/preview";
-import { ActiveSteps } from "@/ui/components/ActiveSteps";
-import { Buddy } from "@/ui/components/Buddy";
-import { CalendarHint, CalendarNext } from "@/ui/components/CalendarNext";
-import { CheckIn } from "@/ui/components/CheckIn";
-import { ExtendOffer } from "@/ui/components/ExtendOffer";
+import { ActiveSteps } from "@/ui/tasks/ActiveSteps";
+import { Buddy } from "@/ui/visuals/Buddy";
+import { CalendarHint, CalendarNext } from "@/ui/calendar/CalendarNext";
+import { CheckIn } from "@/ui/tasks/CheckIn";
+import { ExtendOffer } from "@/ui/tasks/ExtendOffer";
 import {
   BlockNowCard,
   FocusConflictCard,
   FocusCorner,
-} from "@/ui/components/PanelFocusSwitch";
-import type { PanelContext } from "@/ui/components/panel-layout";
-import { Segmented } from "@/ui/components/Segmented";
-import { SignIn } from "@/ui/components/SignIn";
-import { SiteAccess } from "@/ui/components/SiteAccess";
-import { StopwatchControls } from "@/ui/components/StopwatchControls";
-import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
-import { TimerControls } from "@/ui/components/TimerControls";
+} from "@/ui/panel/PanelFocusSwitch";
+import type { PanelContext } from "@/ui/panel/panel-layout";
+import { Segmented } from "@/ui/controls/Segmented";
+import { SignIn } from "@/ui/signin/SignIn";
+import { SiteAccess } from "@/ui/blocking/SiteAccess";
+import { StopwatchControls } from "@/ui/timer/StopwatchControls";
+import { TaskBreakdown } from "@/ui/tasks/TaskBreakdown";
+import { TimerControls } from "@/ui/timer/TimerControls";
 
 export function useNowUiState() {
   const [watchMode, setWatchMode] = useState(false);

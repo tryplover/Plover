@@ -7,8 +7,8 @@ import {
 import { SETTING_RANGES } from "@/shared/number-input";
 import { proPreview } from "@/shared/preview";
 import type { LocalState, Settings } from "@/shared/types";
-import { Segmented } from "@/ui/components/Segmented";
-import { UpgradeNote } from "@/ui/components/UpgradeNote";
+import { Segmented } from "@/ui/controls/Segmented";
+import { UpgradeNote } from "@/ui/plan/UpgradeNote";
 import { Section, Stepper, Toggle } from "./fields";
 import { Presets } from "./Presets";
 import type { SaveSettings, SectionProps } from "./sections";

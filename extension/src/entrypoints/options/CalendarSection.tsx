@@ -1,4 +1,4 @@
-import { Segmented } from "@/ui/components/Segmented";
+import { Segmented } from "@/ui/controls/Segmented";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { Section } from "./fields";
 import type { SectionProps } from "./sections";

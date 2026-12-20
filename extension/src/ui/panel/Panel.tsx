@@ -1,8 +1,8 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { clampWorkMinutes } from "@/features/plan/limits";
 import type { CalendarEvent, LocalState, Settings } from "@/shared/types";
-import { BlockingView } from "@/ui/components/BlockingView";
-import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
+import { BlockingView } from "@/ui/blocking/BlockingView";
+import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/panel/NavBar";
 import {
   derivePanelFacts,
   eyebrowFor,
@@ -10,13 +10,13 @@ import {
   showHistoryTab,
   type PanelContext,
   type PanelSurface,
-} from "@/ui/components/panel-layout";
-import { NowView, useNowUiState } from "@/ui/components/PanelNowView";
-import { TasksView } from "@/ui/components/PanelTasksView";
-import { floorPath } from "@/ui/components/Room";
-import { Toast } from "@/ui/components/Toast";
-import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
-import { usePanelToast } from "@/ui/components/usePanelToast";
+} from "@/ui/panel/panel-layout";
+import { NowView, useNowUiState } from "@/ui/panel/PanelNowView";
+import { TasksView } from "@/ui/panel/PanelTasksView";
+import { floorPath } from "@/ui/visuals/Room";
+import { Toast } from "@/ui/cards/Toast";
+import { usePanelAnnouncer } from "@/ui/panel/usePanelAnnouncer";
+import { usePanelToast } from "@/ui/panel/usePanelToast";
 import { usePanelCommand } from "@/ui/hooks/usePanelCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { proPreview } from "@/shared/preview";

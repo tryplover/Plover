@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { sendCommand } from "@/shared/messages";
-import { Panel } from "@/ui/components/Panel";
+import { Panel } from "@/ui/panel/Panel";
 import { applyStoredTheme } from "@/ui/theme";
 import "@/ui/base.css";
 

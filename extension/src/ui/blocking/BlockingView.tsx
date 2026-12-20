@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { currentTabDomain, suggestedSites } from "@/features/blocking/domains";
 import { updateSettings } from "@/shared/storage";
-import { Buddy } from "@/ui/components/Buddy";
-import { BlockList } from "@/ui/components/BlockList";
-import { ToggleRow } from "@/ui/components/ToggleRow";
-import { blockLimitProps } from "@/ui/components/UpgradeNote";
+import { Buddy } from "@/ui/visuals/Buddy";
+import { BlockList } from "@/ui/blocking/BlockList";
+import { ToggleRow } from "@/ui/controls/ToggleRow";
+import { blockLimitProps } from "@/ui/plan/UpgradeNote";
 import { useCommand } from "@/ui/hooks/useCommand";
 import type { Plan } from "@/features/plan/limits";
 

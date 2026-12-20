@@ -1,5 +1,5 @@
 import type { Theme } from "@/shared/types";
-import { Segmented } from "@/ui/components/Segmented";
+import { Segmented } from "@/ui/controls/Segmented";
 import { Section } from "./fields";
 import type { SectionProps } from "./sections";
 

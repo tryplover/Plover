@@ -1,8 +1,8 @@
 import { conflictDuring } from "@/features/calendar/events";
 import type { LocalState } from "@/shared/types";
-import { ConflictOffer } from "@/ui/components/CalendarNext";
-import type { PanelContext } from "@/ui/components/panel-layout";
-import { ToggleRow } from "@/ui/components/ToggleRow";
+import { ConflictOffer } from "@/ui/calendar/CalendarNext";
+import type { PanelContext } from "@/ui/panel/panel-layout";
+import { ToggleRow } from "@/ui/controls/ToggleRow";
 
 function focusDescription(local: LocalState, idle: boolean) {
   return idle && !local.focus.on && !local.stopwatch

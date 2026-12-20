@@ -9,7 +9,7 @@ import {
   type StatsRange,
 } from "@/features/stats/stats";
 import type { Session } from "@/shared/types";
-import { Icon } from "@/ui/components/Icon";
+import { Icon } from "@/ui/visuals/Icon";
 import { DayBars } from "./day-bars";
 
 const DAYS_IN_WEEK = 7;

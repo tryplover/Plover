@@ -1,9 +1,9 @@
 import { sortSavedTasks } from "@/features/tasks/parking";
 import type { Task } from "@/shared/types";
-import { Buddy } from "@/ui/components/Buddy";
-import { EmptyState } from "@/ui/components/EmptyState";
-import type { PanelContext } from "@/ui/components/panel-layout";
-import { SavedTasks } from "@/ui/components/SavedTasks";
+import { Buddy } from "@/ui/visuals/Buddy";
+import { EmptyState } from "@/ui/cards/EmptyState";
+import type { PanelContext } from "@/ui/panel/panel-layout";
+import { SavedTasks } from "@/ui/tasks/SavedTasks";
 
 interface TasksViewProps {
   ctx: PanelContext;

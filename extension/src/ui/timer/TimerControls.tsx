@@ -3,8 +3,8 @@ import type { ReactNode, RefObject } from "react";
 import type { Command } from "@/shared/messages";
 import type { PhaseTiming } from "@/features/timer/progress";
 import type { TimerState } from "@/features/timer/types";
-import { Icon } from "@/ui/components/Icon";
-import { isBreakPhase, TimerRing } from "@/ui/components/TimerRing";
+import { Icon } from "@/ui/visuals/Icon";
+import { isBreakPhase, TimerRing } from "@/ui/visuals/TimerRing";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 type RunCommand = (command: Command) => Promise<boolean>;

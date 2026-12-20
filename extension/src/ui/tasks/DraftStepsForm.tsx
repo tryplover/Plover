@@ -1,6 +1,6 @@
 import type { FormEvent, KeyboardEvent } from "react";
-import { Icon, type IconName } from "@/ui/components/Icon";
-import type { DraftSteps, DraftStep } from "@/ui/components/useDraftSteps";
+import { Icon, type IconName } from "@/ui/visuals/Icon";
+import type { DraftSteps, DraftStep } from "@/ui/tasks/useDraftSteps";
 
 function isPlainEnter(event: KeyboardEvent<HTMLInputElement>): boolean {
   return (

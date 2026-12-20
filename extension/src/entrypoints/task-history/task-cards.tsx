@@ -2,8 +2,8 @@ import { useState } from "react";
 import { formatDuration, lastWorkedLabel } from "@/features/tasks/history";
 import { plural } from "@/features/tasks/parking";
 import type { Task } from "@/shared/types";
-import { Icon } from "@/ui/components/Icon";
-import { Progress } from "@/ui/components/Progress";
+import { Icon } from "@/ui/visuals/Icon";
+import { Progress } from "@/ui/visuals/Progress";
 
 function stepsDoneCount(task: Task): number {
   return task.steps.filter((step) => step.done).length;

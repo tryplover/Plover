@@ -3,7 +3,7 @@ import type { InsightsSnapshot } from "@/features/stats/insights";
 import { addDays } from "@/features/stats/days";
 import { FREE_LIMITS } from "@/features/plan/limits";
 import { plural } from "@/features/tasks/parking";
-import { UpgradeNote } from "@/ui/components/UpgradeNote";
+import { UpgradeNote } from "@/ui/plan/UpgradeNote";
 import { ActivityDetail } from "./insights-activity";
 import { date, duration } from "./insights-format";
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SignIn } from "@/ui/components/SignIn";
+import { SignIn } from "@/ui/signin/SignIn";
 import { Heading } from "./Heading";
 
 export function SignInStep({

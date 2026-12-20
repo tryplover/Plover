@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { LocalState } from "@/shared/types";
-import type { PanelView } from "@/ui/components/NavBar";
+import type { PanelView } from "@/ui/panel/NavBar";
 import { useTimerAnnouncement } from "@/ui/hooks/useTimerAnnouncement";
 
 const NOTE_MS = 5000;

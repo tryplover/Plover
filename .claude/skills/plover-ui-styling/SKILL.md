@@ -7,7 +7,7 @@ description: Use when styling Plover's extension pages (popup, panel, Settings, 
 
 ## Overview
 
-Footguns from building the v8 "sand, wall and floor" pages. The rules themselves are in `docs/DESIGN.md` §5.1 (Full pages) and §5.2; the shared parts are `ui/components/Room.tsx` and `ui/base.css`.
+Footguns from building the v8 "sand, wall and floor" pages. The rules themselves are in `docs/DESIGN.md` §5.1 (Full pages) and §5.2; the shared parts are `ui/visuals/Room.tsx` and `ui/base.css`.
 
 ## Quick reference
 
@@ -15,7 +15,7 @@ Footguns from building the v8 "sand, wall and floor" pages. The rules themselves
 | --- | --- |
 | `<a className="plover-btn-brand">` (or any `.plover-btn-*`) has no border, radius or Fredoka font | The base button look is on the `button` element selector in `ui/base.css`, not on the classes. Give the link the border, radius, font and min-height in the page's CSS (see `.blocked-link` in `entrypoints/blocked/blocked.css`). |
 | A `<dialog className="plover-card">` shows a dark ring around its border | That is the browser's default dialog border. Set `border: 0` (and `overflow: visible` so the `::after` ink border isn't clipped). |
-| Dragging the buddy does nothing when it shows the still image (no WebGL): the pointer drag is cancelled | An `<img>` inside the drag handle starts the browser's native image drag, which fires `pointercancel`. Set `draggable={false}` on the fallback `<img>` in `ui/components/Buddy.tsx` (`buddy-keyboard.spec.ts` "a drag never opens" catches it when e2e runs without WebGL) |
+| Dragging the buddy does nothing when it shows the still image (no WebGL): the pointer drag is cancelled | An `<img>` inside the drag handle starts the browser's native image drag, which fires `pointercancel`. Set `draggable={false}` on the fallback `<img>` in `ui/visuals/Buddy.tsx` (`buddy-keyboard.spec.ts` "a drag never opens" catches it when e2e runs without WebGL) |
 | A tall sheet shows a band of wall colour again below y = 1400 | `.plover-floor` is a fixed 1400 px SVG; `.plover-sheet` paints `--color-bg-floor` below 1400 px with a gradient. Keep that if you change the sheet background. |
 | Adding a row to the signed-out popup makes `popup-no-scroll.spec.ts` "signed out popup fits the frame" fail by a few px | The signed-out popup has almost no spare height. Keep extra in-flow links compact (`padding: 0`, 14 px, negative block margin under `.plover-surface-popup`; see `.signin-forgot` in `SignIn.css`). |
 | A page test uses `getByRole("switch")` / `aria-checked` and a `.plover-toggle` checkbox fails it | A plain checkbox has neither: set `role="switch"` and `aria-checked` on the input (see the Settings `Toggle`). |

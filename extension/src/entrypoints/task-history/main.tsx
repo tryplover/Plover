@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { summarize } from "@/features/stats/stats";
 import { sendCommand } from "@/shared/messages";
-import { Room } from "@/ui/components/Room";
+import { Room } from "@/ui/visuals/Room";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { applyStoredTheme } from "@/ui/theme";
 import { HistoryFooter } from "./history-footer";

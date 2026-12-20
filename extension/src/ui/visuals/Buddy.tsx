@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { browser } from "wxt/browser";
 import type { BuddyAnimationState } from "@/shared/types";
-import { moodFor, type BirdMood } from "@/ui/bird/motion";
-import { startBird, type BirdHandle } from "@/ui/bird/renderer";
+import { moodFor, type BirdMood } from "@/ui/visuals/bird/motion";
+import { startBird, type BirdHandle } from "@/ui/visuals/bird/renderer";
 import "./Buddy.css";
 
 const LABEL: Record<BuddyAnimationState, string> = {

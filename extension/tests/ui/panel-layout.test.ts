@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eyebrowFor, floorYFor } from "@/ui/components/panel-layout";
+import { eyebrowFor, floorYFor } from "@/ui/panel/panel-layout";
 
 describe("floorYFor", () => {
   it("keeps the floor offsets per surface and state", () => {

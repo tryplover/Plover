@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Plan } from "@/features/plan/limits";
-import { BlockList } from "@/ui/components/BlockList";
-import { blockLimitProps } from "@/ui/components/UpgradeNote";
+import { BlockList } from "@/ui/blocking/BlockList";
+import { blockLimitProps } from "@/ui/plan/UpgradeNote";
 
 const render = (plan: Plan, items: string[]) =>
   renderToStaticMarkup(

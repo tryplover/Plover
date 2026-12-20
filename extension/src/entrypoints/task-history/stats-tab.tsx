@@ -11,8 +11,8 @@ import {
   type Summary,
 } from "@/features/stats/stats";
 import type { Session, Task } from "@/shared/types";
-import { Icon } from "@/ui/components/Icon";
-import { Segmented } from "@/ui/components/Segmented";
+import { Icon } from "@/ui/visuals/Icon";
+import { Segmented } from "@/ui/controls/Segmented";
 import { CycleCard } from "./cycle-card";
 import { DayChart } from "./day-chart";
 

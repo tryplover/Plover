@@ -4,8 +4,8 @@ import { conflictDuring } from "@/features/calendar/events";
 import { formatClock } from "@/features/timer/clock";
 import { sortSavedTasks } from "@/features/tasks/parking";
 import type { CalendarEvent, Task } from "@/shared/types";
-import { ConflictOffer } from "@/ui/components/CalendarNext";
-import { Icon } from "@/ui/components/Icon";
+import { ConflictOffer } from "@/ui/calendar/CalendarNext";
+import { Icon } from "@/ui/visuals/Icon";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 

@@ -1,9 +1,9 @@
 import { browser } from "wxt/browser";
 import { ALL_SITES, siteOrigin } from "@/features/site-access/origins";
 import type { BuddySize } from "@/shared/types";
-import { BlockList } from "@/ui/components/BlockList";
-import { Segmented } from "@/ui/components/Segmented";
-import { blockLimitProps } from "@/ui/components/UpgradeNote";
+import { BlockList } from "@/ui/blocking/BlockList";
+import { Segmented } from "@/ui/controls/Segmented";
+import { blockLimitProps } from "@/ui/plan/UpgradeNote";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { Section, Toggle } from "./fields";
 import type { SectionProps } from "./sections";

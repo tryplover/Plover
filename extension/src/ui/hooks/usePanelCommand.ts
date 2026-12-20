@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Command } from "@/shared/messages";
-import type { PanelView } from "@/ui/components/NavBar";
+import type { PanelView } from "@/ui/panel/NavBar";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 export function usePanelCommand(activeView: PanelView) {

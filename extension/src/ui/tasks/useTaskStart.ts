@@ -2,7 +2,7 @@ import { useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
 import type { Command } from "@/shared/messages";
 import type { CalendarEvent, Task } from "@/shared/types";
-import { newKey, type DraftStep } from "@/ui/components/useDraftSteps";
+import { newKey, type DraftStep } from "@/ui/tasks/useDraftSteps";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 export interface StartOptions {

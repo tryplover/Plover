@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { bannerState, originForUrl } from "@/features/site-access/origins";
-import { AllSitesBanner } from "@/ui/components/AllSitesBanner";
+import { AllSitesBanner } from "@/ui/blocking/AllSitesBanner";
 import { useAllSitesAccess } from "@/ui/hooks/useSiteAccess";
 
 function useActiveTabOrigin() {

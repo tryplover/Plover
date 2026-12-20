@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect } from "react";
 import { updateSettings } from "@/shared/storage";
 import type { LocalState, Settings } from "@/shared/types";
-import { Room } from "@/ui/components/Room";
+import { Room } from "@/ui/visuals/Room";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useSlidingThumb } from "@/ui/hooks/useSlidingThumb";

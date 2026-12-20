@@ -24,7 +24,7 @@ Nine colours, grouped by what they are used on. Each has a light and a dark valu
 
 Rules:
 
-- Use a token, never a hex value. The only literal colours in the extension are the bird art (`ui/bird/`) and third-party logos.
+- Use a token, never a hex value. The only literal colours in the extension are the bird art (`ui/visuals/bird/`) and third-party logos.
 - **Text is brown; colour is for accents.** Ordinary text is `--color-ink-soft`. The accent colours (`--color-timer-focus`, `--color-state-on`, `--color-timer-break`) are kept for visuals and calls to action: the timer ring, chart bars, the round play/pause button (`--color-timer-focus`), CTA buttons, the chosen option. Never colour a heading or paragraph with an accent.
 - A translucent tint of a token (`color-mix(in srgb, var(--color-ink-strong) 40%, transparent)`) is allowed for scrims and hover washes, never as a new standing colour.
 - Green means "on" or "go": `--color-state-on` marks one primary action per surface and switched-on controls. Red means destructive. Orange means break.

@@ -7,7 +7,7 @@ import {
 import { browser } from "wxt/browser";
 import { CONNECT_URL } from "@/shared/links";
 import { sendCommand, type Command } from "@/shared/messages";
-import { tabKeyTarget } from "@/ui/tab-keys";
+import { tabKeyTarget } from "@/ui/tabs/tab-keys";
 import { PasswordForm, ResetForm } from "./SignInForms";
 import { needsEmailConfirmation } from "./sign-in-result";
 import "./SignIn.css";

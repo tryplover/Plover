@@ -5,7 +5,7 @@ import {
   isOnTrial,
   isPaid,
 } from "@/features/plan/limits";
-import { openPricing } from "@/ui/components/UpgradeNote";
+import { openPricing } from "@/ui/plan/UpgradeNote";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { Section } from "./fields";
 import type { SectionProps } from "./sections";

@@ -7,8 +7,8 @@ import {
   redirectedFromTab,
 } from "@/features/blocking/rules";
 import type { BuddyAnimationState } from "@/shared/types";
-import { Buddy, type BuddyPlacement } from "@/ui/components/Buddy";
-import { Room } from "@/ui/components/Room";
+import { Buddy, type BuddyPlacement } from "@/ui/visuals/Buddy";
+import { Room } from "@/ui/visuals/Room";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { applyStoredTheme } from "@/ui/theme";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { birdFrame, moodFor, type BirdMood } from "@/ui/bird/motion";
-import { BIRD_PARAMS, birdGeometry } from "@/ui/bird/params";
+import { birdFrame, moodFor, type BirdMood } from "@/ui/visuals/bird/motion";
+import { BIRD_PARAMS, birdGeometry } from "@/ui/visuals/bird/params";
 
 type Frame = ReturnType<typeof birdFrame>;
 

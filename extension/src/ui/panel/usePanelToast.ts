@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import type { Command } from "@/shared/messages";
 import type { Task } from "@/shared/types";
-import type { PanelView } from "@/ui/components/NavBar";
-import type { PanelSurface } from "@/ui/components/panel-layout";
-import type { PanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
+import type { PanelView } from "@/ui/panel/NavBar";
+import type { PanelSurface } from "@/ui/panel/panel-layout";
+import type { PanelAnnouncer } from "@/ui/panel/usePanelAnnouncer";
 
 interface UndoAction {
   kind: "done" | "deleted";
