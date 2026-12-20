@@ -6,6 +6,7 @@ import type { LocalState, Settings } from "@/shared/types";
 import { Room } from "@/ui/components/Room";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
+import { useSlidingThumb } from "@/ui/hooks/useSlidingThumb";
 import { applyStoredTheme } from "@/ui/theme";
 import { AccountSection } from "./AccountSection";
 import { AppearanceSection } from "./AppearanceSection";
@@ -29,8 +30,12 @@ const FLOOR_Y = 66;
 const save = (patch: Partial<Settings>) => void updateSettings(patch);
 
 function SettingsNav({ section }: { section: SectionId }) {
+  const track = useSlidingThumb<HTMLElement>('[aria-current="page"]', [
+    section,
+  ]);
   return (
-    <nav className="settings-nav" aria-label="Settings sections">
+    <nav ref={track} className="settings-nav" aria-label="Settings sections">
+      <span className="settings-nav-thumb" aria-hidden="true" />
       {SECTIONS.map(({ id, title }) => (
         <a
           key={id}

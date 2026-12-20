@@ -25,7 +25,7 @@ function TitleButtons({
 }) {
   return (
     <>
-      <div className="plover-row">
+      <div className="plover-row plover-row-even">
         <button type="submit" className="plover-btn-secondary" disabled={busy}>
           Add steps
         </button>

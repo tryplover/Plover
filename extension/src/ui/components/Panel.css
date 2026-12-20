@@ -858,3 +858,44 @@ body:has(> #root > .plover-surface-popup) {
   flex: none;
   width: 40px;
 }
+
+/* Idle room: Focus mode sits in the top-right corner, its label under the
+   switch; the bird stands large in the middle of the room. */
+.plover-buddy-large {
+  position: relative;
+}
+.plover-focus-corner {
+  position: absolute;
+  top: 0;
+  right: var(--space-8);
+  z-index: 3;
+}
+.plover-toggle.is-corner {
+  flex-direction: column-reverse;
+  gap: var(--space-4);
+}
+.plover-toggle.is-corner .plover-toggle-title {
+  font: var(--type-label-small);
+}
+.plover-toggle.is-corner .plover-toggle-desc {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.plover-surface-popup .plover-buddy-large .plover-buddy {
+  width: 128px;
+}
+.plover-surface-buddy .plover-buddy-large .plover-buddy {
+  width: 84px;
+}
+
+/* The task card: title centred, the first two buttons share the row. */
+.plover-breakdown > .plover-heading {
+  text-align: center;
+}
+.plover-breakdown .plover-row-even > button {
+  flex: 1 1 0;
+}

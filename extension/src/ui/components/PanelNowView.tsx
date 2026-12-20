@@ -7,7 +7,11 @@ import { Buddy } from "@/ui/components/Buddy";
 import { CalendarHint, CalendarNext } from "@/ui/components/CalendarNext";
 import { CheckIn } from "@/ui/components/CheckIn";
 import { ExtendOffer } from "@/ui/components/ExtendOffer";
-import { FocusSwitch } from "@/ui/components/PanelFocusSwitch";
+import {
+  FocusConflictCard,
+  FocusCorner,
+  FocusSwitch,
+} from "@/ui/components/PanelFocusSwitch";
 import type { PanelContext } from "@/ui/components/panel-layout";
 import { Segmented } from "@/ui/components/Segmented";
 import { SignIn } from "@/ui/components/SignIn";
@@ -66,6 +70,7 @@ function IdleHero({
   const plain = !facts.signedOutIdle && !local.stopwatch;
   return (
     <div className="plover-buddy-large">
+      {!facts.signedOutIdle && !local.stopwatch && <FocusCorner ctx={ctx} />}
       <Buddy state={facts.buddy} />
       {proPreview && plain ? (
         <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
@@ -142,7 +147,7 @@ function IdleBody({ ctx }: { ctx: PanelContext }) {
         now={now}
         autoFocus={surface === "popup" && !facts.signedOutIdle}
       />
-      <FocusSwitch ctx={ctx} />
+      <FocusConflictCard ctx={ctx} />
       <CalendarHint
         connected={local.calendarConnected}
         dismissed={local.calendarHintDismissed}

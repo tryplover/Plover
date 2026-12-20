@@ -8,6 +8,7 @@
   min-width: 0;
 }
 .options .settings-nav {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
@@ -20,13 +21,38 @@
   font: var(--type-label);
   text-decoration: none;
 }
-.options .settings-nav a:hover,
-.options .settings-nav a:focus-visible {
-  background: var(--color-bg-tab);
+.options .settings-nav a {
+  position: relative;
+  z-index: 1;
 }
-.options .settings-nav a[aria-current="page"] {
-  background: var(--color-state-on);
-  color: var(--color-ink-strong);
+.options .settings-nav a:hover:not([aria-current="page"]),
+.options .settings-nav a:focus-visible:not([aria-current="page"]) {
+  background: color-mix(in srgb, var(--color-bg-tab) 50%, transparent);
+}
+/* The chosen section sits in a card-coloured container that slides to it. */
+.options .settings-nav-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--thumb-w, 0);
+  height: var(--thumb-h, 0);
+  box-sizing: border-box;
+  border: 2px solid var(--color-ink-soft);
+  border-radius: var(--radius-12);
+  background: var(--color-bg-card);
+  transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+  pointer-events: none;
+}
+.options .settings-nav:not([data-placed="true"]) .settings-nav-thumb {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .options .settings-nav[data-placed="true"] .settings-nav-thumb {
+    transition:
+      transform 260ms cubic-bezier(0.3, 0.7, 0.2, 1),
+      width 260ms cubic-bezier(0.3, 0.7, 0.2, 1),
+      height 260ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
 }
 .options .settings-card[hidden] {
   display: none;

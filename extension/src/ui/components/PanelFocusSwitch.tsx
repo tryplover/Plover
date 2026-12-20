@@ -77,3 +77,38 @@ export function FocusSwitch({ ctx }: { ctx: PanelContext }) {
     </div>
   );
 }
+
+/** Idle: the Focus mode switch sits in the room's top-right corner, its
+ * label under it. Its explanation stays as the switch's description. */
+export function FocusCorner({ ctx }: { ctx: PanelContext }) {
+  const { local } = ctx;
+  const { toggle } = useFocusToggle(ctx);
+  return (
+    <div className="plover-focus-corner">
+      <ToggleRow
+        className="is-corner"
+        label="Focus mode"
+        description={focusDescription(local, true)}
+        checked={local.focus.on}
+        onChange={toggle}
+      />
+    </div>
+  );
+}
+
+/** Idle: a calendar clash found by the corner switch, shown in the flow. */
+export function FocusConflictCard({ ctx }: { ctx: PanelContext }) {
+  const { conflict, start } = useFocusToggle(ctx);
+  if (!conflict) return null;
+  return (
+    <div className="plover-card plover-toggle-card">
+      <ConflictOffer
+        event={conflict}
+        now={ctx.now}
+        takeFocus
+        onShorten={(endBy) => start(endBy)}
+        onAnyway={() => start()}
+      />
+    </div>
+  );
+}

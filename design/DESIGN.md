@@ -117,7 +117,7 @@ Circles (icon buttons, the play/pause plate, the ring) use `50%`.
 
 ## 7. Option slider
 
-A choice between a few modes is one slider, everywhere: a track with `--radius-12` corners and 4 px inner padding on `--color-bg-base`, and a thumb with `--radius-8` corners, a 2 px `--color-ink-soft` outline and `--color-state-on` fill. The thumb slides to the chosen option (260 ms ease-out on position and width); with reduced motion it moves at once. Labels are label-small (label on History), `--color-ink-soft` unchosen and `--color-ink-strong` chosen.
+A choice between a few modes is one slider, everywhere: a track with `--radius-12` corners and 4 px inner padding on `--color-bg-base`, and a thumb with `--radius-8` corners, a 2 px `--color-ink-soft` outline and `--color-state-on` fill. The thumb slides to the chosen option (260 ms ease-out on position and width); with reduced motion it moves at once. The Settings nav uses the same slide for its current item, but in a container (`--color-bg-card` fill, 2 px `--color-ink-soft` outline, `--radius-12`) with brown text. Both use `ui/hooks/useSlidingThumb.ts`. Labels are label-small (label on History), `--color-ink-soft` unchosen and `--color-ink-strong` chosen.
 
 ## 8. Sizes that are not tokens
 
