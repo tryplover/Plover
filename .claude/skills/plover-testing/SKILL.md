@@ -115,3 +115,8 @@ Splitting a long component into hooks (`useStepSlide`, `useBuddyDrag`) tripped `
 **Symptom:** `panel-height.spec.ts › a very short window still shows the whole panel` fails about 1 run in 8 (`Received: 18`). A sampled box height reads `[130, 18, 130]`.
 **Root cause:** the panel page renders an empty `.plover-panel` until `useExtensionState` is ready. The `ResizeObserver` in `entrypoints/panel/main.tsx` posted that placeholder's height to the content script, which set the iframe to it, and the real height arrived later. A user saw the panel collapse and reopen. The test only passed when its single read missed the 18 px window.
 **Fix:** the placeholder carries `aria-busy="true"` and `main.tsx` does not report while one is in the DOM, so the frame keeps its previous size until the real content exists. The spec now samples the height for 500 ms and asserts the minimum. A one-off read of a value that moves while a page loads is a product question first: sample it over time before deciding it is a race.
+
+### e2e: `getByText("Stopwatch")` is a strict-mode violation; dark screenshots need `emulateMedia`
+
+**Symptom:** `expect(list.getByText("Stopwatch")).toBeVisible()` fails with "resolved to 2 elements" because a neighbouring line also contains the word ("the Timer / Stopwatch switch"). Separately, setting `document.documentElement.dataset.theme = "dark"` before `shot()` still produces a light screenshot: the page re-applies the stored theme.
+**Fix:** pass `{ exact: true }` to `getByText` when one label is a substring of another. For dark-mode screenshots call `page.emulateMedia({ colorScheme: "dark" })` before `goto`.
