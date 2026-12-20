@@ -146,20 +146,29 @@
     padding: 0;
   }
 }
+/* A stepper reads like the option slider: one track, with the − and +
+   buttons shaped like every other Button and the value (and its unit)
+   between them. Every stepper is the same width. */
 .options .stepper {
-  display: flex;
+  display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-4);
+  padding: var(--space-4);
+  border: 3px solid var(--color-ink-soft);
+  border-radius: var(--radius-16);
+  background: var(--color-bg-base);
 }
 .options .stepper-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  min-height: 40px;
-  height: 40px;
+  width: var(--size-button);
+  height: var(--size-button);
+  min-height: var(--size-button);
   padding: 0;
-  border-radius: 50%;
+  border-width: 2px;
+  border-radius: var(--radius-12);
   background: var(--color-bg-card);
   color: var(--color-ink-soft);
 }
@@ -168,10 +177,10 @@
 }
 .options .stepper input {
   box-sizing: border-box;
-  width: 52px;
-  height: 40px;
+  width: 68px;
+  height: var(--size-button);
   padding: 0;
-  border: 3px solid transparent;
+  border: 2px solid transparent;
   border-radius: var(--radius-12);
   background: transparent;
   color: var(--color-ink-soft);
@@ -179,13 +188,17 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+.options .stepper:has(.stepper-unit) input {
+  width: 36px;
+  text-align: right;
+}
 .options .stepper input:focus {
   border-color: var(--color-ink-soft);
 }
 .options .stepper-unit {
   width: 28px;
   color: var(--color-ink-soft);
-  font: var(--type-caption);
+  font: var(--type-label-small);
 }
 .options [role="alert"] {
   margin: var(--space-4) 0;

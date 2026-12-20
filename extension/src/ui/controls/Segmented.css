@@ -6,7 +6,8 @@
   gap: var(--space-4);
   padding: var(--space-4);
   border: 3px solid var(--color-ink-soft);
-  border-radius: var(--radius-12);
+  /* 12px thumb + 4px padding, so the corners stay concentric */
+  border-radius: var(--radius-16);
   background: var(--color-bg-base);
 }
 .segmented-thumb {
@@ -16,7 +17,8 @@
   left: 0;
   width: var(--thumb-w, 0);
   border: 2px solid var(--color-ink-soft);
-  border-radius: var(--radius-8);
+  /* The thumb is a Button: same corners, outline and height. */
+  border-radius: var(--radius-12);
   box-sizing: border-box;
   background: var(--color-state-on);
   transform: translateX(var(--thumb-x, 0));
@@ -39,11 +41,11 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 36px;
+  min-height: var(--size-button);
   padding: 0 var(--space-12);
-  border-radius: var(--radius-8);
+  border-radius: var(--radius-12);
   color: var(--color-ink-soft);
-  font: var(--type-label-small);
+  font: var(--type-label);
   cursor: pointer;
   transition: color 200ms;
 }
