@@ -58,7 +58,7 @@ function BlockedRoom({
 function Blocked() {
   const { local, now, ready } = useExtensionState();
   if (!ready) return null;
-  if (!local.blockingOn) {
+  if (!local.focus.on) {
     return (
       <BlockedRoom state={deriveBuddyState(local, now)}>
         <FocusOverCard destination={destination} site={site} />
@@ -69,7 +69,6 @@ function Blocked() {
     <BlockedRoom state="nudging">
       <BlockingCard
         local={local}
-        now={now}
         site={site}
         destination={destination}
         canGoBack={canGoBack}

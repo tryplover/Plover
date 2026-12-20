@@ -7,6 +7,7 @@ import {
   DEFAULT_FOCUS,
   DEFAULT_TRANSIENT,
   DEFAULT_USAGE,
+  focusWithLegacyBlocking,
   LOCAL_PARSERS,
   SETTINGS_PARSERS,
 } from "@/shared/local-parsers";
@@ -41,7 +42,6 @@ export const DEFAULT_LOCAL: LocalState = {
   phasePausedMs: 0,
   sessions: [],
   focus: DEFAULT_FOCUS,
-  blockingOn: false,
   transient: DEFAULT_TRANSIENT,
   justFiveUntil: null,
   needsSignIn: true,
@@ -143,6 +143,21 @@ export async function loadLocalState(): Promise<LocalState> {
 
 export async function setLocal(patch: Partial<LocalState>): Promise<void> {
   await browser.storage.local.set(patch);
+}
+
+const LEGACY_BLOCKING_KEY = "blockingOn";
+
+export async function migrateLegacyLocal(now: number): Promise<void> {
+  const stored = await browser.storage.local.get([
+    LEGACY_BLOCKING_KEY,
+    "focus",
+  ]);
+  if (stored[LEGACY_BLOCKING_KEY] === undefined) return;
+  const focus = parseLocalValue("focus", stored.focus);
+  await setLocal({
+    focus: focusWithLegacyBlocking(focus, stored[LEGACY_BLOCKING_KEY], now),
+  });
+  await browser.storage.local.remove(LEGACY_BLOCKING_KEY);
 }
 
 export function timerConfig(settings: Settings): TimerConfig {

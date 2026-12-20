@@ -5,8 +5,8 @@ import {
   buddyMatches,
   uninstallUrl,
 } from "@/features/site-access/origins";
-import { reapplyBlocking } from "@/features/blocking/worker";
-import { getLocal, setLocal } from "@/shared/storage";
+import { isBlockingOn, reapplyBlocking } from "@/features/blocking/worker";
+import { setLocal } from "@/shared/storage";
 import { registerHandler } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 
@@ -58,7 +58,7 @@ async function injectBuddy(origins: string[]): Promise<void> {
 
 async function resync(): Promise<void> {
   await syncBuddyScript();
-  if (await getLocal("blockingOn")) await reapplyBlocking();
+  if (await isBlockingOn()) await reapplyBlocking();
 }
 
 export function registerSiteAccess(): void {

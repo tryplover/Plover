@@ -9,7 +9,6 @@ const GATED_COMMANDS: Command["type"][] = [
   "stopwatch/start",
   "timer/start",
   "focus/set",
-  "blocking/set",
   "task/save",
   "task/resume",
   "task/startRecent",
@@ -23,7 +22,7 @@ const GATED_COMMANDS: Command["type"][] = [
 
 export function isGated(cmd: Command): boolean {
   if (!GATED_COMMANDS.includes(cmd.type)) return false;
-  if (cmd.type === "focus/set" || cmd.type === "blocking/set") return cmd.on;
+  if (cmd.type === "focus/set") return cmd.on;
   return true;
 }
 

@@ -40,12 +40,6 @@
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
-.blocked-info {
-  margin: 0;
-  font-size: var(--font-size-label);
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
 .blocked-actions {
   display: flex;
   flex-direction: column;

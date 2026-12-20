@@ -1,4 +1,3 @@
-import { setFocus } from "@/features/focus/worker";
 import { PRO_FEATURE_NOTE, canUseStopwatch } from "@/features/plan/limits";
 import { getLocal, setLocal } from "@/shared/storage";
 import type { Task } from "@/shared/types";
@@ -93,7 +92,6 @@ async function stopStopwatch() {
   const watch = await readStopwatch();
   if (!watch) return { ok: true } as const;
   const endedAt = watch.pausedAt ?? Date.now();
-  await setFocus(false);
   if (endedAt - watch.startedAt - watch.pausedMs < 1000)
     await setLocal({ stopwatch: null });
   else await recordStopwatchSession(watch, endedAt);

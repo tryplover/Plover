@@ -1,7 +1,7 @@
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
 import type { TimerPhase } from "@/features/timer/types";
-import type { CalendarEvent, LocalState, Settings, Task } from "@/shared/types";
+import type { LocalState, Settings, Task } from "@/shared/types";
 import type { Command } from "@/shared/messages";
 import type { PanelView } from "@/ui/components/NavBar";
 import type { PanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
@@ -16,8 +16,6 @@ export interface PanelContext {
   workMinutes: number;
   facts: PanelFacts;
   run: (command: Command) => Promise<boolean>;
-  focusConflict: CalendarEvent | null;
-  setFocusConflict: (event: CalendarEvent | null) => void;
   announcer: PanelAnnouncer;
 }
 

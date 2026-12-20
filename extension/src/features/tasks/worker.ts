@@ -40,7 +40,7 @@ export async function resumeTaskNow(
   );
 }
 
-export async function startRecentNow(endBy?: number): Promise<void> {
+async function startRecentNow(): Promise<void> {
   if ((await getLocal("timer")).phase !== "idle") return;
   const [tasks, activeTaskId] = await Promise.all([
     getLocal("tasks"),
@@ -48,8 +48,8 @@ export async function startRecentNow(endBy?: number): Promise<void> {
   ]);
   const recent =
     activeTaskId === null ? sortSavedTasks(tasks, null).open[0] : undefined;
-  if (recent) await resumeTaskNow(recent.id, endBy);
-  else await startTimerNow(endBy);
+  if (recent) await resumeTaskNow(recent.id);
+  else await startTimerNow();
 }
 
 const OK = { ok: true } as const;

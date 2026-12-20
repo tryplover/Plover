@@ -97,18 +97,10 @@ function taskAndTimerEvent(
   }
 }
 
-function focusBlockingCalendarEvent(
-  cmd: Command,
-  blocklistLength: number,
-): UsageDraft | undefined {
+function focusBlockingCalendarEvent(cmd: Command): UsageDraft | undefined {
   switch (cmd.type) {
     case "focus/set":
       return { event: "focus_set", props: { on: cmd.on } };
-    case "blocking/set":
-      return {
-        event: "blocking_set",
-        props: { on: cmd.on, sites: blocklistLength },
-      };
     case "blocking/peek":
       return { event: "peek_used", props: { minutes: cmd.minutes } };
     case "calendar/connect":
@@ -123,14 +115,13 @@ function focusBlockingCalendarEvent(
 export function eventForCommand(
   cmd: Command,
   result: CommandResult,
-  blocklistLength = 0,
 ): { event: string; props: UsageProps } | null {
   if (!result.ok) return null;
   const data = dataOf(result);
   return (
     authEvent(cmd, data) ??
     taskAndTimerEvent(cmd, data) ??
-    focusBlockingCalendarEvent(cmd, blocklistLength) ??
+    focusBlockingCalendarEvent(cmd) ??
     null
   );
 }

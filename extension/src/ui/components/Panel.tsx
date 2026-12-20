@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { clampWorkMinutes } from "@/features/plan/limits";
-import type { CalendarEvent, LocalState, Settings } from "@/shared/types";
+import type { LocalState, Settings } from "@/shared/types";
 import { BlockingView } from "@/ui/components/BlockingView";
 import { InkFilter } from "@/ui/components/InkFilter";
 import { NavBar, VIEW_PANEL_ID, type PanelView } from "@/ui/components/NavBar";
@@ -83,7 +83,6 @@ function PanelContent(props: {
   nowUi: ReturnType<typeof useNowUiState>;
 }) {
   const { view, ctx, toast, setView, arrival, nowUi } = props;
-  const { local, settings } = ctx;
   if (view === "now")
     return (
       <NowView
@@ -97,14 +96,7 @@ function PanelContent(props: {
   if (view === "tasks")
     return <PanelTasks ctx={ctx} toast={toast} setView={setView} />;
   if (view === "insights") return <InsightsView ctx={ctx} />;
-  return (
-    <BlockingView
-      blocklist={settings.blocklist}
-      plan={local.plan.plan}
-      blockingOn={local.blockingOn}
-      focusOn={local.focus.on}
-    />
-  );
+  return <BlockingView ctx={ctx} />;
 }
 
 function PanelSheet(props: {
@@ -209,9 +201,6 @@ function usePanelContext(
 ) {
   const announcer = usePanelAnnouncer(local, activeView, panelRef);
   const { run, error, clearError } = usePanelCommand(activeView);
-  const [focusConflict, setFocusConflict] = useState<CalendarEvent | null>(
-    null,
-  );
   const ctx: PanelContext = {
     surface,
     local,
@@ -221,8 +210,6 @@ function usePanelContext(
     facts: derivePanelFacts(local, now),
     run,
     announcer,
-    focusConflict,
-    setFocusConflict,
   };
   return { ctx, error, clearError };
 }

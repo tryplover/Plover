@@ -105,6 +105,16 @@ describe("reconcile", () => {
     );
   });
 
+  it("moves old manual blocking into focus mode and arms its nudge", async () => {
+    await fakeBrowser.storage.local.set({ blockingOn: true });
+    await reconcile();
+    expect(await getLocal("focus")).toEqual({ on: true, startedAt: T0 });
+    expect(await fakeBrowser.storage.local.get("blockingOn")).toEqual({});
+    expect((await fakeBrowser.alarms.get("focus-nudge"))?.periodInMinutes).toBe(
+      15,
+    );
+  });
+
   it("recreates nothing extra when focus is off and calendar is disconnected", async () => {
     await fakeBrowser.alarms.clearAll();
     await reconcile();
@@ -128,7 +138,7 @@ describe("reconcile", () => {
   it("drops expired peeks, re-blocks their sites and re-arms peek-end", async () => {
     await updateSettings({ blocklist: ["youtube.com", "reddit.com"] });
     await setLocal({
-      blockingOn: true,
+      focus: { on: true, startedAt: T0 },
       peeks: { "youtube.com": T0 - MIN, "reddit.com": T0 + 4 * MIN },
     });
     await reconcile();
@@ -147,7 +157,10 @@ describe("reconcile", () => {
       .mockImplementation(() => undefined);
     getAllPermissions.mockResolvedValue({ origins: ["<all_urls>"] });
     await updateSettings({ blocklist: ["youtube.com"] });
-    await setLocal({ blockingOn: true, peeks: { "youtube.com": T0 - MIN } });
+    await setLocal({
+      focus: { on: true, startedAt: T0 },
+      peeks: { "youtube.com": T0 - MIN },
+    });
     failRuleInstall = true;
     await setLocal({ calendarConnected: true });
     await fakeBrowser.storage.session.set({

@@ -103,7 +103,7 @@ async function recordResumeTiming(
   return extendedUntil;
 }
 
-export async function resumeTimerNow(): Promise<void> {
+async function resumeTimerNow(): Promise<void> {
   const now = Date.now();
   const timer = await getLocal("timer");
   const transient = await getLocal("transient");

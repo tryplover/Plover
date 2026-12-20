@@ -117,12 +117,6 @@ describe("eventForCommand", () => {
       { event: "focus_set", props: { on: true } },
     ],
     [
-      "blocking",
-      { type: "blocking/set", on: false },
-      ok(),
-      { event: "blocking_set", props: { on: false, sites: 3 } },
-    ],
-    [
       "peek",
       { type: "blocking/peek", domain: "secret.com", minutes: 5 },
       ok(),
@@ -143,7 +137,7 @@ describe("eventForCommand", () => {
   ];
 
   it.each(cases)("maps %s", (_name, cmd, result, expected) => {
-    expect(eventForCommand(cmd, result, 3)).toEqual(expected);
+    expect(eventForCommand(cmd, result)).toEqual(expected);
   });
 
   it("returns null for failed results", () => {
