@@ -84,17 +84,8 @@ export function showHistoryTab(local: LocalState): boolean {
   );
 }
 
-export function showsSandyBird({
-  surface,
-  facts,
-  local,
-}: PanelContext): boolean {
-  return (
-    surface === "buddy" &&
-    facts.idle &&
-    facts.buddy === "idle" &&
-    !local.stopwatch
-  );
+export function showsSandyBird({ facts, local }: PanelContext): boolean {
+  return facts.idle && facts.buddy === "idle" && !local.stopwatch;
 }
 
 function showsModeSwitch({ facts, local }: PanelContext): boolean {
