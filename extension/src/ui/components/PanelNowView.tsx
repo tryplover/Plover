@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
-import { isOnTrial, trialEndedNoticeVisible } from "@/features/plan/limits";
+import {
+  canUseStopwatch,
+  isOnTrial,
+  trialEndedNoticeVisible,
+} from "@/features/plan/limits";
 import type { Task } from "@/shared/types";
-import { proPreview } from "@/shared/preview";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
 import { Buddy } from "@/ui/components/Buddy";
 import { CalendarHint, CalendarNext } from "@/ui/components/CalendarNext";
@@ -10,22 +13,29 @@ import { CheckIn } from "@/ui/components/CheckIn";
 import { ExtendOffer } from "@/ui/components/ExtendOffer";
 import { FocusSwitch } from "@/ui/components/PanelFocusSwitch";
 import { PanelBird } from "@/ui/components/PanelBird";
-import {
-  showsSandyBird,
-  type PanelContext,
-} from "@/ui/components/panel-layout";
+import { idleHeroFor, type PanelContext } from "@/ui/components/panel-layout";
 import { Segmented } from "@/ui/components/Segmented";
 import { SignIn } from "@/ui/components/SignIn";
 import { SiteAccess } from "@/ui/components/SiteAccess";
 import { StopwatchControls } from "@/ui/components/StopwatchControls";
+import { AddTaskButton } from "@/ui/components/AddTaskButton";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
+import { TimerStartCard } from "@/ui/components/TimerStartCard";
 import { TimerControls } from "@/ui/components/TimerControls";
 import { TrialEndedNotice, TrialLine } from "@/ui/components/TrialNotices";
 
 export function useNowUiState() {
   const [watchMode, setWatchMode] = useState(false);
   const [reauth, setReauth] = useState(false);
-  return { watchMode, setWatchMode, reauth, setReauth };
+  const [addingTask, setAddingTask] = useState(false);
+  return {
+    watchMode,
+    setWatchMode,
+    reauth,
+    setReauth,
+    addingTask,
+    setAddingTask,
+  };
 }
 
 type NowUiState = ReturnType<typeof useNowUiState>;
@@ -68,18 +78,21 @@ function IdleHero({
   showWatch: boolean;
   onWatchMode: (watch: boolean) => void;
 }) {
-  const { surface, local, facts } = ctx;
-  if (showsSandyBird(ctx)) return <PanelBird />;
-  const plain = !facts.signedOutIdle && !local.stopwatch;
+  const hero = idleHeroFor(ctx);
+  const modeSwitch = hero !== "buddy" && (
+    <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
+  );
+  if (hero === "sandy")
+    return (
+      <>
+        <PanelBird />
+        {modeSwitch}
+      </>
+    );
   return (
     <div className="plover-buddy-large">
-      <Buddy state={facts.buddy} />
-      {proPreview && plain ? (
-        <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
-      ) : (
-        surface === "popup" &&
-        plain && <p className="plover-tagline">Ready when you are.</p>
-      )}
+      <Buddy state={ctx.facts.buddy} />
+      {modeSwitch}
     </div>
   );
 }
@@ -117,7 +130,7 @@ function IdleCheckIn({ ctx }: { ctx: PanelContext }) {
       {checkInTask && <p className="plover-eyebrow">{checkInTask.title}</p>}
       <CheckIn
         task={checkInTask}
-        onAnswered={(message) => ctx.announcer.announce(message, "task-input")}
+        onAnswered={(message) => ctx.announcer.announce(message, "start-timer")}
       />
     </div>
   );
@@ -139,29 +152,57 @@ function ReauthBanner({ ui }: { ui: NowUiState }) {
   );
 }
 
-function IdleBody({ ctx }: { ctx: PanelContext }) {
-  const { surface, local, now, workMinutes, facts } = ctx;
+function IdleBody({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
+  const { surface, local, now, facts } = ctx;
   const trialMessage =
     isOnTrial(local.plan.trialEndsAt, now) ||
     trialEndedNoticeVisible(local, now);
   return (
     <div className="plover-idle" hidden={facts.signedOutIdle}>
-      <TaskBreakdown
-        events={local.calendar.events}
-        workMinutes={workMinutes}
-        now={now}
-        autoFocus={surface === "popup" && !facts.signedOutIdle}
-      />
+      {surface === "buddy" ? (
+        <PanelTimerOrTask ctx={ctx} ui={ui} />
+      ) : (
+        <TimerStartCard ctx={ctx} autoFocus={!facts.signedOutIdle} />
+      )}
       <FocusSwitch ctx={ctx} />
       <TrialLine plan={local.plan} now={now} />
       <TrialEndedNotice local={local} now={now} />
-      {!trialMessage && (
+      {!trialMessage && !facts.activeTask && (
         <CalendarHint
           connected={local.calendarConnected}
           dismissed={local.calendarHintDismissed}
         />
       )}
     </div>
+  );
+}
+
+function useCloseFormWhenBusy(ctx: PanelContext, ui: NowUiState) {
+  if (!ctx.facts.idle && ui.addingTask) ui.setAddingTask(false);
+}
+
+function PanelTimerOrTask({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
+  const { local, now, workMinutes, announcer } = ctx;
+  const { addingTask, setAddingTask } = ui;
+  function close() {
+    setAddingTask(false);
+    announcer.requestFocus("add-task");
+  }
+  if (addingTask)
+    return (
+      <TaskBreakdown
+        events={local.calendar.events}
+        workMinutes={workMinutes}
+        now={now}
+        onStarted={() => setAddingTask(false)}
+        onClose={close}
+      />
+    );
+  return (
+    <>
+      <TimerStartCard ctx={ctx} autoFocus={false} />
+      <AddTaskButton onClick={() => setAddingTask(true)} />
+    </>
   );
 }
 
@@ -173,6 +214,7 @@ function WatchBody({ ctx }: { ctx: PanelContext }) {
         tasks={local.tasks}
         watch={local.stopwatch}
         now={now}
+        canStart={canUseStopwatch(local.plan.plan)}
       />
       {local.stopwatch && !local.needsSignIn && <FocusSwitch ctx={ctx} />}
     </>
@@ -209,7 +251,7 @@ function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
 function NowBody(props: NowViewProps & { showWatch: boolean }) {
   const { ctx, showWatch } = props;
   if (showWatch) return <WatchBody ctx={ctx} />;
-  if (ctx.facts.idle) return <IdleBody ctx={ctx} />;
+  if (ctx.facts.idle) return <IdleBody ctx={ctx} ui={props.ui} />;
   return <RunningBody {...props} />;
 }
 
@@ -253,9 +295,9 @@ export function NowView(props: NowViewProps) {
   const { ctx, ui } = props;
   const { local, now, facts } = ctx;
   const { watchMode, setWatchMode } = ui;
+  useCloseFormWhenBusy(ctx, ui);
   const showWatch =
-    !!local.stopwatch ||
-    (proPreview && watchMode && facts.idle && !local.needsSignIn);
+    !!local.stopwatch || (watchMode && facts.idle && !local.needsSignIn);
   return (
     <>
       <NowHeader ctx={ctx} showWatch={showWatch} onWatchMode={setWatchMode} />

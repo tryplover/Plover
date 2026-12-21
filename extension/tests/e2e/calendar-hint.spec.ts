@@ -18,6 +18,6 @@ test("calendar hint shows when not connected and stays dismissed", async ({
   await hint.getByRole("button", { name: "Dismiss" }).click();
   await expect(hint).toHaveCount(0);
   await open();
-  await expect(page.getByText("What are you working on?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start timer" })).toBeVisible();
   await expect(hint).toHaveCount(0);
 });

@@ -167,7 +167,8 @@ function EmptyStats() {
   return (
     <div className="plover-card">
       <p className="history-empty">
-        No sessions yet. Start a focus block and your stats show up here.
+        Finish your first focus block to see it here. Your stats and Insights
+        fill in as you go.
       </p>
     </div>
   );

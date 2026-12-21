@@ -73,11 +73,11 @@ describe("eventForCommand", () => {
     ],
     [
       "timer start",
-      { type: "timer/start", justFive: true },
+      { type: "timer/start" },
       ok(),
       {
         event: "timer_started",
-        props: { via: "timer/start", justFive: true },
+        props: { via: "timer/start", justFive: false },
       },
     ],
     [

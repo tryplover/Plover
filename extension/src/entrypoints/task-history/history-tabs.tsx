@@ -7,10 +7,7 @@ import { TasksTab } from "./tasks-tab";
 
 export type Tab = "stats" | "tasks" | "insights";
 
-export const TABS: readonly Tab[] =
-  import.meta.env.WXT_PRO_PREVIEW === "true"
-    ? ["stats", "tasks", "insights"]
-    : ["stats", "tasks"];
+export const TABS: readonly Tab[] = ["stats", "tasks", "insights"];
 
 const TAB_LABEL: Record<Tab, string> = {
   stats: "Stats",

@@ -84,7 +84,6 @@ jobs:
 
       - name: Build
         env:
-          WXT_PRO_PREVIEW: "true"
           WXT_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           WXT_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           WXT_GOOGLE_CLIENT_ID: ${{ vars.WXT_GOOGLE_CLIENT_ID || secrets.WXT_GOOGLE_CLIENT_ID }}

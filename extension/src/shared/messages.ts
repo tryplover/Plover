@@ -11,7 +11,7 @@ export type Command =
   | { type: "stopwatch/pause" }
   | { type: "stopwatch/resume" }
   | { type: "stopwatch/stop" }
-  | { type: "timer/start"; endBy?: number; justFive?: boolean }
+  | { type: "timer/start"; endBy?: number }
   | { type: "timer/pause" }
   | { type: "timer/resume" }
   | { type: "timer/skip" }

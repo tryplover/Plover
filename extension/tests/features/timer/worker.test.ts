@@ -6,6 +6,7 @@ vi.mock("@/features/auth/session", async (orig) => ({
   ...(await orig<typeof import("@/features/auth/session")>()),
   isSignedIn: async () => true,
 }));
+import { registerTaskHandlers } from "@/features/tasks/worker";
 import { registerBadge } from "@/features/timer/badge";
 import { dispatch } from "@/worker/controller";
 import {
@@ -476,12 +477,13 @@ describe("check-in notification click", () => {
 });
 
 describe("just 5 min", () => {
+  beforeEach(() => registerTaskHandlers());
+
   async function startJustFive() {
     await setLocal({
       tasks: [{ id: "t1", title: "T", steps: [], createdAt: 0, doneAt: null }],
-      activeTaskId: "t1",
     });
-    await dispatch({ type: "timer/start", justFive: true });
+    await dispatch({ type: "task/resume", taskId: "t1", justFive: true });
   }
 
   it("pauses at 5 minutes and offers to keep going", async () => {

@@ -1,4 +1,4 @@
-import type { Worker } from "@playwright/test";
+import type { Page, Worker } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 async function fireJustFive(serviceWorker: Worker) {
@@ -8,9 +8,34 @@ async function fireJustFive(serviceWorker: Worker) {
   });
 }
 
+async function startJustFive(page: Page, extensionId: string) {
+  await page.setViewportSize({ width: 380, height: 600 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page
+    .getByRole("button", { name: "More actions for Write the intro" })
+    .click();
+  await page.getByRole("button", { name: "Just 5 min" }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+}
+
 test.describe("Just 5 min", () => {
-  test.beforeEach(async ({ signIn }) => {
+  test.beforeEach(async ({ signIn, seed }) => {
     await signIn();
+    const now = Date.now();
+    await seed({
+      tasks: [
+        {
+          id: "t1",
+          title: "Write the intro",
+          steps: [],
+          createdAt: now - 60_000,
+          doneAt: null,
+          parked: null,
+          lastActiveAt: now - 60_000,
+        },
+      ],
+    });
   });
 
   test("Keep going turns the five minutes into a full block", async ({
@@ -19,11 +44,7 @@ test.describe("Just 5 min", () => {
     serviceWorker,
   }) => {
     const page = await context.newPage();
-    await page.setViewportSize({ width: 380, height: 600 });
-    await page.goto(`chrome-extension://${extensionId}/popup.html`);
-    await page.getByLabel("What are you working on?").fill("Write the intro");
-    await page.getByRole("button", { name: "Just 5 min" }).click();
-    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await startJustFive(page, extensionId);
 
     await fireJustFive(serviceWorker);
     await expect(
@@ -45,15 +66,13 @@ test.describe("Just 5 min", () => {
     serviceWorker,
   }) => {
     const page = await context.newPage();
-    await page.setViewportSize({ width: 380, height: 600 });
-    await page.goto(`chrome-extension://${extensionId}/popup.html`);
-    await page.getByLabel("What are you working on?").fill("Write the intro");
-    await page.getByRole("button", { name: "Just 5 min" }).click();
-    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await startJustFive(page, extensionId);
 
     await fireJustFive(serviceWorker);
     await page.getByRole("button", { name: "Stop here" }).click();
-    await expect(page.getByLabel("What are you working on?")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Start timer" }),
+    ).toBeVisible();
     await page.getByRole("tab", { name: /Tasks/ }).click();
     await expect(page.getByText("Your tasks")).toBeVisible();
     await expect(page.getByText("Write the intro")).toBeVisible();

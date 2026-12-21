@@ -88,10 +88,12 @@ test("history: reachable and consistent with focus time but no finished task", a
   });
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await expect(popup.getByRole("button", { name: "History" })).toBeVisible();
-
-  const page = await context.newPage();
-  await page.goto(`chrome-extension://${extensionId}/task-history.html`);
+  await expect(popup.getByRole("button", { name: "History" })).toHaveCount(0);
+  await popup.getByRole("tab", { name: "Insights" }).click();
+  const opened = context.waitForEvent("page");
+  await popup.getByRole("button", { name: "See full history" }).click();
+  const page = await opened;
+  await expect(page).toHaveURL(/task-history\.html$/);
   await expect(
     page.getByText("0 tasks finished · 1 focus block · 25 m focused"),
   ).toBeVisible();
@@ -115,8 +117,7 @@ test("history: tabs move with arrow keys, Home and End as one Tab stop", async (
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/task-history.html`);
   const tablist = page.getByRole("tablist", { name: "History view" });
-  const preview = process.env.WXT_PRO_PREVIEW === "true";
-  const names = preview ? ["Stats", "Tasks", "Insights"] : ["Stats", "Tasks"];
+  const names = ["Stats", "Tasks", "Insights"];
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
   const first = tab("Stats");
   const second = tab("Tasks");

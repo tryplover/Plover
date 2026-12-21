@@ -196,7 +196,6 @@ describe("registerStatePort", () => {
   });
 
   describe("Insights access", () => {
-    afterEach(() => vi.unstubAllEnvs());
     function request(url: string) {
       registerStatePort();
       const port = new FakePort("plover-insights", url);
@@ -204,19 +203,19 @@ describe("registerStatePort", () => {
       return port;
     }
 
-    it("rejects content scripts and standard builds", () => {
-      vi.stubEnv("WXT_PRO_PREVIEW", "true");
+    it("serves the History page and disconnects every other sender", () => {
       expect(
         request("https://example.com/task-history.html").disconnect,
       ).toHaveBeenCalled();
-      vi.stubEnv("WXT_PRO_PREVIEW", "false");
+      expect(
+        request(fakeBrowser.runtime.getURL("/popup.html")).disconnect,
+      ).toHaveBeenCalled();
       expect(
         request(fakeBrowser.runtime.getURL("/task-history.html")).disconnect,
-      ).toHaveBeenCalled();
+      ).not.toHaveBeenCalled();
     });
 
     it("reads the effective plan for each request from History", async () => {
-      vi.stubEnv("WXT_PRO_PREVIEW", "true");
       const port = request(fakeBrowser.runtime.getURL("/task-history.html"));
       port.send(3);
       await vi.waitFor(() =>

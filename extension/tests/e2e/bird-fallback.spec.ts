@@ -12,6 +12,7 @@ test("bird: falls back to a still image without WebGL", async ({
   const page = await context.newPage();
   await page.setViewportSize({ width: 360, height: 600 });
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("tab", { name: "Tasks" }).click();
   const buddy = page.locator(".plover-buddy");
   await expect(buddy.locator("img")).toBeVisible();
   await expect(buddy.locator("img")).toHaveAttribute(

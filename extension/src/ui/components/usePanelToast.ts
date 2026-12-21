@@ -45,7 +45,7 @@ export function usePanelToast(deps: ToastDeps) {
     setToast(null);
     if (!hadFocus) return;
     if (activeView === "now")
-      announcer.requestFocus(idle ? "task-input" : "timer");
+      announcer.requestFocus(idle ? "start-timer" : "timer");
     else document.getElementById(`plover-tab-${activeView}`)?.focus();
   }
 
@@ -57,7 +57,7 @@ export function usePanelToast(deps: ToastDeps) {
       setView("tasks");
       announcer.announce(message, `resume-${action.task.id}`);
     } else {
-      announcer.announce(message, idle ? "task-input" : "timer");
+      announcer.announce(message, idle ? "start-timer" : "timer");
     }
   }
 

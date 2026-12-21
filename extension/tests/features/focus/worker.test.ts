@@ -395,7 +395,7 @@ it.each([true, false])(
   async (manual) => {
     registerStopwatchHandlers();
     if (manual) await dispatch({ type: "blocking/set", on: true });
-    await dispatch({ type: "stopwatch/start" });
+    expect((await dispatch({ type: "stopwatch/start" })).ok).toBe(true);
     expect((await dispatch({ type: "focus/set", on: true })).ok).toBe(true);
     expect((await getLocal("timer")).phase).toBe("idle");
     expect(await getLocal("blockingOn")).toBe(true);

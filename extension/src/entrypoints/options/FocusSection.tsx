@@ -1,11 +1,11 @@
 import {
   FREE_LIMITS,
+  canUsePresets,
   clampWorkMinutes,
   isOverLimit,
   isPaid,
 } from "@/features/plan/limits";
 import { SETTING_RANGES } from "@/shared/number-input";
-import { proPreview } from "@/shared/preview";
 import type { LocalState, Settings } from "@/shared/types";
 import { Segmented } from "@/ui/components/Segmented";
 import { UpgradeNote } from "@/ui/components/UpgradeNote";
@@ -110,8 +110,12 @@ export function FocusSection({ settings, local, save, active }: SectionProps) {
           onChange={() => save({ autoStartWork: !settings.autoStartWork })}
         />
       </div>
-      {proPreview && !local.needsSignIn && (
-        <Presets items={local.presets} idle={local.timer.phase === "idle"} />
+      {!local.needsSignIn && (
+        <Presets
+          items={local.presets}
+          idle={local.timer.phase === "idle"}
+          canUse={canUsePresets(local.plan.plan)}
+        />
       )}
     </Section>
   );

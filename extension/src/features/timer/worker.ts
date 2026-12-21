@@ -185,7 +185,7 @@ export async function stopAndPark(now: number): Promise<void> {
 
 function registerTimerCommands(): void {
   registerHandler("timer/start", async (cmd) => {
-    await startTimerNow(cmd.endBy, undefined, cmd.justFive);
+    await startTimerNow(cmd.endBy);
     return { ok: true };
   });
   registerHandler("timer/pause", async () => {

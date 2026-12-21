@@ -8,11 +8,12 @@ import {
   derivePanelFacts,
   eyebrowFor,
   floorYFor,
-  showsSandyBird,
+  idleHeroFor,
   showHistoryTab,
   type PanelContext,
   type PanelSurface,
 } from "@/ui/components/panel-layout";
+import { InsightsView } from "@/ui/components/PanelInsightsView";
 import { NowView, useNowUiState } from "@/ui/components/PanelNowView";
 import { TasksView } from "@/ui/components/PanelTasksView";
 import { floorPath } from "@/ui/components/Room";
@@ -21,7 +22,6 @@ import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 import { usePanelToast } from "@/ui/components/usePanelToast";
 import { usePanelCommand } from "@/ui/hooks/usePanelCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
-import { proPreview } from "@/shared/preview";
 import "./Panel.css";
 
 interface PanelReadyProps {
@@ -69,11 +69,7 @@ function PanelTasks(props: {
       ctx={ctx}
       markDone={(task) => void toast.markDone(task)}
       deleteTask={(task) => void toast.deleteTask(task)}
-      onAddTask={() => {
-        setView("now");
-        ctx.announcer.requestFocus("task-input");
-      }}
-      onResumed={() => setView("now")}
+      onStarted={() => setView("now")}
     />
   );
 }
@@ -100,6 +96,7 @@ function PanelContent(props: {
     );
   if (view === "tasks")
     return <PanelTasks ctx={ctx} toast={toast} setView={setView} />;
+  if (view === "insights") return <InsightsView ctx={ctx} />;
   return (
     <BlockingView
       blocklist={settings.blocklist}
@@ -119,12 +116,9 @@ function PanelSheet(props: {
   const { ctx, activeView, error, children } = props;
   const { surface, facts } = ctx;
   const popup = surface === "popup";
-  const preview = proPreview && facts.idle && activeView === "now";
   return (
     <div
-      className={
-        "plover-view plover-sheet" + (preview ? " plover-preview" : "")
-      }
+      className="plover-view plover-sheet"
       id={VIEW_PANEL_ID}
       role={popup ? "tabpanel" : undefined}
       aria-labelledby={popup ? `plover-tab-${activeView}` : undefined}
@@ -137,7 +131,7 @@ function PanelSheet(props: {
       >
         <path
           d={floorPath(
-            floorYFor(surface, activeView, facts.idle, showsSandyBird(ctx)),
+            floorYFor(surface, activeView, facts.idle, idleHeroFor(ctx)),
           )}
         />
       </svg>
@@ -163,7 +157,7 @@ function PanelNav(props: {
         local.focus.on,
         local.transient.awaitingStart,
       )}
-      showHistory={showHistoryTab(local)}
+      showHistory={surface !== "popup" && showHistoryTab(local)}
       showSettings={!local.needsSignIn}
     />
   );
