@@ -78,6 +78,13 @@ async function blockingOn(): Promise<boolean> {
 }
 
 describe("focus mode", () => {
+  it("removes stray rules when turned off while already off", async () => {
+    installed = [{ id: 1, condition: { requestDomains: ["youtube.com"] } }];
+    expect((await getLocal("focus")).on).toBe(false);
+    await dispatch({ type: "focus/set", on: false });
+    expect(installed).toEqual([]);
+  });
+
   it("turns on blocking, rules, the nudge alarm and redirects open tabs", async () => {
     tabsQuery.mockResolvedValue([
       { id: 7, url: "https://www.youtube.com/watch?v=1" },

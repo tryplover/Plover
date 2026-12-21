@@ -1,4 +1,4 @@
-import { settlePeeks } from "@/features/blocking/worker";
+import { settlePeeks, syncBlockingToFocus } from "@/features/blocking/worker";
 import { reconcileCalendar } from "@/features/calendar/worker";
 import { reconcileFocus } from "@/features/focus/worker";
 import { reconcilePlan } from "@/features/plan/worker";
@@ -12,6 +12,7 @@ import { reconcileTimer } from "@/features/timer/worker";
 export async function reconcile(): Promise<void> {
   await enqueue(async () => {
     await runStep("migrateLegacyLocal", () => migrateLegacyLocal(Date.now()));
+    await runStep("syncBlockingToFocus", syncBlockingToFocus);
     await runStep("reconcileTimer", reconcileTimer);
     await runStep("reconcileFocus", reconcileFocus);
     await runStep("settlePeeks", settlePeeks);

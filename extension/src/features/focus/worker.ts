@@ -30,8 +30,10 @@ async function scheduleFocusNudge(restart: boolean): Promise<void> {
 }
 
 async function setFocus(on: boolean): Promise<void> {
-  if ((await getLocal("focus")).on === on) return;
+  const isAlreadySet = (await getLocal("focus")).on === on;
+  if (isAlreadySet && on) return;
   await setBlocking(on);
+  if (isAlreadySet) return;
   await setLocal({ focus: { on, startedAt: on ? Date.now() : null } });
   if (on) await scheduleFocusNudge(true);
   else await browser.alarms.clear(NUDGE_ALARM);

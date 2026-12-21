@@ -99,6 +99,11 @@ export async function reapplyBlocking(): Promise<void> {
   await redirectOpenTabs(withoutPeeked(blocklist, peeked));
 }
 
+export async function syncBlockingToFocus(): Promise<void> {
+  if (await isBlockingOn()) await reapplyBlocking();
+  else await setBlocking(false);
+}
+
 export async function settlePeeks(): Promise<void> {
   const stored = await getLocal("peeks");
   const peeks = activePeeks(stored, Date.now());

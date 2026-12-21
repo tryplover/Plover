@@ -78,6 +78,21 @@ afterEach(() => {
 });
 
 describe("reconcile", () => {
+  it("removes stray blocking rules when focus is off", async () => {
+    installed = [{ id: 1, condition: { requestDomains: ["youtube.com"] } }];
+    await reconcile();
+    expect(installed).toEqual([]);
+  });
+
+  it("installs blocking rules when focus is on", async () => {
+    await updateSettings({ blocklist: ["youtube.com"] });
+    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await reconcile();
+    expect(installed.map((rule) => rule.condition.requestDomains)).toEqual([
+      ["youtube.com"],
+    ]);
+  });
+
   it("recreates focus-nudge, calendar-refresh and calendar-headsup", async () => {
     await setLocal({
       focus: { on: true, startedAt: T0 - 5 * MIN },
