@@ -4,8 +4,8 @@
 - design_doc: docs/DESIGN.md
 - planned_section: "## 9. Planned (designed, not built)"
 - plans_dir: docs/plans
-- checks: pnpm typecheck && pnpm lint && pnpm test && pnpm build
-- e2e: pnpm build && pnpm e2e   # once DESIGN §8.5 ships
+- checks: bash scripts/check.sh && pnpm build
+- e2e: the `verify` skill
 - run_product: |
     Build with `pnpm build` (output extension/.output/chrome-mv3). Copy it and set
     `host_permissions: ["<all_urls>"]` in the copy's manifest so the buddy draws headless.

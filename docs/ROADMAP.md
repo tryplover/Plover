@@ -5,7 +5,7 @@ decide**. How Plover works is in [DESIGN.md](DESIGN.md); this file does not
 repeat it. Update this file when a PR merges or a decision is made. Do not
 start a new catch-up or triage file: edit this one.
 
-Last updated: 2026-12-20. The 2026-12-16 version is in git history.
+Last updated: 2026-12-21.
 
 ## 1. Decisions made
 
@@ -23,9 +23,9 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
 
 ## 2. Where things stand
 
-- **Store:** v0.3.1 (2026-12-13). Main has 117 merges since, none released.
-  Store users still have the Chrome freeze that #750 fixed.
-- **Merged since v0.3.1:** Free and Pro plans with a 7-day trial (#726, #727,
+- **Store:** v0.4.0 was released on 2026-12-21, with the Chrome freeze fix from
+  #750. Check in the dashboard that its review has passed.
+- **New in v0.4.0:** Free and Pro plans with a 7-day trial (#726, #727,
   #731, #751) and trial messages (#790); Stopwatch, presets and test
   builds (#739–#743); Just 5 min (#766), Skip labels (#765), stepper
   spinbuttons (#767); Settings on one page; Forgot password (#760); the
@@ -35,23 +35,17 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
   cleanup (#768–#789) with lint style rules as errors; the Pro unlock: the
   `WXT_PRO_PREVIEW` flag is gone, every build has the Stopwatch, timer presets
   and the History Insights tab, and the plan gates them (DESIGN §4.16, §4.17).
-- **Open PRs:** #793 (draft, Liyu) moves every workflow to a self-hosted Linux
-  runner. Website: #193 (`/reset-password`), #191 (Stripe checkout and
+- **Open PRs:** #812 (focus mode is the one blocking switch). #793 (draft, Liyu)
+  is obsolete: main already uses the Linux runner. Website: #193 (`/reset-password`), #191 (Stripe checkout and
   pricing), #171 (pricing copy without AI claims), and older ones.
-- **CI has no runner.** Since #784 every workflow, including `release.yml`,
-  runs on `[self-hosted, windows]`, but those runners are in a group that
-  excludes public repos, so every job stays queued. Until #793 (or another
-  runner) lands there are no checks on PRs, no test builds from main and no
-  tag releases. Merges since 2026-12-19 were checked locally only.
+- **CI** runs again on the self-hosted Linux runner (green on main 2026-12-21).
+- **`main` is not protected.** The "disable merge to main" ruleset is active but
+  matches no branch. See §5.
 
 ## 3. Next steps, in order
 
 1. **Beta test locally (owner).** Build from main and load it unpacked (§4).
-2. **Land #793** and confirm its first run on the new runner is green; then
-   re-run CI on main.
-3. **Release v0.4.0** with the `plover-release` skill once main is green on
-   CI. This ships the freeze fix and everything in §2.
-4. **Before public sign-up relies on it (owner, outside this repo):**
+2. **Before public sign-up relies on it (owner, outside this repo):**
    1. Custom SMTP in Supabase (Plover Labs) so sign-up and reset emails reach
       everyone. The built-in sender only mails the project team.
    2. Password reset: merge website #193, add
@@ -64,7 +58,7 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
       Cloudflare, merge website #191, test with card 4242…, then go live
       (webhook events `checkout.session.completed`,
       `customer.subscription.updated`, `customer.subscription.deleted`).
-5. **Release gate for Pro:** real Google sign-in and Calendar consent with the
+3. **Release gate for Pro:** real Google sign-in and Calendar consent with the
    production OAuth client; Settings, popup and History checked in light and
    dark.
 
@@ -98,9 +92,12 @@ password sign-in works without it.
 
 1. **Issues waiting on a yes/no (later):** #617 blocked-site attempts in
    History, #618 buddy bond, #623 new-tab companion.
-2. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
+2. **Protect `main`:** target the default branch in the ruleset, require the
+   "Typecheck / Lint / Test" check, and require code-owner review if
+   `.github/CODEOWNERS` should block merges.
+3. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
    in the Web Store dashboard.
-3. **From the 2026-12-19 code audit** (notes in git history under
+4. **From the 2026-12-19 code audit** (notes in git history under
    `docs/plans/code-audit/`):
    - Start a new task with one command, and send settings writes through the
      worker? Both add a command and change DESIGN §2.3.

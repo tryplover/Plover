@@ -24,15 +24,14 @@ Match the task to one playbook and follow its steps. The principles behind them 
 
 - Reversible work proceeds without asking: edits, branches, draft PRs, queries, test runs.
 - Pause for the irreversible: production changes, force-push to a shared branch, bulk deletes, messages to other people,
-  real applications to employers (never part of a playbook; they need the owner's own go-ahead).
+  a release tag (it submits to the Web Store).
 - "Don't stop", "run until done", "going to bed" mean keep going.
 - No is an acceptable answer. Asked whether to add scope, give your real judgment: decline or push back when it
   doesn't earn its place. Agreement is not the default.
 
 ## Subagents
 
-Follow the `CLAUDE.md` rules: name the model in every Agent call (`sonnet` by default, `haiku` only for the mechanical
-jobs it lists, `fable` for design reviews), brief each agent in full with the goal, the paths, and the limits, and put
+Follow the `CLAUDE.md` rules: name the model in every Agent call, brief each agent in full with the goal, the paths, and the limits, and put
 `docs/engineering-principles.md` in the brief. You own every subagent's work: read its diff and write your own summary.
 Give a retry or follow-up to a fresh agent with the original brief, every later direction and the prior report. Resume
 one only when the state lives in it (its checkout, its uncommitted changes, a running process). A second opinion is the
@@ -46,7 +45,7 @@ same brief to a different model.
 | Something is broken | `playbooks/bug-fix.md` |
 | New behavior | `playbooks/feature.md` |
 | Same behavior, better structure | `playbooks/refactoring.md` |
-| Slow, or a cost per application | `playbooks/perf-issue.md`, then `playbooks/hillclimb.md` for a sustained loop |
+| Slow | `playbooks/perf-issue.md`, then `playbooks/hillclimb.md` for a sustained loop |
 | A hot process, a leak, a stuck run (live) | `playbooks/runtime-forensics.md` |
 | A trace, profile or heap snapshot already captured | `playbooks/trace-forensics.md` |
 | A design you can only judge by trying | `playbooks/prototype.md` |
@@ -64,4 +63,4 @@ same brief to a different model.
 Large, cross-cutting or unattended work, or a task no playbook fits, goes to `figure-it-out`.
 
 Not ported from pstack: its multi-PR landing flows (`shipping`, `autopilot-full`, `autopilot-stack`). They rely on
-Cursor cloud agents and Bugbot; Plover's stacked-PR flow is in `CLAUDE.md` and the `restack` skill.
+Cursor cloud agents and Bugbot; Plover's stacked-PR flow is in `CLAUDE.md` and `plover-git-safety`.
