@@ -134,11 +134,17 @@ function assignLocal<K extends keyof LocalState>(
   state[key] = parseLocalValue(key, raw);
 }
 
-export async function loadLocalState(): Promise<LocalState> {
-  const stored = await browser.storage.local.get(LOCAL_KEYS);
+export async function pickLocal<K extends keyof LocalState>(
+  keys: readonly K[],
+): Promise<Pick<LocalState, K>> {
+  const stored = await browser.storage.local.get([...keys]);
   const state = { ...DEFAULT_LOCAL };
-  for (const key of LOCAL_KEYS) assignLocal(state, key, stored[key]);
+  for (const key of keys) assignLocal(state, key, stored[key]);
   return state;
+}
+
+export function loadLocalState(): Promise<LocalState> {
+  return pickLocal(LOCAL_KEYS);
 }
 
 export async function setLocal(patch: Partial<LocalState>): Promise<void> {
