@@ -280,9 +280,11 @@
   gap: var(--space-4);
   height: 12px;
   margin-top: var(--space-8);
+  min-width: 0;
+  overflow: hidden;
 }
 .cycle-seg {
-  min-width: 4px;
+  min-width: 0;
   border-radius: var(--radius-4);
 }
 .cycle-seg-work {

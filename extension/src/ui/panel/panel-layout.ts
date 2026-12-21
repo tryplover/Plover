@@ -1,5 +1,6 @@
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
+import { proPreview } from "@/shared/preview";
 import type { TimerPhase } from "@/features/timer/types";
 import type { CalendarEvent, LocalState, Settings, Task } from "@/shared/types";
 import type { Command } from "@/shared/messages";
@@ -84,6 +85,20 @@ export function showHistoryTab(local: LocalState): boolean {
   );
 }
 
+export function showsSandyBird({
+  surface,
+  facts,
+  local,
+}: PanelContext): boolean {
+  return (
+    surface === "buddy" &&
+    facts.idle &&
+    facts.buddy === "idle" &&
+    !local.stopwatch &&
+    !proPreview
+  );
+}
+
 const NOW_FLOOR_Y = {
   popup: { idle: 197, running: 58 },
   buddy: { idle: 118, running: 60 },
@@ -95,7 +110,9 @@ export function floorYFor(
   surface: PanelSurface,
   view: PanelView,
   idle: boolean,
+  sandy = false,
 ): number {
   if (view !== "now") return OTHER_VIEW_FLOOR_Y;
+  if (sandy) return 106;
   return NOW_FLOOR_Y[surface][idle ? "idle" : "running"];
 }

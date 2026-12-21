@@ -54,6 +54,7 @@ export type Command =
   | { type: "siteAccess/dismissBanner" }
   | { type: "buddy/dragHintSeen" }
   | { type: "plan/refresh" }
+  | { type: "plan/dismissTrialNotice" }
   | { type: "usage/opened"; surface: UsageSurface };
 
 export type CommandResult =
@@ -125,6 +126,7 @@ const COMMAND_TYPE_FLAGS = {
   "siteAccess/dismissBanner": true,
   "buddy/dragHintSeen": true,
   "plan/refresh": true,
+  "plan/dismissTrialNotice": true,
   "usage/opened": true,
 } satisfies Record<Command["type"], true>;
 

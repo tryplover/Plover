@@ -5,10 +5,7 @@ decide**. How Plover works is in [DESIGN.md](DESIGN.md); this file does not
 repeat it. Update this file when a PR merges or a decision is made. Do not
 start a new catch-up or triage file: edit this one.
 
-Last updated: 2026-12-16. Replaces `docs/CATCH-UP.md`,
-`docs/plans/paywall-payments.md`, `docs/plans/plover-ui-and-insights.md` and
-`reports/pr-triage-and-roadmap-2026-12-16.md` (all from 2026-12-15/16; read
-them in git history for the full investigation notes).
+Last updated: 2026-12-20. The 2026-12-16 version is in git history.
 
 ## 1. Decisions made
 
@@ -18,104 +15,89 @@ them in git history for the full investigation notes).
 | Free | Pomodoro, focus mode, buddy, Calendar, History, export, up to 3 blocked sites, 15 or 25 min work blocks, last 7 days of Insights |
 | Pro | Unlimited blocked sites, any work-block length (5–90 min), stopwatch, full Insights history |
 | Trial | 7 days of Pro from sign-up (`auth user.created_at`), no card. Built in the extension (#751), no database change. |
-| Stopwatch | #739 + #740 (pause, task time, History); #737 closed. The selector reads Timer / Stopwatch. Port #737's worker Pro check and long-run tests after #726 lands. (2026-12-16) |
+| Stopwatch | Shipped as a Pro preview (#739, #740). The selector reads Timer / Stopwatch. (2026-12-16) |
 | Presets (#741) | Pro, like custom work-block lengths. (2026-12-16) |
-| #746 | Split: popup refinements go to main in their own PR; Insights stays on the paywall stack. (2026-12-16) |
 | Plan source of truth | `public.profiles.plan` (`'free' \| 'paid'`), written only by the Stripe webhook in plover-website. The worker caches it in `local.plan` and enforces limits; the UI only explains them. |
 
-The design for this goes into DESIGN.md §4.16 when #726 merges (it is on the
-branch already). Insights access rules are in §4 below.
+The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
 
-## 2. Open PRs
+## 2. Where things stand
 
-```mermaid
-flowchart LR
-  main --> P749["#749 e2e race fix (green)"]
-  main --> P750["#750 bird shader stall"]
-  main --> P726["#726 plan model"] --> P727["#727 enforce limits"] --> P731["#731 upsell UI"]
-  P731 --> P751["#751 7-day trial"]
-  P731 --> P746["#746 popup + Insights"]
-  main --> P739["#739 stopwatch"] --> P740["#740 task time"] --> P741["#741 presets"] --> P742["#742 test builds"] --> P743["#743 design pass"]
-```
+- **Store:** v0.3.1 (2026-12-13). Main has 117 merges since, none released.
+  Store users still have the Chrome freeze that #750 fixed.
+- **Merged since v0.3.1:** Free and Pro plans with a 7-day trial (#726, #727,
+  #731, #751) and trial messages (#790); Stopwatch preview, presets and test
+  builds (#739–#743); Just 5 min (#766), Skip labels (#765), stepper
+  spinbuttons (#767); Settings on one page; Forgot password (#760); the
+  in-page panel scales as one block (#791), loads at its last size (#795) and
+  shows Sandy, who plays a random reaction each time it opens (#792, #796);
+  History cycles end at the long break (#794); the 2026-12-19 code audit and
+  cleanup (#768–#789) with lint style rules as errors.
+- **Open PRs:** #793 (draft, Liyu) moves every workflow to a self-hosted Linux
+  runner. Website: #193 (`/reset-password`), #191 (Stripe checkout and
+  pricing), #171 (pricing copy without AI claims), and older ones.
+- **CI has no runner.** Since #784 every workflow, including `release.yml`,
+  runs on `[self-hosted, windows]`, but those runners are in a group that
+  excludes public repos, so every job stays queued. Until #793 (or another
+  runner) lands there are no checks on PRs, no test builds from main and no
+  tag releases. Merges since 2026-12-19 were checked locally only.
 
-Known conflicts: #743 × #746 and
-#731 × #743 in `extension/src/entrypoints/options/main.tsx`.
+## 3. Next steps, in order
 
-Website: plover-website #191 (Stripe server hardening, new pricing page).
+1. **Beta test locally (owner).** Build from main and load it unpacked (§4).
+2. **Land #793** and confirm its first run on the new runner is green; then
+   re-run CI on main.
+3. **Release v0.4.0** with the `plover-release` skill once main is green on
+   CI. This ships the freeze fix and everything in §2.
+4. **Before public sign-up relies on it (owner, outside this repo):**
+   1. Custom SMTP in Supabase (Plover Labs) so sign-up and reset emails reach
+      everyone. The built-in sender only mails the project team.
+   2. Password reset: merge website #193, add
+      `https://tryplover.com/reset-password` to Supabase Redirect URLs, and set
+      the Reset Password template link to
+      `https://tryplover.com/reset-password?token_hash={{ .TokenHash }}&type=recovery`.
+   3. Payments: the live pricing page says "Pricing to be announced", so the
+      trial line's **See plans** has nowhere to pay. Create the Stripe product
+      and prices, set `STRIPE_PRICE_*` on Render and `VITE_STRIPE_PRICE_*` on
+      Cloudflare, merge website #191, test with card 4242…, then go live
+      (webhook events `checkout.session.completed`,
+      `customer.subscription.updated`, `customer.subscription.deleted`).
+5. **Release gate for Pro:** real Google sign-in and Calendar consent with the
+   production OAuth client; Settings, popup and History checked in light and
+   dark.
 
-## 3. Roadmap, in order
+## 4. Beta test checklist
 
-1. **Merge #749.** CI green, merge state clean.
-2. **Merge #750, then ship patch v0.3.2** (13 fixes merged 2026-12-16 + #750).
-   A store user on v0.3.1 saw all of Chrome freeze when the bird first drew.
-   #750 falls back to a still image, stops the 30 fps loop on web pages and
-   cuts shader steps. Check on a real Windows machine after release; headless
-   SwiftShader cannot reproduce it. If a freeze remains: pre-render the bird
-   to image sheets at build time (needs the bird designer's agreement).
-3. **Paywall stack #726 → #727 → #731 → #751.** Merge bottom-up with the async
-   merge endpoint (`plover-git-safety` skill). Manual checks before merge:
-   paid profile row, offline grace, account switch, downgrade with more than
-   3 sites, upgrade while the popup is open.
-4. **Stripe and website (owner, outside this repo).**
-   1. Test mode: create product "Plover Pro" with the two prices (or give the
-      restricted key Products/Prices Write).
-   2. Set `STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_ANNUAL` on Render and
-      `VITE_STRIPE_PRICE_MONTHLY` / `VITE_STRIPE_PRICE_ANNUAL` on Cloudflare.
-   3. Merge plover-website #191.
-   4. End-to-end in test mode: new account shows trial; card 4242… sets
-      `paid`; **Refresh** in Settings > Plan shows Pro; cancel returns Free;
-      an account older than 7 days is Free.
-   5. Live mode: live product, prices, webhook (`checkout.session.completed`,
-      `customer.subscription.updated`, `customer.subscription.deleted`), keys;
-      then `PRICING_ENABLED = true`.
-5. **Finish #746 (popup + Insights)**, see §4.
-6. **Stopwatch #739 → #743.** Selector label renamed to Timer / Stopwatch.
-   After the paywall lands, add the worker Pro check and #737's long-run tests. Update #742's "Just start" assertion for the
-   "Start 25 min" label from #746.
-7. **Release gate for Pro:** full CI and Playwright on the combined branch;
-   manual popup, Settings and History check in light and dark; real Google
-   sign-in and Calendar consent with the production OAuth client. Then release
-   (`plover-release` skill).
+Build: copy `extension/.env.example` to `extension/.env` and fill in the
+Supabase URL and anon key and the Google client ID. Leave `WXT_PRO_PREVIEW`
+unset, or the real plan behaviour and Sandy are hidden. Then `pnpm install &&
+pnpm build` and load `extension/.output/chrome-mv3` unpacked. Google sign-in
+and Calendar need this unpacked ID's `https://<id>.chromiumapp.org/` in
+Supabase Redirect URLs and the Google client (`docs/RUNNING.md`); email and
+password sign-in works without it.
 
-## 4. #746 popup + Insights: what is left
-
-Insights access (worker applies the limit before it calculates):
-
-| Feature | Free | Pro and trial |
-| --- | --- | --- |
-| Calendar | Today and the 6 days before | All history in 28-day periods |
-| Totals, average, top tasks | Last 7 days | Selected period |
-| Streak | Up to 7 days | Across periods |
-| Weekly comparison | Hidden | 4 full Monday–Sunday weeks |
-
-To do:
-
-- [ ] Split: popup refinements (Start label, Resume, dividers, thin
-      scrollbar) to their own PR on main; Insights stays on the paywall stack.
-- [ ] Remove its `padding-block: var(--space-2)` on the running task card (the
-      #747 edge test fails on it).
-- [ ] Top tasks: group by title, not task ID (same title shows twice).
-- [ ] Running view: give the step list its height back (move **Mark task
-      done** into the timer card, or show "+N more steps").
-- [ ] Step editor at 380 × 600: the Focus mode card bottom is cut off. Add a
-      popup layout test.
-- [ ] Stats: make day and week navigation distinct (mouse, keyboard, screen
-      reader labels).
-- [ ] Insights: give total focus time more weight than the two side figures.
-- [ ] Replace the `WXT_PRO_PREVIEW` flag with the #726 plan; then delete the
-      flag, its CI step and its DESIGN.md note.
-- [ ] Move its new §5.2 bullet into the bullet list.
-- [ ] Test trial start, expiry, upgrade and downgrade with an older period open.
+- [ ] New account: Welcome mentions the 7-day trial; the trial line shows
+      under Focus mode; a 4th blocked site and a custom block length work.
+- [ ] Account older than 7 days: Free limits apply (3 sites, 15 or 25 min, 7
+      days of Insights) and the one-time "You're on Free" line shows; × hides
+      it for good.
+- [ ] Sign out and sign in as another account: no trial notice carries over.
+- [ ] In-page panel: Sandy plays a different reaction on each open; a short
+      window shrinks the panel as one block; corners are clean in light and
+      dark.
+- [ ] Timer: Just 5 min, Skip to break / Skip break, the Keep going? offer,
+      the Stopwatch (Pro only).
+- [ ] Focus mode blocks a listed site and the blocked page returns you.
+- [ ] Forgot password sends an email (only to team addresses until SMTP).
+- [ ] Chrome stays responsive when the bird first draws (the v0.3.1 freeze).
 
 ## 5. Owner decisions needed
 
-1. **Stripe test prices:** owner tests on 2026-12-17 (§3 step 4).
-2. **Issues waiting on a yes/no (later, not for 0.4.0):** #617 blocked-site attempts in History, #618
-   buddy bond, #623 new-tab companion. (#646 shorter onboarding: three-step welcome
-   built in the onboarding-revamp PR; the step motion follows.)
-3. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
-   in the Web Store dashboard (the toolbar icon is already merged).
-4. **From the 2026-12-19 code audit** (the audit notes are in git history under
+1. **Issues waiting on a yes/no (later):** #617 blocked-site attempts in
+   History, #618 buddy bond, #623 new-tab companion.
+2. **Store icon:** upload `docs/launch/store-assets/store-icon-128.png` by hand
+   in the Web Store dashboard.
+3. **From the 2026-12-19 code audit** (notes in git history under
    `docs/plans/code-audit/`):
    - Start a new task with one command, and send settings writes through the
      worker? Both add a command and change DESIGN §2.3.
@@ -133,39 +115,31 @@ To do:
   light card); primary buttons are 1.8:1 on the dark card.
 - **Rare e2e flakes** (about 2 in 60 runs each):
   `blocked.spec.ts › Back to work skips the site…` and
-  `buddy-keyboard.spec.ts › Tab reaches it…`. Needs the CI screenshots.
-- **Client feedback:** #568 (Skip starts a break with no notice; Stop and Save
-  for later do the same thing), #586 (Settings steppers are plain text boxes).
-- **Trial edge:** a trial can run up to 6 h past its end (6 h plan refresh).
-  Users created more than 7 days before release get no trial.
+  `buddy-keyboard.spec.ts › Tab reaches it…`.
+- **Trial edges:** a trial can run up to 6 h past its end (6 h plan refresh),
+  and for those hours neither the trial line nor the ended notice shows.
+  Accounts created more than 7 days before release get no trial. The ended
+  notice follows one account per device: after A, then B, then A again on one
+  browser, A loses an unseen notice.
 - **Website copy:** the FAQ still says "AI only suggests steps…" (AI removed
   2026-12-09); the `PlanPreview` placeholder says "work blocks up to 15
-  minutes".
-- **Sign-up email did not arrive** (owner, 2026-12-16): creating an account in
-  the extension sent no confirmation email. Likely cause: the project uses
-  Supabase's built-in email sender, which only delivers to the project team's
-  addresses and allows a few emails an hour. If so, open sign-up with email and
-  password is broken for real users. Check Supabase → Authentication → Emails
-  (SMTP settings) in Plover Labs and set up a custom SMTP provider before launch.
-- **Password reset, website side pending:** the extension side is done on branch
-  `claude/zen-tesla-bh1wx3` ("Forgot password?" in the sign-in box). It still
-  needs the `/reset-password` page on plover-website and
-  `https://tryplover.com/reset-password` in Supabase → Authentication → URL
-  configuration → Redirect URLs. Design: DESIGN.md §4.9, §9.19.
+  minutes". Website #171 fixes the pricing copy.
 - **Store screenshot:** regenerate `docs/launch/store-assets/screenshot-2-steps.png`
   from `source/store.html`; it still shows the AI-era caption and button.
 - **Privacy notice:** check the published notice covers usage reporting
   (#730) before public claims.
-- **Dependabot:** #744 and #745 were closed unmerged (dev tools only). Check
-  the next weekly run opens fresh PRs that pass.
 
 ## 7. Later
 
-- Planned features with an issue: #622 (finish "Just 5 min" buttons), #621
-  (weekly goal, recap, wrap-up), #619 (store listing presence).
-- From #735 (closed 2026-12-16): split `Panel.tsx` by view; merge `base.css` and `Panel.css`;
-  separate timer transitions from alarm and storage effects.
+- Planned features with an issue: #621 (weekly goal, recap, wrap-up), #619
+  (store listing presence).
+- From #735: merge `base.css` and `Panel.css`; separate timer transitions from
+  alarm and storage effects. (`Panel.tsx` was split by view in #777.)
 - Pricing: student discount, free blocklist 3 → 5 if users complain, lifetime
   plan.
 - Before stopwatch time goes into Insights: agree how pauses and sessions
   across midnight count.
+- Leftovers from #746 (closed unmerged 2026-12-17; check each still applies):
+  group Insights top tasks by title, not task ID; make day and week navigation
+  distinct; give total focus time more weight; replace the `WXT_PRO_PREVIEW`
+  flag (`shared/preview.ts`) with the real plan and delete it and its CI step.

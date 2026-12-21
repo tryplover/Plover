@@ -12,9 +12,13 @@ const PIN_STEPS: [PinPhase, number][] = [
   ["done", 1100],
 ];
 
-const END_SCALE = 0.22;
+const LANDED_PUZZLE_RATIO = 1.4;
 
-function flightFrames(offsetX: number, offsetY: number): Keyframe[] {
+function flightFrames(
+  offsetX: number,
+  offsetY: number,
+  endScale: number,
+): Keyframe[] {
   const at = (dx: number, dy: number, scale: number, turn = 0) =>
     `translate(${dx}px, ${dy}px) scale(${scale}) rotate(${turn}deg)`;
   return [
@@ -24,8 +28,8 @@ function flightFrames(offsetX: number, offsetY: number): Keyframe[] {
       transform: at(offsetX / 2 + 30, Math.min(0, offsetY) - 10, 0.6, -8),
       offset: 0.55,
     },
-    { transform: at(offsetX, offsetY, END_SCALE), opacity: 1, offset: 0.92 },
-    { transform: at(offsetX, offsetY, END_SCALE * 0.6), opacity: 0 },
+    { transform: at(offsetX, offsetY, endScale), opacity: 1, offset: 0.92 },
+    { transform: at(offsetX, offsetY, endScale * 0.6), opacity: 0 },
   ];
 }
 
@@ -47,17 +51,18 @@ function flyInto(from: HTMLElement, to: HTMLElement) {
   const toBox = to.getBoundingClientRect();
   const flier = cloneFlier(from, fromBox);
   from.style.visibility = "hidden";
+  const endScale = (toBox.width * LANDED_PUZZLE_RATIO) / fromBox.width;
   const offsetX =
     toBox.left +
     toBox.width / 2 -
-    (fromBox.width * END_SCALE) / 2 -
+    (fromBox.width * endScale) / 2 -
     fromBox.left;
   const offsetY =
     toBox.top +
     toBox.height / 2 -
-    (fromBox.height * END_SCALE) / 2 -
+    (fromBox.height * endScale) / 2 -
     fromBox.top;
-  const flight = flier.animate(flightFrames(offsetX, offsetY), {
+  const flight = flier.animate(flightFrames(offsetX, offsetY, endScale), {
     duration: 820,
     easing: "cubic-bezier(0.45, 0, 0.35, 1)",
     fill: "forwards",

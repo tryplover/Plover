@@ -1,14 +1,15 @@
 import { Card } from "@/ui/cards/Card";
 import { conflictDuring } from "@/features/calendar/events";
-import type { LocalState } from "@/shared/types";
 import { ConflictOffer } from "@/ui/calendar/CalendarNext";
-import type { PanelContext } from "@/ui/panel/panel-layout";
+import { showsSandyBird, type PanelContext } from "@/ui/panel/panel-layout";
 import { ToggleRow } from "@/ui/controls/ToggleRow";
 
-function focusDescription(local: LocalState, idle: boolean) {
-  return idle && !local.focus.on && !local.stopwatch
-    ? "Runs the timer, blocks your sites and keeps me quiet."
-    : undefined;
+function focusDescription(ctx: PanelContext) {
+  if (!ctx.facts.idle || ctx.local.focus.on || ctx.local.stopwatch)
+    return undefined;
+  return showsSandyBird(ctx)
+    ? "Block your sites and focus."
+    : "Runs the timer, blocks your sites and keeps me quiet.";
 }
 
 function useFocusToggle(ctx: PanelContext) {
@@ -67,7 +68,7 @@ export function FocusCorner({ ctx }: { ctx: PanelContext }) {
       <ToggleRow
         className="is-corner"
         label="Focus mode"
-        description={focusDescription(local, local.timer.phase === "idle")}
+        description={focusDescription(ctx)}
         checked={local.focus.on}
         onChange={toggle}
       />

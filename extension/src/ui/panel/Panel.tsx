@@ -7,6 +7,7 @@ import {
   derivePanelFacts,
   eyebrowFor,
   floorYFor,
+  showsSandyBird,
   showHistoryTab,
   type PanelContext,
   type PanelSurface,
@@ -133,7 +134,11 @@ function PanelSheet(props: {
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <path d={floorPath(floorYFor(surface, activeView, facts.idle))} />
+        <path
+          d={floorPath(
+            floorYFor(surface, activeView, facts.idle, showsSandyBird(ctx)),
+          )}
+        />
       </svg>
       {children}
       {error && <p role="alert">{error}</p>}
@@ -264,7 +269,12 @@ function PanelReady(props: PanelReadyProps) {
 export function Panel({ surface }: { surface: PanelSurface }) {
   const { local, settings, now, ready } = useExtensionState();
   if (!ready)
-    return <div className={`plover-panel plover-surface-${surface}`} />;
+    return (
+      <div
+        className={`plover-panel plover-surface-${surface}`}
+        aria-busy="true"
+      />
+    );
   return (
     <PanelReady surface={surface} local={local} settings={settings} now={now} />
   );

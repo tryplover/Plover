@@ -3,6 +3,7 @@ import {
   clockLabel,
   cycleRangeLabel,
   cycleTaskTitles,
+  cycleKeyOf,
   groupCycles,
 } from "@/features/stats/cycles";
 import { toCsv } from "@/features/stats/export-csv";
@@ -177,6 +178,56 @@ describe("groupCycles", () => {
     ]);
     expect(cycleTaskTitles(cycles[0] as never)).toEqual(["Report"]);
     expect(cycleTaskTitles(cycles[1] as never)).toEqual(["Untitled task"]);
+  });
+});
+
+describe("a cycle ends at its long break", () => {
+  const sittings = (): Session[] => {
+    const rows: Session[] = [];
+    for (let block = 0; block < 9; block++) {
+      const long = block % 4 === 3;
+      rows.push(
+        session({
+          id: `w${block}`,
+          cycleId: "one",
+          startedAt: at(11, 1, block * 2),
+          endedAt: at(11, 1, block * 2) + MIN,
+        }),
+        session({
+          id: `b${block}`,
+          cycleId: "one",
+          phase: long ? "longBreak" : "shortBreak",
+          startedAt: at(11, 1, block * 2) + MIN,
+          endedAt: at(11, 1, block * 2 + 2),
+        }),
+      );
+    }
+    return rows;
+  };
+
+  it("splits one stored cycleId at each long break", () => {
+    const cycles = groupCycles(sittings());
+    expect(cycles).toHaveLength(3);
+    expect(cycles.map((cycle) => cycle.pomodoros)).toEqual([1, 4, 4]);
+    expect(cycles.at(-1)?.segments.at(-1)?.phase).toBe("longBreak");
+    expect(new Set(cycles.map((cycle) => cycle.id)).size).toBe(3);
+  });
+
+  it("counts the split cycles and gives the CSV distinct cycle_ids", () => {
+    const rows = sittings();
+    expect(summarize(rows, [], at(11, 0), at(12, 0)).cycles).toBe(3);
+    const ids = toCsv(rows)
+      .split("\n")
+      .slice(1)
+      .map((line) => line.split(",")[0]);
+    expect(new Set(ids).size).toBe(3);
+    expect(cycleKeyOf(rows)(rows[0] as Session)).toBe("one");
+  });
+
+  it("leaves a cycle with no long break unchanged", () => {
+    const rows = sittings().slice(0, 6);
+    expect(groupCycles(rows)).toHaveLength(1);
+    expect(groupCycles(rows)[0]?.id).toBe("one");
   });
 });
 

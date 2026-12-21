@@ -300,8 +300,8 @@ task steps.
   trigger (that's the only place the 60% gate can still block a merge); the
   `push: main` run does a plain `pnpm test` to avoid paying for
   coverage overhead on a run with no PR left to gate. Every workflow runs on the
-  self-hosted Windows runners (`[self-hosted, windows]`, Git Bash shell), not
-  GitHub-hosted ones. The repo is public, so PR jobs skip fork PRs: a fork must
+  ephemeral self-hosted Linux runner in the `plover` runner group
+  (`[self-hosted, linux]`), not GitHub-hosted ones. The repo is public, so PR jobs skip fork PRs: a fork must
   never run code on those machines. Each `push: main` run also builds an unversioned
   test build and attaches it to the run (30 days). Store releases happen only
   when someone pushes a `vX.Y.Z` tag (`release.yml`; see `docs/RELEASING.md`).

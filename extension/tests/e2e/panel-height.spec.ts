@@ -77,7 +77,8 @@ test("panel fits its content when the content is short", async ({
         ),
       );
       const shown = (await iframe.boundingBox())?.height ?? 0;
-      return content ? Math.abs(shown - content) : Infinity;
+      // The iframe draws the panel's 3px ink frame on top and bottom.
+      return content ? Math.abs(shown - content - 6) : Infinity;
     })
     .toBeLessThanOrEqual(1);
 });
@@ -143,3 +144,143 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
   expect(cur.y + cur.height).toBeLessThanOrEqual(list.y + list.height + 1);
   await shot(page, "panel-height-long-task");
 });
+
+test("a short window scales the idle panel down as one block", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed({ calendarHintDismissed: true });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const face = playerBox(1280, 420).face;
+  await page.mouse.click(face.x, face.y);
+  const iframe = page.locator('iframe[src*="panel.html"]');
+  await expect(iframe).toBeVisible();
+  const frame = iframe.contentFrame();
+  const start = frame.getByRole("button", { name: "Start timer" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await shot(page, "panel-idle-short-window");
+  const box = await iframe.boundingBox();
+  const natural = await iframe.evaluate(
+    (el) => (el as HTMLElement).offsetHeight,
+  );
+  if (!box) throw new Error("panel not shown");
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(420);
+  expect(box.height).toBeLessThan(natural);
+  const handle = await iframe.elementHandle();
+  const inner = await handle?.contentFrame();
+  const scrollable = await inner?.evaluate(
+    () =>
+      (document.scrollingElement?.scrollHeight ?? 0) >
+      (document.scrollingElement?.clientHeight ?? 0),
+  );
+  expect(scrollable).toBe(false);
+  const besidePanel = await page.evaluate(
+    ([left, top]) => document.elementFromPoint(left, top)?.tagName,
+    [box.x - 20, box.y + box.height / 2] as const,
+  );
+  expect(besidePanel).toMatch(/^(BODY|HTML)$/);
+  await frame.getByRole("textbox").fill("Write the intro");
+  const target = await frame
+    .getByRole("button", { name: "Just 5 min" })
+    .evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    });
+  const after = await iframe.boundingBox();
+  const naturalAfter = await iframe.evaluate(
+    (el) => (el as HTMLElement).offsetHeight,
+  );
+  if (!after) throw new Error("panel not shown");
+  const scale = after.height / naturalAfter;
+  await page.mouse.click(
+    after.x + target.x * scale,
+    after.y + target.y * scale,
+  );
+  await expect(frame.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("a very short window still shows the whole panel", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed({ calendarHintDismissed: true });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 250 });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const face = playerBox(1280, 250).face;
+  await page.mouse.click(face.x, face.y);
+  const iframe = page.locator('iframe[src*="panel.html"]');
+  await expect(iframe).toBeVisible();
+  await expect
+    .poll(async () => (await iframe.boundingBox())?.y ?? -1)
+    .toBeGreaterThanOrEqual(0);
+  const heights: number[] = [];
+  const sampledUntil = Date.now() + 500;
+  while (Date.now() < sampledUntil) {
+    heights.push((await iframe.boundingBox())?.height ?? 0);
+    await page.waitForTimeout(5);
+  }
+  expect(Math.min(...heights)).toBeGreaterThan(100);
+  const box = await iframe.boundingBox();
+  if (!box) throw new Error("panel not shown");
+  expect(box.y + box.height).toBeLessThanOrEqual(250);
+  expect(box.height).toBeGreaterThan(100);
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the panel's corners show the page, not the tray colour (${scheme})`, async ({
+    context,
+    signIn,
+    seed,
+    testPage,
+  }) => {
+    await signIn();
+    await seed({ calendarHintDismissed: true });
+    const page = await context.newPage();
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(testPage);
+    await expect(page.locator("plover-buddy")).toBeAttached({
+      timeout: 15_000,
+    });
+    await page.waitForTimeout(1000);
+    const face = playerBox(1280, 900).face;
+    await page.mouse.click(face.x, face.y);
+    const iframe = page.locator('iframe[src*="panel.html"]');
+    await expect(iframe).toBeVisible();
+    await page.waitForTimeout(500);
+    const box = await iframe.boundingBox();
+    if (!box) throw new Error("panel not shown");
+    const png = await page.screenshot({
+      clip: { x: box.x, y: box.y, width: 3, height: 3 },
+    });
+    const pixel = await page.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const ctx = canvas.getContext("2d");
+      ctx?.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+      return Array.from(ctx?.getImageData(0, 0, 1, 1).data ?? []);
+    }, png.toString("base64"));
+    expect(
+      pixel.slice(0, 3).every((channel) => channel >= 235),
+      `corner pixel ${pixel}`,
+    ).toBe(true);
+  });
+}

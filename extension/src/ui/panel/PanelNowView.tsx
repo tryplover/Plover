@@ -2,6 +2,7 @@ import { Card } from "@/ui/cards/Card";
 import { Button } from "@/ui/buttons/Button";
 import { useState } from "react";
 import { EXTEND_OFFER_TEXT } from "@/features/buddy/buddy-state";
+import { isOnTrial, trialEndedNoticeVisible } from "@/features/plan/limits";
 import type { Task } from "@/shared/types";
 import { proPreview } from "@/shared/preview";
 import { ActiveSteps } from "@/ui/tasks/ActiveSteps";
@@ -14,13 +15,15 @@ import {
   FocusConflictCard,
   FocusCorner,
 } from "@/ui/panel/PanelFocusSwitch";
-import type { PanelContext } from "@/ui/panel/panel-layout";
+import { PanelBird } from "@/ui/visuals/PanelBird";
+import { showsSandyBird, type PanelContext } from "@/ui/panel/panel-layout";
 import { Segmented } from "@/ui/controls/Segmented";
 import { SignIn } from "@/ui/signin/SignIn";
 import { SiteAccess } from "@/ui/blocking/SiteAccess";
 import { StopwatchControls } from "@/ui/timer/StopwatchControls";
 import { TaskBreakdown } from "@/ui/tasks/TaskBreakdown";
 import { TimerControls } from "@/ui/timer/TimerControls";
+import { TrialEndedNotice, TrialLine } from "@/ui/plan/TrialNotices";
 
 export function useNowUiState() {
   const [watchMode, setWatchMode] = useState(false);
@@ -69,6 +72,7 @@ function IdleHero({
   onWatchMode: (watch: boolean) => void;
 }) {
   const { surface, local, facts } = ctx;
+  if (showsSandyBird(ctx)) return <PanelBird />;
   const plain = !facts.signedOutIdle && !local.stopwatch;
   return (
     <div className="plover-buddy-large">
@@ -136,6 +140,9 @@ function ReauthBanner({ ui }: { ui: NowUiState }) {
 
 function IdleBody({ ctx }: { ctx: PanelContext }) {
   const { surface, local, now, workMinutes, facts } = ctx;
+  const trialMessage =
+    isOnTrial(local.plan.trialEndsAt, now) ||
+    trialEndedNoticeVisible(local, now);
   return (
     <div className="plover-idle" hidden={facts.signedOutIdle}>
       <TaskBreakdown
@@ -146,10 +153,14 @@ function IdleBody({ ctx }: { ctx: PanelContext }) {
       />
       <FocusConflictCard ctx={ctx} />
       <BlockNowCard ctx={ctx} />
-      <CalendarHint
-        connected={local.calendarConnected}
-        dismissed={local.calendarHintDismissed}
-      />
+      <TrialLine plan={local.plan} now={now} />
+      <TrialEndedNotice local={local} now={now} />
+      {!trialMessage && (
+        <CalendarHint
+          connected={local.calendarConnected}
+          dismissed={local.calendarHintDismissed}
+        />
+      )}
     </div>
   );
 }

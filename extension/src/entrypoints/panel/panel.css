@@ -4,6 +4,5 @@ body {
   background: var(--color-bg-base);
 }
 html {
-  overflow-x: hidden;
-  scrollbar-width: none;
+  overflow: hidden;
 }
