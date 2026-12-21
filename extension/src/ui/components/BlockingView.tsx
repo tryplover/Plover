@@ -29,16 +29,12 @@ function useActiveTabUrl(): string | undefined {
 
 function EmptyBlockList() {
   return (
-    <button
-      type="button"
-      className="plover-blocklist-empty"
-      onClick={() => document.getElementById(BLOCK_INPUT_ID)?.focus()}
-    >
+    <label className="plover-blocklist-empty" htmlFor={BLOCK_INPUT_ID}>
       <span className="plover-blocklist-empty-face">
         <Buddy state="idle" placement="face" />
       </span>
       No sites blocked yet.
-    </button>
+    </label>
   );
 }
 
