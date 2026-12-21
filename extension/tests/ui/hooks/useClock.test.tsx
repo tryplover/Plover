@@ -60,6 +60,14 @@ it("does not render while no frame is painted, then catches up once", () => {
   expect(shown).toEqual([START, START + 60_000]);
 });
 
+it("shows the current time in the first frame painted after being hidden", () => {
+  act(() => root.render(<Probe />));
+  advance(60_000);
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
+  runFrames();
+  expect(shown.at(-1)).toBe(START + 60_000);
+});
+
 it("renders only when a coarser reading changes", () => {
   const readTenSeconds = () => Math.floor(Date.now() / 10_000);
   act(() => root.render(<Probe read={readTenSeconds} />));

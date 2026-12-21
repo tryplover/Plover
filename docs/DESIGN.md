@@ -295,7 +295,7 @@ A vault of everything done, with **Stats** (default), **Tasks** and **Insights**
 - **Period applies everywhere (2026-12-16):** the Today / This week / All time switch filters the tiles, the daily chart, the **By task** list and the cycles timeline by each session's local start date (changing it returns the cycles to page 1). Today shows one day (no chart arrows); This week shows Monday to today; All time shows seven days at a time with **Previous week** / **Next week** buttons (`addDays` in `features/stats/days.ts`). A period with no sessions says "No sessions in this period.". The History page still opens when the only data is finished tasks.
 - **Export:** **Download CSV** and **Download JSON** build a `Blob` and click a temporary `<a download>`; no `downloads` permission.
 - **Clear history** asks inline, with "Also clear focus stats" (off by default). It sends `task/clearDone`, and `stats/clear` (sign-in gated; sets `sessions: []`) when checked. `task/delete` and `task/clearDone` never touch `sessions`.
-- A thin trusted view: reads with `useExtensionState()` and writes only through `sendCommand`. Existing tokens only, so dark mode works.
+- A thin trusted view: reads with `useStoredState()`, re-renders on the clock only when the day changes, and writes only through `sendCommand`. Existing tokens only, so dark mode works.
 
 #### Insights snapshot
 

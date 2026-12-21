@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 const TICK_MS = 1000;
 
 // The browser runs no animation frames in a hidden tab or a display:none frame, so a page nobody
-// can see stops re-rendering, and catches up in the first frame it shows.
+// can see stops re-rendering. flushSync commits the new time before that first frame paints;
+// without it a reopened page flashes the time from when it was hidden.
 function onVisibleTick(callback: () => void): () => void {
   let frame = 0;
   const interval = setInterval(() => {
@@ -18,6 +20,6 @@ function onVisibleTick(callback: () => void): () => void {
 
 export function useClock(read: () => number = Date.now): number {
   const [now, setNow] = useState(read);
-  useEffect(() => onVisibleTick(() => setNow(read())), [read]);
+  useEffect(() => onVisibleTick(() => flushSync(() => setNow(read()))), [read]);
   return now;
 }
