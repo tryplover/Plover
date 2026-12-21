@@ -142,25 +142,34 @@ function ClearTrigger({
   );
 }
 
+function fileStamp(): string {
+  return new Date().toLocaleDateString("en-CA");
+}
+
+function exportJson(tasks: Task[], sessions: Session[]): string {
+  const exportedAt = new Date().toISOString();
+  return JSON.stringify({ exportedAt, tasks, sessions }, null, 2);
+}
+
 function ExportButtons({
   tasks,
   sessions,
-  now,
 }: {
   tasks: Task[];
   sessions: Session[];
-  now: number;
 }) {
   if (sessions.length === 0 && tasks.length === 0) return null;
-  const stamp = new Date(now).toLocaleDateString("en-CA");
-  const exported = { exportedAt: new Date(now).toISOString(), tasks, sessions };
   return (
     <>
       <button
         type="button"
         className="plover-btn-secondary"
         onClick={() =>
-          download(`plover-sessions-${stamp}.csv`, "text/csv", toCsv(sessions))
+          download(
+            `plover-sessions-${fileStamp()}.csv`,
+            "text/csv",
+            toCsv(sessions),
+          )
         }
       >
         Download CSV
@@ -170,9 +179,9 @@ function ExportButtons({
         className="plover-btn-secondary"
         onClick={() =>
           download(
-            `plover-sessions-${stamp}.json`,
+            `plover-sessions-${fileStamp()}.json`,
             "application/json",
-            JSON.stringify(exported, null, 2),
+            exportJson(tasks, sessions),
           )
         }
       >
@@ -185,11 +194,9 @@ function ExportButtons({
 export function HistoryFooter({
   tasks,
   sessions,
-  now,
 }: {
   tasks: Task[];
   sessions: Session[];
-  now: number;
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const { triggerRef, cancelRef } = useConfirmFocus(confirmClear);
@@ -202,7 +209,7 @@ export function HistoryFooter({
   return (
     <footer className="history-footer">
       <div className="history-actions plover-card-actions">
-        <ExportButtons tasks={tasks} sessions={sessions} now={now} />
+        <ExportButtons tasks={tasks} sessions={sessions} />
         {canClear && !confirmClear && (
           <ClearTrigger
             triggerRef={triggerRef}

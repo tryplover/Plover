@@ -1,13 +1,7 @@
-import { useEffect, useState } from "react";
+import { useClock } from "@/ui/hooks/useClock";
 import { useStoredState } from "@/ui/hooks/useStoredState";
 
 export function useExtensionState() {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
+  const now = useClock();
   return { ...useStoredState(), now };
 }
