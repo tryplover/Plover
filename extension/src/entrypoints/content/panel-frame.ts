@@ -1,8 +1,11 @@
+import { browser } from "wxt/browser";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import type { BuddyCorner, BuddySize, Theme } from "@/shared/types";
+import { PANEL_SPACE_MESSAGE } from "@/features/buddy/panel-dismiss";
 import {
   DEFAULT_PANEL_HEIGHT,
   panelScale,
+  panelSpace,
 } from "@/features/buddy/panel-height";
 import { panelOffset } from "@/features/buddy/size";
 import { GAP, MARGIN, MENU_HEIGHT } from "./layout";
@@ -39,9 +42,23 @@ interface PanelLayout {
   offset: number;
 }
 
+function spaceFor({ offset }: PanelLayout): number {
+  return panelSpace(window.innerHeight, offset, MARGIN);
+}
+
+// iframe.src is a per-session dynamic URL, which is not the panel document's origin.
+const PANEL_ORIGIN = `chrome-extension://${browser.runtime.id}`;
+
+function sendSpace(iframe: HTMLIFrameElement, height: number): void {
+  iframe.contentWindow?.postMessage(
+    { type: PANEL_SPACE_MESSAGE, height },
+    PANEL_ORIGIN,
+  );
+}
+
 function scaleFrame(iframe: HTMLIFrameElement, layout: PanelLayout): void {
-  const { corner, content, offset } = layout;
-  const scale = panelScale(content, window.innerHeight, offset, MARGIN);
+  const { corner, content } = layout;
+  const scale = panelScale(content, spaceFor(layout));
   const vertical = corner.startsWith("top") ? "top" : "bottom";
   const horizontal = corner.endsWith("left") ? "left" : "right";
   iframe.style.height = `${content}px`;
@@ -108,6 +125,22 @@ function createStyledFrame(ctx: ContentScriptContext, height: number) {
   });
 }
 
+function fitToWindow(
+  iframe: HTMLIFrameElement,
+  layout: PanelLayout,
+): () => void {
+  let loaded = false;
+  const apply = () => {
+    scaleFrame(iframe, layout);
+    if (loaded) sendSpace(iframe, spaceFor(layout));
+  };
+  iframe.addEventListener("load", () => {
+    loaded = true;
+    apply();
+  });
+  return apply;
+}
+
 function initialLayout(): PanelLayout {
   return {
     corner: "bottom-right",
@@ -122,7 +155,7 @@ export function createPanelFrame(
   const frame = createStyledFrame(ctx, DEFAULT_PANEL_HEIGHT);
   const layout = initialLayout();
   let mounted = false;
-  const apply = () => scaleFrame(frame.iframe, layout);
+  const apply = fitToWindow(frame.iframe, layout);
   window.addEventListener("resize", apply);
   return {
     show(corner, size) {
@@ -142,7 +175,7 @@ export function createPanelFrame(
     },
     setContentHeight(px) {
       layout.content = px;
-      apply();
+      scaleFrame(frame.iframe, layout);
     },
     frameWindow: () => (mounted ? frame.iframe.contentWindow : null),
     frameElement: () => (mounted ? frame.iframe : null),

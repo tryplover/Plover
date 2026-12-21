@@ -22,6 +22,7 @@ import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 import { usePanelToast } from "@/ui/components/usePanelToast";
 import { usePanelCommand } from "@/ui/hooks/usePanelCommand";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
+import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 import "./Panel.css";
 
 interface PanelReadyProps {
@@ -107,6 +108,23 @@ function PanelContent(props: {
   );
 }
 
+function SheetFloor({ y }: { y: number }) {
+  return (
+    <svg
+      className="plover-floor"
+      viewBox="0 0 360 1400"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path d={floorPath(y)} />
+    </svg>
+  );
+}
+
+function fitsWindow({ surface, facts }: PanelContext): boolean {
+  return surface === "buddy" && !facts.idle;
+}
+
 function PanelSheet(props: {
   ctx: PanelContext;
   activeView: PanelView;
@@ -116,27 +134,26 @@ function PanelSheet(props: {
   const { ctx, activeView, error, children } = props;
   const { surface, facts } = ctx;
   const popup = surface === "popup";
+  const { ref: viewRef, className: edgeClass } = useScrollEdges<HTMLDivElement>(
+    ctx.local,
+  );
   return (
-    <div
-      className="plover-view plover-sheet"
-      id={VIEW_PANEL_ID}
-      role={popup ? "tabpanel" : undefined}
-      aria-labelledby={popup ? `plover-tab-${activeView}` : undefined}
-    >
-      <svg
-        className="plover-floor"
-        viewBox="0 0 360 1400"
-        preserveAspectRatio="none"
-        aria-hidden="true"
+    <div className="plover-sheet">
+      <SheetFloor
+        y={floorYFor(surface, activeView, facts.idle, idleHeroFor(ctx))}
+      />
+      <div
+        ref={viewRef}
+        className={
+          "plover-view" + (fitsWindow(ctx) ? ` plover-scroll${edgeClass}` : "")
+        }
+        id={VIEW_PANEL_ID}
+        role={popup ? "tabpanel" : undefined}
+        aria-labelledby={popup ? `plover-tab-${activeView}` : undefined}
       >
-        <path
-          d={floorPath(
-            floorYFor(surface, activeView, facts.idle, idleHeroFor(ctx)),
-          )}
-        />
-      </svg>
-      {children}
-      {error && <p role="alert">{error}</p>}
+        {children}
+        {error && <p role="alert">{error}</p>}
+      </div>
     </div>
   );
 }
@@ -178,7 +195,7 @@ function PanelFrame(props: {
   return (
     <div
       ref={panelRef}
-      className={`plover-panel plover-surface-${surface}`}
+      className={`plover-panel plover-surface-${surface}${fitsWindow(ctx) ? " is-window-fit" : ""}`}
       data-buddy={facts.buddy}
     >
       <InkFilter />

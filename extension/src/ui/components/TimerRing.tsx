@@ -17,8 +17,6 @@ const PHASE_NOUN = {
   longBreak: "long break",
 } as const;
 
-const READY_LABEL = "Ready for the next block?";
-
 const DASH = 0.018;
 const GAP = 0.012;
 
@@ -39,8 +37,7 @@ function ringText(
   return timer.pausedAt !== null ? `Paused, ${text}` : text;
 }
 
-function phaseLabelFor(timer: TimerState, awaitingStart: boolean): string {
-  if (awaitingStart) return READY_LABEL;
+function phaseLabelFor(timer: TimerState): string {
   if (timer.pausedAt !== null) return "Paused";
   return PHASE_LABEL[timer.phase];
 }
@@ -124,9 +121,11 @@ export function TimerRing({
         <p className="plover-clock" aria-live="off">
           {formatClock(remainingSeconds(timer, now))}
         </p>
-        <p className={`plover-phase${isBreak || paused ? "" : " is-focus"}`}>
-          {phaseLabelFor(timer, awaitingStart)}
-        </p>
+        {!awaitingStart && (
+          <p className={`plover-phase${isBreak || paused ? "" : " is-focus"}`}>
+            {phaseLabelFor(timer)}
+          </p>
+        )}
       </div>
     </div>
   );

@@ -107,7 +107,9 @@ function TaskCard({ ctx }: { ctx: PanelContext }) {
         (asking ? (
           <p className="plover-eyebrow">{titledTask.title}</p>
         ) : (
-          <h2 className="plover-task">{titledTask.title}</h2>
+          <h2 className="plover-task" title={titledTask.title}>
+            {titledTask.title}
+          </h2>
         ))}
       {local.transient.checkInPending ? (
         <CheckIn

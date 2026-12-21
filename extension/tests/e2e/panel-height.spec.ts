@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, playerBox, shot, test } from "./fixtures";
 
 const BUDDY = playerBox(1280, 720, { mode: "running" }).face;
@@ -279,3 +280,127 @@ for (const scheme of ["light", "dark"] as const) {
     ).toBe(true);
   });
 }
+
+async function openRunningPanel(page: Page, testPage: string, height: number) {
+  await page.setViewportSize({ width: 1280, height });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const face = playerBox(1280, height, { mode: "running" }).face;
+  await page.mouse.click(face.x, face.y);
+  const iframe = page.locator('iframe[src*="panel.html"]');
+  await expect(iframe).toBeVisible();
+  await expect
+    .poll(async () => Math.round((await iframe.boundingBox())?.width ?? 0))
+    .toBe(320);
+  return { iframe, frame: iframe.contentFrame() };
+}
+
+function runningTask(steps: number) {
+  const now = Date.now();
+  return {
+    tasks: [
+      {
+        id: "t1",
+        title: "Write the intro of my history essay",
+        steps: Array.from({ length: steps }, (_, index) => ({
+          id: `s${index}`,
+          title: `Step ${index + 1}`,
+          done: false,
+        })),
+        createdAt: now - 60_000,
+        doneAt: null,
+        parked: null,
+        lastActiveAt: now - 60_000,
+      },
+    ],
+    activeTaskId: "t1",
+    timer: {
+      phase: "work",
+      phaseEndsAt: now + 25 * 60_000,
+      blocksCompleted: 0,
+      pausedAt: null,
+    },
+    phaseStartedAt: now,
+    cycleId: "c1",
+  };
+}
+
+test("a running panel keeps its full width at 720 px: the ring sits beside its controls and the steps scroll", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed(runningTask(9));
+  const page = await context.newPage();
+  const { iframe, frame } = await openRunningPanel(page, testPage, 720);
+  const panel = await iframe.boundingBox();
+  if (!panel) throw new Error("panel not shown");
+  expect(panel.y).toBeGreaterThanOrEqual(0);
+  expect(panel.y + panel.height).toBeLessThanOrEqual(720);
+
+  const ring = await frame.locator(".plover-ring").boundingBox();
+  const pause = await frame
+    .getByRole("button", { name: "Pause" })
+    .boundingBox();
+  if (!ring || !pause) throw new Error("no timer card");
+  expect(Math.round(ring.width)).toBe(104);
+  expect(pause.x).toBeGreaterThan(ring.x + ring.width);
+  expect(Math.round(pause.width)).toBeGreaterThanOrEqual(44);
+
+  await expect(
+    frame.getByRole("switch", { name: "Focus mode" }),
+  ).toBeInViewport({ ratio: 1 });
+  const more = frame.getByRole("button", { name: /^\d+ more steps? ↓$/ });
+  await expect(more).toBeInViewport({ ratio: 1 });
+  await more.focus();
+  while (await more.count()) await more.press("Enter");
+  await expect(
+    frame.getByRole("checkbox", { name: "Step 9" }),
+  ).toBeInViewport();
+  await shot(page, "panel-height-short-running");
+});
+
+test("in a very short window the running panel scrolls and the keyboard reaches every control", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed(runningTask(5));
+  const page = await context.newPage();
+  const { iframe, frame } = await openRunningPanel(page, testPage, 420);
+  await expect(frame.getByRole("button", { name: "Pause" })).toBeInViewport({
+    ratio: 1,
+  });
+  const focusMode = frame.getByRole("switch", { name: "Focus mode" });
+  await expect(focusMode).not.toBeInViewport();
+  await frame.getByRole("button", { name: "Settings" }).focus();
+  const reached: string[] = [];
+  for (let press = 0; press < 20; press++) {
+    await page.keyboard.press("Tab");
+    const focused = frame.locator(":focus");
+    await expect(focused).toBeInViewport({ ratio: 0.9 });
+    reached.push(
+      await focused.evaluate(
+        (el) => el.getAttribute("aria-label") ?? el.textContent ?? "",
+      ),
+    );
+    if (await focusMode.evaluate((el) => el === document.activeElement)) break;
+  }
+  expect(reached.slice(0, 4)).toEqual([
+    "Skip to break",
+    "Pause",
+    "Mark task done",
+    "Save for later",
+  ]);
+  await expect(focusMode).toBeFocused();
+  const box = await iframe.boundingBox();
+  if (!box) throw new Error("panel not shown");
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(420);
+  await shot(page, "panel-height-very-short-running");
+});
