@@ -679,8 +679,7 @@ button.plover-chip {
     transparent 1400px,
     var(--color-bg-floor) 1400px
   );
-  /* Not hidden: that would let a URL fragment or focus scroll the sheet. */
-  overflow: clip;
+  overflow: hidden;
 }
 .plover-sheet::after {
   content: "";
@@ -723,6 +722,10 @@ button.plover-chip {
   padding: 32px 16px 48px;
   background-color: var(--color-bg-tray);
   background-image: var(--texture-grain);
+}
+/* Not hidden: that would let a URL fragment or focus scroll the sheet. */
+.plover-page .plover-sheet {
+  overflow: clip;
 }
 .plover-page-title {
   margin: 0;
