@@ -269,6 +269,7 @@ describe("focus nudge", () => {
       ],
       activeTaskId: "t1",
     });
+    await dispatch({ type: "timer/start" });
     await dispatch({ type: "focus/set", on: true });
     vi.setSystemTime(T0 + 15 * MIN);
     await fireAlarm("focus-nudge");
@@ -277,10 +278,17 @@ describe("focus nudge", () => {
     expect(transient.nudgeUntil).toBe(T0 + 15 * MIN + NUDGE_VISIBLE_MS);
   });
 
-  it("falls back to a generic prompt with no timer running", async () => {
+  it("falls back to a generic prompt with no task", async () => {
+    await dispatch({ type: "timer/start" });
     await dispatch({ type: "focus/set", on: true });
     await fireAlarm("focus-nudge");
     expect((await getLocal("transient")).nudgeText).toBe("Still on it?");
+  });
+
+  it("stays quiet with focus on and nothing timing", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    await fireAlarm("focus-nudge");
+    expect((await getLocal("transient")).nudgeText).toBeNull();
   });
 
   it("does nothing while the timer is paused", async () => {

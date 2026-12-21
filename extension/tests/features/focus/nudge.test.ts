@@ -17,8 +17,8 @@ const watch = (pausedAt: number | null) => ({
 });
 
 describe("isFocusNudgeDue", () => {
-  it("nudges with no timer running, as focus alone means working", () => {
-    expect(isFocusNudgeDue(IDLE_TIMER, null)).toBe(true);
+  it("stays quiet with focus on and nothing timing", () => {
+    expect(isFocusNudgeDue(IDLE_TIMER, null)).toBe(false);
   });
 
   it("nudges during an unpaused work block or stopwatch", () => {
