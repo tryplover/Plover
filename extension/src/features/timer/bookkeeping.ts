@@ -10,7 +10,6 @@ export interface BookkeepingInput {
   cycleId: string | null;
   phasePausedMs: number;
   hasOpenStep: boolean;
-  sessions: Session[];
   transient: Transient;
 }
 
@@ -18,7 +17,7 @@ export interface Bookkeeping {
   phaseStartedAt: number | null;
   cycleId: string | null;
   phasePausedMs: number;
-  sessions: Session[];
+  endedSession: Session | null;
   transient: Transient;
 }
 
@@ -142,11 +141,10 @@ export function bookkeep(
   stored: BookkeepingInput,
   context: BookkeepingContext,
 ): Bookkeeping {
-  const session = recordedSession(prev, transition, stored, context);
   return {
     ...nextPhaseTiming(transition, stored, context.nowMs),
     cycleId: nextCycleId(prev, transition, stored, context.newId),
-    sessions: session ? [...stored.sessions, session] : [...stored.sessions],
+    endedSession: recordedSession(prev, transition, stored, context),
     transient: nextCheckIn(transition, stored),
   };
 }
