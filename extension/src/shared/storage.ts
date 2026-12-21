@@ -147,6 +147,31 @@ export function loadLocalState(): Promise<LocalState> {
   return pickLocal(LOCAL_KEYS);
 }
 
+export type StorageChanges = Record<string, { newValue?: unknown }>;
+
+export interface StoredState {
+  settings: Settings;
+  local: LocalState;
+}
+
+export function applyStateChanges(
+  state: StoredState,
+  changes: StorageChanges,
+  area: string,
+): StoredState {
+  if (isSettingsChange(changes, area))
+    return {
+      ...state,
+      settings: parseSettings(changes[SETTINGS_KEY]?.newValue),
+    };
+  const local = { ...state.local };
+  for (const key of LOCAL_KEYS) {
+    const change = changes[key];
+    if (change) assignLocal(local, key, change.newValue);
+  }
+  return { ...state, local };
+}
+
 export async function setLocal(patch: Partial<LocalState>): Promise<void> {
   await browser.storage.local.set(patch);
 }
