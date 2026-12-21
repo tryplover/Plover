@@ -6,8 +6,7 @@ import {
   blockedDestination,
   redirectedFromTab,
 } from "@/features/blocking/rules";
-import type { BuddyAnimationState } from "@/shared/types";
-import { Buddy, type BuddyPlacement } from "@/ui/components/Buddy";
+import { Buddy } from "@/ui/components/Buddy";
 import { Room } from "@/ui/components/Room";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
@@ -34,24 +33,29 @@ async function leave(): Promise<void> {
 const FLOOR_Y = 24 + 160;
 
 function BlockedRoom({
-  state,
+  bird,
   children,
 }: {
-  state: BuddyAnimationState;
+  bird: ReactNode;
   children: ReactNode;
 }) {
-  const placement: BuddyPlacement = "stand";
   return (
     <main className="plover-page blocked">
       <div className="blocked-stage">
         <Room floorY={FLOOR_Y} className="blocked-room">
-          <div className="blocked-wall">
-            <Buddy state={state} placement={placement} />
-          </div>
+          <div className="blocked-wall">{bird}</div>
           {children}
         </Room>
       </div>
     </main>
+  );
+}
+
+function NoddingBird() {
+  return (
+    <div className="blocked-nod">
+      <Buddy state="nudging" still />
+    </div>
   );
 }
 
@@ -60,13 +64,13 @@ function Blocked() {
   if (!ready) return null;
   if (!local.focus.on) {
     return (
-      <BlockedRoom state={deriveBuddyState(local, now)}>
+      <BlockedRoom bird={<Buddy state={deriveBuddyState(local, now)} />}>
         <FocusOverCard destination={destination} site={site} />
       </BlockedRoom>
     );
   }
   return (
-    <BlockedRoom state="nudging">
+    <BlockedRoom bird={<NoddingBird />}>
       <BlockingCard
         local={local}
         site={site}
