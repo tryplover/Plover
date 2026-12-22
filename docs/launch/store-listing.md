@@ -46,7 +46,7 @@ flag. Every claim matches `docs/DESIGN.md`; change this text when a feature it
 names changes.
 
 ```text
-Plover is a cute focus buddy that keeps you company while you work in your browser. Tell it what you need to do, write a few small steps, and it runs a Pomodoro timer and blocks the sites that pull you away.
+Plover is a cute focus buddy that keeps you company while you work in your browser. Open it, press Start timer, and a little bird runs a Pomodoro timer next to you and blocks the sites that pull you away.
 
 PLOVER IS PRIVATE
 • Plover asks for no site access when you install it. You choose where the buddy appears.
@@ -56,26 +56,35 @@ PLOVER IS PRIVATE
 
 WHAT YOU GET
 
-✦ Break big tasks into small steps
-Type "Write the intro of my history essay," then add the small steps in your own words. Reorder, edit or delete any step, or skip steps and just start.
+✦ The clock comes first
+Open Plover and the clock is right there: 25:00 and Start timer. Pick 15 or 25 minutes. Work, rest for 5, and take a longer break after every 4 rounds.
 
-✦ Pomodoro timer with a gentle check-in
-Work for 25 minutes, rest for 5, and take a 15-minute break after every 4 rounds. Easily editable inside of settings. When a session ends, Plover asks which step you finished, and one click ticks it off.
+✦ Break big tasks into small steps
+Add a task, like "Write the intro of my history essay," then the small steps in your own words. Reorder, edit or delete any step. When a session ends, Plover asks which step you finished, and one click ticks it off.
 
 ✦ Website blocker for deep work
-Add YouTube, Reddit, X, Instagram or anything else to your list. While you work, those sites show a blocked page instead.
+Add YouTube, Reddit, X, Instagram or anything else to your list. While you work, those sites show a calm stop page instead.
 
 ✦ Focus mode in one switch
-Starting focus mode starts the timer and turns on blocking, making Plover quietly sit at the side of your screen, waiting on you to finish up your tasks.
+Focus mode starts a session and turns on blocking, and Plover sits quietly at the side of your screen until you finish.
 
 ✦ A study buddy on every page
 Plover sits in a corner of the page and holds a clock with your time left. Think of it as a virtual body double: someone to work next to. Drag it to any corner, pick its size, or hide it on any site.
 
-✦ Google Calendar heads-up (optional, read-only)
-Connect your calendar to get a warning before a session runs into a meeting, making sure you're always prepared for upcoming events.
+✦ Insights
+See today's and this week's focus time and Pomodoros, and the last 7 days at a glance. Export your history to CSV or JSON.
 
-✦ History and stats
-See your focus time, Pomodoros and finished work by day and week. Export to CSV or JSON.
+✦ Google Calendar heads-up (optional, read-only)
+Connect your calendar to get a warning before a session runs into a meeting.
+
+PLOVER PRO
+Plover is free to use. Plover Pro adds:
+• Any session length, not just 15 or 25 minutes
+• Unlimited blocked sites (Free covers up to 3)
+• A stopwatch for open-ended work
+• Presets you can save and switch between
+• Your full Insights history (Free shows the last 7 days)
+Pro is $1.99 a month or $14.99 a year. New accounts get a 7-day Pro trial, no card needed.
 
 WHO IT IS FOR
 Students, writers, developers and anyone who works alone on long projects: essays, problem sets, theses and side projects. It is made for people who find it hard to start and to stay on one thing, including many people with ADHD. If plain timers and to-do apps feel too cold, Plover gives you a friend to work next to.
@@ -95,10 +104,10 @@ subline 28–32 px, one idea per slide, real UI only.
 
 | # | Headline | Subline | Image | File |
 | --- | --- | --- | --- | --- |
-| 1 | A cute focus buddy for your browser | Small steps, a Pomodoro timer and site blocking. | The popup during a focus block, with the bird peeking over the timer and the task's steps. | `store-assets/screenshot-1-buddy.png` |
-| 2 | Big task? Write small steps. | Add your own steps, tick them off as you go. | The popup's Now view with **Add steps** and **Just start**. | `store-assets/screenshot-2-steps.png` |
-| 3 | Distractions? Blocked. | One switch starts the timer and stops the sites you pick. | The blocked page: **Back to work**, **Turn blocking off**, **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
-| 4 | See what you got done. | Focus time and finished tasks, kept on your device. | The History page's stats and last seven days. | `store-assets/screenshot-4-history.png` |
+| 1 | A cute focus buddy for your browser | A Pomodoro timer, site blocking and small steps. | The popup's Timer tab: Sandy, 25:00 and **Start timer**. | `store-assets/screenshot-1-buddy.png` |
+| 2 | Big task? Write small steps. | Add your own steps, tick them off as you go. | The popup during a focus block, with the task's steps under the timer. | `store-assets/screenshot-2-steps.png` |
+| 3 | Distractions? Blocked. | One switch starts the timer and stops the sites you pick. | The blocked page: **Back to work** and **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
+| 4 | See what you got done. | Focus time and Pomodoros, kept on your device. | The popup's Insights tab: today, this week and the last 7 days. | `store-assets/screenshot-4-history.png` |
 | 5 | Private by design | Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc. | The Settings page. | `store-assets/screenshot-5-private.png` |
 
 The store icon is `store-assets/store-icon-128.png`: the face icon as 96 px artwork with 16 px transparent padding, as the store asks. `extension/public/icon/128.png` is the same face filling the full 128 px. `store-assets/logo-1024.png` is the master logo: a flat, front-on Plover face (cream face, tan cap with the hairline traced from the 3D bird, eyes, teardrop beak, cheeks) on a rounded tile with the ink border. `store-assets/source/face-icon/` renders the icons and logo from `settings.json`; `store-assets/source/` holds the scripts for the other store images; rerun them after a UI change.

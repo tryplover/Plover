@@ -462,7 +462,7 @@ pnpm workspace with one package, `extension/` (WXT + React 19, TypeScript strict
 
 ### 8.2 CI (`.github/workflows/ci.yml`)
 
-Every PR and push to `main`: install → typecheck → lint → test (coverage on PRs; soft 60% gate on `features`, `shared`, `worker`). Each push to `main` also builds an unversioned test build and attaches it to the run as an artifact (30 days); it is not released or sent to the store. There is no preview build flag: every build has the same features, and the plan decides access (§4.16).
+Every PR and push to `main`: install → `scripts/check.sh` (typecheck, lint, code rules and tests in parallel; coverage on PRs; soft 60% gate on `features`, `shared`, `worker`). Each push to `main` also builds an unversioned test build and attaches it to the run as an artifact (30 days); it is not released or sent to the store. There is no preview build flag: every build has the same features, and the plan decides access (§4.16).
 
 ### 8.3 Design-doc check (`.github/workflows/design-doc.yml`)
 
