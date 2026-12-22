@@ -70,11 +70,18 @@ test("blocked page: opens the site for a few minutes", async ({
     name: "Open news.example.com for a few minutes?",
   });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("textbox", { name: "Minutes" })).toHaveValue(
+  await expect(dialog.getByRole("spinbutton", { name: "Minutes" })).toHaveValue(
     "5",
   );
-  await dialog.getByRole("button", { name: "More minutes" }).click();
-  await dialog.getByRole("button", { name: "More minutes" }).click();
+  await dialog.getByRole("button", { name: "Increase minutes" }).click();
+  await dialog.getByRole("button", { name: "Increase minutes" }).click();
+  await expect(dialog.getByRole("heading")).toHaveCSS(
+    "font-family",
+    /^"?Fredoka/,
+  );
+  await expect(
+    dialog.getByRole("button", { name: "Increase minutes" }),
+  ).toHaveCSS("box-shadow", "none");
   await shot(page, "blocked-3-peek-dialog");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
