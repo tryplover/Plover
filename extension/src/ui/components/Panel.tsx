@@ -127,10 +127,6 @@ function SheetFloor({ y }: { y: number }) {
   );
 }
 
-function fitsWindow({ surface, facts }: PanelContext): boolean {
-  return surface === "buddy" && !facts.idle;
-}
-
 // Check-ins and Start appear at the top on their own, so a scrolled panel would hide them.
 function useScrollToPrompt(
   viewRef: RefObject<HTMLDivElement | null>,
@@ -161,9 +157,7 @@ function PanelSheet(props: {
       />
       <div
         ref={viewRef}
-        className={
-          "plover-view" + (fitsWindow(ctx) ? ` plover-scroll${edgeClass}` : "")
-        }
+        className={"plover-view" + (popup ? "" : ` plover-scroll${edgeClass}`)}
         id={VIEW_PANEL_ID}
         role={popup ? "tabpanel" : undefined}
         aria-labelledby={popup ? `plover-tab-${activeView}` : undefined}
@@ -212,7 +206,7 @@ function PanelFrame(props: {
   return (
     <div
       ref={panelRef}
-      className={`plover-panel plover-surface-${surface}${fitsWindow(ctx) ? " is-window-fit" : ""}`}
+      className={`plover-panel plover-surface-${surface}`}
       data-buddy={facts.buddy}
     >
       <InkFilter />
