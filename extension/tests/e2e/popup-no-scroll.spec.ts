@@ -587,3 +587,59 @@ test("a long check-in on the idle view keeps None yet and Start timer in view", 
     });
   await expectNoPageScroll(page, "idle-check-in-long");
 });
+
+async function withoutSiteAccess(page: Page) {
+  await page.addInitScript(() => {
+    chrome.permissions.contains = () => Promise.resolve(false);
+  });
+}
+
+test("a check-in keeps its steps in view when the site-access banner is due", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await withoutSiteAccess(page);
+  await open(page, extensionId);
+  const banner = page.getByRole("region", { name: "Show Plover" });
+  await expect(banner).toBeVisible();
+  await seed({
+    tasks: [task("t1", "Thesis", 4)],
+    transient: { ...QUIET, checkInPending: true, checkInTaskId: "t1" },
+  });
+  await expect(banner).toBeHidden();
+  for (const name of [/^Step 1 of/, /^Step 2 of/, "None yet", "Start timer"])
+    await expect(page.getByRole("button", { name })).toBeInViewport({
+      ratio: 0.9,
+    });
+  await expectNoPageScroll(page, "idle-check-in-banner");
+  await seed({ transient: QUIET });
+  await expect(banner).toBeVisible();
+});
+
+test("a reminder with the site-access banner keeps Start timer in view", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    transient: {
+      ...QUIET,
+      nudgeText: "Still on track?",
+      nudgeUntil: now() + 600_000,
+    },
+  });
+  const page = await context.newPage();
+  await withoutSiteAccess(page);
+  await open(page, extensionId);
+  await expect(page.getByRole("region", { name: "Show Plover" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start timer" }),
+  ).toBeInViewport({ ratio: 1 });
+  await expectNoPageScroll(page, "idle-reminder-banner");
+});

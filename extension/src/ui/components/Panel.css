@@ -509,6 +509,10 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup
   .plover-view:has(.plover-chip, .plover-conflict, .plover-checkin)
   > .plover-panel-bird,
+.plover-surface-popup
+  .plover-view:has(.plover-banner):has(.plover-nudge)
+  > .plover-panel-bird,
+.plover-surface-popup .plover-view:has(.plover-checkin) .plover-banner,
 .plover-surface-popup .plover-view:has(.plover-checkin) .plover-toggle-card,
 .plover-surface-popup .plover-view:has(.plover-checkin) > .segmented,
 .plover-surface-popup
