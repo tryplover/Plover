@@ -1,0 +1,12 @@
+# Sensitive paths: what sessions may do, how checks run, what the extension may reach.
+# This only asks for a review. Blocking a merge needs "Require review from Code Owners" on main.
+/.github/                                @jiayiihong25 @liyuxiao2
+/.claude/                                @jiayiihong25 @liyuxiao2
+/CLAUDE.md                               @jiayiihong25 @liyuxiao2
+/REVIEW.md                               @jiayiihong25 @liyuxiao2
+/scripts/                                @jiayiihong25 @liyuxiao2
+/extension/manifest.config.ts            @jiayiihong25 @liyuxiao2
+/extension/wxt.config.ts                 @jiayiihong25 @liyuxiao2
+/extension/src/worker/sender.ts          @jiayiihong25 @liyuxiao2
+/extension/src/features/auth/            @jiayiihong25 @liyuxiao2
+/extension/src/features/plan/            @jiayiihong25 @liyuxiao2
