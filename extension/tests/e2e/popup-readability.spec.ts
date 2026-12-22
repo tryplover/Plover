@@ -247,3 +247,47 @@ test("signing in: small links have full targets and nothing is cut off", async (
   ).toBeInViewport({ ratio: 1 });
   await shot(page, "popup-sign-in");
 });
+
+test("a step taller than the list opens at its start and More reaches the end", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  const long = "Compare both sources and note where they disagree. ".repeat(5);
+  await signIn();
+  await seed({
+    plan: freePlan(),
+    tasks: [
+      {
+        ...task(),
+        steps: ["Outline", long, "Last step"].map((title, index) => ({
+          id: `s${index}`,
+          title,
+          done: index === 0,
+        })),
+      },
+    ],
+    activeTaskId: "t1",
+    timer: {
+      phase: "work",
+      phaseEndsAt: Date.now() + 18 * 60_000,
+      blocksCompleted: 0,
+      pausedAt: null,
+    },
+    phaseStartedAt: Date.now() - 7 * 60_000,
+    cycleId: "c1",
+  });
+  const page = await context.newPage();
+  await openPopup(page, extensionId);
+  await expect(page.locator(".plover-step-current input")).toBeInViewport({
+    ratio: 1,
+  });
+  const more = page.getByRole("button", { name: /more steps? ↓$/ });
+  for (let presses = 0; presses < 8 && (await more.isVisible()); presses++) {
+    await more.click();
+    await page.waitForTimeout(100);
+  }
+  await expect(more).toBeHidden();
+  await expect(page.getByText("Last step")).toBeInViewport({ ratio: 0.9 });
+});

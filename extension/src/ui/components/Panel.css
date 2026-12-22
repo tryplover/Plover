@@ -196,6 +196,14 @@ body:has(> #root > .plover-surface-popup) {
   font-size: 15px;
   cursor: pointer;
 }
+.plover-steps-active label {
+  padding-block: 2px;
+  align-items: flex-start;
+}
+.plover-steps-active input {
+  margin-block: calc((1lh - 26px) / 2);
+  font: inherit;
+}
 .plover-step-done label {
   color: var(--color-text-secondary);
   text-decoration: line-through;

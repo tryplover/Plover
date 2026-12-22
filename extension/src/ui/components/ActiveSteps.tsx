@@ -64,18 +64,29 @@ function rowsCutFrom(list: HTMLUListElement): CutRows {
   return { count: hidden.length, spare: Math.max(0, spare) };
 }
 
-function showWholeRow(list: HTMLUListElement, row: HTMLElement) {
-  const top = row.offsetTop + row.offsetHeight - list.clientHeight;
+function wholeRowOffset(list: HTMLUListElement, row: HTMLElement): number {
+  const top = Math.min(
+    row.offsetTop,
+    row.offsetTop + row.offsetHeight - list.clientHeight,
+  );
   const first = Array.from(list.children).find(
     (item) => item instanceof HTMLElement && item.offsetTop >= top,
   );
-  list.scrollTop = first instanceof HTMLElement ? first.offsetTop : top;
+  return first instanceof HTMLElement ? first.offsetTop : top;
 }
 
 function keepVisible(list: HTMLUListElement, row: HTMLElement) {
   // Not scrollIntoView: it would also scroll the page around the list.
   if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
-  else if (hiddenBelow(list).includes(row)) showWholeRow(list, row);
+  else if (hiddenBelow(list).includes(row))
+    list.scrollTop = wholeRowOffset(list, row);
+}
+
+function nextOffset(list: HTMLUListElement): number {
+  const next = hiddenBelow(list)[0];
+  if (next && next.offsetTop > list.scrollTop)
+    return wholeRowOffset(list, next);
+  return list.scrollTop + list.clientHeight;
 }
 
 function useRefitOnResize(
@@ -115,8 +126,9 @@ function useStepsViewport(
     if (listRef.current && row) keepVisible(listRef.current, row);
   }
   function showNext() {
-    const next = listRef.current && hiddenBelow(listRef.current)[0];
-    if (next) reveal(next);
+    pin();
+    if (listRef.current)
+      listRef.current.scrollTop = nextOffset(listRef.current);
   }
   useRefitOnResize(listRef, `${currentId} ${stepCount}`, (fresh) => {
     if (fresh) pinned.current = false;
@@ -218,8 +230,8 @@ export function ActiveSteps({ task }: { task: Task }) {
           />
         ))}
       </ul>
-      {error && <p role="alert">{error}</p>}
       {cut.count > 0 && <MoreSteps cut={cut} onClick={showNext} />}
+      {error && <p role="alert">{error}</p>}
     </>
   );
 }
