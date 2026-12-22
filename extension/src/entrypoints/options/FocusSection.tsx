@@ -60,8 +60,8 @@ function FreeWorkMinutes({
         <UpgradeNote
           message={
             workCapped
-              ? `Custom lengths with Plover Pro. Your ${settings.workMinutes}-min setting runs as ${FREE_LIMITS.defaultWorkMinutes} min on Free and comes back when you upgrade.`
-              : "Custom lengths with Plover Pro."
+              ? `Runs as ${FREE_LIMITS.defaultWorkMinutes} min. Your ${settings.workMinutes} min comes back with Pro.`
+              : "Custom lengths with Pro."
           }
         />
       </div>

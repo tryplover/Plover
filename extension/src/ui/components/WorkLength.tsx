@@ -16,7 +16,7 @@ const LENGTH_PRESETS = FREE_LIMITS.workMinutePresets.map((minutes) => ({
   label: `${minutes} min`,
 }));
 
-const CUSTOM_LENGTH_NOTE = "Custom lengths with Plover Pro.";
+const CUSTOM_LENGTH_NOTE = "Custom lengths with Pro.";
 
 export function WorkLength({
   plan,

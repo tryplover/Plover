@@ -49,16 +49,13 @@ function HintCard() {
   const { run, error } = useCommand();
   return (
     <div className="plover-hint" role="region" aria-label="Google Calendar">
-      <p>
-        See meetings next to your blocks ·{" "}
-        <button
-          type="button"
-          className="plover-btn-text"
-          onClick={() => void run({ type: "calendar/connect" })}
-        >
-          Connect Google Calendar
-        </button>
-      </p>
+      <button
+        type="button"
+        className="plover-btn-text plover-hint-connect"
+        onClick={() => void run({ type: "calendar/connect" })}
+      >
+        Connect Google Calendar
+      </button>
       <button
         type="button"
         className="plover-btn-text"

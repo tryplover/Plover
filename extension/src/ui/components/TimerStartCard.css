@@ -51,12 +51,9 @@
   flex: none;
   margin: -3px 0;
 }
-.plover-length .plover-upgrade .plover-btn-secondary {
-  position: relative;
+.plover-length .plover-upgrade-link {
   min-height: 36px;
 }
-.plover-length .plover-upgrade .plover-btn-secondary::before {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
+.plover-length .plover-upgrade-link::before {
+  inset: -4px -8px;
 }

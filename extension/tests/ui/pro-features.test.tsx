@@ -27,7 +27,7 @@ const presets = (canUse: boolean) =>
 describe("Stopwatch mode", () => {
   it("on Free explains the stopwatch is Pro instead of offering Start", () => {
     const html = stopwatch(false);
-    expect(html).toContain("The stopwatch is part of Plover Pro.");
+    expect(html).toContain("The stopwatch is part of Pro.");
     expect(html).toContain(">Upgrade</button>");
     expect(html).not.toContain("Start stopwatch");
   });
@@ -42,7 +42,7 @@ describe("Stopwatch mode", () => {
 describe("Settings timer presets", () => {
   it("on Free replace the form and list with the upgrade note", () => {
     const html = presets(false);
-    expect(html).toContain("Timer presets are part of Plover Pro.");
+    expect(html).toContain("Timer presets are part of Pro.");
     expect(html).not.toContain("Preset name");
     expect(html).not.toContain("Deep work");
   });

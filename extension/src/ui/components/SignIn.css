@@ -74,8 +74,14 @@
   font-size: 14px;
 }
 .signin-web .plover-btn-text {
+  position: relative;
   padding: 0;
   font-size: 14px;
+}
+.signin-web .plover-btn-text::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0 -19px;
 }
 .plover-surface-popup .signin {
   gap: 8px;
@@ -91,10 +97,11 @@
 }
 .signin-forgot {
   align-self: flex-end;
+  min-height: 44px;
+  margin: -10px 0;
   padding: 0;
   font-size: 14px;
-  line-height: 1.2;
 }
 .plover-surface-popup .signin-forgot {
-  margin: -4px 0;
+  margin: -8px 0;
 }

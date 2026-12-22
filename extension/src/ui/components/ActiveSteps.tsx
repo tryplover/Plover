@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent, RefObject } from "react";
+import type {
+  CSSProperties,
+  FocusEvent,
+  KeyboardEvent,
+  RefObject,
+} from "react";
 import { firstOpenStep } from "@/features/tasks/active-step";
 import type { Task } from "@/shared/types";
 import { useCommand } from "@/ui/hooks/useCommand";
@@ -43,13 +48,51 @@ function hiddenBelow(list: HTMLUListElement): HTMLElement[] {
   );
 }
 
-function keepCurrentVisible(list: HTMLUListElement, current: HTMLElement) {
+interface CutRows {
+  count: number;
+  spare: number;
+}
+
+const NOTHING_CUT: CutRows = { count: 0, spare: 0 };
+
+function rowsCutFrom(list: HTMLUListElement): CutRows {
+  const hidden = hiddenBelow(list);
+  const first = hidden[0];
+  if (!first || first.offsetTop <= list.scrollTop)
+    return { count: hidden.length, spare: 0 };
+  const spare = list.scrollTop + list.clientHeight - first.offsetTop;
+  return { count: hidden.length, spare: Math.max(0, spare) };
+}
+
+function showWholeRow(list: HTMLUListElement, row: HTMLElement) {
+  const top = row.offsetTop + row.offsetHeight - list.clientHeight;
+  const first = Array.from(list.children).find(
+    (item) => item instanceof HTMLElement && item.offsetTop >= top,
+  );
+  list.scrollTop = first instanceof HTMLElement ? first.offsetTop : top;
+}
+
+function keepVisible(list: HTMLUListElement, row: HTMLElement) {
   // Not scrollIntoView: it would also scroll the page around the list.
-  const top = current.offsetTop;
-  const bottom = current.offsetTop + current.offsetHeight;
-  if (top < list.scrollTop) list.scrollTop = top;
-  else if (bottom > list.scrollTop + list.clientHeight)
-    list.scrollTop = Math.min(top, bottom - list.clientHeight);
+  if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+  else if (hiddenBelow(list).includes(row)) showWholeRow(list, row);
+}
+
+function useRefitOnResize(
+  listRef: RefObject<HTMLUListElement | null>,
+  rowsKey: string,
+  refit: (fresh: boolean) => void,
+) {
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    refit(true);
+    const observer = new ResizeObserver(() => refit(false));
+    observer.observe(list);
+    for (const item of Array.from(list.children)) observer.observe(item);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-fit only when the current step or the step count changes
+  }, [listRef, rowsKey]);
 }
 
 function useStepsViewport(
@@ -58,39 +101,37 @@ function useStepsViewport(
   currentId: string | undefined,
   stepCount: number,
 ) {
-  const [below, setBelow] = useState(0);
+  const [cut, setCut] = useState(NOTHING_CUT);
   const pinned = useRef(false);
   const measure = () => {
-    if (listRef.current) setBelow(hiddenBelow(listRef.current).length);
+    if (listRef.current) setCut(rowsCutFrom(listRef.current));
   };
   const pin = () => {
     pinned.current = true;
   };
-  function showNext() {
-    const list = listRef.current;
-    if (!list) return;
-    const next = hiddenBelow(list)[0];
-    pinned.current = true;
-    if (next)
-      list.scrollTop = next.offsetTop + next.offsetHeight - list.clientHeight;
+  function reveal(target: Element) {
+    const row = target.closest("li");
+    pin();
+    if (listRef.current && row) keepVisible(listRef.current, row);
   }
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    pinned.current = false;
-    const refresh = () => {
-      if (currentRef.current && !pinned.current)
-        keepCurrentVisible(list, currentRef.current);
-      measure();
-    };
-    refresh();
-    const observer = new ResizeObserver(refresh);
-    observer.observe(list);
-    for (const item of Array.from(list.children)) observer.observe(item);
-    return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-fit only when the current step or the step count changes
-  }, [listRef, currentRef, currentId, stepCount]);
-  return { below, measure, pin, showNext };
+  function showNext() {
+    const next = listRef.current && hiddenBelow(listRef.current)[0];
+    if (next) reveal(next);
+  }
+  useRefitOnResize(listRef, `${currentId} ${stepCount}`, (fresh) => {
+    if (fresh) pinned.current = false;
+    if (listRef.current && currentRef.current && !pinned.current)
+      keepVisible(listRef.current, currentRef.current);
+    measure();
+  });
+  const listHandlers = {
+    onFocus: (event: FocusEvent) => reveal(event.target),
+    onScroll: measure,
+    onWheel: pin,
+    onPointerDown: pin,
+    onTouchMove: pin,
+  };
+  return { cut, listHandlers, showNext };
 }
 
 function StepItem({
@@ -126,10 +167,21 @@ function StepItem({
   );
 }
 
-function MoreSteps({ count, onClick }: { count: number; onClick: () => void }) {
+function spareStyle({
+  spare,
+}: CutRows): CSSProperties & { "--steps-spare": string } {
+  return { "--steps-spare": `${spare}px` };
+}
+
+function MoreSteps({ cut, onClick }: { cut: CutRows; onClick: () => void }) {
   return (
-    <button type="button" className="plover-steps-more" onClick={onClick}>
-      {count} more {count === 1 ? "step" : "steps"} ↓
+    <button
+      type="button"
+      className="plover-steps-more"
+      style={spareStyle(cut)}
+      onClick={onClick}
+    >
+      {cut.count} more {cut.count === 1 ? "step" : "steps"} ↓
     </button>
   );
 }
@@ -139,7 +191,7 @@ export function ActiveSteps({ task }: { task: Task }) {
   const listRef = useRef<HTMLUListElement>(null);
   const currentId = firstOpenStep(task)?.id;
   const { run, error } = useCommand();
-  const { below, measure, pin, showNext } = useStepsViewport(
+  const { cut, listHandlers, showNext } = useStepsViewport(
     listRef,
     currentRef,
     currentId,
@@ -151,11 +203,9 @@ export function ActiveSteps({ task }: { task: Task }) {
       <ul
         ref={listRef}
         className="plover-steps plover-steps-active plover-scroll"
+        style={spareStyle(cut)}
         onKeyDown={onKeyDown}
-        onScroll={measure}
-        onWheel={pin}
-        onPointerDown={pin}
-        onTouchMove={pin}
+        {...listHandlers}
       >
         {task.steps.map((step) => (
           <StepItem
@@ -169,7 +219,7 @@ export function ActiveSteps({ task }: { task: Task }) {
         ))}
       </ul>
       {error && <p role="alert">{error}</p>}
-      {below > 0 && <MoreSteps count={below} onClick={showNext} />}
+      {cut.count > 0 && <MoreSteps cut={cut} onClick={showNext} />}
     </>
   );
 }

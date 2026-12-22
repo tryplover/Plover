@@ -1,9 +1,8 @@
 import { useState } from "react";
 import type { InsightsSnapshot } from "@/features/stats/insights";
 import { addDays } from "@/features/stats/days";
-import { FREE_LIMITS } from "@/features/plan/limits";
 import { plural } from "@/features/tasks/parking";
-import { UpgradeNote } from "@/ui/components/UpgradeNote";
+import { INSIGHTS_LIMIT_NOTE, UpgradeNote } from "@/ui/components/UpgradeNote";
 import { ActivityDetail } from "./insights-activity";
 import { date, duration } from "./insights-format";
 
@@ -122,9 +121,7 @@ function PeriodExtras({
         <PeriodPager data={data} page={page} setPage={setPage} />
       )}
       {!data.paid && data.hasEarlier && !quiet && (
-        <UpgradeNote
-          message={`Free shows the last ${FREE_LIMITS.insightsDays} days. Get Plover Pro for your full history.`}
-        />
+        <UpgradeNote message={INSIGHTS_LIMIT_NOTE} />
       )}
     </>
   );

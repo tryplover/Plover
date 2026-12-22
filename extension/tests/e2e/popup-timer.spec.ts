@@ -54,7 +54,7 @@ test("popup opens on the timer; Start timer runs an anonymous block of the chose
   await expect(page.locator(".plover-timer-start .plover-clock")).toHaveText(
     "25:00",
   );
-  await expect(page.getByText("Custom lengths with Plover Pro.")).toBeVisible();
+  await expect(page.getByText("Custom lengths with Pro.")).toBeVisible();
   await expect(page.getByRole("spinbutton")).toHaveCount(0);
 
   await page.getByText("15 min", { exact: true }).click();
@@ -87,9 +87,7 @@ test("Pro sets any length with the stepper", async ({
   await signIn();
   await seed({ plan: plan("paid") });
   await openPopup(page, extensionId);
-  await expect(page.getByText("Custom lengths with Plover Pro.")).toHaveCount(
-    0,
-  );
+  await expect(page.getByText("Custom lengths with Pro.")).toHaveCount(0);
   const length = page.getByRole("spinbutton", { name: "Any length" });
   await length.fill("40");
   await length.press("Enter");
@@ -189,11 +187,7 @@ test("Insights tab: empty, then totals, the Free note and the full history", asy
       workSession("old", 20, 25),
     ],
   });
-  await expect(
-    page.getByText(
-      "Free shows the last 7 days. Get Plover Pro for your full history.",
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Free shows the last 7 days.")).toBeVisible();
   await shot(page, "popup-insights-free");
 
   await seed({ plan: plan("paid") });
