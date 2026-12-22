@@ -138,6 +138,19 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
         { timeout: 10_000 },
       )
       .toBe(1);
+    // Its first plan check then saves the signed-out plan, which would overwrite a seeded one.
+    await expect
+      .poll(
+        () =>
+          sw.evaluate(async () => {
+            const { plan } = await chrome.storage.local.get<{
+              plan?: { checkedAt: number };
+            }>("plan");
+            return plan?.checkedAt ?? 0;
+          }),
+        { timeout: 10_000 },
+      )
+      .toBeGreaterThan(0);
     await use(sw);
   },
   extensionId: async ({ serviceWorker }, use) => {
