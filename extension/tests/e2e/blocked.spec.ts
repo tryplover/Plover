@@ -73,6 +73,20 @@ test("blocked page: opens the site for a few minutes", async ({
   await expect(dialog.getByRole("spinbutton", { name: "Minutes" })).toHaveValue(
     "5",
   );
+  const minutes = dialog.getByRole("spinbutton", { name: "Minutes" });
+  await expect(minutes).toBeFocused();
+  for (const name of ["Decrease minutes", "Increase minutes"]) {
+    const height = await dialog.getByRole("button", { name }).evaluate((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return Array.from(
+        { length: 81 },
+        (_, index) => top + height / 2 + index - 40,
+      ).filter((edge) =>
+        el.contains(document.elementFromPoint(left + width / 2, edge)),
+      ).length;
+    });
+    expect(height).toBeGreaterThanOrEqual(44);
+  }
   await dialog.getByRole("button", { name: "Increase minutes" }).click();
   await dialog.getByRole("button", { name: "Increase minutes" }).click();
   await expect(dialog.getByRole("heading")).toHaveCSS(

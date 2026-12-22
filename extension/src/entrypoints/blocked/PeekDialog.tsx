@@ -118,6 +118,7 @@ export function PeekButton(target: PeekTarget) {
         onClick={() => {
           setFailed(false);
           dialog.current?.showModal();
+          dialog.current?.querySelector("input")?.focus();
         }}
       >
         Open for a few minutes…
