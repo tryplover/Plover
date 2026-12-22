@@ -259,7 +259,10 @@ body:has(> #root > .plover-surface-popup) {
   > .plover-card-fill:has(.plover-checkin-step:nth-child(4)) {
   min-height: 312px;
 }
-.plover-surface-buddy .plover-view.plover-scroll .plover-task {
+.plover-surface-buddy
+  .plover-view.plover-scroll
+  .plover-card-fill
+  > :is(.plover-task, .plover-eyebrow) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -335,7 +338,7 @@ body:has(> #root > .plover-surface-popup) {
 .plover-timer-side > .plover-btn-secondary::before {
   content: "";
   position: absolute;
-  inset: -4px 0;
+  inset: -7px 0;
 }
 .plover-surface-buddy .plover-timer {
   --ring-size: 104px;

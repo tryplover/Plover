@@ -356,7 +356,10 @@ test("a running panel keeps its full width at 720 px: the ring sits beside its c
   const more = frame.getByRole("button", { name: /^\d+ more steps? ↓$/ });
   await expect(more).toBeInViewport({ ratio: 1 });
   await more.focus();
-  while (await more.count()) await more.press("Enter");
+  await expect(async () => {
+    if (await more.count()) await more.press("Enter", { timeout: 500 });
+    await expect(more).toHaveCount(0, { timeout: 500 });
+  }).toPass();
   await expect(
     frame.getByRole("checkbox", { name: "Step 9" }),
   ).toBeInViewport();
@@ -403,4 +406,89 @@ test("in a very short window the running panel scrolls and the keyboard reaches 
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(420);
   await shot(page, "panel-height-very-short-running");
+});
+
+const TRANSIENT = {
+  checkInPending: false,
+  checkInTaskId: null as string | null,
+  nudgeText: null,
+  nudgeUntil: 0,
+  celebrateUntil: 0,
+  extendOffer: false,
+  awaitingStart: false,
+};
+const ASKING = { ...TRANSIENT, checkInPending: true, checkInTaskId: "t1" };
+
+for (const [name, transient] of [
+  ["Which step did you finish?", ASKING],
+  ["Start", { ...TRANSIENT, awaitingStart: true }],
+] as const) {
+  test(`a scrolled short panel comes back to the top for "${name}"`, async ({
+    context,
+    signIn,
+    seed,
+    testPage,
+  }) => {
+    await signIn();
+    await seed(runningTask(9));
+    const page = await context.newPage();
+    const { iframe, frame } = await openRunningPanel(page, testPage, 520);
+    await iframe.hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(
+      frame.getByRole("switch", { name: "Focus mode" }),
+    ).toBeInViewport({ ratio: 1 });
+    await seed({ transient });
+    const prompt = frame
+      .getByRole("heading", { name })
+      .or(frame.getByRole("button", { name, exact: true }));
+    await expect(prompt).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("a long task title leaves the check-in room for two steps", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  const running = runningTask(9);
+  await seed({
+    ...running,
+    tasks: running.tasks.map((task) => ({
+      ...task,
+      title: "Write a long title ".repeat(24).trim(),
+    })),
+    transient: ASKING,
+  });
+  const page = await context.newPage();
+  const { frame } = await openRunningPanel(page, testPage, 720);
+  for (const step of ["Step 1", "Step 2"])
+    await expect(
+      frame.getByRole("button", { name: step, exact: true }),
+    ).toBeInViewport({ ratio: 0.95 });
+});
+
+test("Save for later can be hit across 44 px without covering its neighbours", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed(runningTask(5));
+  const page = await context.newPage();
+  const { frame } = await openRunningPanel(page, testPage, 720);
+  const hitHeight = (name: string) =>
+    frame.getByRole("button", { name }).evaluate((button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const middle = left + width / 2;
+      let hits = 0;
+      for (let row = top - 20; row < top + height + 20; row++)
+        if (button.contains(document.elementFromPoint(middle, row))) hits++;
+      return hits;
+    });
+  expect(await hitHeight("Save for later")).toBeGreaterThanOrEqual(43);
+  expect(await hitHeight("Pause")).toBeGreaterThanOrEqual(43);
 });

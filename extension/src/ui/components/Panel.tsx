@@ -1,4 +1,10 @@
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { clampWorkMinutes } from "@/features/plan/limits";
 import type { CalendarEvent, LocalState, Settings } from "@/shared/types";
 import { BlockingView } from "@/ui/components/BlockingView";
@@ -125,6 +131,16 @@ function fitsWindow({ surface, facts }: PanelContext): boolean {
   return surface === "buddy" && !facts.idle;
 }
 
+// Check-ins and Start appear at the top on their own, so a scrolled panel would hide them.
+function useScrollToPrompt(
+  viewRef: RefObject<HTMLDivElement | null>,
+  { checkInPending, awaitingStart }: LocalState["transient"],
+) {
+  useLayoutEffect(() => {
+    if (checkInPending || awaitingStart) viewRef.current?.scrollTo(0, 0);
+  }, [viewRef, checkInPending, awaitingStart]);
+}
+
 function PanelSheet(props: {
   ctx: PanelContext;
   activeView: PanelView;
@@ -137,6 +153,7 @@ function PanelSheet(props: {
   const { ref: viewRef, className: edgeClass } = useScrollEdges<HTMLDivElement>(
     ctx.local,
   );
+  useScrollToPrompt(viewRef, ctx.local.transient);
   return (
     <div className="plover-sheet">
       <SheetFloor

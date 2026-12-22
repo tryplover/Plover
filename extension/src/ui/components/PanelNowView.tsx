@@ -105,7 +105,9 @@ function TaskCard({ ctx }: { ctx: PanelContext }) {
     <div className="plover-card plover-card-fill">
       {titledTask &&
         (asking ? (
-          <p className="plover-eyebrow">{titledTask.title}</p>
+          <p className="plover-eyebrow" title={titledTask.title}>
+            {titledTask.title}
+          </p>
         ) : (
           <h2 className="plover-task" title={titledTask.title}>
             {titledTask.title}
