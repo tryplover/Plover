@@ -78,28 +78,19 @@ export function showHistoryTab(local: LocalState): boolean {
   return !local.needsSignIn;
 }
 
-type HeroInputs = Pick<PanelContext, "facts" | "local">;
+export type IdleHero = "sandy" | "buddy";
 
-const SANDY_MOODS: ReadonlySet<BuddyMood> = new Set(["idle", "focus"]);
-
-export function showsSandyBird({ facts, local }: HeroInputs): boolean {
-  return facts.idle && SANDY_MOODS.has(facts.buddy) && !local.stopwatch;
-}
-
-function showsModeSwitch({ facts, local }: HeroInputs): boolean {
-  return !facts.signedOutIdle && !local.stopwatch;
-}
-
-export type IdleHero = "sandy" | "modeSwitch" | "buddy";
-
-export function idleHeroFor(ctx: HeroInputs): IdleHero {
-  if (showsSandyBird(ctx)) return "sandy";
-  return showsModeSwitch(ctx) ? "modeSwitch" : "buddy";
+export function idleHeroFor({
+  facts,
+}: {
+  facts: Pick<PanelFacts, "signedOutIdle">;
+}): IdleHero {
+  return facts.signedOutIdle ? "buddy" : "sandy";
 }
 
 const IDLE_FLOOR_Y: Record<PanelSurface, Record<IdleHero, number>> = {
-  popup: { sandy: 106, modeSwitch: 76, buddy: 130 },
-  buddy: { sandy: 106, modeSwitch: 92, buddy: 92 },
+  popup: { sandy: 106, buddy: 130 },
+  buddy: { sandy: 106, buddy: 92 },
 };
 
 const RUNNING_FLOOR_Y: Record<PanelSurface, number> = {
