@@ -6,8 +6,8 @@ import type { TimerState } from "@/features/timer/types";
 const PHASE_LABEL = {
   idle: "Idle",
   work: "Focus",
-  shortBreak: "Short break",
-  longBreak: "Long break",
+  shortBreak: "Break",
+  longBreak: "Break",
 } as const;
 
 const PHASE_NOUN = {

@@ -44,7 +44,7 @@ test.describe("after a break", () => {
     const page = await context.newPage();
     await page.setViewportSize({ width: 380, height: 600 });
     await page.goto(`chrome-extension://${extensionId}/popup.html`);
-    await expect(page.getByText("Short break", { exact: true })).toBeVisible();
+    await expect(page.getByText("Break", { exact: true })).toBeVisible();
 
     await endBreak(serviceWorker);
     await expect(page.getByText(READY)).toBeVisible();
@@ -72,7 +72,7 @@ test.describe("after a break", () => {
     const page = await context.newPage();
     await page.setViewportSize({ width: 380, height: 600 });
     await page.goto(`chrome-extension://${extensionId}/popup.html`);
-    await expect(page.getByText("Short break", { exact: true })).toBeVisible();
+    await expect(page.getByText("Break", { exact: true })).toBeVisible();
     await endBreak(serviceWorker);
     await expect(
       page.locator(".plover-phase").filter({ hasText: /^Focus$/ }),

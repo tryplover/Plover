@@ -366,6 +366,9 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-buddy .plover-timer .plover-phase {
   font-size: var(--font-size-caption);
 }
+.plover-surface-buddy .plover-timer .plover-clock {
+  font-size: calc(var(--ring-size) * 0.2);
+}
 .plover-surface-buddy .plover-watch {
   --ring-size: 148px;
   gap: var(--space-3);

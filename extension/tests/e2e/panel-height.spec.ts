@@ -492,3 +492,41 @@ test("Save for later can be hit across 44 px without covering its neighbours", a
   expect(await hitHeight("Save for later")).toBeGreaterThanOrEqual(43);
   expect(await hitHeight("Pause")).toBeGreaterThanOrEqual(43);
 });
+
+for (const phase of ["work", "shortBreak", "longBreak"] as const) {
+  test(`the time and phase stay inside the panel's ring (${phase})`, async ({
+    context,
+    signIn,
+    seed,
+    testPage,
+  }) => {
+    await signIn();
+    const running = runningTask(5);
+    await seed({ ...running, timer: { ...running.timer, phase } });
+    const page = await context.newPage();
+    const { frame } = await openRunningPanel(page, testPage, 720);
+    const spare = await frame.locator(".plover-ring").evaluate((ring) => {
+      const circle = ring.querySelector(".plover-ring-inner");
+      if (!circle) throw new Error("no ring");
+      const inner = circle.getBoundingClientRect();
+      const centreX = inner.left + inner.width / 2;
+      const centreY = inner.top + inner.height / 2;
+      const farthest = [...ring.querySelectorAll(".plover-ring-text p")]
+        .flatMap((line) => {
+          const text = document.createRange();
+          text.selectNodeContents(line);
+          return [...text.getClientRects()];
+        })
+        .flatMap(({ left, right, top, bottom }) =>
+          [left, right].flatMap((edge) =>
+            [top, bottom].map((side) =>
+              Math.hypot(edge - centreX, side - centreY),
+            ),
+          ),
+        );
+      return inner.width / 2 - Math.max(...farthest);
+    });
+    await shot(page, `panel-ring-${phase}`);
+    expect(spare).toBeGreaterThanOrEqual(1);
+  });
+}
