@@ -46,7 +46,7 @@ flag. Every claim matches `docs/DESIGN.md`; change this text when a feature it
 names changes.
 
 ```text
-Plover is a cute focus buddy that keeps you company while you work in your browser. Open it, press Start timer, and a little bird runs a Pomodoro timer next to you and blocks the sites that pull you away.
+Plover is a cute focus buddy that keeps you company while you work in your browser. Open it, press Start timer, and a little bird runs a Pomodoro timer next to you. Turn on Focus mode and it blocks the sites that pull you away.
 
 PLOVER IS PRIVATE
 • Plover asks for no site access when you install it. You choose where the buddy appears.
@@ -63,10 +63,10 @@ Open Plover and the clock is right there: 25:00 and Start timer. Pick 15 or 25 m
 Add a task, like "Write the intro of my history essay," then the small steps in your own words. Reorder, edit or delete any step. When a session ends, Plover asks which step you finished, and one click ticks it off.
 
 ✦ Website blocker for deep work
-Add YouTube, Reddit, X, Instagram or anything else to your list. While you work, those sites show a calm stop page instead.
+Add YouTube, Reddit, X, Instagram or anything else to your list. While Focus mode is on, those sites show a calm stop page instead.
 
 ✦ Focus mode in one switch
-Focus mode starts a session and turns on blocking, and Plover sits quietly at the side of your screen until you finish.
+Turn on Focus mode and the sites on your list stay blocked until you turn it off. Plover sits quietly at the side of your screen, and your timer runs on its own.
 
 ✦ A study buddy on every page
 Plover sits in a corner of the page and holds a clock with your time left. Think of it as a virtual body double: someone to work next to. Drag it to any corner, pick its size, or hide it on any site.
@@ -106,7 +106,7 @@ subline 28–32 px, one idea per slide, real UI only.
 | --- | --- | --- | --- | --- |
 | 1 | A cute focus buddy for your browser | A Pomodoro timer, site blocking and small steps. | The popup's Timer tab: Sandy, 25:00 and **Start timer**. | `store-assets/screenshot-1-buddy.png` |
 | 2 | Big task? Write small steps. | Add your own steps, tick them off as you go. | The popup during a focus block, with the task's steps under the timer. | `store-assets/screenshot-2-steps.png` |
-| 3 | Distractions? Blocked. | One switch starts the timer and stops the sites you pick. | The blocked page: **Back to work** and **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
+| 3 | Distractions? Blocked. | Turn on Focus mode and the sites you pick stay closed. | The blocked page: **Back to work** and **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
 | 4 | See what you got done. | Focus time and Pomodoros, kept on your device. | The popup's Insights tab: today, this week and each day of it. | `store-assets/screenshot-4-history.png` |
 | 5 | Private by design | Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc. | The Settings page. | `store-assets/screenshot-5-private.png` |
 
