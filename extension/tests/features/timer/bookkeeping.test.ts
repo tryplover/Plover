@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bookkeep, type BookkeepingInput } from "@/features/timer/bookkeeping";
 import type { TimerState, TimerTransition } from "@/features/timer/types";
-import type { Session, Transient } from "@/shared/types";
+import type { Transient } from "@/shared/types";
 
 const NOW = 1_700_000_000_000;
 const TRANSIENT: Transient = {
@@ -13,14 +13,6 @@ const TRANSIENT: Transient = {
   extendOffer: false,
   awaitingStart: false,
 };
-const SESSION: Session = {
-  id: "old",
-  taskId: "t0",
-  phase: "work",
-  startedAt: 1,
-  endedAt: 2,
-  completed: true,
-};
 const newId = () => "new-id";
 
 function stored(overrides: Partial<BookkeepingInput> = {}) {
@@ -31,7 +23,6 @@ function stored(overrides: Partial<BookkeepingInput> = {}) {
     cycleId: "cycle-1" as string | null,
     phasePausedMs: 0,
     hasOpenStep: true,
-    sessions: [SESSION],
     transient: TRANSIENT,
     ...overrides,
   };
@@ -69,7 +60,7 @@ describe("bookkeep", () => {
       { nowMs: NOW, newId },
     );
 
-    expect(out.sessions).toEqual([SESSION]);
+    expect(out.endedSession).toBeNull();
   });
   it("records a completed work session and sets check-in pending on block completion", () => {
     const prev: TimerState = { ...workRunning, phaseEndsAt: NOW - 500 };
@@ -93,20 +84,17 @@ describe("bookkeep", () => {
 
     const out = bookkeep(prev, transition, stored(), { nowMs: NOW, newId });
 
-    expect(out.sessions).toEqual([
-      SESSION,
-      {
-        id: "new-id",
-        taskId: "task-1",
-        phase: "work",
-        startedAt: NOW - 1_000,
-        endedAt: NOW - 500,
-        completed: true,
-        cycleId: "cycle-1",
-        pausedMs: 0,
-        taskTitle: "Write report",
-      },
-    ]);
+    expect(out.endedSession).toEqual({
+      id: "new-id",
+      taskId: "task-1",
+      phase: "work",
+      startedAt: NOW - 1_000,
+      endedAt: NOW - 500,
+      completed: true,
+      cycleId: "cycle-1",
+      pausedMs: 0,
+      taskTitle: "Write report",
+    });
     expect(out.transient).toEqual({
       ...TRANSIENT,
       checkInPending: true,
@@ -134,7 +122,7 @@ describe("bookkeep", () => {
       newId,
     });
     expect(out.transient.checkInPending).toBe(false);
-    expect(out.sessions.at(-1)?.completed).toBe(true);
+    expect(out.endedSession?.completed).toBe(true);
   });
 
   it("records an early stop while paused at pausedAt and clears check-in", () => {
@@ -159,7 +147,7 @@ describe("bookkeep", () => {
       { nowMs: NOW, newId },
     );
 
-    expect(out.sessions.at(-1)).toEqual({
+    expect(out.endedSession).toEqual({
       id: "new-id",
       taskId: "task-1",
       phase: "work",
@@ -190,8 +178,8 @@ describe("bookkeep", () => {
       newId,
     });
 
-    expect(out.sessions.at(-1)?.endedAt).toBe(NOW);
-    expect(out.sessions.at(-1)?.completed).toBe(false);
+    expect(out.endedSession?.endedAt).toBe(NOW);
+    expect(out.endedSession?.completed).toBe(false);
   });
 
   it("starts the work startedAt at nowMs when no phase start was stored", () => {
@@ -212,7 +200,7 @@ describe("bookkeep", () => {
       { nowMs: NOW, newId },
     );
 
-    expect(out.sessions.at(-1)?.startedAt).toBe(NOW);
+    expect(out.endedSession?.startedAt).toBe(NOW);
   });
 
   it("sets phaseStartedAt to nowMs on a phase-started event", () => {
@@ -237,20 +225,17 @@ describe("bookkeep", () => {
     const out = bookkeep(prev, transition, stored(), { nowMs: NOW, newId });
 
     expect(out.phaseStartedAt).toBe(NOW);
-    expect(out.sessions).toEqual([
-      SESSION,
-      {
-        id: "new-id",
-        taskId: "task-1",
-        phase: "shortBreak",
-        startedAt: NOW - 1_000,
-        endedAt: NOW,
-        completed: true,
-        cycleId: "cycle-1",
-        pausedMs: 0,
-        taskTitle: "Write report",
-      },
-    ]);
+    expect(out.endedSession).toEqual({
+      id: "new-id",
+      taskId: "task-1",
+      phase: "shortBreak",
+      startedAt: NOW - 1_000,
+      endedAt: NOW,
+      completed: true,
+      cycleId: "cycle-1",
+      pausedMs: 0,
+      taskTitle: "Write report",
+    });
     expect(out.transient).toBe(TRANSIENT);
   });
 
@@ -266,7 +251,7 @@ describe("bookkeep", () => {
     });
 
     expect(out.phaseStartedAt).toBe(NOW - 1_000);
-    expect(out.sessions).toEqual([SESSION]);
+    expect(out.endedSession).toBeNull();
   });
 
   it("clears phaseStartedAt when going idle", () => {
@@ -293,8 +278,8 @@ describe("bookkeep", () => {
     );
 
     expect(out.phaseStartedAt).toBeNull();
-    expect(out.sessions.at(-1)?.phase).toBe("shortBreak");
-    expect(out.sessions.at(-1)?.completed).toBe(false);
+    expect(out.endedSession?.phase).toBe("shortBreak");
+    expect(out.endedSession?.completed).toBe(false);
   });
 
   it("does not record a session while work continues", () => {
@@ -305,28 +290,8 @@ describe("bookkeep", () => {
       newId,
     });
 
-    expect(out.sessions).toEqual([SESSION]);
+    expect(out.endedSession).toBeNull();
     expect(out.transient).toBe(TRANSIENT);
-  });
-
-  it("does not mutate the stored sessions array", () => {
-    const sessions = [SESSION];
-    const transition: TimerTransition = {
-      state: {
-        phase: "idle",
-        phaseEndsAt: 0,
-        blocksCompleted: 0,
-        pausedAt: null,
-      },
-      events: [{ type: "stopped", blocksCompleted: 0 }],
-    };
-
-    bookkeep(workRunning, transition, stored({ sessions }), {
-      nowMs: NOW,
-      newId,
-    });
-
-    expect(sessions).toEqual([SESSION]);
   });
 
   const idle: TimerState = {
@@ -361,12 +326,12 @@ describe("bookkeep", () => {
 
     const out = bookkeep(prev, transition, stored(), { nowMs: NOW, newId });
 
-    expect(out.sessions.at(-1)).toMatchObject({
+    expect(out.endedSession).toMatchObject({
       phase: "shortBreak",
       endedAt: NOW,
       completed: false,
     });
-    expect(out.sessions.at(-1)?.skipped).toBeUndefined();
+    expect(out.endedSession?.skipped).toBeUndefined();
   });
 
   it("marks a skipped work phase and break as skipped", () => {
@@ -391,7 +356,7 @@ describe("bookkeep", () => {
       newId,
       reason: "skip",
     });
-    expect(skippedWork.sessions.at(-1)).toMatchObject({
+    expect(skippedWork.endedSession).toMatchObject({
       phase: "work",
       completed: false,
       skipped: true,
@@ -404,7 +369,7 @@ describe("bookkeep", () => {
       newId,
       reason: "skip",
     });
-    expect(skippedBreak.sessions.at(-1)).toMatchObject({
+    expect(skippedBreak.endedSession).toMatchObject({
       phase: "shortBreak",
       completed: false,
       skipped: true,
@@ -417,7 +382,7 @@ describe("bookkeep", () => {
       newId,
     });
     expect(started.cycleId).toBe("new-id");
-    expect(started.sessions).toEqual([SESSION]);
+    expect(started.endedSession).toBeNull();
 
     const stop: TimerTransition = {
       state: idle,
@@ -467,7 +432,7 @@ describe("bookkeep", () => {
       newId,
     });
     expect(result.cycleId).toBe("new-id");
-    expect(result.sessions.at(-1)?.cycleId).toBe("cycle-1");
+    expect(result.endedSession?.cycleId).toBe("cycle-1");
   });
 
   it("keeps the cycle while a long break is paused or resumed", () => {
@@ -504,7 +469,7 @@ describe("bookkeep", () => {
       nowMs: NOW,
       newId,
     });
-    expect(out.sessions.at(-1)?.pausedMs).toBe(90_000);
+    expect(out.endedSession?.pausedMs).toBe(90_000);
     expect(out.phasePausedMs).toBe(0);
 
     const same: TimerTransition = { state: workRunning, events: [] };
@@ -545,7 +510,7 @@ describe("bookkeep", () => {
       stored({ phaseStartedAt: NOW - 300_000 }),
       { nowMs: NOW, newId },
     );
-    expect(out.sessions.at(-1)).toMatchObject({
+    expect(out.endedSession).toMatchObject({
       phase: "shortBreak",
       completed: true,
       startedAt: NOW - 300_000,
@@ -589,11 +554,11 @@ describe("bookkeep", () => {
     };
     const base = stored({ phaseStartedAt: NOW - 7_200_000 });
     expect(
-      bookkeep(waiting, stop, base, { nowMs: NOW, newId }).sessions,
-    ).toEqual([SESSION]);
+      bookkeep(waiting, stop, base, { nowMs: NOW, newId }).endedSession,
+    ).toBeNull();
     expect(
       bookkeep(waiting, skip, base, { nowMs: NOW, newId, reason: "skip" })
-        .sessions,
-    ).toEqual([SESSION]);
+        .endedSession,
+    ).toBeNull();
   });
 });

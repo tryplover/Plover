@@ -52,7 +52,6 @@ async function readStoredState() {
     tasks,
     cycleId,
     phasePausedMs,
-    sessions,
     transient,
   ] = await Promise.all([
     getLocal("timer"),
@@ -61,7 +60,6 @@ async function readStoredState() {
     getLocal("tasks"),
     getLocal("cycleId"),
     getLocal("phasePausedMs"),
-    getLocal("sessions"),
     getLocal("transient"),
   ]);
   const activeTask = tasks.find((task) => task.id === activeTaskId);
@@ -72,7 +70,6 @@ async function readStoredState() {
     hasOpenStep: activeTask?.steps.some((step) => !step.done) ?? false,
     cycleId,
     phasePausedMs,
-    sessions,
     transient,
   };
   return { prev, stored };
@@ -96,19 +93,22 @@ async function persistTransition(
   book: Bookkeeping,
   awaitingStart: boolean,
 ): Promise<void> {
+  const { endedSession } = book;
   const leftWork = transition.state.phase !== "work";
   await setLocal({
     timer: transition.state,
     phaseStartedAt: book.phaseStartedAt,
     cycleId: book.cycleId,
     phasePausedMs: book.phasePausedMs,
-    sessions: book.sessions,
     transient: {
       ...book.transient,
       awaitingStart,
       ...(leftWork && { extendOffer: false }),
     },
     ...(leftWork ? { justFiveUntil: null } : {}),
+    ...(endedSession && {
+      sessions: [...(await getLocal("sessions")), endedSession],
+    }),
   });
 }
 

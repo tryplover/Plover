@@ -8,8 +8,8 @@ hypothesis, not a fix; when evidence refutes one, revert what it motivated. Ship
    won't reproduce, synthesize the trigger, tighten the conditions, or add instrumentation until it fires.
 2. Binary-search the cause. List hypotheses, rule them out with runtime evidence, split where it cuts the most space.
    Use the `why` skill for regression history. Confirm the surviving mechanism by a run before planning the fix.
-3. Fix the class, not one company's form (`CLAUDE.md` "Fix the general case"): test variants from other companies and
-   cases that must stay blank. If the fix crosses a function boundary, run `architect` first.
+3. Fix the class, not one site or input (`CLAUDE.md` "Fix the general case"): test the variants and the cases that must
+   not change. If the fix crosses a function boundary, run `architect` first.
 4. Verify on the same surface: the original repro now passes. "Inconclusive" or the wrong surface is not a pass.
 5. Land the failing test before the fix in history (`tdd` skill when a cheap test exists).
 6. Run `playbooks/opening-a-pr.md`.
