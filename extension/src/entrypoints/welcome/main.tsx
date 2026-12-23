@@ -6,7 +6,7 @@ import type { Settings } from "@/shared/types";
 import { Room } from "@/ui/components/Room";
 import { SandyBird, type SandyReaction } from "@/ui/components/SandyBird";
 import { useCommand } from "@/ui/hooks/useCommand";
-import { useExtensionState } from "@/ui/hooks/useExtensionState";
+import { useStoredState } from "@/ui/hooks/useStoredState";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { applyStoredTheme } from "@/ui/theme";
 import { BlockStep } from "./BlockStep";
@@ -165,7 +165,7 @@ function WelcomeBuddy({
 }
 
 function Welcome() {
-  const { settings, local, ready } = useExtensionState();
+  const { settings, local, ready } = useStoredState();
   const siteAccess = useSiteAccess();
   const { reaction, cue, celebrate } = useCelebration();
   const buddyRef = useRef<HTMLDivElement>(null);

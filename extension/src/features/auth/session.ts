@@ -28,15 +28,20 @@ export function isGated(cmd: Command): boolean {
 
 const SESSION_KEY = /^sb-.+-auth-token$/;
 
+// get(null) copies the user's whole history into the worker just to list the keys.
+async function storedKeys(): Promise<string[]> {
+  const { local } = browser.storage;
+  const hasGetKeys = typeof local.getKeys === "function"; // Chrome 130+
+  return hasGetKeys ? local.getKeys() : Object.keys(await local.get(null));
+}
+
 export async function sessionKeys(): Promise<string[]> {
-  const all = await browser.storage.local.get(null);
-  return Object.keys(all).filter((key) => SESSION_KEY.test(key));
+  return (await storedKeys()).filter((key) => SESSION_KEY.test(key));
 }
 
 export async function isSignedIn(): Promise<boolean> {
   if (await getLocal("needsSignIn")) return false;
-  const all = await browser.storage.local.get(null);
-  return Object.entries(all).some(
-    ([key, stored]) => SESSION_KEY.test(key) && !!stored,
-  );
+  const keys = await sessionKeys();
+  if (keys.length === 0) return false;
+  return Object.values(await browser.storage.local.get(keys)).some(Boolean);
 }

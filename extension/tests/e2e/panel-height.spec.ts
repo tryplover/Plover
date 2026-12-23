@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, playerBox, shot, test } from "./fixtures";
 
 const BUDDY = playerBox(1280, 720, { mode: "running" }).face;
@@ -277,5 +278,255 @@ for (const scheme of ["light", "dark"] as const) {
       pixel.slice(0, 3).every((channel) => channel >= 235),
       `corner pixel ${pixel}`,
     ).toBe(true);
+  });
+}
+
+async function openRunningPanel(page: Page, testPage: string, height: number) {
+  await page.setViewportSize({ width: 1280, height });
+  await page.goto(testPage);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const face = playerBox(1280, height, { mode: "running" }).face;
+  await page.mouse.click(face.x, face.y);
+  const iframe = page.locator('iframe[src*="panel.html"]');
+  await expect(iframe).toBeVisible();
+  await expect
+    .poll(async () => Math.round((await iframe.boundingBox())?.width ?? 0))
+    .toBe(320);
+  return { iframe, frame: iframe.contentFrame() };
+}
+
+function runningTask(steps: number) {
+  const now = Date.now();
+  return {
+    tasks: [
+      {
+        id: "t1",
+        title: "Write the intro of my history essay",
+        steps: Array.from({ length: steps }, (_, index) => ({
+          id: `s${index}`,
+          title: `Step ${index + 1}`,
+          done: false,
+        })),
+        createdAt: now - 60_000,
+        doneAt: null,
+        parked: null,
+        lastActiveAt: now - 60_000,
+      },
+    ],
+    activeTaskId: "t1",
+    timer: {
+      phase: "work",
+      phaseEndsAt: now + 25 * 60_000,
+      blocksCompleted: 0,
+      pausedAt: null,
+    },
+    phaseStartedAt: now,
+    cycleId: "c1",
+  };
+}
+
+test("a running panel keeps its full width at 720 px: the ring sits beside its controls and the steps scroll", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed(runningTask(9));
+  const page = await context.newPage();
+  const { iframe, frame } = await openRunningPanel(page, testPage, 720);
+  const panel = await iframe.boundingBox();
+  if (!panel) throw new Error("panel not shown");
+  expect(panel.y).toBeGreaterThanOrEqual(0);
+  expect(panel.y + panel.height).toBeLessThanOrEqual(720);
+
+  const ring = await frame.locator(".plover-ring").boundingBox();
+  const pause = await frame
+    .getByRole("button", { name: "Pause" })
+    .boundingBox();
+  if (!ring || !pause) throw new Error("no timer card");
+  expect(Math.round(ring.width)).toBe(104);
+  expect(pause.x).toBeGreaterThan(ring.x + ring.width);
+  expect(Math.round(pause.width)).toBeGreaterThanOrEqual(44);
+
+  await expect(
+    frame.getByRole("switch", { name: "Focus mode" }),
+  ).toBeInViewport({ ratio: 1 });
+  const more = frame.getByRole("button", { name: /^\d+ more steps? ↓$/ });
+  await expect(more).toBeInViewport({ ratio: 1 });
+  await more.focus();
+  await expect(async () => {
+    if (await more.count()) await more.press("Enter", { timeout: 500 });
+    await expect(more).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+  await expect(
+    frame.getByRole("checkbox", { name: "Step 9" }),
+  ).toBeInViewport();
+  await shot(page, "panel-height-short-running");
+});
+
+test("in a very short window the running panel scrolls and the keyboard reaches every control", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed(runningTask(5));
+  const page = await context.newPage();
+  const { iframe, frame } = await openRunningPanel(page, testPage, 420);
+  await expect(frame.getByRole("button", { name: "Pause" })).toBeInViewport({
+    ratio: 1,
+  });
+  const focusMode = frame.getByRole("switch", { name: "Focus mode" });
+  await expect(focusMode).not.toBeInViewport();
+  await frame.getByRole("button", { name: "Settings" }).focus();
+  const reached: string[] = [];
+  for (let press = 0; press < 20; press++) {
+    await page.keyboard.press("Tab");
+    const focused = frame.locator(":focus");
+    await expect(focused).toBeInViewport({ ratio: 0.9 });
+    reached.push(
+      await focused.evaluate(
+        (el) => el.getAttribute("aria-label") ?? el.textContent ?? "",
+      ),
+    );
+    if (await focusMode.evaluate((el) => el === document.activeElement)) break;
+  }
+  expect(reached.slice(0, 4)).toEqual([
+    "Skip to break",
+    "Pause",
+    "Mark task done",
+    "Save for later",
+  ]);
+  await expect(focusMode).toBeFocused();
+  const box = await iframe.boundingBox();
+  if (!box) throw new Error("panel not shown");
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(420);
+  await shot(page, "panel-height-very-short-running");
+});
+
+const TRANSIENT = {
+  checkInPending: false,
+  checkInTaskId: null as string | null,
+  nudgeText: null,
+  nudgeUntil: 0,
+  celebrateUntil: 0,
+  extendOffer: false,
+  awaitingStart: false,
+};
+const ASKING = { ...TRANSIENT, checkInPending: true, checkInTaskId: "t1" };
+
+for (const [name, transient] of [
+  ["Which step did you finish?", ASKING],
+  ["Start", { ...TRANSIENT, awaitingStart: true }],
+] as const) {
+  test(`a scrolled short panel comes back to the top for "${name}"`, async ({
+    context,
+    signIn,
+    seed,
+    testPage,
+  }) => {
+    await signIn();
+    await seed(runningTask(9));
+    const page = await context.newPage();
+    const { iframe, frame } = await openRunningPanel(page, testPage, 520);
+    await iframe.hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(
+      frame.getByRole("switch", { name: "Focus mode" }),
+    ).toBeInViewport({ ratio: 1 });
+    await seed({ transient });
+    const prompt = frame
+      .getByRole("heading", { name })
+      .or(frame.getByRole("button", { name, exact: true }));
+    await expect(prompt).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("a long task title leaves the check-in room for two steps", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  const running = runningTask(9);
+  await seed({
+    ...running,
+    tasks: running.tasks.map((task) => ({
+      ...task,
+      title: "Write a long title ".repeat(24).trim(),
+    })),
+    transient: ASKING,
+  });
+  const page = await context.newPage();
+  const { frame } = await openRunningPanel(page, testPage, 720);
+  for (const step of ["Step 1", "Step 2"])
+    await expect(
+      frame.getByRole("button", { name: step, exact: true }),
+    ).toBeInViewport({ ratio: 0.95 });
+});
+
+test("Save for later can be hit across 44 px without covering its neighbours", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed(runningTask(5));
+  const page = await context.newPage();
+  const { frame } = await openRunningPanel(page, testPage, 720);
+  const hitHeight = (name: string) =>
+    frame.getByRole("button", { name }).evaluate((button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const middle = left + width / 2;
+      let hits = 0;
+      for (let row = top - 20; row < top + height + 20; row++)
+        if (button.contains(document.elementFromPoint(middle, row))) hits++;
+      return hits;
+    });
+  expect(await hitHeight("Save for later")).toBeGreaterThanOrEqual(43);
+  expect(await hitHeight("Pause")).toBeGreaterThanOrEqual(43);
+});
+
+for (const phase of ["work", "shortBreak", "longBreak"] as const) {
+  test(`the time and phase stay inside the panel's ring (${phase})`, async ({
+    context,
+    signIn,
+    seed,
+    testPage,
+  }) => {
+    await signIn();
+    const running = runningTask(5);
+    await seed({ ...running, timer: { ...running.timer, phase } });
+    const page = await context.newPage();
+    const { frame } = await openRunningPanel(page, testPage, 720);
+    const spare = await frame.locator(".plover-ring").evaluate((ring) => {
+      const circle = ring.querySelector(".plover-ring-inner");
+      if (!circle) throw new Error("no ring");
+      const inner = circle.getBoundingClientRect();
+      const centreX = inner.left + inner.width / 2;
+      const centreY = inner.top + inner.height / 2;
+      const farthest = [...ring.querySelectorAll(".plover-ring-text p")]
+        .flatMap((line) => {
+          const text = document.createRange();
+          text.selectNodeContents(line);
+          return [...text.getClientRects()];
+        })
+        .flatMap(({ left, right, top, bottom }) =>
+          [left, right].flatMap((edge) =>
+            [top, bottom].map((side) =>
+              Math.hypot(edge - centreX, side - centreY),
+            ),
+          ),
+        );
+      return inner.width / 2 - Math.max(...farthest);
+    });
+    await shot(page, `panel-ring-${phase}`);
+    expect(spare).toBeGreaterThanOrEqual(1);
   });
 }
