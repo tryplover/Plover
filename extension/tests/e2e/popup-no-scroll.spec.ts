@@ -119,7 +119,7 @@ for (const plan of ["free", "paid"] as const) {
     await expect(
       plan === "paid"
         ? page.getByRole("button", { name: "Start stopwatch" })
-        : page.getByText("The stopwatch is part of Plover Pro."),
+        : page.getByText("The stopwatch is part of Pro."),
     ).toBeInViewport({ ratio: 1 });
     await expectNoPageScroll(page, `stopwatch-${plan}`);
   });

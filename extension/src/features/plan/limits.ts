@@ -32,8 +32,8 @@ export function isPaid(plan: Plan): boolean {
 }
 
 export const PRO_FEATURE_NOTE = {
-  stopwatch: "The stopwatch is part of Plover Pro.",
-  presets: "Timer presets are part of Plover Pro.",
+  stopwatch: "The stopwatch is part of Pro.",
+  presets: "Timer presets are part of Pro.",
 } as const;
 
 export const PRO_FEATURES = [

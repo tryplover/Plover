@@ -11,7 +11,7 @@ import {
 
 const PAID = { plan: "paid" as const, checkedAt: 1, trialEndsAt: null };
 const FREE = { plan: "free" as const, checkedAt: 1, trialEndsAt: null };
-const PRO_ONLY = { ok: false, error: "Timer presets are part of Plover Pro." };
+const PRO_ONLY = { ok: false, error: "Timer presets are part of Pro." };
 
 beforeEach(async () => {
   fakeBrowser.reset();

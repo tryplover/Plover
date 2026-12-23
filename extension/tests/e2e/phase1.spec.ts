@@ -18,17 +18,13 @@ test("Free sees the Pro notes in place of the stopwatch and presets", async ({
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
   await expect(button(page, "Start timer")).toBeVisible();
   await page.getByText("Stopwatch", { exact: true }).click();
-  await expect(
-    page.getByText("The stopwatch is part of Plover Pro."),
-  ).toBeVisible();
+  await expect(page.getByText("The stopwatch is part of Pro.")).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Upgrade to Plover Pro/ }),
   ).toBeVisible();
   await expect(button(page, "Start stopwatch")).toHaveCount(0);
   await page.goto(`chrome-extension://${extensionId}/options.html#focus`);
-  await expect(
-    page.getByText("Timer presets are part of Plover Pro."),
-  ).toBeVisible();
+  await expect(page.getByText("Timer presets are part of Pro.")).toBeVisible();
   await expect(page.getByLabel("Preset name")).toHaveCount(0);
 });
 

@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { browser } from "wxt/browser";
-import { maxBlockedSites, type Plan } from "@/features/plan/limits";
+import {
+  FREE_LIMITS,
+  maxBlockedSites,
+  type Plan,
+} from "@/features/plan/limits";
 import { sendCommand } from "@/shared/messages";
 import { PRICING_URL } from "@/shared/links";
 
@@ -26,7 +30,7 @@ export function UpgradeNote({ message }: { message: string }) {
       <p className="plover-upgrade-text">{message}</p>
       <button
         type="button"
-        className="plover-btn-secondary"
+        className="plover-btn-text plover-upgrade-link"
         aria-label="Upgrade to Plover Pro (opens tryplover.com)"
         onClick={openPricing}
       >
@@ -35,6 +39,8 @@ export function UpgradeNote({ message }: { message: string }) {
     </div>
   );
 }
+
+export const INSIGHTS_LIMIT_NOTE = `Free shows the last ${FREE_LIMITS.insightsDays} days.`;
 
 const BLOCK_HINT = "Blocks the site and its subdomains.";
 
@@ -47,15 +53,15 @@ export function blockLimitProps(
   return {
     hint:
       count < limit
-        ? `${BLOCK_HINT} The free plan blocks up to ${limit} sites.`
+        ? `Blocks subdomains too. Up to ${limit} sites on Free.`
         : BLOCK_HINT,
     limit,
     atLimit: (
       <UpgradeNote
         message={
           count > limit
-            ? `The free plan blocks your first ${limit} sites. Get Plover Pro to block them all.`
-            : `The free plan blocks up to ${limit} sites. Get Plover Pro for unlimited.`
+            ? `Free blocks your first ${limit} sites.`
+            : `Free blocks up to ${limit} sites.`
         }
       />
     ),

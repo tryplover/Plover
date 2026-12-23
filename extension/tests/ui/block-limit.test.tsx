@@ -24,7 +24,7 @@ describe("BlockList on the free plan", () => {
     expect(html).toContain("<input");
     expect(html).toContain("Block y.com");
     expect(html).toContain('aria-label="Add x.com"');
-    expect(html).toContain("The free plan blocks up to 3 sites.");
+    expect(html).toContain("Up to 3 sites on Free.");
     expect(html).not.toContain("Upgrade");
   });
 
@@ -33,9 +33,7 @@ describe("BlockList on the free plan", () => {
     expect(html).not.toContain("<input");
     expect(html).not.toContain("Block y.com");
     expect(html).not.toContain('aria-label="Add x.com"');
-    expect(html).toContain(
-      "The free plan blocks up to 3 sites. Get Plover Pro for unlimited.",
-    );
+    expect(html).toContain("Free blocks up to 3 sites.");
     expect(html).toContain(">Upgrade</button>");
     expect(count(html, "plover-blocklist-locked")).toBe(0);
   });
@@ -45,7 +43,7 @@ describe("BlockList on the free plan", () => {
     expect(count(html, "plover-blocklist-locked")).toBe(2);
     expect(html).toContain("not blocked on the free plan");
     expect(html).toContain('aria-label="Remove e.com"');
-    expect(html).toContain("The free plan blocks your first 3 sites.");
+    expect(html).toContain("Free blocks your first 3 sites.");
   });
 });
 

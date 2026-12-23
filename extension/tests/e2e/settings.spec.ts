@@ -40,7 +40,7 @@ test("settings: stepper and the free work-length choice", async ({
   await expect(work.getByRole("radio", { name: "25 min" })).toBeChecked();
   await work.getByText("15 min").click();
   await expect.poll(() => synced("workMinutes")).toBe(15);
-  await expect(page.getByText("Custom lengths with Plover Pro.")).toBeVisible();
+  await expect(page.getByText("Custom lengths with Pro.")).toBeVisible();
   await shot(page, "settings-1-work-block");
 });
 
@@ -396,7 +396,7 @@ test("settings: blocked site says when a path was dropped", async ({
   await page.goto(`chrome-extension://${extensionId}/options.html#blocking`);
   const input = page.getByRole("textbox", { name: "Blocked sites" });
   await expect(input).toHaveAccessibleDescription(
-    "Blocks the site and its subdomains. The free plan blocks up to 3 sites.",
+    "Blocks subdomains too. Up to 3 sites on Free.",
   );
   await input.fill("github.com/tryplover/issues?q=1");
   await input.press("Enter");
@@ -430,7 +430,7 @@ test("settings: the free plan blocks 3 sites and offers Upgrade", async ({
   const blocking = page.locator("#blocking");
   await expect(blocking.getByRole("textbox")).toHaveCount(0);
   await expect(
-    blocking.getByText("The free plan blocks your first 3 sites.", {
+    blocking.getByText("Free blocks your first 3 sites.", {
       exact: false,
     }),
   ).toBeVisible();
@@ -484,7 +484,7 @@ test("popup blocking: the free plan stops at 3 sites", async ({
   ).toHaveCount(0);
   await expect(popup.getByRole("button", { name: /^Add / })).toHaveCount(0);
   await expect(
-    popup.getByText("Get Plover Pro for unlimited.", { exact: false }),
+    popup.getByText("Free blocks up to 3 sites.", { exact: false }),
   ).toBeVisible();
   await shot(popup, "popup-blocking-limit");
 });

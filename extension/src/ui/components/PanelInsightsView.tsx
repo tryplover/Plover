@@ -1,9 +1,4 @@
-import {
-  FREE_LIMITS,
-  insightsSince,
-  isPaid,
-  type Plan,
-} from "@/features/plan/limits";
+import { insightsSince, isPaid, type Plan } from "@/features/plan/limits";
 import { addDays, startOfWeek } from "@/features/stats/days";
 import {
   dailyFocus,
@@ -17,7 +12,7 @@ import { Buddy } from "@/ui/components/Buddy";
 import { EmptyState } from "@/ui/components/EmptyState";
 import { openHistory } from "@/ui/components/NavBar";
 import type { PanelContext } from "@/ui/components/panel-layout";
-import { UpgradeNote } from "@/ui/components/UpgradeNote";
+import { INSIGHTS_LIMIT_NOTE, UpgradeNote } from "@/ui/components/UpgradeNote";
 import "./PanelInsightsView.css";
 
 const MIN_STRIP_SCALE_MS = 30 * 60_000;
@@ -51,9 +46,7 @@ export function InsightsView({
         now={now}
       />
       {hasOlderThanFreeWindow(local.plan.plan, work, now) && (
-        <UpgradeNote
-          message={`Free shows the last ${FREE_LIMITS.insightsDays} days. Get Plover Pro for your full history.`}
-        />
+        <UpgradeNote message={INSIGHTS_LIMIT_NOTE} />
       )}
       <SeeFullHistory />
     </div>

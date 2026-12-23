@@ -4,10 +4,10 @@
   gap: 6px;
 }
 :is(.options, .plover-panel, .blocked-dialog) .stepper-btn {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   width: 40px;
   min-height: 40px;
   height: 40px;

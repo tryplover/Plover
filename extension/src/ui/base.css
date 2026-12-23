@@ -620,11 +620,21 @@ button.plover-chip {
   font-size: 14px;
   color: var(--color-text-secondary);
 }
-.plover-upgrade .plover-btn-secondary {
+.plover-upgrade-link {
+  position: relative;
   flex: none;
   min-height: 44px;
-  padding: 0 16px;
-  font-size: 15px;
+  padding: 0;
+  font-size: 14px;
+  text-decoration: none;
+}
+.plover-upgrade-link::before {
+  content: "";
+  position: absolute;
+  inset: 0 -8px;
+}
+.plover-upgrade-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 
 .plover-tabs {

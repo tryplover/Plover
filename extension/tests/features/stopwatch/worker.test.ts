@@ -127,7 +127,7 @@ describe("plan", () => {
     });
     expect(await dispatch({ type: "stopwatch/start" })).toEqual({
       ok: false,
-      error: "The stopwatch is part of Plover Pro.",
+      error: "The stopwatch is part of Pro.",
     });
     expect(await getLocal("stopwatch")).toBeNull();
     const trialEndsAt = now + 3 * 86_400_000;
