@@ -184,6 +184,71 @@ test("settings: #blocked-sites opens Blocking and focuses its input", async ({
   ).toHaveAttribute("aria-current", "page");
 });
 
+test("settings: the heading stays visible on the #blocked-sites link and the navigation after it", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto(
+    `chrome-extension://${extensionId}/options.html#blocked-sites`,
+  );
+  const heading = page.getByRole("heading", { name: "Settings", level: 1 });
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
+  await expect(input).toBeFocused();
+  await expect(input).toBeInViewport({ ratio: 1 });
+  await expect(heading).toBeInViewport({ ratio: 1 });
+
+  const planLink = page.getByRole("link", { name: "Plan", exact: true });
+  await planLink.focus();
+  await planLink.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Plan", level: 2 }),
+  ).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await page.goBack();
+  await expect(input).toBeVisible();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await page.goForward();
+  await expect(input).toBeHidden();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+});
+
+test("settings: with a long list on a short screen, #blocked-sites scrolls the page to its input", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  seed,
+  signIn,
+}) => {
+  await signIn();
+  await seed({ plan: { plan: "paid", checkedAt: Date.now() } });
+  await serviceWorker.evaluate(() =>
+    chrome.storage.sync.set({
+      settings: {
+        blocklist: Array.from(
+          { length: 20 },
+          (_, index) => `site${index + 1}.com`,
+        ),
+      },
+    }),
+  );
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 500 });
+  await page.goto(
+    `chrome-extension://${extensionId}/options.html#blocked-sites`,
+  );
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
+  await expect(input).toBeFocused();
+  await expect(input).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(
+    page.getByRole("heading", { name: "Settings", level: 1 }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
 test("popup: Blocking view adds by typing and by suggestion, removes, and leaves the switch for the user", async ({
   context,
   extensionId,
