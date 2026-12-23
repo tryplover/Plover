@@ -72,7 +72,7 @@ Focus mode starts a session and turns on blocking, and Plover sits quietly at th
 Plover sits in a corner of the page and holds a clock with your time left. Think of it as a virtual body double: someone to work next to. Drag it to any corner, pick its size, or hide it on any site.
 
 ✦ Insights
-See today's and this week's focus time and Pomodoros, and the last 7 days at a glance. Export your history to CSV or JSON.
+See today's and this week's focus time and Pomodoros, and this week day by day. Export your history to CSV or JSON.
 
 ✦ Google Calendar heads-up (optional, read-only)
 Connect your calendar to get a warning before a session runs into a meeting.
@@ -107,7 +107,7 @@ subline 28–32 px, one idea per slide, real UI only.
 | 1 | A cute focus buddy for your browser | A Pomodoro timer, site blocking and small steps. | The popup's Timer tab: Sandy, 25:00 and **Start timer**. | `store-assets/screenshot-1-buddy.png` |
 | 2 | Big task? Write small steps. | Add your own steps, tick them off as you go. | The popup during a focus block, with the task's steps under the timer. | `store-assets/screenshot-2-steps.png` |
 | 3 | Distractions? Blocked. | One switch starts the timer and stops the sites you pick. | The blocked page: **Back to work** and **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
-| 4 | See what you got done. | Focus time and Pomodoros, kept on your device. | The popup's Insights tab: today, this week and the last 7 days. | `store-assets/screenshot-4-history.png` |
+| 4 | See what you got done. | Focus time and Pomodoros, kept on your device. | The popup's Insights tab: today, this week and each day of it. | `store-assets/screenshot-4-history.png` |
 | 5 | Private by design | Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc. | The Settings page. | `store-assets/screenshot-5-private.png` |
 
 The store icon is `store-assets/store-icon-128.png`: the face icon as 96 px artwork with 16 px transparent padding, as the store asks. `extension/public/icon/128.png` is the same face filling the full 128 px. `store-assets/logo-1024.png` is the master logo: a flat, front-on Plover face (cream face, tan cap with the hairline traced from the 3D bird, eyes, teardrop beak, cheeks) on a rounded tile with the ink border. `store-assets/source/face-icon/` renders the icons and logo from `settings.json`; `store-assets/source/` holds the scripts for the other store images; rerun them after a UI change.

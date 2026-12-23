@@ -4,6 +4,7 @@ import {
   isPaid,
   type Plan,
 } from "@/features/plan/limits";
+import { addDays, startOfWeek } from "@/features/stats/days";
 import {
   dailyFocus,
   rangeStart,
@@ -21,7 +22,11 @@ import "./PanelInsightsView.css";
 
 const MIN_STRIP_SCALE_MS = 30 * 60_000;
 
-export function InsightsView({ ctx }: { ctx: PanelContext }) {
+export function InsightsView({
+  ctx,
+}: {
+  ctx: Pick<PanelContext, "local" | "now">;
+}) {
   const { local, now } = ctx;
   const work = local.sessions.filter((session) => session.phase === "work");
   if (work.length === 0) return <NoInsightsYet />;
@@ -41,7 +46,10 @@ export function InsightsView({ ctx }: { ctx: PanelContext }) {
           blocks={week.pomodoros}
         />
       </div>
-      <WeekStrip days={dailyFocus(work, now)} />
+      <WeekStrip
+        days={dailyFocus(work, addDays(startOfWeek(now), 6))}
+        now={now}
+      />
       {hasOlderThanFreeWindow(local.plan.plan, work, now) && (
         <UpgradeNote
           message={`Free shows the last ${FREE_LIMITS.insightsDays} days. Get Plover Pro for your full history.`}
@@ -72,23 +80,38 @@ function FocusTotal({
   );
 }
 
-function WeekStrip({ days }: { days: DayFocus[] }) {
+function WeekStrip({ days, now }: { days: DayFocus[]; now: number }) {
   const scale = Math.max(MIN_STRIP_SCALE_MS, ...days.map((day) => day.focusMs));
   return (
-    <ol className="plover-week-strip" aria-label="Focus time, last 7 days">
-      {days.map((day, index) => (
-        <li
-          key={day.dayStart}
-          className={index === days.length - 1 ? "is-today" : undefined}
-        >
-          <span className="plover-week-bar" aria-hidden="true">
-            <span style={{ height: barHeight(day.focusMs, scale) }} />
-          </span>
-          <span className="plover-week-day">{day.label}</span>
-          <span className="plover-sr">{formatDuration(day.focusMs)}</span>
-        </li>
+    <ol className="plover-week-strip" aria-label="Focus time this week">
+      {days.map((day) => (
+        <WeekDay key={day.dayStart} day={day} now={now} scale={scale} />
       ))}
     </ol>
+  );
+}
+
+function WeekDay({
+  day,
+  now,
+  scale,
+}: {
+  day: DayFocus;
+  now: number;
+  scale: number;
+}) {
+  const ahead = day.dayStart > now;
+  const isToday = !ahead && now < day.dayEnd;
+  return (
+    <li aria-current={isToday ? "date" : undefined}>
+      <span className="plover-week-bar" aria-hidden="true">
+        {!ahead && <span style={{ height: barHeight(day.focusMs, scale) }} />}
+      </span>
+      <span className="plover-week-day">{day.label}</span>
+      <span className="plover-sr">
+        {ahead ? "Not yet" : formatDuration(day.focusMs)}
+      </span>
+    </li>
   );
 }
 
