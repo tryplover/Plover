@@ -5,7 +5,7 @@ import {
   deriveBuddyState,
   type BuddySnapshot,
 } from "@/features/buddy/buddy-state";
-import { getLocal } from "@/shared/storage";
+import { getLocal, pickLocal } from "@/shared/storage";
 
 import { INSIGHTS_PORT, insights } from "@/features/stats/insights";
 
@@ -26,15 +26,13 @@ async function readInsights(page: number) {
   });
 }
 
+const SNAPSHOT_KEYS = ["timer", "focus", "transient", "dragHintSeen"] as const;
+
 async function snapshotAt(
   now: number,
 ): Promise<{ snap: BuddySnapshot; expiresIn: number | null }> {
-  const [timer, focus, transient, dragHintSeen] = await Promise.all([
-    getLocal("timer"),
-    getLocal("focus"),
-    getLocal("transient"),
-    getLocal("dragHintSeen"),
-  ]);
+  const { timer, focus, transient, dragHintSeen } =
+    await pickLocal(SNAPSHOT_KEYS);
   const windows = [transient.nudgeUntil, transient.celebrateUntil].filter(
     (until) => until > now,
   );
@@ -118,8 +116,8 @@ function serveBuddyState(port: chrome.runtime.Port): void {
       if (expiresIn !== null) expiry = setTimeout(push, expiresIn);
     });
   };
-  const onChanged = (_changes: unknown, area: string) => {
-    if (area === "local") push();
+  const onChanged = (changes: Record<string, unknown>, area: string) => {
+    if (area === "local" && SNAPSHOT_KEYS.some((key) => key in changes)) push();
   };
   port.onDisconnect.addListener(() => {
     open = false;

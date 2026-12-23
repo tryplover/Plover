@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { browser } from "wxt/browser";
+import { useReducedMotion } from "@/ui/hooks/useReducedMotion";
 
 const reactions = ["peek", "swoop", "sneeze"] as const;
 type Reaction = (typeof reactions)[number];
@@ -8,19 +9,6 @@ const REACTION_MS = 6000;
 function pickReaction(previous: Reaction | null): Reaction {
   const choices = reactions.filter((reaction) => reaction !== previous);
   return choices[Math.floor(Math.random() * choices.length)] ?? "peek";
-}
-
-function useReducedMotion() {
-  const [query] = useState(() =>
-    matchMedia("(prefers-reduced-motion: reduce)"),
-  );
-  const [reduced, setReduced] = useState(query.matches);
-  useEffect(() => {
-    const sync = () => setReduced(query.matches);
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, [query]);
-  return reduced;
 }
 
 export function PanelBird() {

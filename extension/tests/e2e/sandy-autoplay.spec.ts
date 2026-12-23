@@ -25,6 +25,13 @@ test("Sandy plays a different reaction each time the panel opens", async ({
 
   await page.mouse.click(face.x, face.y);
   await expect(iframe).toBeHidden();
+  // The bird replays only once the browser has drawn a frame with the panel closed.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
   await page.mouse.click(face.x, face.y);
   await expect(bird).toHaveAttribute("src", REACTION, { timeout: 1500 });
   expect(await bird.getAttribute("src")).not.toBe(first);

@@ -63,4 +63,32 @@ describe("isSignedIn", () => {
     await fakeBrowser.storage.local.set({ "sb-abc-auth-token": "{}" });
     expect(await isSignedIn()).toBe(false);
   });
+
+  it("is false when the stored session is empty", async () => {
+    await fakeBrowser.storage.local.set({ "sb-abc-auth-token": null });
+    await setLocal({ needsSignIn: false });
+    expect(await isSignedIn()).toBe(false);
+  });
+
+  it("does not read the whole store to find the session", async () => {
+    await fakeBrowser.storage.local.set({ "sb-abc-auth-token": "{}" });
+    await setLocal({ needsSignIn: false });
+    const listKeys = vi
+      .spyOn(fakeBrowser.storage.local, "getKeys")
+      .mockImplementation(async () => ["sessions", "sb-abc-auth-token"]);
+    const read = vi.spyOn(fakeBrowser.storage.local, "get");
+    expect(await isSignedIn()).toBe(true);
+    expect(read).not.toHaveBeenCalledWith(null);
+    listKeys.mockRestore();
+    read.mockRestore();
+  });
+
+  it("still finds the session in a browser without getKeys", async () => {
+    await fakeBrowser.storage.local.set({ "sb-abc-auth-token": "{}" });
+    await setLocal({ needsSignIn: false });
+    const { getKeys } = fakeBrowser.storage.local;
+    Reflect.set(fakeBrowser.storage.local, "getKeys", undefined);
+    expect(await isSignedIn()).toBe(true);
+    Reflect.set(fakeBrowser.storage.local, "getKeys", getKeys);
+  });
 });

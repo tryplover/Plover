@@ -82,8 +82,8 @@ A **public** Chrome Web Store listing (it shows in store search), linked from tr
 ### 2.2 Data flow
 
 1. **Commands (pages → worker).** Pages call `sendCommand(cmd)` (`shared/messages.ts`); `Command` is a discriminated union and `isCommand` validates it at the boundary. The worker's `dispatch` runs the handler inside `enqueue`, so commands never interleave. Handlers return `{ ok: true } | { ok: false, error }`.
-2. **State to extension pages.** Pages read `chrome.storage` directly through `useExtensionState` and re-render on `storage.onChanged`. `storage.local` is set to `TRUSTED_CONTEXTS`, so the content script cannot read it.
-3. **State to the content script.** Only through the `plover-state` port (`worker/state-port.ts`), which sends a `BuddySnapshot`: `buddyState`, `nudgeText`, `checkInPending`, `awaitingStart`, `dragHintSeen`, and `clock` (`phase`, `phaseEndsAt`, `pausedAt`, or null when idle or waiting for Start). No task titles, steps, events or tokens; a test asserts it. The content script reads its own **settings** from `storage.sync` (`useSyncedSettings`): corner, size, hidden sites, hide everywhere, theme.
+2. **State to extension pages.** Pages read `chrome.storage` once through `useStoredState` and then apply the changed keys from `storage.onChanged`; `useExtensionState` adds a clock that ticks once a second while the page is visible. `storage.local` is set to `TRUSTED_CONTEXTS`, so the content script cannot read it.
+3. **State to the content script.** Only through the `plover-state` port (`worker/state-port.ts`), which sends a `BuddySnapshot`: `buddyState`, `nudgeText`, `checkInPending`, `awaitingStart`, `dragHintSeen`, and `clock` (`phase`, `phaseEndsAt`, `pausedAt`, or null when idle or waiting for Start). No task titles, steps, events or tokens; a test asserts it. The worker sends a new snapshot only when a stored key it is built from changes. The content script reads its own **settings** from `storage.sync` (`useSyncedSettings`): corner, size, hidden sites, hide everywhere, theme.
 4. **Time.** Nothing ticks in the worker. The timer is a phase plus an end timestamp; `chrome.alarms` fires phase changes, and every surface computes time left from the timestamp (the content-script clock ticks locally once a second). `reconcile()` runs on startup and install/update to settle anything that happened while the worker was asleep and to re-register the content script.
 
 ### 2.3 Architecture rules (load-bearing)
@@ -108,7 +108,7 @@ extension/src/
 │     auth · blocking · buddy · calendar · focus · plan · site-access · tasks · timer
 ├── shared/        types, storage (defaults, get/set helpers), messages, host, reconnect, theme, links
 └── ui/            components (Panel, Buddy, TaskBreakdown, SavedTasks, TimerControls, CheckIn, …),
-                   hooks (useExtensionState, useBuddySnapshot), tokens.css, base.css, theme.ts
+                   hooks (useStoredState, useExtensionState, useBuddySnapshot), tokens.css, base.css, theme.ts
 tests/             mirrors src/
 ```
 
@@ -295,7 +295,7 @@ A vault of everything done, with **Stats** (default), **Tasks** and **Insights**
 - **Period applies everywhere (2026-12-16):** the Today / This week / All time switch filters the tiles, the daily chart, the **By task** list and the cycles timeline by each session's local start date (changing it returns the cycles to page 1). Today shows one day (no chart arrows); This week shows Monday to today; All time shows seven days at a time with **Previous week** / **Next week** buttons (`addDays` in `features/stats/days.ts`). A period with no sessions says "No sessions in this period.". The History page still opens when the only data is finished tasks.
 - **Export:** **Download CSV** and **Download JSON** build a `Blob` and click a temporary `<a download>`; no `downloads` permission.
 - **Clear history** asks inline, with "Also clear focus stats" (off by default). It sends `task/clearDone`, and `stats/clear` (sign-in gated; sets `sessions: []`) when checked. `task/delete` and `task/clearDone` never touch `sessions`.
-- A thin trusted view: reads with `useExtensionState()` and writes only through `sendCommand`. Existing tokens only, so dark mode works.
+- A thin trusted view: reads with `useStoredState()`, re-renders on the clock only when the day changes, and writes only through `sendCommand`. Existing tokens only, so dark mode works.
 
 #### Insights snapshot
 
