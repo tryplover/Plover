@@ -82,7 +82,7 @@ export function Buddy({
 
   return (
     <div
-      className={"plover-buddy plover-buddy--" + state}
+      className={`plover-buddy plover-buddy--${state} is-${placement}`}
       onClick={() => {
         handleRef.current?.poke();
         onClick?.();

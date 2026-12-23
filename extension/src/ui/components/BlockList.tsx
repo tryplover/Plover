@@ -20,10 +20,7 @@ function useBlockListFocus(id: string | undefined, items: string[]) {
   const focusAfter = useRef<{ domain: string | null } | null>(null);
 
   useEffect(() => {
-    if (id && location.hash === `#${id}`) {
-      inputRef.current?.scrollIntoView({ block: "center" });
-      inputRef.current?.focus();
-    }
+    if (id && location.hash === `#${id}`) inputRef.current?.focus();
   }, [id]);
 
   useEffect(() => {
