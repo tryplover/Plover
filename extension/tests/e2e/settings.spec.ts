@@ -184,6 +184,71 @@ test("settings: #blocked-sites opens Blocking and focuses its input", async ({
   ).toHaveAttribute("aria-current", "page");
 });
 
+test("settings: the heading stays visible on the #blocked-sites link and the navigation after it", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto(
+    `chrome-extension://${extensionId}/options.html#blocked-sites`,
+  );
+  const heading = page.getByRole("heading", { name: "Settings", level: 1 });
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
+  await expect(input).toBeFocused();
+  await expect(input).toBeInViewport({ ratio: 1 });
+  await expect(heading).toBeInViewport({ ratio: 1 });
+
+  const planLink = page.getByRole("link", { name: "Plan", exact: true });
+  await planLink.focus();
+  await planLink.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Plan", level: 2 }),
+  ).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await page.goBack();
+  await expect(input).toBeVisible();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await page.goForward();
+  await expect(input).toBeHidden();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+});
+
+test("settings: with a long list on a short screen, #blocked-sites scrolls the page to its input", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  seed,
+  signIn,
+}) => {
+  await signIn();
+  await seed({ plan: { plan: "paid", checkedAt: Date.now() } });
+  await serviceWorker.evaluate(() =>
+    chrome.storage.sync.set({
+      settings: {
+        blocklist: Array.from(
+          { length: 20 },
+          (_, index) => `site${index + 1}.com`,
+        ),
+      },
+    }),
+  );
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 500 });
+  await page.goto(
+    `chrome-extension://${extensionId}/options.html#blocked-sites`,
+  );
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
+  await expect(input).toBeFocused();
+  await expect(input).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(
+    page.getByRole("heading", { name: "Settings", level: 1 }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
 test("popup: Blocking view adds by typing and by suggestion, removes, and leaves the switch for the user", async ({
   context,
   extensionId,
@@ -242,6 +307,54 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
 
   await popup.getByRole("button", { name: "Remove youtube.com" }).click();
   await expect.poll(blocklist).toEqual(["reddit.com"]);
+});
+
+test("popup: the empty Blocking status is plain text, and Quick add is two even columns", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.getByRole("tab", { name: "Blocking" }).click();
+  const status = popup.getByText("No sites blocked yet.");
+  await expect(status).toBeVisible();
+  await expect(
+    popup.getByRole("button", { name: "No sites blocked yet." }),
+  ).toHaveCount(0);
+  await status.click();
+  const input = popup.getByRole("textbox", { name: "Add a site to block" });
+  await expect(input).toBeFocused();
+
+  const boxes = await popup
+    .getByRole("list", { name: "Suggested sites" })
+    .getByRole("button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, width, height } = button.getBoundingClientRect();
+        return {
+          column: `${Math.round(x)}+${Math.round(width)}`,
+          height,
+          fits: button.scrollWidth <= button.clientWidth,
+        };
+      }),
+    );
+  expect(boxes).toHaveLength(6);
+  expect(new Set(boxes.map((box) => box.column)).size).toBe(2);
+  expect(boxes.every((box) => box.fits && box.height >= 44)).toBe(true);
+
+  await popup.keyboard.press("Tab");
+  await popup.keyboard.press("Tab");
+  await expect(
+    popup.getByRole("button", { name: "Add youtube.com" }),
+  ).toBeFocused();
+  await popup.keyboard.press("Enter");
+  await expect(
+    popup.getByRole("button", { name: "Remove youtube.com" }),
+  ).toBeVisible();
+  await expect(status).toHaveCount(0);
 });
 
 test("settings: start the next block automatically toggle", async ({

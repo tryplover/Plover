@@ -53,7 +53,7 @@ function useFocusRequest(
 ) {
   const target = useRef<{
     name: string;
-    tasks: LocalState["tasks"];
+    local: LocalState;
     timerKey: string;
   } | null>(null);
   const [tick, setTick] = useState(0);
@@ -67,13 +67,13 @@ function useFocusRequest(
     if (element) {
       element.focus();
       target.current = null;
-    } else if (wanted.tasks !== local.tasks || wanted.timerKey !== timerKey) {
+    } else if (wanted.local !== local || wanted.timerKey !== timerKey) {
       target.current = null;
     }
-  }, [tick, local.tasks, timerKey, activeView, panelRef]);
+  }, [tick, local, timerKey, activeView, panelRef]);
 
   function requestFocus(name: string) {
-    target.current = { name, tasks: local.tasks, timerKey };
+    target.current = { name, local, timerKey };
     setTick((count) => count + 1);
   }
 

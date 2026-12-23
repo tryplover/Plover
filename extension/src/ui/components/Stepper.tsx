@@ -85,6 +85,14 @@ function StepperInput({
     const amount = clampInput(raw, min, max);
     if (amount !== value) onChange(amount);
   };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") event.currentTarget.blur();
+    const typed = clampInput(event.currentTarget.value, min, max);
+    const next = amountForKey(event.key, { ...bounds, value: typed });
+    if (next === undefined) return;
+    event.preventDefault();
+    commit(String(next));
+  };
   return (
     <input
       id={id}
@@ -98,26 +106,20 @@ function StepperInput({
       value={draft ?? String(value)}
       onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
       onBlur={(event) => commit(event.target.value)}
-      onKeyDown={(event) => handleStepperKey(event, bounds)}
+      onKeyDown={onKeyDown}
     />
   );
 }
 
-function handleStepperKey(
-  event: KeyboardEvent<HTMLInputElement>,
-  bounds: StepperBounds,
-) {
-  const { value, min, max, onChange } = bounds;
-  if (event.key === "Enter") event.currentTarget.blur();
-  if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-    event.preventDefault();
-    const by = event.key === "ArrowUp" ? 1 : -1;
-    onChange(clampInput(String(value + by), min, max));
-  }
-  if (event.key === "Home" || event.key === "End") {
-    event.preventDefault();
-    onChange(event.key === "Home" ? min : max);
-  }
+function amountForKey(
+  key: string,
+  { value, min, max }: Pick<StepperBounds, "value" | "min" | "max">,
+): number | undefined {
+  if (key === "ArrowUp") return Math.min(max, value + 1);
+  if (key === "ArrowDown") return Math.max(min, value - 1);
+  if (key === "Home") return min;
+  if (key === "End") return max;
+  return undefined;
 }
 
 function StepperReadout({ unit, said }: { unit: string; said: string }) {

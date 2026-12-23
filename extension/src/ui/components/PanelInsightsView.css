@@ -50,7 +50,7 @@
   font-weight: 700;
   color: var(--color-text-secondary);
 }
-.plover-week-strip .is-today .plover-week-day {
+.plover-week-strip [aria-current="date"] .plover-week-day {
   color: var(--color-text-primary);
 }
 .plover-panel .plover-card.plover-insights > .plover-btn-secondary {

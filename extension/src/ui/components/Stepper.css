@@ -1,9 +1,10 @@
-:is(.options, .plover-panel) .stepper {
+:is(.options, .plover-panel, .blocked-dialog) .stepper {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-:is(.options, .plover-panel) .stepper-btn {
+:is(.options, .plover-panel, .blocked-dialog) .stepper-btn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15,10 +16,15 @@
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
 }
-:is(.options, .plover-panel) .stepper-btn:disabled {
+:is(.options, .plover-panel, .blocked-dialog) .stepper-btn::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+:is(.options, .plover-panel, .blocked-dialog) .stepper-btn:disabled {
   opacity: 0.35;
 }
-:is(.options, .plover-panel) .stepper input {
+:is(.options, .plover-panel, .blocked-dialog) .stepper input {
   box-sizing: border-box;
   width: 52px;
   height: 40px;
@@ -33,10 +39,10 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-:is(.options, .plover-panel) .stepper input:focus {
+:is(.options, .plover-panel, .blocked-dialog) .stepper input:focus {
   border-color: var(--color-border-control);
 }
-:is(.options, .plover-panel) .stepper-unit {
+:is(.options, .plover-panel, .blocked-dialog) .stepper-unit {
   width: 28px;
   color: var(--color-text-secondary);
   font-size: 13px;
