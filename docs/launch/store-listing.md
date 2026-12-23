@@ -46,51 +46,48 @@ flag. Every claim matches `docs/DESIGN.md`; change this text when a feature it
 names changes.
 
 ```text
-Plover is a cute focus buddy that keeps you company while you work in your browser. Open it, press Start timer, and a little bird runs a Pomodoro timer next to you. Turn on Focus mode and it blocks the sites that pull you away.
+Plover is a cute focus buddy that keeps you company while you work in your browser. Open it and press Start timer, and a little bird runs a Pomodoro timer next to you. Turn on Focus mode to block the sites that distract you.
 
 PLOVER IS PRIVATE
 • Plover asks for no site access when you install it. You choose where the buddy appears.
-• It never reads the page you are on and never logs your browsing history.
+• Plover never reads the page you are on and never saves your browsing history.
 • Your to-do list and history stay on your device.
-• Free account: sign in with Google or email in seconds.
+• You need a free account. Sign in with Google or email.
 
 WHAT YOU GET
 
-✦ The clock comes first
-Open Plover and the clock is right there: 25:00 and Start timer. Pick 15 or 25 minutes. Work, rest for 5, and take a longer break after every 4 rounds.
+✦ Pomodoro timer
+The clock is the first thing you see when you open Plover. Pick 15 or 25 minutes and press start. You get a 5-minute break after each round and a longer break after every 4 rounds.
 
-✦ Break big tasks into small steps
-Add a task, like "Write the intro of my history essay," then the small steps in your own words. Reorder, edit or delete any step. When a session ends, Plover asks which step you finished, and one click ticks it off.
+✦ Tasks and small steps
+Add a task, like "Write the intro of my history essay", then write the small steps in your own words. You can reorder, edit or delete any step. When a session ends, Plover asks which step you finished, and one click ticks it off.
 
-✦ Website blocker for deep work
-Add YouTube, Reddit, X, Instagram or anything else to your list. While Focus mode is on, those sites show a calm stop page instead.
+✦ Website blocker
+Add YouTube, Reddit, X, Instagram or any other site to your list. Turn on Focus mode, and those sites show a stop page until you turn it off. It works with or without a session running.
 
-✦ Focus mode in one switch
-Turn on Focus mode and the sites on your list stay blocked until you turn it off. Plover sits quietly at the side of your screen, and your timer runs on its own.
-
-✦ A study buddy on every page
-Plover sits in a corner of the page and holds a clock with your time left. Think of it as a virtual body double: someone to work next to. Drag it to any corner, pick its size, or hide it on any site.
+✦ A study buddy on your pages
+Plover sits in a corner of the page and shows your time left. It works like a virtual body double: someone to work next to. Drag it to any corner, pick its size, or hide it on any site.
 
 ✦ Insights
-See today's and this week's focus time and Pomodoros, and this week day by day. Export your history to CSV or JSON.
+See your focus time and Pomodoros for today and this week, with a chart of each day. Export your history to CSV or JSON.
 
-✦ Google Calendar heads-up (optional, read-only)
-Connect your calendar to get a warning before a session runs into a meeting.
+✦ Google Calendar (optional, read-only)
+Connect your calendar, and Plover warns you before a session runs into a meeting.
 
 PLOVER PRO
 Plover is free to use. Plover Pro adds:
-• Any session length, not just 15 or 25 minutes
+• Any session length between 5 and 90 minutes
 • Unlimited blocked sites (Free covers up to 3)
-• A stopwatch for open-ended work
+• A stopwatch for work with no set end time
 • Presets you can save and switch between
 • Your full Insights history (Free shows the last 7 days)
 Pro is $1.99 a month or $14.99 a year. New accounts get a 7-day Pro trial, no card needed.
 
 WHO IT IS FOR
-Students, writers, developers and anyone who works alone on long projects: essays, problem sets, theses and side projects. It is made for people who find it hard to start and to stay on one thing, including many people with ADHD. If plain timers and to-do apps feel too cold, Plover gives you a friend to work next to.
+Plover is for students, writers, developers and anyone who works alone on long projects. It helps if you find it hard to start or to stay on one thing, as many people with ADHD do.
 
 WORKS IN
-Chrome, Microsoft Edge, Brave, Arc and other Chromium browsers. Press Alt+Shift+O to open it.
+Plover works in Chrome, Microsoft Edge, Brave, Arc and other Chromium browsers. Press Alt+Shift+O to open it.
 
 Privacy policy: https://tryplover.com/privacy
 ```
@@ -105,10 +102,10 @@ subline 28–32 px, one idea per slide, real UI only.
 | # | Headline | Subline | Image | File |
 | --- | --- | --- | --- | --- |
 | 1 | A cute focus buddy for your browser | A Pomodoro timer, site blocking and small steps. | The popup's Timer tab: Sandy, 25:00 and **Start timer**. | `store-assets/screenshot-1-buddy.png` |
-| 2 | Big task? Write small steps. | Add your own steps, tick them off as you go. | The popup during a focus block, with the task's steps under the timer. | `store-assets/screenshot-2-steps.png` |
+| 2 | Big task? Write small steps. | Add your own steps and tick them off as you go. | The popup during a focus block, with the task's steps under the timer. | `store-assets/screenshot-2-steps.png` |
 | 3 | Distractions? Blocked. | Turn on Focus mode and the sites you pick stay closed. | The blocked page: **Back to work** and **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
 | 4 | See what you got done. | Focus time and Pomodoros, kept on your device. | The popup's Insights tab: today, this week and each day of it. | `store-assets/screenshot-4-history.png` |
-| 5 | Private by design | Never reads your pages. No browsing history. Works in Chrome, Edge, Brave and Arc. | The Settings page. | `store-assets/screenshot-5-private.png` |
+| 5 | Private by design | Plover never reads your pages or saves your browsing history. | The Settings page. | `store-assets/screenshot-5-private.png` |
 
 The store icon is `store-assets/store-icon-128.png`: the face icon as 96 px artwork with 16 px transparent padding, as the store asks. `extension/public/icon/128.png` is the same face filling the full 128 px. `store-assets/logo-1024.png` is the master logo: a flat, front-on Plover face (cream face, tan cap with the hairline traced from the 3D bird, eyes, teardrop beak, cheeks) on a rounded tile with the ink border. `store-assets/source/face-icon/` renders the icons and logo from `settings.json`; `store-assets/source/` holds the scripts for the other store images; rerun them after a UI change.
 

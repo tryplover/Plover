@@ -14,7 +14,7 @@ export function FocusOverCard({
 }) {
   return (
     <section className="plover-card blocked-card">
-      <h1>Focus is over — you&apos;re free to go.</h1>
+      <h1>Focus is over. You&apos;re free to go.</h1>
       {destination && site && (
         <div className="blocked-actions">
           <a className="plover-btn-brand blocked-link" href={destination}>

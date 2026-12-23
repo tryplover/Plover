@@ -30,7 +30,7 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
   Sandy stays one size when idle (#829), shows without WebGL (#822) and bows
   once on the blocked page (#824); fixes to the Insights week (#826), the
   Settings heading (#821) and the Open for a few minutes dialog (#830); faster
-  History (#820). Before tagging, save the new description and screenshots 1–4
+  History (#820). Before tagging, save the new description and screenshots 1–5
   from `docs/launch/` as a draft in the store dashboard: the live text says
   Focus mode starts a session.
 - **New in v0.4.0:** Free and Pro plans with a 7-day trial (#726, #727,
