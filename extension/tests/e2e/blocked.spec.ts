@@ -209,3 +209,41 @@ test("blocked page: shows the task and asks before ending focus", async ({
   await expect.poll(on).toBe(false);
   await expect(page.getByRole("link", { name: /Continue to/ })).toBeVisible();
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`blocked page: the bird nods at most once, then holds still (${reducedMotion})`, async ({
+    context,
+    extensionId,
+    seed,
+    signIn,
+  }) => {
+    await signIn();
+    await seed({ focus: { on: true, startedAt: Date.now() } });
+    const page = await context.newPage();
+    await page.emulateMedia({ reducedMotion });
+    await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+    const back = page.getByRole("button", { name: "Back to work" });
+    await expect(back).toBeVisible();
+    await expect(page.locator(".blocked-nod img")).toBeVisible();
+    const before = await back.boundingBox();
+    const nods = await page.locator(".blocked-nod").evaluate(async (bird) => {
+      const animations = bird.getAnimations({ subtree: true });
+      const timings = animations.map((animation) =>
+        animation.effect?.getComputedTiming(),
+      );
+      await Promise.all(animations.map((animation) => animation.finished));
+      return {
+        iterations: timings.map((timing) => timing?.iterations),
+        endsWithin: Math.max(
+          0,
+          ...timings.map((timing) => Number(timing?.endTime)),
+        ),
+        left: bird.getAnimations({ subtree: true }).length,
+      };
+    });
+    expect(nods.iterations).toEqual(reducedMotion === "reduce" ? [] : [1]);
+    expect(nods.endsWithin).toBeLessThanOrEqual(2000);
+    expect(nods.left).toBe(0);
+    expect(await back.boundingBox()).toEqual(before);
+  });
+}
