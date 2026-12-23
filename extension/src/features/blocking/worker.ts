@@ -77,6 +77,10 @@ async function armPeekAlarm(peeks: Peeks): Promise<void> {
   else await browser.alarms.create(PEEK_ALARM, { when });
 }
 
+export async function isBlockingOn(): Promise<boolean> {
+  return (await getLocal("focus")).on;
+}
+
 export async function setBlocking(on: boolean): Promise<void> {
   const blocklist = await enforcedSites();
   if (!on) {
@@ -85,7 +89,6 @@ export async function setBlocking(on: boolean): Promise<void> {
   }
   const peeked = on ? await peekedNow() : [];
   await installRules(on ? blocklist : [], peeked);
-  await setLocal({ blockingOn: on });
   if (on) await redirectOpenTabs(withoutPeeked(blocklist, peeked));
 }
 
@@ -96,18 +99,23 @@ export async function reapplyBlocking(): Promise<void> {
   await redirectOpenTabs(withoutPeeked(blocklist, peeked));
 }
 
+export async function syncBlockingToFocus(): Promise<void> {
+  if (await isBlockingOn()) await reapplyBlocking();
+  else await setBlocking(false);
+}
+
 export async function settlePeeks(): Promise<void> {
   const stored = await getLocal("peeks");
   const peeks = activePeeks(stored, Date.now());
   if (Object.keys(peeks).length !== Object.keys(stored).length) {
     await setLocal({ peeks });
-    if (await getLocal("blockingOn")) await reapplyBlocking();
+    if (await isBlockingOn()) await reapplyBlocking();
   }
   await armPeekAlarm(peeks);
 }
 
 async function peek(host: string, minutes: number): Promise<boolean> {
-  if (!(await getLocal("blockingOn"))) return false;
+  if (!(await isBlockingOn())) return false;
   const blocklist = await enforcedSites();
   const domains = peekDomainsFor(host, blocklist);
   if (!domains.length) return false;

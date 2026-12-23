@@ -119,6 +119,15 @@ body:has(> #root > .plover-surface-popup) {
   flex-direction: column;
   gap: 8px;
 }
+.plover-quick-add .plover-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+}
+.plover-quick-add .plover-chip {
+  justify-content: flex-start;
+  width: 100%;
+  padding-right: 6px;
+}
 .plover-steps {
   list-style: none;
   margin: 0;
@@ -485,15 +494,6 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-buddy .plover-buddy-large .plover-buddy {
   width: 64px;
 }
-.plover-surface-popup .plover-buddy-large:has(> .segmented) {
-  padding-top: 0;
-}
-.plover-surface-popup .plover-buddy-large:has(> .segmented) .plover-buddy {
-  width: 52px;
-}
-.plover-surface-popup .plover-buddy-large .segment {
-  min-height: 34px;
-}
 .plover-view > .segmented {
   align-self: center;
 }
@@ -585,8 +585,17 @@ body:has(> #root > .plover-surface-popup) {
   gap: 8px;
 }
 .plover-surface-popup
-  .plover-view:has(.plover-chip, .plover-conflict)
+  .plover-view:has(.plover-chip, .plover-conflict, .plover-checkin)
   > .plover-panel-bird,
+.plover-surface-popup
+  .plover-view:has(.plover-banner):has(.plover-nudge)
+  > .plover-panel-bird,
+.plover-surface-popup .plover-view:has(.plover-checkin) .plover-banner,
+.plover-surface-popup .plover-view:has(.plover-checkin) .plover-toggle-card,
+.plover-surface-popup .plover-view:has(.plover-checkin) > .segmented,
+.plover-surface-popup
+  .plover-view:has(.plover-checkin, .plover-nudge)
+  .plover-hint,
 .plover-surface-popup
   .plover-view:has(.plover-timer-start .plover-conflict)
   .plover-toggle-card,
@@ -594,6 +603,13 @@ body:has(> #root > .plover-surface-popup) {
   .plover-view:has(.plover-timer-start .plover-conflict)
   > .plover-card:has(.plover-chip) {
   display: none;
+}
+.plover-surface-popup .plover-nudge {
+  padding-block: 6px;
+}
+.plover-surface-popup .plover-banner {
+  gap: 8px;
+  padding: 12px 16px;
 }
 .plover-surface-popup .plover-view > .plover-card:has(.plover-chip) {
   padding-block: 14px;
@@ -969,24 +985,9 @@ body:has(> #root > .plover-surface-popup) {
 }
 
 .plover-blocklist-empty {
-  display: inline-flex;
-  align-self: center;
+  display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
-  margin: 4px 0;
-  padding: 5px 16px 5px 5px;
-  border: 3px solid var(--color-border-control);
-  border-radius: 999px;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-family: var(--font-body);
-  font-size: var(--font-size-label);
-  font-weight: 600;
-  cursor: pointer;
-}
-.plover-blocklist-empty:hover {
-  background: var(--color-bg-quiet);
 }
 .plover-blocklist-empty-face {
   display: flex;

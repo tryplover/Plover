@@ -122,11 +122,6 @@ describe("work block cap on free", () => {
     expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 10 * MIN);
   });
 
-  it("focus/set with endBy is capped too", async () => {
-    await dispatch({ type: "focus/set", on: true, endBy: T0 + 50 * MIN });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
-  });
-
   it("a block that starts after a break is capped", async () => {
     await dispatch({ type: "timer/start" });
     await dispatch({ type: "timer/skip" });
@@ -209,13 +204,13 @@ describe("blocked sites cap on free", () => {
   });
 
   it("installs rules for the first 3 sites only", async () => {
-    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
     expect(blockedDomains()).toEqual(["a.com", "b.com", "c.com"]);
   });
 
   it("paid installs rules for every site", async () => {
     await setPlan("paid");
-    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
     expect(blockedDomains()).toEqual(SITES);
   });
 
@@ -224,18 +219,13 @@ describe("blocked sites cap on free", () => {
       { id: 1, url: "https://a.com/" },
       { id: 2, url: "https://e.com/" },
     ]);
-    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
     expect(tabsUpdate).toHaveBeenCalledTimes(1);
     expect(tabsUpdate).toHaveBeenCalledWith(1, expect.anything());
   });
 
-  it("focus mode enforces the same 3", async () => {
-    await dispatch({ type: "focus/set", on: true });
-    expect(blockedDomains()).toEqual(["a.com", "b.com", "c.com"]);
-  });
-
   it("a settings change re-applies with the cap", async () => {
-    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
     await updateSettings({ blocklist: ["x.com", ...SITES] });
     await vi.waitFor(() =>
       expect(blockedDomains()).toEqual(["x.com", "a.com", "b.com"]),
@@ -243,7 +233,7 @@ describe("blocked sites cap on free", () => {
   });
 
   it("a locked site cannot be peeked (it is not blocked)", async () => {
-    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
     const response = await dispatch({
       type: "blocking/peek",
       domain: "e.com",
@@ -257,8 +247,8 @@ describe("blocked sites cap on free", () => {
     expect(blockedDomains()).toEqual(["b.com", "c.com"]);
   });
 
-  it("upgrading while blocking is on enforces every site at once", async () => {
-    await dispatch({ type: "blocking/set", on: true });
+  it("upgrading while focus mode is on enforces every site at once", async () => {
+    await dispatch({ type: "focus/set", on: true });
     await enqueue(() =>
       storePlan({ plan: "paid", checkedAt: T0, trialEndsAt: null }),
     );
@@ -269,7 +259,7 @@ describe("blocked sites cap on free", () => {
     expect(blockedDomains()).toEqual(["a.com", "b.com", "c.com"]);
   });
 
-  it("a plan change while blocking is off installs nothing", async () => {
+  it("a plan change while focus mode is off installs nothing", async () => {
     await enqueue(() =>
       storePlan({ plan: "paid", checkedAt: T0, trialEndsAt: null }),
     );
@@ -277,7 +267,7 @@ describe("blocked sites cap on free", () => {
   });
 
   it("keeps the whole list in settings", async () => {
-    await dispatch({ type: "blocking/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
     expect((await getSettings()).blocklist).toEqual(SITES);
   });
 });

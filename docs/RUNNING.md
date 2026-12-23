@@ -46,7 +46,7 @@ Also enable the Google Calendar API and add `https://www.googleapis.com/auth/cal
 1. Open the popup, sign in, type a task, click **Add steps** and write a few, start a focus block.
 2. Settings (options page): timer lengths, blocked sites, buddy visibility, Calendar connect/disconnect, sign out. Change the shortcut at `chrome://extensions/shortcuts`.
 3. Browse any http(s) page: the buddy sits in the chosen corner; drag it to another corner, click it for the panel, use "Hide on this site" / "Hide everywhere".
-4. Turn on Focus mode and open a blocked site: it redirects to the blocked page until the block ends.
+4. Turn on Focus mode and open a blocked site: it redirects to the blocked page until you turn Focus mode off. The timer stays as it was.
 
 Run the tests with `pnpm test`.
 

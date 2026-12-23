@@ -1,7 +1,7 @@
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
 import type { TimerPhase } from "@/features/timer/types";
-import type { CalendarEvent, LocalState, Settings, Task } from "@/shared/types";
+import type { LocalState, Settings, Task } from "@/shared/types";
 import type { Command } from "@/shared/messages";
 import type { PanelView } from "@/ui/components/NavBar";
 import type { PanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
@@ -16,8 +16,6 @@ export interface PanelContext {
   workMinutes: number;
   facts: PanelFacts;
   run: (command: Command) => Promise<boolean>;
-  focusConflict: CalendarEvent | null;
-  setFocusConflict: (event: CalendarEvent | null) => void;
   announcer: PanelAnnouncer;
 }
 
@@ -80,24 +78,19 @@ export function showHistoryTab(local: LocalState): boolean {
   return !local.needsSignIn;
 }
 
-export function showsSandyBird({ facts, local }: PanelContext): boolean {
-  return facts.idle && facts.buddy === "idle" && !local.stopwatch;
-}
+export type IdleHero = "sandy" | "buddy";
 
-function showsModeSwitch({ facts, local }: PanelContext): boolean {
-  return !facts.signedOutIdle && !local.stopwatch;
-}
-
-export type IdleHero = "sandy" | "modeSwitch" | "buddy";
-
-export function idleHeroFor(ctx: PanelContext): IdleHero {
-  if (showsSandyBird(ctx)) return "sandy";
-  return showsModeSwitch(ctx) ? "modeSwitch" : "buddy";
+export function idleHeroFor({
+  facts,
+}: {
+  facts: Pick<PanelFacts, "signedOutIdle">;
+}): IdleHero {
+  return facts.signedOutIdle ? "buddy" : "sandy";
 }
 
 const IDLE_FLOOR_Y: Record<PanelSurface, Record<IdleHero, number>> = {
-  popup: { sandy: 106, modeSwitch: 76, buddy: 130 },
-  buddy: { sandy: 106, modeSwitch: 92, buddy: 92 },
+  popup: { sandy: 106, buddy: 130 },
+  buddy: { sandy: 106, buddy: 92 },
 };
 
 const RUNNING_FLOOR_Y: Record<PanelSurface, number> = {

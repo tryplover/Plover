@@ -324,7 +324,6 @@ describe("sign-in gate", () => {
 
   const GATED_WHILE_SIGNED_OUT: Command[] = [
     { type: "focus/set", on: true },
-    { type: "blocking/set", on: true },
     { type: "task/save", task: makeTask({ id: "t" }) },
     { type: "calendar/connect" },
   ];
@@ -341,12 +340,9 @@ describe("sign-in gate", () => {
     },
   );
 
-  it.each([
-    { type: "focus/set", on: false },
-    { type: "blocking/set", on: false },
-  ] as const)("lets $type off through when signed out", async (cmd) => {
+  it("lets focus/set off through when signed out", async () => {
     await setLocal({ needsSignIn: false });
-    expect(await dispatch(cmd)).not.toEqual({
+    expect(await dispatch({ type: "focus/set", on: false })).not.toEqual({
       ok: false,
       error: "not signed in",
     });
