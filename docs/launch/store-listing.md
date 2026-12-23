@@ -52,6 +52,7 @@ PLOVER IS PRIVATE
 • Plover asks for no site access when you install it. You choose where the buddy appears.
 • Plover never reads the page you are on and never saves your browsing history.
 • Your to-do list and history stay on your device.
+• Plover records which features you use and when, never your tasks or sites. You can turn this off in Settings.
 • You need a free account. Sign in with Google or email.
 
 WHAT YOU GET
@@ -60,10 +61,10 @@ WHAT YOU GET
 The clock is the first thing you see when you open Plover. Pick 15 or 25 minutes and press start. You get a 5-minute break after each round and a longer break after every 4 rounds.
 
 ✦ Tasks and small steps
-Add a task, like "Write the intro of my history essay", then write the small steps in your own words. You can reorder, edit or delete any step. When a session ends, Plover asks which step you finished, and one click ticks it off.
+Add a task, like "Write the intro of my history essay", then write the small steps in your own words. You can reorder and edit the steps before you save the task. When a round runs out, Plover asks which step you finished, and one click ticks it off.
 
 ✦ Website blocker
-Add YouTube, Reddit, X, Instagram or any other site to your list. Turn on Focus mode, and those sites show a stop page until you turn it off. It works with or without a session running.
+Add YouTube, Reddit, X, Instagram or any other site to your list. Turn on Focus mode, and those sites stay blocked until you turn it off. If you allow Plover on a site, you see its stop page there instead of a browser error. It works with or without a session running.
 
 ✦ A study buddy on your pages
 Plover sits in a corner of the page and shows your time left. It works like a virtual body double: someone to work next to. Drag it to any corner, pick its size, or hide it on any site.
@@ -104,7 +105,7 @@ subline 28–32 px, one idea per slide, real UI only.
 | 1 | A cute focus buddy for your browser | A Pomodoro timer, site blocking and small steps. | The popup's Timer tab: Sandy, 25:00 and **Start timer**. | `store-assets/screenshot-1-buddy.png` |
 | 2 | Big task? Write small steps. | Add your own steps and tick them off as you go. | The popup during a focus block, with the task's steps under the timer. | `store-assets/screenshot-2-steps.png` |
 | 3 | Distractions? Blocked. | Turn on Focus mode and the sites you pick stay closed. | The blocked page: **Back to work** and **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
-| 4 | See what you got done. | Focus time and Pomodoros, kept on your device. | The popup's Insights tab: today, this week and each day of it. | `store-assets/screenshot-4-history.png` |
+| 4 | See what you got done. | Your focus time and Pomodoros, day by day. | The popup's Insights tab: today, this week and each day of it. | `store-assets/screenshot-4-history.png` |
 | 5 | Private by design | Plover never reads your pages or saves your browsing history. | The Settings page. | `store-assets/screenshot-5-private.png` |
 
 The store icon is `store-assets/store-icon-128.png`: the face icon as 96 px artwork with 16 px transparent padding, as the store asks. `extension/public/icon/128.png` is the same face filling the full 128 px. `store-assets/logo-1024.png` is the master logo: a flat, front-on Plover face (cream face, tan cap with the hairline traced from the 3D bird, eyes, teardrop beak, cheeks) on a rounded tile with the ink border. `store-assets/source/face-icon/` renders the icons and logo from `settings.json`; `store-assets/source/` holds the scripts for the other store images; rerun them after a UI change.

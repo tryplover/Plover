@@ -43,7 +43,7 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
   cleanup (#768–#789) with lint style rules as errors; the Pro unlock: the
   `WXT_PRO_PREVIEW` flag is gone, every build has the Stopwatch, timer presets
   and the History Insights tab, and the plan gates them (DESIGN §4.16, §4.17).
-- **Open PRs:** Dependabot updates (#814–#818). #793 (Liyu)
+- **Open PRs:** Dependabot updates (#814–#818). #793 (draft, Liyu)
   is obsolete: main already uses the Linux runner. Website: #193 (`/reset-password`), #191 (Stripe checkout and
   pricing), #171 (pricing copy without AI claims), and older ones.
 - **CI** runs again on the self-hosted Linux runner (green on main 2026-12-21).
@@ -60,12 +60,11 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
       `https://tryplover.com/reset-password` to Supabase Redirect URLs, and set
       the Reset Password template link to
       `https://tryplover.com/reset-password?token_hash={{ .TokenHash }}&type=recovery`.
-   3. Payments: the live pricing page says "Pricing to be announced", so the
-      trial line's **See plans** has nowhere to pay. Create the Stripe product
-      and prices, set `STRIPE_PRICE_*` on Render and `VITE_STRIPE_PRICE_*` on
-      Cloudflare, merge website #191, test with card 4242…, then go live
-      (webhook events `checkout.session.completed`,
-      `customer.subscription.updated`, `customer.subscription.deleted`).
+   3. Payments: the website shows the prices and its Pro button opens a
+      Stripe checkout (seen in the site's code 2026-12-23). Confirm that a real
+      payment turns the account to Pro (webhook events
+      `checkout.session.completed`, `customer.subscription.updated`,
+      `customer.subscription.deleted`).
 3. **Release gate for Pro:** real Google sign-in and Calendar consent with the
    production OAuth client; Settings, popup and History checked in light and
    dark.
