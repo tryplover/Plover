@@ -127,6 +127,9 @@ function TimerSide(props: SideProps) {
   const { run, error } = useCommand();
   return (
     <div className="plover-timer-side">
+      {awaitingStart && (
+        <p className="plover-phase">Ready for the next block?</p>
+      )}
       <div className="plover-timer-controls">
         {!awaitingStart && (
           <SkipButton isBreak={isBreakPhase(timer)} run={run} />
