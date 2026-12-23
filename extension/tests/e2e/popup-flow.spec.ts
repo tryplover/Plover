@@ -71,7 +71,7 @@ test("popup: start, pause, skip, mark done, undo", async ({
   await page.getByRole("button", { name: "Resume" }).first().click();
   await page.waitForTimeout(1100);
   await page.getByRole("button", { name: "Skip to break" }).click();
-  await expect(page.getByText("Short break", { exact: true })).toBeVisible();
+  await expect(page.getByText("Break", { exact: true })).toBeVisible();
   await shot(page, "popup-3-break");
   await page.getByRole("button", { name: "Skip break" }).click();
 

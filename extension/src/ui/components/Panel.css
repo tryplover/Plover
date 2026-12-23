@@ -50,9 +50,6 @@ body:has(> #root > .plover-surface-popup) {
   background-color: var(--color-bg-tray);
 }
 .plover-surface-popup .plover-view {
-  min-height: 0;
-}
-.plover-surface-popup .plover-view {
   gap: 10px;
   padding: 10px;
 }
@@ -236,6 +233,52 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-buddy .plover-run {
   padding-top: 50px;
 }
+.plover-surface-buddy.is-window-fit {
+  max-height: max(200px, var(--panel-space, 100000px));
+}
+@media (max-height: 260px) {
+  .plover-surface-buddy.is-window-fit .plover-run {
+    padding-top: 0;
+  }
+  .plover-surface-buddy.is-window-fit .plover-peek {
+    display: none;
+  }
+}
+.plover-surface-buddy .plover-view.plover-scroll {
+  gap: 10px;
+  padding: 10px;
+}
+.plover-surface-buddy .plover-view.plover-scroll .plover-card-fill {
+  gap: 8px;
+}
+.plover-surface-buddy .plover-view.plover-scroll > * {
+  flex-shrink: 0;
+}
+.plover-surface-buddy
+  .plover-view.plover-scroll
+  > .plover-card-fill:is(
+    :has(.plover-step:nth-child(4)),
+    :has(.plover-checkin-step:nth-child(4))
+  ) {
+  flex-shrink: 1;
+  min-height: 212px;
+}
+.plover-surface-buddy
+  .plover-view.plover-scroll
+  > .plover-card-fill:has(.plover-checkin-step:nth-child(4)) {
+  min-height: 312px;
+}
+.plover-surface-buddy
+  .plover-view.plover-scroll
+  .plover-card-fill
+  > :is(.plover-task, .plover-eyebrow) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  flex-shrink: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .plover-peek {
   position: absolute;
   top: -40px;
@@ -263,45 +306,79 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup :is(.plover-timer, .plover-watch) {
   --ring-size: 132px;
 }
-.plover-surface-popup .plover-timer.plover-card {
+.plover-timer.plover-card {
   flex-direction: row;
   gap: 10px;
 }
-.plover-surface-popup .plover-timer-side {
+.plover-timer-side {
+  display: flex;
   flex: 1;
-  min-width: 0;
+  flex-direction: column;
+  align-items: center;
   gap: 8px;
+  min-width: 0;
+  text-align: center;
 }
-.plover-surface-popup .plover-timer-controls {
+.plover-timer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
 }
-.plover-surface-popup .plover-timer-controls .plover-btn-round {
+.plover-timer-controls .plover-btn-round {
   --size-round-button: 46px;
 }
-.plover-surface-popup .plover-timer-controls .plover-btn-icon {
+.plover-timer-controls .plover-btn-icon {
   width: 44px;
   height: 44px;
   min-height: 44px;
 }
-.plover-panel.plover-surface-popup
+.plover-panel
   .plover-card.plover-timer
   .plover-timer-side
   > .plover-btn-secondary {
+  align-self: center;
   padding: 0 12px;
   position: relative;
   min-height: 36px;
   font-size: 15px;
   white-space: nowrap;
 }
-.plover-panel.plover-surface-popup
-  .plover-card.plover-timer
-  .plover-timer-side
-  > .plover-btn-secondary::before {
+.plover-timer-side > .plover-btn-secondary::before {
   content: "";
   position: absolute;
-  inset: -4px 0;
+  inset: -7px 0;
 }
-.plover-surface-buddy :is(.plover-timer, .plover-watch) {
+.plover-surface-buddy .plover-timer {
+  --ring-size: 104px;
+}
+.plover-surface-buddy .plover-timer.plover-card {
+  gap: 4px;
+}
+.plover-surface-buddy .plover-timer-controls {
+  gap: 4px;
+}
+.plover-surface-buddy .plover-timer-controls .plover-btn-round {
+  --size-round-button: 44px;
+}
+.plover-surface-buddy .plover-timer-controls .plover-btn-icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+}
+.plover-surface-buddy .plover-timer-controls .plover-btn-icon::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.plover-surface-buddy .plover-timer .plover-phase {
+  font-size: var(--font-size-caption);
+}
+.plover-surface-buddy .plover-timer .plover-clock {
+  font-size: calc(var(--ring-size) * 0.2);
+}
+.plover-surface-buddy .plover-watch {
   --ring-size: 148px;
   gap: var(--space-3);
 }
@@ -358,34 +435,6 @@ body:has(> #root > .plover-surface-popup) {
   gap: 2px;
   padding: 0 calc(var(--ring-size) * 0.2);
   text-align: center;
-}
-.plover-timer-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-}
-.plover-timer-controls .plover-btn-icon {
-  width: 46px;
-  height: 46px;
-  min-height: 46px;
-}
-.plover-timer-side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-}
-.plover-surface-buddy .plover-timer-side {
-  gap: var(--space-3);
-}
-.plover-panel
-  .plover-card.plover-timer
-  .plover-timer-side
-  > .plover-btn-secondary {
-  align-self: center;
-  min-height: 46px;
-  font-size: 16px;
 }
 .plover-clock {
   font-family: var(--font-display);
@@ -455,11 +504,11 @@ body:has(> #root > .plover-surface-popup) {
 .plover-checkin > * {
   flex-shrink: 0;
 }
-.plover-surface-popup .plover-card-fill > .plover-checkin {
+.plover-card-fill > .plover-checkin {
   flex-shrink: 1;
   min-height: 0;
 }
-.plover-surface-popup .plover-checkin > .plover-checkin-steps {
+.plover-checkin > .plover-checkin-steps {
   flex-shrink: 1;
   min-height: 0;
 }
@@ -785,8 +834,20 @@ body:has(> #root > .plover-surface-popup) {
   position: absolute;
   inset: -3px;
 }
-.plover-view {
+.plover-panel > .plover-sheet {
   flex: 1;
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+}
+.plover-view {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px;
 }
 .plover-view[hidden] {
   display: none;

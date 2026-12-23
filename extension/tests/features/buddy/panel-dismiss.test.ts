@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   PANEL_CLOSE_MESSAGE,
   PANEL_HEIGHT_MESSAGE,
+  PANEL_SPACE_MESSAGE,
   isCloseKey,
   isPanelCloseMessage,
   isPanelHeightMessage,
+  isPanelSpaceMessage,
   shouldCloseOnPointer,
 } from "@/features/buddy/panel-dismiss";
 
@@ -73,5 +75,27 @@ describe("isPanelHeightMessage", () => {
     expect(isPanelHeightMessage(null, win, win)).toBe(false);
     for (const bad of [0, -5, NaN, Infinity, "320", undefined])
       expect(isPanelHeightMessage(msg(bad), win, win)).toBe(false);
+  });
+});
+
+describe("isPanelSpaceMessage", () => {
+  const page = {};
+  const msg = (height: unknown) => ({ type: PANEL_SPACE_MESSAGE, height });
+
+  it("accepts a positive finite height from the page that holds the panel", () => {
+    expect(isPanelSpaceMessage(msg(600), page, page)).toBe(true);
+  });
+
+  it("rejects other sources, types and bad heights", () => {
+    expect(isPanelSpaceMessage(msg(600), {}, page)).toBe(false);
+    expect(
+      isPanelSpaceMessage(
+        { type: PANEL_HEIGHT_MESSAGE, height: 600 },
+        page,
+        page,
+      ),
+    ).toBe(false);
+    for (const bad of [0, -5, NaN, Infinity, "600", undefined])
+      expect(isPanelSpaceMessage(msg(bad), page, page)).toBe(false);
   });
 });
