@@ -33,22 +33,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Code rules
-        run: node --test scripts/check-code-rules.test.mjs && node scripts/check-code-rules.mjs
-
-      - name: Test (with coverage)
-        if: github.event_name == 'pull_request'
-        run: pnpm test:coverage
-
-      - name: Test
-        if: github.event_name != 'pull_request'
-        run: pnpm test
+      - name: Checks
+        env:
+          COVERAGE: ${{ github.event_name == 'pull_request' && '1' || '' }}
+        run: bash scripts/check.sh
 
       - name: Upload coverage
         if: github.event_name == 'pull_request'
