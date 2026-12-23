@@ -122,6 +122,15 @@ body:has(> #root > .plover-surface-popup) {
   flex-direction: column;
   gap: 8px;
 }
+.plover-quick-add .plover-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+}
+.plover-quick-add .plover-chip {
+  justify-content: flex-start;
+  width: 100%;
+  padding-right: 6px;
+}
 .plover-steps {
   list-style: none;
   margin: 0;
@@ -899,24 +908,9 @@ body:has(> #root > .plover-surface-popup) {
 }
 
 .plover-blocklist-empty {
-  display: inline-flex;
-  align-self: center;
+  display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
-  margin: 4px 0;
-  padding: 5px 16px 5px 5px;
-  border: 3px solid var(--color-border-control);
-  border-radius: 999px;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-family: var(--font-body);
-  font-size: var(--font-size-label);
-  font-weight: 600;
-  cursor: pointer;
-}
-.plover-blocklist-empty:hover {
-  background: var(--color-bg-quiet);
 }
 .plover-blocklist-empty-face {
   display: flex;
