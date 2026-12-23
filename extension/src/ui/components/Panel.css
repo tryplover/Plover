@@ -233,26 +233,35 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-buddy .plover-run {
   padding-top: 50px;
 }
-.plover-surface-buddy.is-window-fit {
+.plover-surface-buddy {
   max-height: max(200px, var(--panel-space, 100000px));
 }
 @media (max-height: 260px) {
-  .plover-surface-buddy.is-window-fit .plover-run {
+  .plover-surface-buddy .plover-run {
     padding-top: 0;
   }
-  .plover-surface-buddy.is-window-fit .plover-peek {
+  .plover-surface-buddy .plover-peek {
     display: none;
   }
 }
-.plover-surface-buddy .plover-view.plover-scroll {
+.plover-surface-buddy .plover-view {
   gap: 10px;
   padding: 10px;
 }
-.plover-surface-buddy .plover-view.plover-scroll .plover-card-fill {
+.plover-surface-buddy .plover-view .plover-card-fill {
   gap: 8px;
 }
-.plover-surface-buddy .plover-view.plover-scroll > * {
+.plover-surface-buddy .plover-view > * {
   flex-shrink: 0;
+}
+.is-short
+  .plover-surface-buddy
+  :is(
+    .plover-panel-bird,
+    .plover-buddy-large:not(:has(> .segmented)),
+    .plover-buddy-large > .plover-buddy
+  ) {
+  display: none;
 }
 .plover-surface-buddy
   .plover-view.plover-scroll
@@ -1042,6 +1051,9 @@ body:has(> #root > .plover-surface-popup) {
 .plover-panel .plover-panel-bird {
   margin: -11px 0 -10px;
   border-radius: 10px;
+}
+.plover-surface-buddy .plover-panel-bird {
+  margin-top: -10px;
 }
 .plover-surface-popup .plover-panel-bird {
   align-self: center;

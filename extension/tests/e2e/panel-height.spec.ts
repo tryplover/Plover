@@ -145,7 +145,32 @@ test("a long task scrolls its steps so the timer and Pause stay in the frame", a
   await shot(page, "panel-height-long-task");
 });
 
-test("a short window scales the idle panel down as one block", async ({
+test("a short window keeps the idle panel full size and Start timer in view", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed({ plan: { plan: "paid", checkedAt: Date.now() } });
+  const page = await context.newPage();
+  const { iframe, frame } = await openPanel(page, testPage, 560);
+  const box = await iframe.boundingBox();
+  if (!box) throw new Error("panel not shown");
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(560);
+  const start = frame.getByRole("button", { name: "Start timer" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  const focusMode = frame.getByRole("switch", { name: "Focus mode" });
+  await expect(focusMode).not.toBeInViewport({ ratio: 1 });
+  await iframe.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(focusMode).toBeInViewport({ ratio: 1 });
+  await start.click();
+  await expect(frame.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("the idle bird hides on a short window and comes back on a tall one", async ({
   context,
   signIn,
   seed,
@@ -154,53 +179,36 @@ test("a short window scales the idle panel down as one block", async ({
   await signIn();
   await seed({ calendarHintDismissed: true });
   const page = await context.newPage();
-  await page.setViewportSize({ width: 1280, height: 560 });
-  await page.goto(testPage);
-  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
-  await page.waitForTimeout(1000);
-  const face = playerBox(1280, 560).face;
-  await page.mouse.click(face.x, face.y);
-  const iframe = page.locator('iframe[src*="panel.html"]');
-  await expect(iframe).toBeVisible();
-  const frame = iframe.contentFrame();
-  const start = frame.getByRole("button", { name: "Start timer" });
-  await expect(start).toBeInViewport({ ratio: 1 });
-  const box = await iframe.boundingBox();
-  const natural = await iframe.evaluate(
-    (el) => (el as HTMLElement).offsetHeight,
-  );
-  if (!box) throw new Error("panel not shown");
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(560);
-  expect(box.height).toBeLessThan(natural);
-  const handle = await iframe.elementHandle();
-  const inner = await handle?.contentFrame();
-  const scrollable = await inner?.evaluate(
-    () =>
-      (document.scrollingElement?.scrollHeight ?? 0) >
-      (document.scrollingElement?.clientHeight ?? 0),
-  );
-  expect(scrollable).toBe(false);
-  const besidePanel = await page.evaluate(
-    ([left, top]) => document.elementFromPoint(left, top)?.tagName,
-    [box.x - 20, box.y + box.height / 2] as const,
-  );
-  expect(besidePanel).toMatch(/^(BODY|HTML)$/);
-  const target = await start.evaluate((el) => {
-    const rect = el.getBoundingClientRect();
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  const { frame } = await openPanel(page, testPage, 560);
+  const bird = frame.getByRole("img", { name: /plover/i }).first();
+  await expect(bird).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await expect(bird).toBeVisible();
+});
+
+test("a running stopwatch keeps its full width in a short window", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  const now = Date.now();
+  await seed({
+    plan: { plan: "paid", checkedAt: now },
+    stopwatch: {
+      startedAt: now - 60_000,
+      pausedAt: null,
+      pausedMs: 0,
+      taskId: null,
+    },
   });
-  const after = await iframe.boundingBox();
-  const naturalAfter = await iframe.evaluate(
-    (el) => (el as HTMLElement).offsetHeight,
-  );
-  if (!after) throw new Error("panel not shown");
-  const scale = after.height / naturalAfter;
-  await page.mouse.click(
-    after.x + target.x * scale,
-    after.y + target.y * scale,
-  );
-  await expect(frame.getByRole("button", { name: "Pause" })).toBeVisible();
+  const page = await context.newPage();
+  const { frame } = await openPanel(page, testPage, 450);
+  for (const name of ["Pause", "Stop & save"])
+    await expect(frame.getByRole("button", { name })).toBeInViewport({
+      ratio: 1,
+    });
 });
 
 test("a very short window still shows the whole panel", async ({
@@ -281,12 +289,17 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-async function openRunningPanel(page: Page, testPage: string, height: number) {
+async function openPanel(
+  page: Page,
+  testPage: string,
+  height: number,
+  mode: "idle" | "running" = "idle",
+) {
   await page.setViewportSize({ width: 1280, height });
   await page.goto(testPage);
   await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
   await page.waitForTimeout(1000);
-  const face = playerBox(1280, height, { mode: "running" }).face;
+  const face = playerBox(1280, height, { mode }).face;
   await page.mouse.click(face.x, face.y);
   const iframe = page.locator('iframe[src*="panel.html"]');
   await expect(iframe).toBeVisible();
@@ -335,7 +348,7 @@ test("a running panel keeps its full width at 720 px: the ring sits beside its c
   await signIn();
   await seed(runningTask(9));
   const page = await context.newPage();
-  const { iframe, frame } = await openRunningPanel(page, testPage, 720);
+  const { iframe, frame } = await openPanel(page, testPage, 720, "running");
   const panel = await iframe.boundingBox();
   if (!panel) throw new Error("panel not shown");
   expect(panel.y).toBeGreaterThanOrEqual(0);
@@ -375,7 +388,7 @@ test("in a very short window the running panel scrolls and the keyboard reaches 
   await signIn();
   await seed(runningTask(5));
   const page = await context.newPage();
-  const { iframe, frame } = await openRunningPanel(page, testPage, 420);
+  const { iframe, frame } = await openPanel(page, testPage, 420, "running");
   await expect(frame.getByRole("button", { name: "Pause" })).toBeInViewport({
     ratio: 1,
   });
@@ -432,7 +445,7 @@ for (const [name, transient] of [
     await signIn();
     await seed(runningTask(9));
     const page = await context.newPage();
-    const { iframe, frame } = await openRunningPanel(page, testPage, 520);
+    const { iframe, frame } = await openPanel(page, testPage, 520, "running");
     await iframe.hover();
     await page.mouse.wheel(0, 2000);
     await expect(
@@ -463,7 +476,7 @@ test("a long task title leaves the check-in room for two steps", async ({
     transient: ASKING,
   });
   const page = await context.newPage();
-  const { frame } = await openRunningPanel(page, testPage, 720);
+  const { frame } = await openPanel(page, testPage, 720, "running");
   for (const step of ["Step 1", "Step 2"])
     await expect(
       frame.getByRole("button", { name: step, exact: true }),
@@ -479,7 +492,7 @@ test("Save for later can be hit across 44 px without covering its neighbours", a
   await signIn();
   await seed(runningTask(5));
   const page = await context.newPage();
-  const { frame } = await openRunningPanel(page, testPage, 720);
+  const { frame } = await openPanel(page, testPage, 720, "running");
   const hitHeight = (name: string) =>
     frame.getByRole("button", { name }).evaluate((button) => {
       const { left, top, width, height } = button.getBoundingClientRect();
@@ -504,7 +517,7 @@ for (const phase of ["work", "shortBreak", "longBreak"] as const) {
     const running = runningTask(5);
     await seed({ ...running, timer: { ...running.timer, phase } });
     const page = await context.newPage();
-    const { frame } = await openRunningPanel(page, testPage, 720);
+    const { frame } = await openPanel(page, testPage, 720, "running");
     const spare = await frame.locator(".plover-ring").evaluate((ring) => {
       const circle = ring.querySelector(".plover-ring-inner");
       if (!circle) throw new Error("no ring");
