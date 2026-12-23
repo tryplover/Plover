@@ -97,9 +97,7 @@ export function registerUsageHandlers(): void {
   });
 
   onCommandResult(async (cmd, result) => {
-    const blocklist =
-      cmd.type === "blocking/set" ? (await getSettings()).blocklist : [];
-    const mapped = eventForCommand(cmd, result, blocklist.length);
+    const mapped = eventForCommand(cmd, result);
     if (mapped) await recordUsage(mapped.event, mapped.props);
   });
 

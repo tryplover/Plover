@@ -17,11 +17,25 @@
   justify-content: center;
   height: 160px;
 }
-.blocked-wall > .plover-buddy {
+.blocked-wall .plover-buddy {
   --plover-buddy-w: 130px;
   --plover-buddy-h: 169px;
   flex: none;
   cursor: default;
+}
+.blocked-nod {
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .blocked-nod {
+    animation: blocked-nod 1s ease-in-out 0.6s;
+  }
+}
+@keyframes blocked-nod {
+  30%,
+  60% {
+    transform: scale(1.05, 0.88);
+  }
 }
 .blocked-card {
   width: 100%;
@@ -39,12 +53,6 @@
   font-weight: 500;
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
-}
-.blocked-info {
-  margin: 0;
-  font-size: var(--font-size-label);
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
 }
 .blocked-actions {
   display: flex;

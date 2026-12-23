@@ -78,22 +78,19 @@ function IdleHero({
   showWatch: boolean;
   onWatchMode: (watch: boolean) => void;
 }) {
-  const hero = idleHeroFor(ctx);
-  const modeSwitch = hero !== "buddy" && (
-    <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
-  );
-  if (hero === "sandy")
+  if (idleHeroFor(ctx) === "buddy")
     return (
-      <>
-        <PanelBird />
-        {modeSwitch}
-      </>
+      <div className="plover-buddy-large">
+        <Buddy state={ctx.facts.buddy} />
+      </div>
     );
   return (
-    <div className="plover-buddy-large">
-      <Buddy state={ctx.facts.buddy} />
-      {modeSwitch}
-    </div>
+    <>
+      <PanelBird />
+      {!ctx.local.stopwatch && (
+        <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
+      )}
+    </>
   );
 }
 
@@ -130,7 +127,7 @@ function TaskCard({ ctx }: { ctx: PanelContext }) {
 function IdleCheckIn({ ctx }: { ctx: PanelContext }) {
   const { checkInTask } = ctx.facts;
   return (
-    <div className="plover-card">
+    <div className="plover-card plover-card-fill">
       {checkInTask && <p className="plover-eyebrow">{checkInTask.title}</p>}
       <CheckIn
         task={checkInTask}

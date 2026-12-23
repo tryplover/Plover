@@ -88,6 +88,12 @@ describe("deriveBuddyState", () => {
     ).toBe("focus");
   });
 
+  it("focus with no timer running", () => {
+    expect(
+      deriveBuddyState({ timer: IDLE_TIMER, focus: on, transient: calm }, NOW),
+    ).toBe("focus");
+  });
+
   it("working, including paused", () => {
     expect(
       deriveBuddyState(

@@ -30,7 +30,7 @@ export function deriveBuddyState(
     return "nudging";
   if (local.transient.awaitingStart) return "idle";
   const { phase } = local.timer;
-  if (phase === "work") return local.focus.on ? "focus" : "working";
   if (phase === "shortBreak" || phase === "longBreak") return "break";
-  return "idle";
+  if (local.focus.on) return "focus";
+  return phase === "work" ? "working" : "idle";
 }

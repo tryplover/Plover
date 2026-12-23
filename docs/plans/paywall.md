@@ -97,7 +97,7 @@ Free:
 - [ ] Settings > Focus: Work block is a 15 min / 25 min choice with "Custom lengths with Plover Pro." + **Upgrade**. Pick 15, start a block: ring shows 15:00.
 - [ ] Write `workMinutes: 40` to `storage.sync` (service worker console): Settings shows 25 selected and says the 40-min setting comes back with Pro; a new block is 25:00.
 - [ ] Blocking (popup and Settings): add 3 sites; the add field, **Block <domain>** row and chips are replaced by "The free plan blocks up to 3 sites…" + **Upgrade**.
-- [ ] With 5 sites saved (write via console), sites 4-5 are dashed with a lock; **Block sites now** blocks only the first 3; visiting site 5 is not blocked; **Remove** still works on locked rows.
+- [ ] With 5 sites saved (write via console), sites 4-5 are dashed with a lock; **Focus mode** blocks only the first 3; visiting site 5 is not blocked; **Remove** still works on locked rows.
 - [ ] Parked task with 40 min left resumes as a 25-min block.
 
 Pro (`WXT_DEV_PLAN=paid`, **Refresh**):
@@ -175,7 +175,7 @@ Stack: 1 plan -> **2 enforce** -> 3 UI. Plan: `docs/plans/paywall.md`.
 - [x] `pnpm typecheck` passes
 - [x] `pnpm lint` passes
 - [x] `pnpm test` passes
-- [ ] Manually: free account, 5 sites on the list, turn **Block sites now** on: only the first 3
+- [ ] Manually: free account, 5 sites on the list, turn **Focus mode** on: only the first 3
       are blocked; set `WXT_DEV_PLAN=paid` in a dev build and **Refresh**: all 5 blocked. Start a
       block with a 25-min setting on free: ring shows 15:00.
 

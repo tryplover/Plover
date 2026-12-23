@@ -1,12 +1,58 @@
 import { describe, expect, it } from "vitest";
-import { eyebrowFor, floorYFor } from "@/ui/components/panel-layout";
+import {
+  derivePanelFacts,
+  eyebrowFor,
+  floorYFor,
+  idleHeroFor,
+} from "@/ui/components/panel-layout";
+import { DEFAULT_LOCAL } from "@/shared/storage";
+import type { LocalState } from "@/shared/types";
+
+describe("idleHeroFor", () => {
+  const NOW = 1_000_000;
+  const heroWith = (overrides: Partial<LocalState>) =>
+    idleHeroFor({
+      facts: derivePanelFacts(
+        { ...DEFAULT_LOCAL, needsSignIn: false, ...overrides },
+        NOW,
+      ),
+    });
+  const transient = DEFAULT_LOCAL.transient;
+
+  it.each<[string, Partial<LocalState>]>([
+    ["nothing is running", {}],
+    ["focus mode is on", { focus: { on: true, startedAt: NOW } }],
+    [
+      "a task was just finished",
+      { transient: { ...transient, celebrateUntil: NOW + 1000 } },
+    ],
+    [
+      "a reminder is still showing",
+      {
+        transient: {
+          ...transient,
+          nudgeText: "Still on track?",
+          nudgeUntil: NOW + 1000,
+        },
+      },
+    ],
+    [
+      "a check-in is waiting",
+      { transient: { ...transient, checkInPending: true } },
+    ],
+  ])("keeps the large bird when %s", (_, overrides) => {
+    expect(heroWith(overrides)).toBe("sandy");
+  });
+
+  it("shows the buddy on the sign-in view", () => {
+    expect(heroWith({ needsSignIn: true })).toBe("buddy");
+  });
+});
 
 describe("floorYFor", () => {
   it("keeps the floor offsets per surface and state", () => {
     expect(floorYFor("popup", "now", true)).toBe(130);
-    expect(floorYFor("popup", "now", true, "modeSwitch")).toBe(76);
     expect(floorYFor("buddy", "now", true)).toBe(92);
-    expect(floorYFor("buddy", "now", true, "modeSwitch")).toBe(92);
     expect(floorYFor("buddy", "now", true, "sandy")).toBe(106);
     expect(floorYFor("buddy", "now", false, "sandy")).toBe(44);
     expect(floorYFor("popup", "now", false)).toBe(42);

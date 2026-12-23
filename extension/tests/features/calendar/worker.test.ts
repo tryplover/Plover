@@ -529,8 +529,18 @@ describe("meeting-aware work blocks", () => {
     expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined();
   });
 
+  it("schedules the heads-up when focus turns on with no timer running", async () => {
+    await connectWithEvent(20 * MIN);
+    await dispatch({ type: "focus/set", on: true });
+    expect((await getLocal("timer")).phase).toBe("idle");
+    expect(
+      (await fakeBrowser.alarms.get("calendar-headsup"))?.scheduledTime,
+    ).toBe(T0 + 15 * MIN);
+  });
+
   it("keeps the heads-up for a running block when focus ends", async () => {
     await connectWithEvent(20 * MIN);
+    await dispatch({ type: "timer/start" });
     await dispatch({ type: "focus/set", on: true });
     await dispatch({ type: "focus/set", on: false });
     expect(

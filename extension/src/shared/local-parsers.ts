@@ -176,12 +176,20 @@ export const DEFAULT_FOCUS: LocalState["focus"] = {
 
 const parseFocus = parseObject<LocalState["focus"]>(
   {
-    manualBlocking: parseOptional(parseBoolean),
     on: parseBoolean,
     startedAt: parseNullableNumber,
   },
   DEFAULT_FOCUS,
 );
+
+export function focusWithLegacyBlocking(
+  focus: LocalState["focus"],
+  legacyBlockingOn: unknown,
+  now: number,
+): LocalState["focus"] {
+  if (focus.on || parseBoolean(legacyBlockingOn) !== true) return focus;
+  return { on: true, startedAt: now };
+}
 
 export const DEFAULT_TRANSIENT: Transient = {
   checkInPending: false,
@@ -281,7 +289,6 @@ export const LOCAL_PARSERS: {
   phasePausedMs: parseNumber,
   sessions: parseArray(parseSession),
   focus: parseFocus,
-  blockingOn: parseBoolean,
   transient: parseTransient,
   justFiveUntil: parseNullableNumber,
   needsSignIn: parseBoolean,
