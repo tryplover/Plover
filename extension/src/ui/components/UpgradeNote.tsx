@@ -24,18 +24,24 @@ export function openPricing(): void {
   void browser.tabs.create({ url: PRICING_URL });
 }
 
+export function UpgradeLink() {
+  return (
+    <button
+      type="button"
+      className="plover-btn-text plover-upgrade-link"
+      aria-label="Upgrade to Plover Pro (opens tryplover.com)"
+      onClick={openPricing}
+    >
+      Upgrade
+    </button>
+  );
+}
+
 export function UpgradeNote({ message }: { message: string }) {
   return (
     <div className="plover-upgrade">
       <p className="plover-upgrade-text">{message}</p>
-      <button
-        type="button"
-        className="plover-btn-text plover-upgrade-link"
-        aria-label="Upgrade to Plover Pro (opens tryplover.com)"
-        onClick={openPricing}
-      >
-        Upgrade
-      </button>
+      <UpgradeLink />
     </div>
   );
 }

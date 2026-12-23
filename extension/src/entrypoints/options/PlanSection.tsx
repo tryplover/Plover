@@ -5,7 +5,7 @@ import {
   isOnTrial,
   isPaid,
 } from "@/features/plan/limits";
-import { openPricing } from "@/ui/components/UpgradeNote";
+import { openPricing, UpgradeLink } from "@/ui/components/UpgradeNote";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { Section } from "./fields";
 import { PlanFeatures } from "./PlanFeatures";
@@ -58,13 +58,17 @@ function PlanRow({
         </span>
         <span className="settings-sub">{planDescription(onTrial, paid)}</span>
       </span>
-      <button
-        type="button"
-        className="plover-btn-secondary"
-        onClick={openPricing}
-      >
-        {paid ? "Manage plan" : "Upgrade"}
-      </button>
+      {paid ? (
+        <button
+          type="button"
+          className="plover-btn-secondary"
+          onClick={openPricing}
+        >
+          Manage plan
+        </button>
+      ) : (
+        <UpgradeLink />
+      )}
     </div>
   );
 }

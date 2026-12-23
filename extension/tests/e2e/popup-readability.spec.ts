@@ -58,6 +58,17 @@ async function expectFullTarget(target: Locator) {
   expect(height).toBeGreaterThanOrEqual(44);
 }
 
+async function expectQuiet(link: Locator, note: Locator) {
+  await expect(link).toHaveCSS("font-size", "12px");
+  for (const property of ["font-size", "font-weight", "color"]) {
+    const value = await note.evaluate(
+      (el, name) => getComputedStyle(el).getPropertyValue(name),
+      property,
+    );
+    await expect(link).toHaveCSS(property, value);
+  }
+}
+
 test("the custom length note is one line with a small Upgrade link", async ({
   context,
   extensionId,
@@ -72,6 +83,7 @@ test("the custom length note is one line with a small Upgrade link", async ({
 
   const upgrade = page.getByRole("button", { name: /Upgrade to Plover Pro/ });
   await expect(upgrade).toHaveCSS("border-top-width", "0px");
+  await expectQuiet(upgrade, page.getByText("Custom lengths with Pro."));
   await expect(upgrade).toHaveCSS("text-decoration-line", "none");
   await expectFullTarget(upgrade);
   await upgrade.hover();
