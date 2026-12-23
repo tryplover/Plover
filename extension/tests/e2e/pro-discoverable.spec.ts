@@ -77,6 +77,19 @@ for (const kind of ["free", "trial", "pro"] as const) {
     await expect(
       list.getByRole("link", { name: "History · Insights" }),
     ).toBeVisible();
+    const plan = page.locator("#plan");
+    if (kind === "pro") {
+      await expect(
+        plan.getByRole("button", { name: "Manage plan" }),
+      ).toBeVisible();
+      await expect(plan.getByRole("button", { name: /Upgrade/ })).toHaveCount(
+        0,
+      );
+    } else {
+      const upgrade = plan.getByRole("button", { name: /Upgrade to Plover/ });
+      await expect(upgrade).toHaveCSS("border-top-width", "0px");
+      await expect(upgrade).toHaveCSS("font-size", "12px");
+    }
     await shot(page, `pro-discoverable-plan-${kind}`);
   });
 }
