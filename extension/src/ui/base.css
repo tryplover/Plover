@@ -627,7 +627,7 @@ button.plover-chip {
   padding: 0;
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
-  font-weight: 400;
+  font-weight: inherit;
   text-decoration: none;
 }
 .plover-upgrade-link::before {
