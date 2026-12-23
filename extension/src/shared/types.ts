@@ -63,7 +63,6 @@ export interface Session {
 }
 
 interface FocusState {
-  manualBlocking?: boolean;
   on: boolean;
   startedAt: number | null;
 }
@@ -102,7 +101,6 @@ export interface LocalState {
   phasePausedMs: number;
   sessions: Session[];
   focus: FocusState;
-  blockingOn: boolean;
   transient: Transient;
   justFiveUntil: number | null;
   needsSignIn: boolean;

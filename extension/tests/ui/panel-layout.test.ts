@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { eyebrowFor, floorYFor } from "@/ui/components/panel-layout";
+import {
+  derivePanelFacts,
+  eyebrowFor,
+  floorYFor,
+  idleHeroFor,
+} from "@/ui/components/panel-layout";
+import { DEFAULT_LOCAL } from "@/shared/storage";
+
+describe("idleHeroFor", () => {
+  const NOW = 1_000_000;
+  function heroWith(focusOn: boolean) {
+    const local = {
+      ...DEFAULT_LOCAL,
+      needsSignIn: false,
+      focus: { on: focusOn, startedAt: focusOn ? NOW : null },
+    };
+    return idleHeroFor({ local, facts: derivePanelFacts(local, NOW) });
+  }
+
+  it("keeps the same idle hero when focus mode turns on", () => {
+    expect(heroWith(false)).toBe("sandy");
+    expect(heroWith(true)).toBe("sandy");
+  });
+});
 
 describe("floorYFor", () => {
   it("keeps the floor offsets per surface and state", () => {

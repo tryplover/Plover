@@ -1,7 +1,7 @@
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { findActiveTask } from "@/features/tasks/active-step";
 import type { TimerPhase } from "@/features/timer/types";
-import type { CalendarEvent, LocalState, Settings, Task } from "@/shared/types";
+import type { LocalState, Settings, Task } from "@/shared/types";
 import type { Command } from "@/shared/messages";
 import type { PanelView } from "@/ui/components/NavBar";
 import type { PanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
@@ -16,8 +16,6 @@ export interface PanelContext {
   workMinutes: number;
   facts: PanelFacts;
   run: (command: Command) => Promise<boolean>;
-  focusConflict: CalendarEvent | null;
-  setFocusConflict: (event: CalendarEvent | null) => void;
   announcer: PanelAnnouncer;
 }
 
@@ -80,17 +78,21 @@ export function showHistoryTab(local: LocalState): boolean {
   return !local.needsSignIn;
 }
 
-export function showsSandyBird({ facts, local }: PanelContext): boolean {
-  return facts.idle && facts.buddy === "idle" && !local.stopwatch;
+type HeroInputs = Pick<PanelContext, "facts" | "local">;
+
+const SANDY_MOODS: ReadonlySet<BuddyMood> = new Set(["idle", "focus"]);
+
+export function showsSandyBird({ facts, local }: HeroInputs): boolean {
+  return facts.idle && SANDY_MOODS.has(facts.buddy) && !local.stopwatch;
 }
 
-function showsModeSwitch({ facts, local }: PanelContext): boolean {
+function showsModeSwitch({ facts, local }: HeroInputs): boolean {
   return !facts.signedOutIdle && !local.stopwatch;
 }
 
 export type IdleHero = "sandy" | "modeSwitch" | "buddy";
 
-export function idleHeroFor(ctx: PanelContext): IdleHero {
+export function idleHeroFor(ctx: HeroInputs): IdleHero {
   if (showsSandyBird(ctx)) return "sandy";
   return showsModeSwitch(ctx) ? "modeSwitch" : "buddy";
 }

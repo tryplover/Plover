@@ -60,8 +60,13 @@ beforeEach(async () => {
   vi.spyOn(fakeBrowser.tabs, "update").mockImplementation(tabsUpdate);
   registerBlockingHandlers();
   await updateSettings({ blocklist: ["example.com", "reddit.com"] });
-  await setBlocking(true);
+  await turnBlocking(true);
 });
+
+async function turnBlocking(on: boolean) {
+  await setLocal({ focus: { on, startedAt: on ? T0 : null } });
+  await setBlocking(on);
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -99,7 +104,7 @@ describe("blocking/peek", () => {
   });
 
   it("ignores a peek while blocking is off", async () => {
-    await setBlocking(false);
+    await turnBlocking(false);
     expect((await peek("example.com", 5)).ok).toBe(false);
     expect(await getLocal("peeks")).toEqual({});
   });

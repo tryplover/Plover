@@ -137,9 +137,9 @@ describe("registerSiteAccess", () => {
     });
   });
 
-  it("re-applies blocking with redirects when blocking is on", async () => {
+  it("re-applies blocking with redirects when focus mode is on", async () => {
     await updateSettings({ blocklist: ["x.com"] });
-    await setLocal({ blockingOn: true });
+    await setLocal({ focus: { on: true, startedAt: 1 } });
     permissions.getAll.mockResolvedValue({ origins: ["*://*.x.com/*"] });
     listeners().added({ origins: ["*://*.x.com/*"] });
     await vi.waitFor(() => expect(updateDynamicRules).toHaveBeenCalled());

@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { remainingSeconds } from "@/features/timer/machine";
-import { formatClock } from "@/features/timer/clock";
-import { blockedCopy } from "@/features/blocking/blocked-copy";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
 import type { LocalState } from "@/shared/types";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { PeekButton } from "./PeekDialog";
-
-type Copy = ReturnType<typeof blockedCopy>;
 
 export function FocusOverCard({
   destination,
@@ -47,18 +42,12 @@ function useConfirmFocus(confirming: boolean) {
   return { endRef, keepRef };
 }
 
-function endLabel(copy: Copy): string {
-  return copy.action === "endFocus" ? "End focus" : "Turn blocking off";
-}
-
 function ConfirmButtons({
-  copy,
   keepRef,
   busy,
   onEnd,
   onKeep,
 }: {
-  copy: Copy;
   keepRef: RefObject<HTMLButtonElement | null>;
   busy: boolean;
   onEnd: () => void;
@@ -72,7 +61,7 @@ function ConfirmButtons({
         disabled={busy}
         onClick={onEnd}
       >
-        {endLabel(copy)}
+        End focus
       </button>
       <button
         type="button"
@@ -88,16 +77,12 @@ function ConfirmButtons({
 }
 
 function ConfirmEnd({
-  local,
-  copy,
   keepRef,
   error,
   busy,
   onEnd,
   onKeep,
 }: {
-  local: LocalState;
-  copy: Copy;
   keepRef: RefObject<HTMLButtonElement | null>;
   error: string;
   busy: boolean;
@@ -106,13 +91,8 @@ function ConfirmEnd({
 }) {
   return (
     <div className="blocked-confirm" role="group" aria-label="Confirm">
-      <p>
-        {local.focus.on && local.focus.manualBlocking
-          ? "Ending focus keeps manual blocking on. You can turn it off separately."
-          : "This stops your block and unblocks all sites."}
-      </p>
+      <p>This ends focus mode and unblocks all sites.</p>
       <ConfirmButtons
-        copy={copy}
         keepRef={keepRef}
         busy={busy}
         onEnd={onEnd}
@@ -123,30 +103,23 @@ function ConfirmEnd({
   );
 }
 
-function useEndAction(local: LocalState, copy: Copy, onEnded: () => void) {
-  const [frozen, setFrozen] = useState<{
-    local: LocalState;
-    copy: Copy;
-  } | null>(null);
+function useEndAction(onEnded: () => void) {
+  const [busy, setBusy] = useState(false);
   const { run, error, clearError } = useCommand();
   async function end() {
-    setFrozen({ local, copy });
-    const ended = await run(
-      copy.action === "endFocus"
-        ? { type: "focus/set", on: false }
-        : { type: "blocking/set", on: false },
-    );
-    setFrozen(null);
+    setBusy(true);
+    const ended = await run({ type: "focus/set", on: false });
+    setBusy(false);
     if (ended) onEnded();
   }
-  return { frozen, error, clearError, end };
+  return { busy, error, clearError, end };
 }
 
-function EndBlocking({ local, copy }: { local: LocalState; copy: Copy }) {
+function EndFocus() {
   const [confirming, setConfirming] = useState(false);
   const { endRef, keepRef } = useConfirmFocus(confirming);
-  const action = useEndAction(local, copy, () => setConfirming(false));
-  const { frozen, error } = action;
+  const action = useEndAction(() => setConfirming(false));
+  const { busy, error } = action;
   const setOpen = (open: boolean) => {
     action.clearError();
     setConfirming(open);
@@ -159,17 +132,15 @@ function EndBlocking({ local, copy }: { local: LocalState; copy: Copy }) {
         ref={endRef}
         onClick={() => setOpen(true)}
       >
-        {copy.action === "endFocus" ? "End focus early" : endLabel(copy)}
+        End focus early
       </button>
     );
   }
   return (
     <ConfirmEnd
-      local={frozen?.local ?? local}
-      copy={frozen?.copy ?? copy}
       keepRef={keepRef}
       error={error}
-      busy={frozen !== null}
+      busy={busy}
       onEnd={() => void action.end()}
       onKeep={() => setOpen(false)}
     />
@@ -190,35 +161,27 @@ function TaskLine({ local }: { local: LocalState }) {
 
 export function BlockingCard({
   local,
-  now,
   site,
   destination,
   canGoBack,
   onLeave,
 }: {
   local: LocalState;
-  now: number;
   site: string | null;
   destination: string | null;
   canGoBack: boolean;
   onLeave: () => void;
 }) {
-  const copy = blockedCopy(local);
   return (
     <section className="plover-card blocked-card">
       {site && <p className="blocked-site">{site}</p>}
-      <h1>{copy.heading}</h1>
+      <h1>Blocked while focus mode is on</h1>
       <TaskLine local={local} />
-      {copy.countdownTo !== null && (
-        <p className="blocked-info">
-          Next break in {formatClock(remainingSeconds(local.timer, now))}
-        </p>
-      )}
       <div className="blocked-actions">
         <button type="button" className="plover-btn-brand" onClick={onLeave}>
           {canGoBack ? "Back to work" : "Close tab"}
         </button>
-        <EndBlocking local={local} copy={copy} />
+        <EndFocus />
         {destination && site && (
           <PeekButton site={site} destination={destination} />
         )}

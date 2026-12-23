@@ -291,9 +291,9 @@ test("blocking controls stay in view across a downgrade with 12 sites", async ({
   await expect(
     page.getByRole("textbox", { name: "Add a site to block" }),
   ).toBeInViewport({ ratio: 1 });
-  await expect(
-    page.getByRole("switch", { name: "Block sites now" }),
-  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("switch", { name: "Focus mode" })).toBeInViewport(
+    { ratio: 1 },
+  );
   await expectNoPageScroll(page, "blocking-empty");
 
   await seed({ plan: { plan: "paid", checkedAt: now() } });
@@ -311,9 +311,9 @@ test("blocking controls stay in view across a downgrade with 12 sites", async ({
   await expect(
     page.getByRole("textbox", { name: "Add a site to block" }),
   ).toBeInViewport({ ratio: 1 });
-  await expect(
-    page.getByRole("switch", { name: "Block sites now" }),
-  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("switch", { name: "Focus mode" })).toBeInViewport(
+    { ratio: 1 },
+  );
   await expectNoPageScroll(page, "blocking-12");
 
   await seed({ plan: { plan: "free", checkedAt: now() } });

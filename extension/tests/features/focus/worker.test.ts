@@ -14,6 +14,7 @@ import { registerTaskHandlers } from "@/features/tasks/worker";
 import { registerTimerHandlers } from "@/features/timer/worker";
 import { NUDGE_VISIBLE_MS } from "@/features/buddy/worker";
 import { reconcileFocus, registerFocusHandlers } from "@/features/focus/worker";
+import { IDLE_TIMER } from "@/features/timer/machine";
 import { getLocal, setLocal, updateSettings } from "@/shared/storage";
 import { enqueue } from "@/worker/queue";
 
@@ -72,8 +73,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+async function blockingOn(): Promise<boolean> {
+  return (await getLocal("focus")).on && installed.length > 0;
+}
+
 describe("focus mode", () => {
-  it("starts the timer, blocking, rules, nudge alarm and redirects open tabs", async () => {
+  it("removes stray rules when turned off while already off", async () => {
+    installed = [{ id: 1, condition: { requestDomains: ["youtube.com"] } }];
+    expect((await getLocal("focus")).on).toBe(false);
+    await dispatch({ type: "focus/set", on: false });
+    expect(installed).toEqual([]);
+  });
+
+  it("turns on blocking, rules, the nudge alarm and redirects open tabs", async () => {
     tabsQuery.mockResolvedValue([
       { id: 7, url: "https://www.youtube.com/watch?v=1" },
       { id: 8, url: "https://example.com/" },
@@ -81,8 +93,6 @@ describe("focus mode", () => {
     ]);
     const response = await dispatch({ type: "focus/set", on: true });
     expect(response.ok).toBe(true);
-    expect((await getLocal("timer")).phase).toBe("work");
-    expect(await getLocal("blockingOn")).toBe(true);
     expect((await getLocal("focus")).on).toBe(true);
     expect(updateDynamicRules).toHaveBeenCalledWith({
       removeRuleIds: [],
@@ -100,73 +110,150 @@ describe("focus mode", () => {
     );
   });
 
-  it("honours endBy on the first phase", async () => {
-    await dispatch({ type: "focus/set", on: true, endBy: T0 + 10 * MIN });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 10 * MIN);
+  it("leaves an idle timer idle and starts no block or stopwatch", async () => {
+    await setLocal({
+      tasks: [
+        {
+          id: "t1",
+          title: "Essay",
+          createdAt: T0,
+          doneAt: null,
+          steps: [],
+          lastActiveAt: T0,
+        },
+      ],
+    });
+    await dispatch({ type: "focus/set", on: true });
+    expect(await getLocal("timer")).toEqual(IDLE_TIMER);
+    expect(await getLocal("activeTaskId")).toBeNull();
+    expect(await getLocal("stopwatch")).toBeNull();
+    expect(await blockingOn()).toBe(true);
   });
 
-  describe("with no active task", () => {
-    const mk = (id: string, lastActiveAt: number, remainingMs?: number) => ({
-      id,
-      title: id,
-      createdAt: T0 - 10 * MIN,
-      lastActiveAt,
-      doneAt: null,
-      steps: [{ id: `${id}-s`, title: "Step", done: false }],
-      parked:
-        remainingMs === undefined
-          ? null
-          : { remainingMs, blocksCompleted: 2, parkedAt: T0 },
-    });
-
-    it("picks up the most recent open task and its parked time", async () => {
-      await setLocal({
-        tasks: [
-          mk("old", T0 - 5 * MIN, 20 * MIN),
-          mk("recent", T0 - MIN, 7 * MIN),
-          { ...mk("done", T0), doneAt: T0 },
-        ],
-      });
-      await dispatch({ type: "focus/set", on: true });
-      expect(await getLocal("activeTaskId")).toBe("recent");
-      const timer = await getLocal("timer");
-      expect(timer.phase).toBe("work");
-      expect(timer.phaseEndsAt).toBe(T0 + 7 * MIN);
-      expect(timer.blocksCompleted).toBe(2);
-      const tasks = await getLocal("tasks");
-      expect(tasks.find((task) => task.id === "recent")?.parked).toBeNull();
-      expect(tasks.find((task) => task.id === "old")?.parked).not.toBeNull();
-      expect((await getLocal("focus")).on).toBe(true);
-    });
-
-    it("shortens the picked-up block to endBy", async () => {
-      await setLocal({ tasks: [mk("recent", T0, 20 * MIN)] });
-      await dispatch({ type: "focus/set", on: true, endBy: T0 + 5 * MIN });
-      expect(await getLocal("activeTaskId")).toBe("recent");
-      expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 5 * MIN);
-    });
-
-    it("starts an anonymous block when no task is open", async () => {
-      await setLocal({ tasks: [{ ...mk("done", T0), doneAt: T0 }] });
-      await dispatch({ type: "focus/set", on: true });
-      expect(await getLocal("activeTaskId")).toBeNull();
-      expect((await getLocal("timer")).phase).toBe("work");
-      expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
-    });
-  });
-
-  it("keeps a running timer and resumes a paused one", async () => {
+  it("leaves a paused timer paused", async () => {
     await dispatch({ type: "timer/start" });
     vi.setSystemTime(T0 + MIN);
     await dispatch({ type: "timer/pause" });
     await dispatch({ type: "focus/set", on: true });
-    const timer = await getLocal("timer");
-    expect(timer.phase).toBe("work");
-    expect(timer.pausedAt).toBeNull();
-    expect((await getLocal("focus")).on).toBe(true);
+    expect((await getLocal("timer")).pausedAt).toBe(T0 + MIN);
   });
 
-  it("nudge names the first unfinished step", async () => {
+  it("keeps a running timer's end time", async () => {
+    await dispatch({ type: "timer/start" });
+    const before = await getLocal("timer");
+    vi.setSystemTime(T0 + MIN);
+    await dispatch({ type: "focus/set", on: true });
+    expect(await getLocal("timer")).toEqual(before);
+  });
+
+  it("focus off removes rules and the nudge alarm but keeps the timer", async () => {
+    await dispatch({ type: "timer/start" });
+    await dispatch({ type: "focus/set", on: true });
+    updateDynamicRules.mockClear();
+    await dispatch({ type: "focus/set", on: false });
+    expect(updateDynamicRules).toHaveBeenCalledWith({
+      removeRuleIds: [1, 2],
+      addRules: [],
+    });
+    expect((await getLocal("focus")).on).toBe(false);
+    expect(await fakeBrowser.alarms.get("focus-nudge")).toBeUndefined();
+    expect((await getLocal("timer")).phase).toBe("work");
+  });
+
+  it("turning focus on twice, then off, leaves blocking off", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "focus/set", on: false });
+    expect((await getLocal("focus")).on).toBe(false);
+    expect(installed).toHaveLength(0);
+  });
+
+  it("stays on when the timer stops", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "timer/start" });
+    await dispatch({ type: "timer/stop" });
+    expect(await blockingOn()).toBe(true);
+    expect(await fakeBrowser.alarms.get("focus-nudge")).toBeDefined();
+  });
+
+  it("stays on when the active task is marked done", async () => {
+    await setLocal({
+      tasks: [{ id: "t1", title: "T", steps: [], createdAt: T0, doneAt: null }],
+      activeTaskId: "t1",
+    });
+    registerTaskHandlers();
+    await dispatch({ type: "timer/start" });
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "task/markDone", taskId: "t1" });
+    expect((await getLocal("timer")).phase).toBe("idle");
+    expect(await blockingOn()).toBe(true);
+  });
+
+  it("stays on when the stopwatch stops", async () => {
+    registerStopwatchHandlers();
+    expect((await dispatch({ type: "stopwatch/start" })).ok).toBe(true);
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "stopwatch/stop" });
+    expect(await getLocal("stopwatch")).toBeNull();
+    expect(await blockingOn()).toBe(true);
+  });
+
+  it("stays on through a break", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    await dispatch({ type: "timer/start" });
+    vi.setSystemTime(T0 + 25 * MIN);
+    await fireAlarm("timer-phase");
+    expect((await getLocal("timer")).phase).toBe("shortBreak");
+    expect(await blockingOn()).toBe(true);
+  });
+
+  it("a refused gated command mid-focus leaves focus and blocking on", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    auth.signedIn = false;
+    const response = await dispatch({ type: "timer/start" });
+    expect(response.ok).toBe(false);
+    expect(await getLocal("needsSignIn")).toBe(true);
+    expect(await blockingOn()).toBe(true);
+    expect(installed).toHaveLength(2);
+  });
+
+  it("ending focus works while signed out", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    auth.signedIn = false;
+    expect((await dispatch({ type: "focus/set", on: false })).ok).toBe(true);
+    expect(installed).toHaveLength(0);
+  });
+
+  it("installs plain block rules for sites without granted access", async () => {
+    getAll.mockResolvedValue({ origins: [] });
+    await dispatch({ type: "focus/set", on: true });
+    expect(installed).toHaveLength(2);
+    expect(
+      installed.map((rule) => (rule as { action?: unknown }).action),
+    ).toEqual([{ type: "block" }, { type: "block" }]);
+  });
+
+  it("re-applies rules when the blocklist changes while focus is on", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    updateDynamicRules.mockClear();
+    await updateSettings({ blocklist: ["twitter.com"] });
+    await vi.waitFor(() => expect(updateDynamicRules).toHaveBeenCalled());
+    const [arg] = updateDynamicRules.mock.calls[0] ?? [];
+    expect(arg?.addRules[0]?.condition?.requestDomains).toEqual([
+      "twitter.com",
+    ]);
+  });
+
+  it("does not touch rules on settings change when focus is off", async () => {
+    updateDynamicRules.mockClear();
+    await updateSettings({ blocklist: ["twitter.com"] });
+    await enqueue(async () => undefined);
+    expect(updateDynamicRules).not.toHaveBeenCalled();
+  });
+});
+
+describe("focus nudge", () => {
+  it("names the first unfinished step", async () => {
     await setLocal({
       tasks: [
         {
@@ -182,6 +269,7 @@ describe("focus mode", () => {
       ],
       activeTaskId: "t1",
     });
+    await dispatch({ type: "timer/start" });
     await dispatch({ type: "focus/set", on: true });
     vi.setSystemTime(T0 + 15 * MIN);
     await fireAlarm("focus-nudge");
@@ -190,110 +278,28 @@ describe("focus mode", () => {
     expect(transient.nudgeUntil).toBe(T0 + 15 * MIN + NUDGE_VISIBLE_MS);
   });
 
-  it("nudge falls back to a generic prompt", async () => {
+  it("falls back to a generic prompt with no task", async () => {
+    await dispatch({ type: "timer/start" });
     await dispatch({ type: "focus/set", on: true });
     await fireAlarm("focus-nudge");
     expect((await getLocal("transient")).nudgeText).toBe("Still on it?");
   });
 
-  it("nudge does nothing while paused", async () => {
+  it("stays quiet with focus on and nothing timing", async () => {
+    await dispatch({ type: "focus/set", on: true });
+    await fireAlarm("focus-nudge");
+    expect((await getLocal("transient")).nudgeText).toBeNull();
+  });
+
+  it("does nothing while the timer is paused", async () => {
+    await dispatch({ type: "timer/start" });
     await dispatch({ type: "focus/set", on: true });
     await dispatch({ type: "timer/pause" });
     await fireAlarm("focus-nudge");
     expect((await getLocal("transient")).nudgeText).toBeNull();
   });
 
-  it("focus off removes rules, blocking and the nudge alarm but keeps the timer", async () => {
-    await dispatch({ type: "focus/set", on: true });
-    updateDynamicRules.mockClear();
-    await dispatch({ type: "focus/set", on: false });
-    expect(updateDynamicRules).toHaveBeenCalledWith({
-      removeRuleIds: [1, 2],
-      addRules: [],
-    });
-    expect(await getLocal("blockingOn")).toBe(false);
-    expect((await getLocal("focus")).on).toBe(false);
-    expect(await fakeBrowser.alarms.get("focus-nudge")).toBeUndefined();
-    expect((await getLocal("timer")).phase).toBe("work");
-  });
-
-  it("timer stop ends focus and blocking", async () => {
-    await dispatch({ type: "focus/set", on: true });
-    await dispatch({ type: "timer/stop" });
-    expect(await getLocal("blockingOn")).toBe(false);
-    expect((await getLocal("focus")).on).toBe(false);
-    expect(await fakeBrowser.alarms.get("focus-nudge")).toBeUndefined();
-    expect(installed).toHaveLength(0);
-  });
-
-  it("marking the active task done ends focus and blocking", async () => {
-    await setLocal({
-      tasks: [
-        {
-          id: "t1",
-          title: "T",
-          steps: [],
-          createdAt: T0,
-          doneAt: null,
-        },
-      ],
-      activeTaskId: "t1",
-    });
-    registerTaskHandlers();
-    await dispatch({ type: "focus/set", on: true });
-    await dispatch({ type: "task/markDone", taskId: "t1" });
-    expect(await getLocal("blockingOn")).toBe(false);
-    expect((await getLocal("focus")).on).toBe(false);
-    expect((await getLocal("timer")).phase).toBe("idle");
-    expect(installed).toHaveLength(0);
-  });
-
-  it("a refused gated command mid-focus leaves focus and blocking on", async () => {
-    await dispatch({ type: "focus/set", on: true });
-    auth.signedIn = false;
-    const response = await dispatch({ type: "timer/start" });
-    expect(response.ok).toBe(false);
-    expect(await getLocal("needsSignIn")).toBe(true);
-    expect(await getLocal("blockingOn")).toBe(true);
-    expect((await getLocal("focus")).on).toBe(true);
-    expect(installed).toHaveLength(2);
-  });
-
-  it("ending focus and blocking works while signed out", async () => {
-    await dispatch({ type: "focus/set", on: true });
-    auth.signedIn = false;
-    expect((await dispatch({ type: "focus/set", on: false })).ok).toBe(true);
-    expect(await getLocal("blockingOn")).toBe(false);
-    expect(installed).toHaveLength(0);
-  });
-
-  it("manual blocking can be turned off while signed out", async () => {
-    await dispatch({ type: "blocking/set", on: true });
-    expect(installed).toHaveLength(2);
-    auth.signedIn = false;
-    expect((await dispatch({ type: "blocking/set", on: false })).ok).toBe(true);
-    expect(installed).toHaveLength(0);
-  });
-
-  it("focus on with a running timer keeps its phaseEndsAt", async () => {
-    await dispatch({ type: "timer/start" });
-    const before = await getLocal("timer");
-    vi.setSystemTime(T0 + MIN);
-    await dispatch({ type: "focus/set", on: true });
-    expect((await getLocal("timer")).phaseEndsAt).toBe(before.phaseEndsAt);
-    expect(await getLocal("blockingOn")).toBe(true);
-  });
-
-  it("blocking stays on through a break", async () => {
-    await dispatch({ type: "focus/set", on: true });
-    vi.setSystemTime(T0 + 25 * MIN);
-    await fireAlarm("timer-phase");
-    expect((await getLocal("timer")).phase).toBe("shortBreak");
-    expect(await getLocal("blockingOn")).toBe(true);
-    expect(installed).toHaveLength(2);
-  });
-
-  it("keeps the nudge schedule when an unrelated setting changes", async () => {
+  it("keeps its schedule when an unrelated setting changes", async () => {
     await dispatch({ type: "focus/set", on: true });
     const before = (await fakeBrowser.alarms.get("focus-nudge"))?.scheduledTime;
     vi.setSystemTime(T0 + 5 * MIN);
@@ -304,7 +310,7 @@ describe("focus mode", () => {
     );
   });
 
-  it("reconcile fixes a nudge alarm whose interval is out of date", async () => {
+  it("reconcile fixes an alarm whose interval is out of date", async () => {
     await dispatch({ type: "focus/set", on: true });
     await fakeBrowser.alarms.create("focus-nudge", { periodInMinutes: 5 });
     await reconcileFocus();
@@ -313,7 +319,7 @@ describe("focus mode", () => {
     );
   });
 
-  it("recreates the nudge alarm when the interval changes", async () => {
+  it("is recreated when the interval changes", async () => {
     await dispatch({ type: "focus/set", on: true });
     await updateSettings({ focusNudgeMinutes: 30 });
     await vi.waitFor(async () =>
@@ -323,84 +329,3 @@ describe("focus mode", () => {
     );
   });
 });
-
-describe("manual blocking", () => {
-  it("preserves manual rules across focus sessions until explicitly disabled", async () => {
-    await dispatch({ type: "blocking/set", on: true });
-    await dispatch({ type: "focus/set", on: true });
-    await reconcileFocus();
-    await dispatch({ type: "focus/set", on: false });
-    expect(await getLocal("blockingOn")).toBe(true);
-    await dispatch({ type: "focus/set", on: true });
-    await dispatch({ type: "timer/stop" });
-    expect(await getLocal("blockingOn")).toBe(true);
-    expect(installed).toHaveLength(2);
-    await dispatch({ type: "blocking/set", on: false });
-    expect(installed).toHaveLength(0);
-  });
-
-  it("repeated focus starts do not turn temporary rules into manual rules", async () => {
-    await dispatch({ type: "focus/set", on: true });
-    await dispatch({ type: "focus/set", on: true });
-    await dispatch({ type: "focus/set", on: false });
-    expect(await getLocal("blockingOn")).toBe(false);
-  });
-
-  it("works without a timer", async () => {
-    await dispatch({ type: "blocking/set", on: true });
-    expect(await getLocal("blockingOn")).toBe(true);
-    expect((await getLocal("timer")).phase).toBe("idle");
-    await dispatch({ type: "blocking/set", on: false });
-    expect(await getLocal("blockingOn")).toBe(false);
-  });
-
-  it("re-applies rules when the blocklist changes while blocking", async () => {
-    await dispatch({ type: "blocking/set", on: true });
-    updateDynamicRules.mockClear();
-    await updateSettings({ blocklist: ["twitter.com"] });
-    await vi.waitFor(() => expect(updateDynamicRules).toHaveBeenCalled());
-    const [arg] = updateDynamicRules.mock.calls[0] ?? [];
-    expect(arg?.addRules[0]?.condition?.requestDomains).toEqual([
-      "twitter.com",
-    ]);
-  });
-
-  it("installs plain block rules for sites without granted access", async () => {
-    getAll.mockResolvedValue({ origins: [] });
-    await dispatch({ type: "blocking/set", on: true });
-    expect(installed).toHaveLength(2);
-    expect(
-      installed.map((rule) => (rule as { action?: unknown }).action),
-    ).toEqual([{ type: "block" }, { type: "block" }]);
-  });
-
-  it("does not touch rules on settings change when blocking is off", async () => {
-    updateDynamicRules.mockClear();
-    await updateSettings({ blocklist: ["twitter.com"] });
-    await enqueue(async () => undefined);
-    expect(updateDynamicRules).not.toHaveBeenCalled();
-  });
-
-  it("stays on when a timer stops while focus mode is off", async () => {
-    await dispatch({ type: "blocking/set", on: true });
-    await dispatch({ type: "timer/start" });
-    await dispatch({ type: "timer/stop" });
-    expect(await getLocal("blockingOn")).toBe(true);
-    expect(installed).toHaveLength(2);
-  });
-});
-
-it.each([true, false])(
-  "restores manual blocking (%s) after stopwatch focus",
-  async (manual) => {
-    registerStopwatchHandlers();
-    if (manual) await dispatch({ type: "blocking/set", on: true });
-    expect((await dispatch({ type: "stopwatch/start" })).ok).toBe(true);
-    expect((await dispatch({ type: "focus/set", on: true })).ok).toBe(true);
-    expect((await getLocal("timer")).phase).toBe("idle");
-    expect(await getLocal("blockingOn")).toBe(true);
-    await dispatch({ type: "stopwatch/stop" });
-    expect((await getLocal("focus")).on).toBe(false);
-    expect(await getLocal("blockingOn")).toBe(manual);
-  },
-);

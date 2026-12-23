@@ -8,6 +8,7 @@ import {
   isSettingsChange,
   isStateChange,
   loadLocalState,
+  migrateLegacyLocal,
   parseSettings,
   setLocal,
   timerConfig,
@@ -81,9 +82,59 @@ describe("local state", () => {
   });
 
   it("round-trips a patch", async () => {
-    await setLocal({ activeTaskId: "t1", blockingOn: true });
+    await setLocal({ activeTaskId: "t1", calendarConnected: true });
     expect(await getLocal("activeTaskId")).toBe("t1");
-    expect(await getLocal("blockingOn")).toBe(true);
+    expect(await getLocal("calendarConnected")).toBe(true);
+  });
+});
+
+describe("migrateLegacyLocal", () => {
+  const NOW = 1_700_000_000_000;
+
+  async function storedKeys(): Promise<string[]> {
+    return Object.keys(await fakeBrowser.storage.local.get(null));
+  }
+
+  it("turns old manual blocking into focus mode so blocking stays on", async () => {
+    await fakeBrowser.storage.local.set({
+      blockingOn: true,
+      focus: { on: false, startedAt: null },
+    });
+    await migrateLegacyLocal(NOW);
+    expect(await getLocal("focus")).toEqual({ on: true, startedAt: NOW });
+    expect(await storedKeys()).not.toContain("blockingOn");
+  });
+
+  it("keeps a running focus session and drops its manual flag", async () => {
+    await fakeBrowser.storage.local.set({
+      blockingOn: true,
+      focus: { on: true, startedAt: NOW - 5, manualBlocking: true },
+    });
+    await migrateLegacyLocal(NOW);
+    expect(await fakeBrowser.storage.local.get("focus")).toEqual({
+      focus: { on: true, startedAt: NOW - 5 },
+    });
+    expect(await storedKeys()).not.toContain("blockingOn");
+  });
+
+  it("leaves focus off when blocking was off", async () => {
+    await fakeBrowser.storage.local.set({ blockingOn: false });
+    await migrateLegacyLocal(NOW);
+    expect((await getLocal("focus")).on).toBe(false);
+    expect(await storedKeys()).not.toContain("blockingOn");
+  });
+
+  it("does nothing when there is no old blocking flag", async () => {
+    await fakeBrowser.storage.local.set({ activeTaskId: "t1" });
+    await migrateLegacyLocal(NOW);
+    expect(await storedKeys()).toEqual(["activeTaskId"]);
+  });
+
+  it("converges when run again", async () => {
+    await fakeBrowser.storage.local.set({ blockingOn: true });
+    await migrateLegacyLocal(NOW);
+    await migrateLegacyLocal(NOW + 1);
+    expect(await getLocal("focus")).toEqual({ on: true, startedAt: NOW });
   });
 });
 
@@ -138,12 +189,12 @@ describe("malformed stored data", () => {
     await fakeBrowser.storage.local.set({
       tasks: "oops",
       timer: { phase: "sideways" },
-      blockingOn: "yes",
+      calendarConnected: "yes",
       activeTaskId: 7,
     });
     expect(await getLocal("tasks")).toEqual(DEFAULT_LOCAL.tasks);
     expect(await getLocal("timer")).toEqual(DEFAULT_LOCAL.timer);
-    expect(await getLocal("blockingOn")).toBe(false);
+    expect(await getLocal("calendarConnected")).toBe(false);
     expect(await getLocal("activeTaskId")).toBeNull();
   });
 
