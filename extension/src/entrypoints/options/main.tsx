@@ -5,7 +5,7 @@ import { updateSettings } from "@/shared/storage";
 import type { LocalState, Settings } from "@/shared/types";
 import { Room } from "@/ui/components/Room";
 import { useCommand } from "@/ui/hooks/useCommand";
-import { useExtensionState } from "@/ui/hooks/useExtensionState";
+import { useStoredState } from "@/ui/hooks/useStoredState";
 import { applyStoredTheme } from "@/ui/theme";
 import { AccountSection } from "./AccountSection";
 import { AppearanceSection } from "./AppearanceSection";
@@ -83,7 +83,7 @@ function SettingsSections({
 }
 
 function Options() {
-  const { settings, local, ready } = useExtensionState();
+  const { settings, local, ready } = useStoredState();
   const section = useSection();
   const { run } = useCommand();
   useSectionFocus(ready, section);

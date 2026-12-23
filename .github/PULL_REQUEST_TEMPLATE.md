@@ -4,10 +4,8 @@
 
 ## Test plan
 
-- [ ] `pnpm typecheck` passes
-- [ ] `pnpm lint` passes
-- [ ] `pnpm test` passes
-- [ ] `node scripts/check-code-rules.mjs` passes and the diff adds no lint warnings
+- [ ] `bash scripts/check.sh` passes
+- [ ] Followed the `verify` skill for anything a user can see or do
 - [ ] Ran `pre-pr` (report below)
 - [ ] Manually exercised the change (describe how below if applicable)
 

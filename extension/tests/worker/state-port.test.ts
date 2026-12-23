@@ -143,7 +143,7 @@ describe("registerStatePort", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("posts a snapshot on connect and on every storage change", async () => {
+  it("posts a snapshot on connect and when the state it shows changes", async () => {
     registerStatePort();
     const port = new FakePort(STATE_PORT);
     onConnect(port);
@@ -160,6 +160,22 @@ describe("registerStatePort", () => {
       dragHintSeen: false,
       clock: null,
     });
+  });
+
+  it("stays quiet when a change is not part of the snapshot", async () => {
+    registerStatePort();
+    const port = new FakePort(STATE_PORT);
+    onConnect(port);
+    await vi.waitFor(() => expect(port.posted).toHaveLength(1));
+    const read = vi.spyOn(fakeBrowser.storage.local, "get");
+    await fakeBrowser.storage.local.set({
+      usage: { outbox: [], lastOpened: { popup: 1 } },
+      sessions: [],
+    });
+    expect(read).not.toHaveBeenCalled();
+    await fakeBrowser.storage.local.set({ dragHintSeen: true });
+    await vi.waitFor(() => expect(port.posted).toHaveLength(2));
+    expect(port.posted[1]).toMatchObject({ dragHintSeen: true });
   });
 
   it("re-posts when a nudge window expires so the blob calms down", async () => {

@@ -22,7 +22,7 @@ requires (for example a commented `.env.example`) are not code comments. Better 
 Quick find: `git diff origin/main...HEAD -U0 | grep -E '^\+.*(//|/\*|\{/\*|^\+\s*#)'`, then read each hit.
 
 ## 2. Quality review
-Run the `ponytail-review` skill on the diff: correct, safe, holds under load, risky code tested, fast enough, every
+Run the `ponytail-review` skill on the diff, with `REVIEW.md` for what counts as important here: correct, safe, holds under load, risky code tested, fast enough, every
 line needed. Fix real findings; drop ones that don't hold up.
 
 ## 3. Architecture check
@@ -48,7 +48,7 @@ suggested, which checks ran and their result. Then open or update the PR.
 
 ## 6. After the PR is open: review, fix, merge
 Where the repo's `CLAUDE.md` sets an auto-merge flow, carry on to the merge without asking the owner again. Plover
-does not: stop after step 2 and leave the merge to the owner (stacks land through the `restack` skill).
+does not: stop after step 2 and leave the merge to the owner (stack mechanics: `plover-git-safety`).
 1. Delegate the review to a separate subagent (the Agent tool); never review your own PR. Give it the diff and the
    issue, never your conclusions. For anything that touches secrets, the content-script boundary, manifest permissions, blocking rules and plan limits, brief it to try to break the change
    (adversarial).

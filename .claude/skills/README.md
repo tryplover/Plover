@@ -6,7 +6,8 @@ matching skill. A skill is a folder with a `SKILL.md` (a `name` and `description
 ## Plover reference skills
 
 Footguns by area (`plover-auth`, `plover-extension-wxt`, `plover-testing`, ...). `CLAUDE.md` "Known footguns → skills"
-lists them and says when to add to them. `product-qa-loop` runs the autonomous product-improvement loop.
+says when to add to them. `verify` proves a change in the built extension. `product-qa-loop` runs the autonomous
+product-improvement loop.
 
 ## Ported from Tern (pstack-derived)
 
@@ -34,4 +35,4 @@ they apply are in `docs/code-style.md` and `docs/engineering-principles.md`.
 
 Not ported: Tern's product skills (`verify-tern`, `huntern`, `tern-onboarding`, `ui-rules`, `design-review`,
 `daily-audit`, `backlog-destroyer`) and its auto-merge flow (`scripts/merge-pr.mjs`). Plover's owner merges, and
-stacks land through the `restack` flow.
+stack mechanics are in `plover-git-safety`.

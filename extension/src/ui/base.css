@@ -736,6 +736,10 @@ button.plover-chip {
   background-color: var(--color-bg-tray);
   background-image: var(--texture-grain);
 }
+/* Not hidden: that would let a URL fragment or focus scroll the sheet. */
+.plover-page .plover-sheet {
+  overflow: clip;
+}
 .plover-page-title {
   margin: 0;
   font-family: var(--font-display);

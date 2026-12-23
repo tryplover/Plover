@@ -1,7 +1,6 @@
 import type { Page, Worker } from "@playwright/test";
 import { expect, playerBox, shot, test } from "./fixtures";
 
-const DAY = 86_400_000;
 const plan = (kind: "free" | "paid") => ({ plan: kind, checkedAt: Date.now() });
 
 async function openPopup(page: Page, extensionId: string) {
@@ -18,8 +17,11 @@ async function storedWorkMinutes(serviceWorker: Worker) {
 }
 
 function workSession(id: string, daysAgo: number, minutes: number) {
-  const endedAt = Date.now() - daysAgo * DAY - 1000;
-  const startedAt = endedAt - minutes * 60_000;
+  // A session counts on the day it started, so one ending now is yesterday's just after midnight.
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const startedAt = midnight.setDate(midnight.getDate() - daysAgo);
+  const endedAt = startedAt + minutes * 60_000;
   return {
     id,
     taskId: null,

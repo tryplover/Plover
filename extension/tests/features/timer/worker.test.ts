@@ -82,6 +82,35 @@ describe("timer commands", () => {
     expect((await getLocal("timer")).phaseEndsAt).toBe(T0 + 25 * MIN);
   });
 
+  it("pause and resume leave the history alone; stop adds to it", async () => {
+    const past = {
+      id: "past",
+      taskId: null,
+      phase: "work" as const,
+      startedAt: T0 - 60 * MIN,
+      endedAt: T0 - 35 * MIN,
+      completed: true,
+    };
+    await setLocal({ sessions: [past] });
+    await dispatch({ type: "timer/start" });
+    const read = vi.spyOn(fakeBrowser.storage.local, "get");
+    const write = vi.spyOn(fakeBrowser.storage.local, "set");
+    vi.setSystemTime(T0 + MIN);
+    await dispatch({ type: "timer/pause" });
+    await dispatch({ type: "timer/resume" });
+    expect(read).not.toHaveBeenCalledWith("sessions");
+    for (const [patch] of write.mock.calls)
+      expect(patch).not.toHaveProperty("sessions");
+    read.mockRestore();
+    write.mockRestore();
+
+    await dispatch({ type: "timer/stop" });
+    expect(await getLocal("sessions")).toEqual([
+      past,
+      expect.objectContaining({ startedAt: T0, endedAt: T0 + MIN }),
+    ]);
+  });
+
   it("alarm after the end sets no check-in when no task is active", async () => {
     await dispatch({ type: "timer/start" });
     vi.setSystemTime(T0 + 25 * MIN + 1000);
