@@ -100,7 +100,7 @@ The store icon is `store-assets/store-icon-128.png`: the face icon as 96 px artw
 
 ## Small promo tile (440×280)
 
-The buddy large on the left, "Plover" on the right, and one line under it:
+The buddy flying on the right with its wings open, "Plover" on the left, and one line under it:
 **Your cute focus buddy**. No other text; the tile shows small in search
 results. Cream brand background so it stands out on the store's white page.
 File: `store-assets/promo-small-440x280.png`. The optional marquee
