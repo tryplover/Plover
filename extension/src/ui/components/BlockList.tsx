@@ -230,7 +230,6 @@ interface BlockListProps {
   id?: string;
   inputLabel: string;
   items: string[];
-  /** Removed from the list but still blocked until focus ends. */
   held?: string[];
   staysBlocked?: (domain: string) => boolean;
   onChange: (next: string[]) => void;
