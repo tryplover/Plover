@@ -44,6 +44,10 @@ test("Plover celebrates when a task is finished, not on every step", async ({
     cycleId: "c1",
   });
   const page = await context.newPage();
+  // Without a celebration the idle bird would pick Peek, never Swoop by luck.
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: WIDTH, height: HEIGHT });
   await page.goto(testPage);
@@ -65,10 +69,14 @@ test("Plover celebrates when a task is finished, not on every step", async ({
   expect((await topEdge(page)).equals(atRest)).toBe(true);
 
   await panel.getByRole("checkbox", { name: "Draft" }).click();
-  await expect(peeking).toHaveCSS("animation-name", "plover-pop-up");
-  await expect
-    .poll(async () => (await topEdge(page)).equals(atRest), { intervals: [50] })
-    .toBe(false);
+  await Promise.all([
+    expect(peeking).toHaveCSS("animation-name", "plover-pop-up"),
+    expect
+      .poll(async () => (await topEdge(page)).equals(atRest), {
+        intervals: [50],
+      })
+      .toBe(false),
+  ]);
   await shot(page, "celebrate-last-step");
   await expect(frame).toHaveAttribute("data-buddy", "working");
 

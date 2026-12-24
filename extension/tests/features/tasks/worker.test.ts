@@ -69,9 +69,6 @@ describe("task handlers", () => {
 
   it("step/toggle flips done and celebrates only when the task is finished", async () => {
     const toggle = async (stepId: string) => {
-      await setLocal({
-        transient: { ...(await getLocal("transient")), celebrateUntil: 0 },
-      });
       await dispatch({ type: "step/toggle", taskId: "t1", stepId });
       return {
         steps: (await getLocal("tasks"))[0]?.steps.map((step) => step.done),
@@ -223,6 +220,24 @@ describe("task handlers", () => {
     expect((await getLocal("transient")).celebrateUntil).toBe(
       T0 + 5 * MIN + 3000,
     );
+  });
+
+  it("markDone sets the celebration before the timer goes idle", async () => {
+    await run(task);
+    const atIdle: (number | undefined)[] = [];
+    fakeBrowser.storage.onChanged.addListener(async (changes) => {
+      if ("timer" in changes)
+        atIdle.push((await getLocal("transient")).celebrateUntil);
+    });
+    await dispatch({ type: "task/markDone", taskId: "t1" });
+    expect(atIdle[0]).toBe(T0 + 5 * MIN + 3000);
+  });
+
+  it("reopen ends the celebration", async () => {
+    await setLocal({ tasks: [task] });
+    await dispatch({ type: "task/markDone", taskId: "t1" });
+    await dispatch({ type: "task/reopen", taskId: "t1" });
+    expect((await getLocal("transient")).celebrateUntil).toBe(0);
   });
 
   it("reopen clears doneAt and bumps lastActiveAt without touching the timer", async () => {

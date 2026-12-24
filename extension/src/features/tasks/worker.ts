@@ -86,8 +86,10 @@ function isTaskDone(tasks: Task[], taskId: string | null): boolean {
   return tasks.some((task) => task.id === taskId && task.doneAt !== null);
 }
 
-function celebrationIf(finished: boolean) {
-  return finished ? { celebrateUntil: Date.now() + CELEBRATE_MS } : {};
+function celebrationFor(before: Task[], after: Task[], taskId: string | null) {
+  const done = isTaskDone(after, taskId);
+  if (done === isTaskDone(before, taskId)) return {};
+  return { celebrateUntil: done ? Date.now() + CELEBRATE_MS : 0 };
 }
 
 const toggleStep: Handler<"step/toggle"> = async ({ taskId, stepId }) => {
@@ -96,10 +98,9 @@ const toggleStep: Handler<"step/toggle"> = async ({ taskId, stepId }) => {
     getLocal("transient"),
   ]);
   const tasks = toggleStepIn(before, taskId, stepId, Date.now());
-  const finished = !isTaskDone(before, taskId) && isTaskDone(tasks, taskId);
   await setLocal({
     tasks,
-    transient: { ...transient, ...celebrationIf(finished) },
+    transient: { ...transient, ...celebrationFor(before, tasks, taskId) },
   });
   return OK;
 };
@@ -131,14 +132,13 @@ const answerCheckIn: Handler<"checkin/answer"> = async ({ stepId }) => {
     stepId === null
       ? before
       : markStepDoneIn(before, targetId, stepId, Date.now());
-  const finished = !isTaskDone(before, targetId) && isTaskDone(tasks, targetId);
   await setLocal({
     tasks,
     transient: {
       ...transient,
       checkInPending: false,
       checkInTaskId: null,
-      ...celebrationIf(finished),
+      ...celebrationFor(before, tasks, targetId),
     },
   });
   await browser.notifications.clear(CHECKIN_NOTIFICATION);
@@ -160,29 +160,35 @@ const resumeTask: Handler<"task/resume"> = async ({
 
 const markTaskDone: Handler<"task/markDone"> = async ({ taskId }) => {
   const now = Date.now();
+  const [before, transient] = await Promise.all([
+    getLocal("tasks"),
+    getLocal("transient"),
+  ]);
+  const tasks = before.map((task) =>
+    task.id === taskId
+      ? { ...task, doneAt: task.doneAt ?? now, parked: null }
+      : task,
+  );
   await setLocal({
-    tasks: (await getLocal("tasks")).map((task) =>
-      task.id === taskId
-        ? { ...task, doneAt: task.doneAt ?? now, parked: null }
-        : task,
-    ),
+    tasks,
+    transient: { ...transient, celebrateUntil: now + CELEBRATE_MS },
   });
   if ((await getLocal("activeTaskId")) === taskId) await stopAndPark(now);
-  await setLocal({
-    transient: {
-      ...(await getLocal("transient")),
-      ...celebrationIf(true),
-    },
-  });
   return OK;
 };
 
 const reopenTask: Handler<"task/reopen"> = async ({ taskId }) => {
   const now = Date.now();
+  const [before, transient] = await Promise.all([
+    getLocal("tasks"),
+    getLocal("transient"),
+  ]);
+  const tasks = before.map((task) =>
+    task.id === taskId ? { ...task, doneAt: null, lastActiveAt: now } : task,
+  );
   await setLocal({
-    tasks: (await getLocal("tasks")).map((task) =>
-      task.id === taskId ? { ...task, doneAt: null, lastActiveAt: now } : task,
-    ),
+    tasks,
+    transient: { ...transient, ...celebrationFor(before, tasks, taskId) },
   });
   return OK;
 };
