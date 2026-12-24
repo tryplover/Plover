@@ -130,8 +130,9 @@ password sign-in works without it.
 - **Website copy:** the FAQ still says "AI only suggests steps…" (AI removed
   2026-12-09); the `PlanPreview` placeholder says "work blocks up to 15
   minutes". Website #171 fixes the pricing copy.
-- **Store screenshot:** regenerate `docs/launch/store-assets/screenshot-2-steps.png`
-  from `source/store.html`; it still shows the AI-era caption and button.
+- **No visible celebration:** finishing a task sets the `celebrating` state, but
+  the page's player draws a still face and the panel shows the peeking bird or
+  Sandy, so nobody sees the hop that DESIGN §4.4 describes.
 - **Privacy notice:** check the published notice covers usage reporting
   (#730) before public claims.
 

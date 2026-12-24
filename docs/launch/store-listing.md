@@ -52,13 +52,13 @@ names changes.
 Plover is a cute little bird that sits on your web pages and keeps you company while you work. It runs a Pomodoro timer, blocks the sites that distract you and keeps your task list.
 
 Meet Plover
-Plover sits in a corner of the page and shows how much time you have left. It appears on the sites you allow. Click it to open the timer, and it might peek, swoop or sneeze. It hops when you finish a task. You can drag it to any corner, change its size or hide it on any site.
+Plover sits in a corner of the page and shows how much time you have left. It appears on the sites you allow. Click it to open the timer. Between sessions, it might peek, swoop or sneeze when you open it. You can drag it to any corner, change its size or hide it on any site.
 
 Pomodoro timer
 Pick 15 or 25 minutes and press Start timer. You get a 5-minute break after each session and a longer break after every 4 sessions.
 
 Website blocker
-Add YouTube, Reddit or any other site to your list. When you turn on Focus mode, those sites stay blocked until you turn it off. If you need a blocked site, you can open it for 1 to 15 minutes, and then Plover blocks it again.
+Add YouTube, Reddit or any other site to your list. When you turn on Focus mode, those sites stay blocked until you turn it off. If you need a blocked site, Plover's stop page lets you open it for 1 to 15 minutes. Then Plover blocks it again.
 
 Tasks and small steps
 Add a task, like "Write the intro of my history essay", and split it into small steps. Tick off each step when you finish it. When a session runs out, Plover asks which step you finished. If a saved task is hard to start, you can do 5 minutes of it and then decide whether to keep going.
@@ -118,7 +118,7 @@ look at the suggestions and the user counts of the top results.
 | website blocker / block sites | High | Very high | Title, description |
 | focus timer / study timer | High | High | Not used |
 | study buddy | Medium | Low | Not used |
-| focus buddy / focus companion | Low–medium | Very low | Title, description |
+| focus buddy / focus companion | Low–medium | Very low | Title, summary |
 | cute pomodoro / cute timer | Medium | Low | Title, summary |
 | body doubling / virtual body double | Medium, growing | Very low | Not used |
 | pomodoro with tasks / to-do | Medium | Medium | Summary, description |
