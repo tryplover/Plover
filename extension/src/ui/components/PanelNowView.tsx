@@ -86,7 +86,7 @@ function IdleHero({
     );
   return (
     <>
-      <PanelBird />
+      <PanelBird celebrating={ctx.facts.buddy === "celebrating"} />
       {!ctx.local.stopwatch && (
         <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
       )}

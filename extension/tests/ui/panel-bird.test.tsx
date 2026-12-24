@@ -28,6 +28,9 @@ function source() {
 function reveal(isIntersecting: boolean) {
   act(() => observers.at(-1)?.report(isIntersecting));
 }
+function render(celebrating: boolean) {
+  act(() => root.render(<PanelBird celebrating={celebrating} />));
+}
 function advance(milliseconds: number) {
   act(() => {
     vi.advanceTimersByTime(milliseconds);
@@ -43,7 +46,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => motion);
   vi.spyOn(Math, "random").mockReturnValue(0);
   root = createRoot(host);
-  act(() => root.render(<PanelBird />));
+  render(false);
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -69,6 +72,22 @@ it("does not replay while the panel stays visible", () => {
   advance(6000);
   reveal(true);
   expect(source()).toContain("idle.webp");
+});
+it("swoops when a task is finished, once, even after the celebration ends", () => {
+  reveal(true);
+  advance(2000);
+  render(true);
+  expect(source()).toContain("swoop.webp");
+  advance(3000);
+  render(false);
+  expect(source()).toContain("swoop.webp");
+  advance(3000);
+  expect(source()).toContain("idle.webp");
+});
+it("swoops when it appears during a celebration", () => {
+  render(true);
+  reveal(true);
+  expect(source()).toContain("swoop.webp");
 });
 it("is not a control", () => {
   expect(host.querySelector("button")).toBeNull();

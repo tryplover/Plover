@@ -179,6 +179,17 @@
   border-radius: 999px;
   background: light-dark(#d9cfb4, #243329);
 }
+/* The disc hops, not the bird inside it, which the clip would crop. */
+@media (prefers-reduced-motion: no-preference) {
+  .plover-player-face-clip:has(.plover-buddy--celebrating) {
+    animation: plover-hop 0.6s ease-in-out 4;
+  }
+}
+@keyframes plover-hop {
+  50% {
+    transform: translateY(-16%);
+  }
+}
 .plover-player-face:focus-visible .plover-player-face-clip {
   outline: 2px solid var(--player-ink);
 }
