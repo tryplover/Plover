@@ -5,7 +5,7 @@ decide**. How Plover works is in [DESIGN.md](DESIGN.md); this file does not
 repeat it. Update this file when a PR merges or a decision is made. Do not
 start a new catch-up or triage file: edit this one.
 
-Last updated: 2026-12-21.
+Last updated: 2026-12-23.
 
 ## 1. Decisions made
 
@@ -23,8 +23,16 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
 
 ## 2. Where things stand
 
-- **Store:** v0.4.0 was released on 2026-12-21, with the Chrome freeze fix from
-  #750. Check in the dashboard that its review has passed.
+- **Store:** v0.4.0 is live (released 2026-12-21).
+- **On main for v0.4.1, not released:** Focus mode is the one blocking switch
+  and no longer starts the timer (#812); one small muted Upgrade link and
+  one-line notes (#828, #831); full-size panel on short screens (#825, #827);
+  Sandy stays one size when idle (#829), shows without WebGL (#822) and bows
+  once on the blocked page (#824); fixes to the Insights week (#826), the
+  Settings heading (#821) and the Open for a few minutes dialog (#830); faster
+  History (#820). Before tagging, save the new description and screenshots 1–5
+  from `docs/launch/` as a draft in the store dashboard: the live text says
+  Focus mode starts a session.
 - **New in v0.4.0:** Free and Pro plans with a 7-day trial (#726, #727,
   #731, #751) and trial messages (#790); Stopwatch, presets and test
   builds (#739–#743); Just 5 min (#766), Skip labels (#765), stepper
@@ -35,7 +43,7 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
   cleanup (#768–#789) with lint style rules as errors; the Pro unlock: the
   `WXT_PRO_PREVIEW` flag is gone, every build has the Stopwatch, timer presets
   and the History Insights tab, and the plan gates them (DESIGN §4.16, §4.17).
-- **Open PRs:** #812 (focus mode is the one blocking switch). #793 (draft, Liyu)
+- **Open PRs:** Dependabot updates (#814–#818). #793 (draft, Liyu)
   is obsolete: main already uses the Linux runner. Website: #193 (`/reset-password`), #191 (Stripe checkout and
   pricing), #171 (pricing copy without AI claims), and older ones.
 - **CI** runs again on the self-hosted Linux runner (green on main 2026-12-21).
@@ -52,12 +60,11 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
       `https://tryplover.com/reset-password` to Supabase Redirect URLs, and set
       the Reset Password template link to
       `https://tryplover.com/reset-password?token_hash={{ .TokenHash }}&type=recovery`.
-   3. Payments: the live pricing page says "Pricing to be announced", so the
-      trial line's **See plans** has nowhere to pay. Create the Stripe product
-      and prices, set `STRIPE_PRICE_*` on Render and `VITE_STRIPE_PRICE_*` on
-      Cloudflare, merge website #191, test with card 4242…, then go live
-      (webhook events `checkout.session.completed`,
-      `customer.subscription.updated`, `customer.subscription.deleted`).
+   3. Payments: the website shows the prices and its Pro button opens a
+      Stripe checkout (seen in the site's code 2026-12-23). Confirm that a real
+      payment turns the account to Pro (webhook events
+      `checkout.session.completed`, `customer.subscription.updated`,
+      `customer.subscription.deleted`).
 3. **Release gate for Pro:** real Google sign-in and Calendar consent with the
    production OAuth client; Settings, popup and History checked in light and
    dark.
