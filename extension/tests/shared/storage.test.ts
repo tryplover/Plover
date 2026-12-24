@@ -1,3 +1,4 @@
+import { makeFocus } from "../support/factories";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -101,7 +102,9 @@ describe("migrateLegacyLocal", () => {
       focus: { on: false, startedAt: null },
     });
     await migrateLegacyLocal(NOW);
-    expect(await getLocal("focus")).toEqual({ on: true, startedAt: NOW });
+    expect(await getLocal("focus")).toEqual(
+      makeFocus({ on: true, startedAt: NOW }),
+    );
     expect(await storedKeys()).not.toContain("blockingOn");
   });
 
@@ -112,7 +115,7 @@ describe("migrateLegacyLocal", () => {
     });
     await migrateLegacyLocal(NOW);
     expect(await fakeBrowser.storage.local.get("focus")).toEqual({
-      focus: { on: true, startedAt: NOW - 5 },
+      focus: makeFocus({ on: true, startedAt: NOW - 5 }),
     });
     expect(await storedKeys()).not.toContain("blockingOn");
   });
@@ -134,7 +137,9 @@ describe("migrateLegacyLocal", () => {
     await fakeBrowser.storage.local.set({ blockingOn: true });
     await migrateLegacyLocal(NOW);
     await migrateLegacyLocal(NOW + 1);
-    expect(await getLocal("focus")).toEqual({ on: true, startedAt: NOW });
+    expect(await getLocal("focus")).toEqual(
+      makeFocus({ on: true, startedAt: NOW }),
+    );
   });
 });
 
@@ -291,5 +296,54 @@ describe("malformed stored data", () => {
       checkedAt: 1,
       trialEndsAt: null,
     });
+  });
+});
+
+describe("stored focus", () => {
+  const UNLOCK = {
+    goal: { kind: "peek", domain: "a.com", minutes: 5 },
+    steps: [
+      { kind: "wait", seconds: 30 },
+      { kind: "copy", text: "words" },
+      { kind: "sum", left: 123, right: 456 },
+    ],
+    total: 3,
+    stepStartedAt: 1,
+  } as const;
+
+  const stored = async (focus: unknown) => {
+    await fakeBrowser.storage.local.set({ focus });
+    return getLocal("focus");
+  };
+
+  it("reads an unlock back unchanged", async () => {
+    const focus = makeFocus({
+      on: true,
+      startedAt: 1,
+      heldSites: ["a.com"],
+      unlocksUsed: 2,
+      unlock: { ...UNLOCK, steps: [...UNLOCK.steps] },
+    });
+    expect(await stored(focus)).toEqual(focus);
+  });
+
+  it("fills the new fields of an older install", async () => {
+    expect(await stored({ on: true, startedAt: 1 })).toEqual(
+      makeFocus({ on: true, startedAt: 1 }),
+    );
+  });
+
+  it.each([
+    ["a broken step", { ...UNLOCK, steps: [{ kind: "sum", left: 1 }] }],
+    [
+      "one unknown step among good ones",
+      { ...UNLOCK, steps: [...UNLOCK.steps, { kind: "skip" }] },
+    ],
+    ["a broken goal", { ...UNLOCK, goal: { kind: "peek" } }],
+    ["no step list", { ...UNLOCK, steps: "none" }],
+  ])("drops an unlock with %s but keeps focus on", async (_name, unlock) => {
+    expect(await stored({ on: true, startedAt: 1, unlock })).toEqual(
+      makeFocus({ on: true, startedAt: 1 }),
+    );
   });
 });

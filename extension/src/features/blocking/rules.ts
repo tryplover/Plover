@@ -6,6 +6,11 @@ export const BLOCKED_PAGE = "/blocked.html";
 const ANY_HTTP_URL = "^https?://.*$";
 
 const FROM_TAB = "from=tab&";
+const UNLOCK_HASH = "unlock";
+
+export function unlockPagePath() {
+  return `${BLOCKED_PAGE}#${UNLOCK_HASH}` as const;
+}
 
 export function blockedPageFor(
   blockedPageUrl: string,
@@ -21,6 +26,10 @@ function hashBody(hash: string): string {
 
 export function redirectedFromTab(hash: string): boolean {
   return hashBody(hash).startsWith(FROM_TAB);
+}
+
+export function wantsToEndFocus(hash: string): boolean {
+  return hashBody(hash) === UNLOCK_HASH;
 }
 
 export function blockedDestination(hash: string): string | null {

@@ -1,7 +1,22 @@
+import { browser } from "wxt/browser";
+import { unlockPagePath } from "@/features/blocking/rules";
+import { needsUnlock } from "@/features/unlock/steps";
 import type { PanelContext } from "@/ui/components/panel-layout";
 import { ToggleRow } from "@/ui/components/ToggleRow";
 
 const FOCUS_DESCRIPTION = "Blocks your sites and keeps me quiet.";
+const STEPS_DESCRIPTION = "Turning it off takes a few steps.";
+
+function openUnlockPage(): void {
+  void browser.tabs.create({
+    url: browser.runtime.getURL(unlockPagePath()),
+  });
+}
+
+function toggleDescription({ local, now }: PanelContext): string | undefined {
+  if (!local.focus.on) return FOCUS_DESCRIPTION;
+  return needsUnlock(local.focus, now) ? STEPS_DESCRIPTION : undefined;
+}
 
 export function FocusToggle({
   ctx,
@@ -12,12 +27,16 @@ export function FocusToggle({
 }) {
   const { local, run } = ctx;
   const on = local.focus.on;
+  const toggle = () => {
+    if (on && needsUnlock(local.focus, Date.now())) openUnlockPage();
+    else void run({ type: "focus/set", on: !on });
+  };
   return (
     <ToggleRow
       label="Focus mode"
-      description={describe && !on ? FOCUS_DESCRIPTION : undefined}
+      description={describe ? toggleDescription(ctx) : undefined}
       checked={on}
-      onChange={() => void run({ type: "focus/set", on: !on })}
+      onChange={toggle}
     />
   );
 }

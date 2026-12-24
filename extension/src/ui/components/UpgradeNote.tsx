@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { browser } from "wxt/browser";
+import { removedButBlocked } from "@/features/blocking/held";
 import {
   FREE_LIMITS,
   maxBlockedSites,
@@ -7,6 +8,7 @@ import {
 } from "@/features/plan/limits";
 import { sendCommand } from "@/shared/messages";
 import { PRICING_URL } from "@/shared/links";
+import type { FocusState } from "@/shared/types";
 
 function refreshWhenBack(): void {
   const onFocus = () => {
@@ -50,24 +52,42 @@ export const INSIGHTS_LIMIT_NOTE = `Free shows the last ${FREE_LIMITS.insightsDa
 
 const BLOCK_HINT = "Blocks the site and its subdomains.";
 
+interface BlockLimitProps {
+  held: string[];
+  staysBlocked: (domain: string) => boolean;
+  hint: string;
+  limit?: number;
+  atLimit?: ReactNode;
+}
+
+// Sites removed from the list during focus stay blocked, so on Free they still use up the limit.
 export function blockLimitProps(
   plan: Plan,
-  count: number,
-): { hint: string; limit?: number; atLimit?: ReactNode } {
-  const limit = maxBlockedSites(plan);
-  if (limit === Infinity) return { hint: BLOCK_HINT };
+  blocklist: string[],
+  focus: FocusState,
+): BlockLimitProps {
+  const heldWith = (list: string[]) =>
+    focus.on ? removedButBlocked(plan, focus.heldSites, list) : [];
+  const held = heldWith(blocklist);
+  const staysBlocked = (domain: string) =>
+    heldWith(blocklist.filter((entry) => entry !== domain)).includes(domain);
+  const max = maxBlockedSites(plan);
+  if (max === Infinity) return { held, staysBlocked, hint: BLOCK_HINT };
+  const limit = max - held.length;
   return {
+    held,
+    staysBlocked,
     hint:
-      count < limit
-        ? `Blocks subdomains too. Up to ${limit} sites on Free.`
+      blocklist.length < limit
+        ? `Blocks subdomains too. Up to ${max} sites on Free.`
         : BLOCK_HINT,
     limit,
     atLimit: (
       <UpgradeNote
         message={
-          count > limit
-            ? `Free blocks your first ${limit} sites.`
-            : `Free blocks up to ${limit} sites.`
+          blocklist.length > limit
+            ? `Free blocks your first ${max} sites.`
+            : `Free blocks up to ${max} sites.`
         }
       />
     ),

@@ -1,3 +1,4 @@
+import { parseUnlockGoal } from "@/features/unlock/steps";
 import type { Command, CommandResult } from "@/shared/messages";
 
 const USAGE_SURFACES = [
@@ -101,8 +102,6 @@ function focusBlockingCalendarEvent(cmd: Command): UsageDraft | undefined {
   switch (cmd.type) {
     case "focus/set":
       return { event: "focus_set", props: { on: cmd.on } };
-    case "blocking/peek":
-      return { event: "peek_used", props: { minutes: cmd.minutes } };
     case "calendar/connect":
       return { event: "calendar_connected", props: {} };
     case "calendar/disconnect":
@@ -110,6 +109,19 @@ function focusBlockingCalendarEvent(cmd: Command): UsageDraft | undefined {
     default:
       return undefined;
   }
+}
+
+function unlockEvent(
+  cmd: Command,
+  data: Record<string, unknown>,
+): UsageDraft | undefined {
+  if (cmd.type !== "unlock/start" && cmd.type !== "unlock/answer")
+    return undefined;
+  const goal = parseUnlockGoal(data["unlocked"]);
+  if (!goal) return null;
+  return goal.kind === "peek"
+    ? { event: "peek_used", props: { minutes: goal.minutes } }
+    : { event: "focus_set", props: { on: false } };
 }
 
 export function eventForCommand(
@@ -122,6 +134,7 @@ export function eventForCommand(
     authEvent(cmd, data) ??
     taskAndTimerEvent(cmd, data) ??
     focusBlockingCalendarEvent(cmd) ??
+    unlockEvent(cmd, data) ??
     null
   );
 }

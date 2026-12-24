@@ -62,9 +62,27 @@ export interface Session {
   skipped?: boolean;
 }
 
-interface FocusState {
+export type UnlockGoal =
+  { kind: "endFocus" } | { kind: "peek"; domain: string; minutes: number };
+
+export type UnlockStep =
+  | { kind: "wait"; seconds: number }
+  | { kind: "copy"; text: string }
+  | { kind: "sum"; left: number; right: number };
+
+export interface Unlock {
+  goal: UnlockGoal;
+  steps: UnlockStep[];
+  total: number;
+  stepStartedAt: number;
+}
+
+export interface FocusState {
   on: boolean;
   startedAt: number | null;
+  heldSites: string[];
+  unlocksUsed: number;
+  unlock: Unlock | null;
 }
 
 export interface Transient {

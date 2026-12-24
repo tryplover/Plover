@@ -2,7 +2,6 @@ import { browser } from "wxt/browser";
 import { isBlockedUrl } from "@/features/blocking/domains";
 import {
   activePeeks,
-  isPeekMinutes,
   nextPeekEnd,
   peekDomainsFor,
   withoutPeeked,
@@ -13,10 +12,9 @@ import {
   blockedPageFor,
   buildRules,
 } from "@/features/blocking/rules";
-import { enforcedBlocklist } from "@/features/plan/limits";
+import { holdSites, sitesToBlock } from "@/features/blocking/held";
 import { getLocal, getSettings, setLocal } from "@/shared/storage";
 import { onAlarm } from "@/worker/alarms";
-import { registerHandler } from "@/worker/controller";
 
 export const PEEK_ALARM = "peek-end";
 
@@ -60,11 +58,21 @@ async function redirectOpenTabs(blocklist: string[]): Promise<void> {
 }
 
 async function enforcedSites(): Promise<string[]> {
-  const [{ blocklist }, { plan }] = await Promise.all([
+  const [{ blocklist }, { plan }, focus] = await Promise.all([
     getSettings(),
     getLocal("plan"),
+    getLocal("focus"),
   ]);
-  return enforcedBlocklist(plan, blocklist);
+  return sitesToBlock(plan, focus.on ? focus.heldSites : [], blocklist);
+}
+
+async function holdWhileFocusIsOn(sites: string[]): Promise<void> {
+  const focus = await getLocal("focus");
+  if (!focus.on || sites.every((site) => focus.heldSites.includes(site)))
+    return;
+  await setLocal({
+    focus: { ...focus, heldSites: holdSites(focus.heldSites, sites) },
+  });
 }
 
 async function peekedNow(): Promise<string[]> {
@@ -81,7 +89,7 @@ export async function isBlockingOn(): Promise<boolean> {
   return (await getLocal("focus")).on;
 }
 
-export async function setBlocking(on: boolean): Promise<void> {
+export async function setBlocking(on: boolean): Promise<string[]> {
   const blocklist = await enforcedSites();
   if (!on) {
     await setLocal({ peeks: {} });
@@ -90,10 +98,12 @@ export async function setBlocking(on: boolean): Promise<void> {
   const peeked = on ? await peekedNow() : [];
   await installRules(on ? blocklist : [], peeked);
   if (on) await redirectOpenTabs(withoutPeeked(blocklist, peeked));
+  return on ? blocklist : [];
 }
 
 export async function reapplyBlocking(): Promise<void> {
   const blocklist = await enforcedSites();
+  await holdWhileFocusIsOn(blocklist);
   const peeked = await peekedNow();
   await installRules(blocklist, peeked);
   await redirectOpenTabs(withoutPeeked(blocklist, peeked));
@@ -114,29 +124,33 @@ export async function settlePeeks(): Promise<void> {
   await armPeekAlarm(peeks);
 }
 
-async function peek(host: string, minutes: number): Promise<boolean> {
-  if (!(await isBlockingOn())) return false;
-  const blocklist = await enforcedSites();
-  const domains = peekDomainsFor(host, blocklist);
+async function blockedDomainsFor(host: string): Promise<string[]> {
+  if (!(await isBlockingOn())) return [];
+  return peekDomainsFor(host, await enforcedSites());
+}
+
+export async function isHostBlocked(host: string): Promise<boolean> {
+  return (await blockedDomainsFor(host)).length > 0;
+}
+
+export async function peek(host: string, minutes: number): Promise<boolean> {
+  const domains = await blockedDomainsFor(host);
   if (!domains.length) return false;
   const now = Date.now();
   const until = now + minutes * 60_000;
   const peeks: Peeks = { ...activePeeks(await getLocal("peeks"), now) };
   for (const domain of domains) peeks[domain] = until;
-  await setLocal({ peeks });
-  await installRules(blocklist, Object.keys(peeks));
+  const focus = await getLocal("focus");
+  // One write, so a worker stopped here cannot open the site without using up the steps.
+  await setLocal({
+    peeks,
+    focus: { ...focus, unlock: null, unlocksUsed: focus.unlocksUsed + 1 },
+  });
+  await installRules(await enforcedSites(), Object.keys(peeks));
   await armPeekAlarm(peeks);
   return true;
 }
 
 export function registerBlockingHandlers(): void {
-  registerHandler("blocking/peek", async ({ domain, minutes }) => {
-    if (typeof domain !== "string" || !isPeekMinutes(minutes))
-      return { ok: false, error: "invalid peek" };
-    return (await peek(domain, minutes))
-      ? { ok: true }
-      : { ok: false, error: "site is not blocked" };
-  });
-
   onAlarm(PEEK_ALARM, settlePeeks);
 }
