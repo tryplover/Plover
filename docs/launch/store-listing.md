@@ -49,34 +49,34 @@ flag. Every claim matches `docs/DESIGN.md`; change this text when a feature it
 names changes.
 
 ```text
-Plover is a cute little bird that lives in your browser and keeps you company while you work. It runs your Pomodoro timer, blocks distracting sites and helps you get through your tasks.
+Plover is a cute little bird that sits on your web pages and keeps you company while you work. It runs a Pomodoro timer, blocks the sites that distract you and keeps your task list.
 
-✦ Meet Plover
-Plover sits in a corner of your page and shows how much time you have left. Click it to open the timer, and it might peek, swoop or sneeze. It hops when you finish a task. Drag it to any corner, pick its size, or hide it on any site.
+Meet Plover
+Plover sits in a corner of the page and shows how much time you have left. It appears on the sites you allow. Click it to open the timer, and it might peek, swoop or sneeze. It hops when you finish a task. You can drag it to any corner, change its size or hide it on any site.
 
-✦ Pomodoro timer
-Pick 15 or 25 minutes and press start. Work until the round ends, take a 5-minute break, and get a longer break after every 4 rounds.
+Pomodoro timer
+Pick 15 or 25 minutes and press Start timer. You get a 5-minute break after each session and a longer break after every 4 sessions.
 
-✦ Website blocker
-Add YouTube, Reddit, X, Instagram or any other site to your list. Turn on Focus mode and those sites stay blocked until you turn it off. Allow Plover on a site, and the bird is there to send you back to work. If you need the site for a moment, you can open it for a few minutes.
+Website blocker
+Add YouTube, Reddit or any other site to your list. When you turn on Focus mode, those sites stay blocked until you turn it off. If you need a blocked site, you can open it for 1 to 15 minutes, and then Plover blocks it again.
 
-✦ Tasks and small steps
-Add a task, like "Write the intro of my history essay", and split it into small steps. Tick them off as you go. When a round runs out, Plover asks which step you finished. If a saved task is hard to start, do just 5 minutes of it and then decide if you want to keep going.
+Tasks and small steps
+Add a task, like "Write the intro of my history essay", and split it into small steps. Tick off each step when you finish it. When a session runs out, Plover asks which step you finished. If a saved task is hard to start, you can do 5 minutes of it and then decide whether to keep going.
 
-✦ Insights
-See your focus time and Pomodoros for today and this week, with a chart of each day. Export your history to CSV or JSON.
+Insights
+See your focus time and Pomodoros for today and this week, with a chart of each day. You can export your history to CSV or JSON.
 
-✦ Google Calendar (optional)
-Connect your calendar, and Plover warns you before a session runs into a meeting.
+Google Calendar
+If you connect your calendar, Plover warns you before a session runs into a meeting.
 
-PLOVER PRO
-Plover is free to use with a free account. Plover Pro adds:
+Plover Pro
+Plover is free. You need an account, and you can sign in with Google or email. Plover Pro adds:
 • Any session length between 5 and 90 minutes
-• Unlimited blocked sites (Free covers up to 3)
+• Unlimited blocked sites. Free covers 3.
 • A stopwatch for work with no set end time
 • Presets you can save and switch between
-• Your full Insights history (Free shows the last 7 days)
-Pro is $1.99 a month or $14.99 a year. New accounts get a 7-day Pro trial, no card needed.
+• Your full Insights history. Free shows the last 7 days.
+Pro costs $1.99 a month or $14.99 a year. New accounts get a 7-day Pro trial, and you don't need a card.
 
 Plover works in Chrome, Microsoft Edge, Brave, Arc and other Chromium browsers. Press Alt+Shift+O to open it.
 ```
