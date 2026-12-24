@@ -14,7 +14,7 @@ The files or diff the caller names. Otherwise the diff against `origin/main`, in
 
 ## Steps
 
-1. Spawn the `comment-sicko` subagent with `model: "sonnet"` and the scope. It reports; it edits nothing.
+1. Spawn the `comment-sicko` subagent with the scope. It reports; it edits nothing.
 2. Check its report against the diff. Reject a deletion that removes a reason the code can't show (a race, a tenancy
    rule, an MV3 or Chrome API quirk, an outside system's quirk). Keep those comments, or say why they stay.
 3. Delete the accepted comments. Delete dead paths and unused parameters the comments were excusing.
