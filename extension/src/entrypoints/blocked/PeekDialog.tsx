@@ -35,33 +35,30 @@ function PeekActions({
   );
 }
 
-interface PeekTarget {
-  site: string;
-  destination: string;
-}
-
-function usePeekOpen(
+function usePeekStart(
   site: string,
-  destination: string,
   minutes: number,
   setFailed: (failed: boolean) => void,
+  onStarted: () => void,
 ) {
   const [busy, setBusy] = useState(false);
   const { run } = useCommand();
-  const open = () => {
+  const start = () => {
     setBusy(true);
-    void run({ type: "blocking/peek", domain: site, minutes }).then(
-      (opened) => {
-        setBusy(false);
-        setFailed(!opened);
-        if (opened) location.replace(destination);
-      },
-    );
+    void run({
+      type: "unlock/start",
+      goal: { kind: "peek", domain: site, minutes },
+    }).then((started) => {
+      setBusy(false);
+      setFailed(!started);
+      if (started) onStarted();
+    });
   };
-  return { busy, open };
+  return { busy, start };
 }
 
-interface PeekFormProps extends PeekTarget {
+interface PeekFormProps {
+  site: string;
   titleId: string;
   onCancel: () => void;
   failed: boolean;
@@ -69,14 +66,17 @@ interface PeekFormProps extends PeekTarget {
 }
 
 function PeekForm(props: PeekFormProps) {
-  const { site, destination, titleId, onCancel, failed, setFailed } = props;
+  const { site, titleId, onCancel, failed, setFailed } = props;
   const inputId = useId();
   const [minutes, setMinutes] = useState(PEEK_DEFAULT_MINUTES);
-  const { busy, open } = usePeekOpen(site, destination, minutes, setFailed);
+  const { busy, start } = usePeekStart(site, minutes, setFailed, onCancel);
   return (
     <>
       <h2 id={titleId}>Open {site} for a few minutes?</h2>
-      <p>Plover blocks it again when the time is up.</p>
+      <p>
+        A few short steps come first. Plover blocks it again when the time is
+        up.
+      </p>
       <label className="plover-sr" htmlFor={inputId}>
         Minutes
       </label>
@@ -97,14 +97,14 @@ function PeekForm(props: PeekFormProps) {
       <PeekActions
         minutes={minutes}
         busy={busy}
-        onOpen={open}
+        onOpen={start}
         onCancel={onCancel}
       />
     </>
   );
 }
 
-export function PeekButton(target: PeekTarget) {
+export function PeekButton({ site }: { site: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -130,7 +130,7 @@ export function PeekButton(target: PeekTarget) {
         onClose={() => trigger.current?.focus()}
       >
         <PeekForm
-          {...target}
+          site={site}
           titleId={titleId}
           onCancel={() => dialog.current?.close()}
           failed={failed}

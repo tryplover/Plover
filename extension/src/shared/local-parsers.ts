@@ -8,8 +8,10 @@ import type {
   TimerState,
 } from "@/features/timer/types";
 import type { UsageEvent, UsageProps } from "@/features/usage/events";
+import { parseUnlockGoal } from "@/features/unlock/steps";
 import {
   isRecord,
+  parseAll,
   parseArray,
   parseBoolean,
   parseNullable,
@@ -35,6 +37,8 @@ import type {
   TimerPreset,
   Theme,
   Transient,
+  Unlock,
+  UnlockStep,
 } from "@/shared/types";
 
 const parseNullableString = parseNullable(parseString);
@@ -172,12 +176,51 @@ const parseTimer = parseObject<TimerState>(
 export const DEFAULT_FOCUS: LocalState["focus"] = {
   on: false,
   startedAt: null,
+  heldSites: [],
+  unlocksUsed: 0,
+  unlock: null,
 };
+
+function parseUnlockStep(raw: unknown): UnlockStep | undefined {
+  if (!isRecord(raw)) return undefined;
+  switch (raw.kind) {
+    case "wait": {
+      const seconds = parseNumber(raw.seconds);
+      return seconds === undefined ? undefined : { kind: "wait", seconds };
+    }
+    case "copy": {
+      const text = parseString(raw.text);
+      return text === undefined ? undefined : { kind: "copy", text };
+    }
+    case "sum": {
+      const left = parseNumber(raw.left);
+      const right = parseNumber(raw.right);
+      return left === undefined || right === undefined
+        ? undefined
+        : { kind: "sum", left, right };
+    }
+    default:
+      return undefined;
+  }
+}
+
+const parseUnlock = parseObject<Unlock>(
+  {
+    goal: parseUnlockGoal,
+    steps: parseAll(parseUnlockStep),
+    total: parseNumber,
+    stepStartedAt: parseNumber,
+  },
+  {},
+);
 
 const parseFocus = parseObject<LocalState["focus"]>(
   {
     on: parseBoolean,
     startedAt: parseNullableNumber,
+    heldSites: parseStringArray,
+    unlocksUsed: parseNumber,
+    unlock: parseNullable(parseUnlock),
   },
   DEFAULT_FOCUS,
 );
@@ -188,7 +231,7 @@ export function focusWithLegacyBlocking(
   now: number,
 ): LocalState["focus"] {
   if (focus.on || parseBoolean(legacyBlockingOn) !== true) return focus;
-  return { on: true, startedAt: now };
+  return { ...DEFAULT_FOCUS, on: true, startedAt: now };
 }
 
 export const DEFAULT_TRANSIENT: Transient = {

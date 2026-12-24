@@ -15,10 +15,13 @@ import {
   reapplyBlocking,
   setBlocking,
 } from "@/features/blocking/worker";
+import { needsUnlock } from "@/features/unlock/steps";
+import { DEFAULT_FOCUS } from "@/shared/local-parsers";
 import { registerHandler } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 
 const NUDGE_ALARM = "focus-nudge";
+const UNLOCK_FIRST = "Finish the unlock steps to turn off focus mode.";
 
 async function scheduleFocusNudge(restart: boolean): Promise<void> {
   const { focusNudgeMinutes } = await getSettings();
@@ -29,12 +32,16 @@ async function scheduleFocusNudge(restart: boolean): Promise<void> {
   });
 }
 
-async function setFocus(on: boolean): Promise<void> {
+export async function setFocus(on: boolean): Promise<void> {
   const isAlreadySet = (await getLocal("focus")).on === on;
   if (isAlreadySet && on) return;
-  await setBlocking(on);
+  const heldSites = await setBlocking(on);
   if (isAlreadySet) return;
-  await setLocal({ focus: { on, startedAt: on ? Date.now() : null } });
+  await setLocal({
+    focus: on
+      ? { ...DEFAULT_FOCUS, on, startedAt: Date.now(), heldSites }
+      : DEFAULT_FOCUS,
+  });
   if (on) await scheduleFocusNudge(true);
   else await browser.alarms.clear(NUDGE_ALARM);
   await scheduleHeadsUp();
@@ -62,6 +69,9 @@ async function nudgeIfWorking(): Promise<void> {
 
 export function registerFocusHandlers(): void {
   registerHandler("focus/set", async ({ on }) => {
+    if (typeof on !== "boolean") return { ok: false, error: "invalid focus" };
+    if (!on && needsUnlock(await getLocal("focus"), Date.now()))
+      return { ok: false, error: UNLOCK_FIRST };
     await setFocus(on);
     return { ok: true };
   });

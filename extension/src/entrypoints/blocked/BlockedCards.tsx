@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
+import { wantsToEndFocus } from "@/features/blocking/rules";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
-import type { LocalState } from "@/shared/types";
+import { liveUnlock, needsUnlock } from "@/features/unlock/steps";
+import type { FocusState, LocalState, Unlock } from "@/shared/types";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { PeekButton } from "./PeekDialog";
+import { UnlockSteps } from "./UnlockSteps";
 
 export function FocusOverCard({
   destination,
@@ -12,9 +15,13 @@ export function FocusOverCard({
   destination: string | null;
   site: string | null;
 }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus(), []);
   return (
     <section className="plover-card blocked-card">
-      <h1>Focus is over. You&apos;re free to go.</h1>
+      <h1 ref={headingRef} tabIndex={-1}>
+        Focus is over. You&apos;re free to go.
+      </h1>
       {destination && site && (
         <div className="blocked-actions">
           <a className="plover-btn-brand blocked-link" href={destination}>
@@ -77,12 +84,14 @@ function ConfirmButtons({
 }
 
 function ConfirmEnd({
+  takesSteps,
   keepRef,
   error,
   busy,
   onEnd,
   onKeep,
 }: {
+  takesSteps: boolean;
   keepRef: RefObject<HTMLButtonElement | null>;
   error: string;
   busy: boolean;
@@ -92,6 +101,7 @@ function ConfirmEnd({
   return (
     <div className="blocked-confirm" role="group" aria-label="Confirm">
       <p>This ends focus mode and unblocks all sites.</p>
+      {takesSteps && <p>It takes a few short steps and a few minutes.</p>}
       <ConfirmButtons
         keepRef={keepRef}
         busy={busy}
@@ -108,15 +118,20 @@ function useEndAction(onEnded: () => void) {
   const { run, error, clearError } = useCommand();
   async function end() {
     setBusy(true);
-    const ended = await run({ type: "focus/set", on: false });
+    const started = await run({
+      type: "unlock/start",
+      goal: { kind: "endFocus" },
+    });
     setBusy(false);
-    if (ended) onEnded();
+    if (started) onEnded();
   }
   return { busy, error, clearError, end };
 }
 
-function EndFocus() {
-  const [confirming, setConfirming] = useState(false);
+function EndFocus({ takesSteps }: { takesSteps: boolean }) {
+  const [confirming, setConfirming] = useState(() =>
+    wantsToEndFocus(location.hash),
+  );
   const { endRef, keepRef } = useConfirmFocus(confirming);
   const action = useEndAction(() => setConfirming(false));
   const { busy, error } = action;
@@ -138,6 +153,7 @@ function EndFocus() {
   }
   return (
     <ConfirmEnd
+      takesSteps={takesSteps}
       keepRef={keepRef}
       error={error}
       busy={busy}
@@ -159,33 +175,84 @@ function TaskLine({ local }: { local: LocalState }) {
   );
 }
 
-export function BlockingCard({
-  local,
-  site,
-  destination,
-  canGoBack,
-  onLeave,
-}: {
+function unlockForPage(
+  focus: FocusState,
+  now: number,
+  site: string | null,
+): Unlock | null {
+  const unlock = liveUnlock(focus, now);
+  if (unlock?.goal.kind === "peek" && unlock.goal.domain !== site) return null;
+  return unlock;
+}
+
+interface BlockingCardProps {
   local: LocalState;
+  now: number;
   site: string | null;
   destination: string | null;
   canGoBack: boolean;
   onLeave: () => void;
-}) {
+}
+
+function EntryButtons({
+  local,
+  now,
+  site,
+  destination,
+  leaveLabel,
+  onLeave,
+}: Omit<BlockingCardProps, "canGoBack"> & { leaveLabel: string }) {
+  return (
+    <div className="blocked-actions">
+      <button type="button" className="plover-btn-brand" onClick={onLeave}>
+        {leaveLabel}
+      </button>
+      <EndFocus takesSteps={needsUnlock(local.focus, now)} />
+      {destination && site && <PeekButton site={site} />}
+    </div>
+  );
+}
+
+function useStepsEnded(hasSteps: boolean) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [hadSteps, setHadSteps] = useState(hasSteps);
+  const [ended, setEnded] = useState(false);
+  if (hadSteps !== hasSteps) {
+    setHadSteps(hasSteps);
+    setEnded(hadSteps);
+  }
+  useEffect(() => {
+    if (ended) headingRef.current?.focus();
+  }, [ended]);
+  return { ended, headingRef };
+}
+
+export function BlockingCard({ canGoBack, ...props }: BlockingCardProps) {
+  const { local, now, site, destination, onLeave } = props;
+  const unlock = unlockForPage(local.focus, now, site);
+  const { ended, headingRef } = useStepsEnded(unlock !== null);
+  const leaveLabel = canGoBack ? "Back to work" : "Close tab";
   return (
     <section className="plover-card blocked-card">
       {site && <p className="blocked-site">{site}</p>}
-      <h1>Blocked while focus mode is on</h1>
+      <h1 ref={headingRef} tabIndex={-1}>
+        {site ? "Blocked while focus mode is on" : "Turn off focus mode?"}
+      </h1>
+      <p className="plover-sr" role="status">
+        {ended ? "The unlock steps ended." : ""}
+      </p>
       <TaskLine local={local} />
-      <div className="blocked-actions">
-        <button type="button" className="plover-btn-brand" onClick={onLeave}>
-          {canGoBack ? "Back to work" : "Close tab"}
-        </button>
-        <EndFocus />
-        {destination && site && (
-          <PeekButton site={site} destination={destination} />
-        )}
-      </div>
+      {unlock ? (
+        <UnlockSteps
+          unlock={unlock}
+          now={now}
+          destination={destination}
+          leaveLabel={leaveLabel}
+          onLeave={onLeave}
+        />
+      ) : (
+        <EntryButtons {...props} leaveLabel={leaveLabel} />
+      )}
     </section>
   );
 }

@@ -131,3 +131,56 @@
 .blocked-confirm-actions > button {
   flex: 1;
 }
+.blocked-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.blocked-step h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.blocked-step p,
+.blocked-step label {
+  margin: 0;
+  font-size: var(--font-size-label);
+}
+.blocked-step input,
+.blocked-step textarea {
+  text-align: center;
+}
+.blocked-step textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 16px;
+  border: 3px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
+  font: 600 16px/1.5 var(--font-body);
+  text-align: left;
+  resize: vertical;
+}
+.blocked-step .blocked-countdown,
+.blocked-step .blocked-sum {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.blocked-passage {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 2px dashed var(--color-border-decorative);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  text-align: left;
+  user-select: none;
+}
+.blocked-step .blocked-hint {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}

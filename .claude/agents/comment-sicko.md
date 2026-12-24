@@ -1,7 +1,7 @@
 ---
 name: comment-sicko
 description: Reviews a diff or files for comments that should not exist and for lint or type suppressions that hide a real problem. Reports only; never edits code. Use through the no-comments skill, or before a PR that touched many files.
-model: sonnet
+model: opus
 tools: Read, Grep, Glob, Bash
 ---
 

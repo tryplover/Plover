@@ -15,6 +15,7 @@ import { registerBadge } from "@/features/timer/badge";
 import { registerFocusHandlers } from "@/features/focus/worker";
 import { registerPlanHandlers } from "@/features/plan/worker";
 import { registerBlockingHandlers } from "@/features/blocking/worker";
+import { registerUnlockHandlers } from "@/features/unlock/worker";
 import { dispatch } from "@/worker/controller";
 import { commandAllowedFrom } from "@/worker/sender";
 import { registerStatePort } from "@/worker/state-port";
@@ -35,6 +36,7 @@ function registerAllHandlers() {
   registerTaskHandlers();
   registerFocusHandlers();
   registerBlockingHandlers();
+  registerUnlockHandlers();
   registerAuthHandlers();
   registerCalendarHandlers();
   registerPlanHandlers();

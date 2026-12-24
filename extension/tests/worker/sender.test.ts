@@ -52,6 +52,9 @@ describe("commandAllowedFrom", () => {
     { type: "task/delete", taskId: "t1" },
     { type: "stats/clear" },
     { type: "focus/set", on: false },
+    { type: "unlock/start", goal: { kind: "endFocus" } },
+    { type: "unlock/answer", text: "42" },
+    { type: "unlock/cancel" },
   ];
 
   it("lets extension pages send any command", () => {

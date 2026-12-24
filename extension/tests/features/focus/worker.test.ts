@@ -239,9 +239,9 @@ describe("focus mode", () => {
     await updateSettings({ blocklist: ["twitter.com"] });
     await vi.waitFor(() => expect(updateDynamicRules).toHaveBeenCalled());
     const [arg] = updateDynamicRules.mock.calls[0] ?? [];
-    expect(arg?.addRules[0]?.condition?.requestDomains).toEqual([
-      "twitter.com",
-    ]);
+    expect(
+      arg?.addRules.flatMap((rule) => rule.condition?.requestDomains),
+    ).toEqual(["youtube.com", "reddit.com", "twitter.com"]);
   });
 
   it("does not touch rules on settings change when focus is off", async () => {

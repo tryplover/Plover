@@ -42,6 +42,16 @@ export function parseArray<T>(parser: Parser<T>): Parser<T[]> {
   };
 }
 
+export function parseAll<T>(parser: Parser<T>): Parser<T[]> {
+  const parseItems = parseArray(parser);
+  return (raw) => {
+    const items = parseItems(raw);
+    return Array.isArray(raw) && items?.length === raw.length
+      ? items
+      : undefined;
+  };
+}
+
 export function parseStringArray(raw: unknown): string[] | undefined {
   return parseArray(parseString)(raw);
 }

@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { droppedPath, siteFromInput } from "@/features/blocking/domains";
+import { BlockItems, HELD_NOTE } from "@/ui/components/BlockItems";
 import { Icon } from "@/ui/components/Icon";
-import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 
 function neighbourOf(items: string[], index: number): string | null {
   return items[index + 1] ?? items[index - 1] ?? null;
@@ -14,7 +14,14 @@ function addedAnnouncement(domain: string, wholeSite: boolean): string {
     : `Added ${domain}`;
 }
 
+function removedAnnouncement(domain: string, staysBlocked: boolean): string {
+  return staysBlocked
+    ? `Removed ${domain}. ${HELD_NOTE}.`
+    : `Removed ${domain}`;
+}
+
 function useBlockListFocus(id: string | undefined, items: string[]) {
+  const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const removeRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusAfter = useRef<{ domain: string | null } | null>(null);
@@ -28,13 +35,13 @@ function useBlockListFocus(id: string | undefined, items: string[]) {
     if (!target) return;
     focusAfter.current = null;
     const next = target.domain ? removeRefs.current.get(target.domain) : null;
-    (next ?? inputRef.current)?.focus();
-  }, [items]);
+    (next ?? inputRef.current ?? document.getElementById(listId))?.focus();
+  }, [items, listId]);
 
   const focusAfterChange = (domain: string | null) => {
     focusAfter.current = { domain };
   };
-  return { inputRef, removeRefs, focusAfterChange };
+  return { listId, inputRef, removeRefs, focusAfterChange };
 }
 
 function useAnnouncement() {
@@ -69,19 +76,18 @@ function useDraft(addDomain: (domain: string, wholeSite: boolean) => void) {
 }
 
 function useBlockListState(props: BlockListProps) {
-  const { items, limit, onChange, onAdd } = props;
+  const { items, limit, onChange, onAdd, staysBlocked } = props;
   const announcement = useAnnouncement();
-  const { inputRef, removeRefs, focusAfterChange } = useBlockListFocus(
-    props.id,
-    items,
-  );
+  const { focusAfterChange, ...refs } = useBlockListFocus(props.id, items);
   const full = limit !== undefined && items.length >= limit;
 
   function remove(index: number) {
     const domain = items[index];
     if (domain === undefined) return;
     focusAfterChange(neighbourOf(items, index));
-    announcement.announce(`Removed ${domain}`);
+    announcement.announce(
+      removedAnnouncement(domain, staysBlocked?.(domain) ?? false),
+    );
     onChange(items.filter((entry) => entry !== domain));
   }
 
@@ -101,77 +107,12 @@ function useBlockListState(props: BlockListProps) {
 
   return {
     ...draftState,
+    ...refs,
     announcement,
     full,
-    inputRef,
-    removeRefs,
     remove,
     addDomain,
   };
-}
-
-function BlockItem({
-  domain,
-  locked,
-  removeRefs,
-  onRemove,
-}: {
-  domain: string;
-  locked: boolean;
-  removeRefs: RefObject<Map<string, HTMLButtonElement>>;
-  onRemove: () => void;
-}) {
-  return (
-    <li className={locked ? "plover-blocklist-locked" : undefined}>
-      <span>
-        {locked && <Icon name="lock" size={16} />}
-        {domain}
-        {locked && (
-          <span className="plover-sr"> (not blocked on the free plan)</span>
-        )}
-      </span>
-      <button
-        ref={(button) => {
-          if (button) removeRefs.current.set(domain, button);
-          else removeRefs.current.delete(domain);
-        }}
-        type="button"
-        className="plover-btn-secondary"
-        aria-label={`Remove ${domain}`}
-        onClick={onRemove}
-      >
-        Remove
-      </button>
-    </li>
-  );
-}
-
-function BlockItems({
-  items,
-  limit,
-  removeRefs,
-  onRemove,
-}: {
-  items: string[];
-  limit?: number;
-  removeRefs: RefObject<Map<string, HTMLButtonElement>>;
-  onRemove: (index: number) => void;
-}) {
-  const { ref: listRef, className: edgeClass } =
-    useScrollEdges<HTMLUListElement>(items.length);
-  return (
-    <ul ref={listRef} className={"plover-blocklist plover-scroll" + edgeClass}>
-      {items.map((domain, index) => (
-        <BlockItem
-          key={domain}
-          domain={domain}
-          locked={limit !== undefined && index >= limit}
-          removeRefs={removeRefs}
-          onRemove={() => onRemove(index)}
-        />
-      ))}
-    </ul>
-  );
 }
 
 function QuickAdd({
@@ -285,48 +226,12 @@ function AddControls({
   );
 }
 
-function ListAndHint({
-  items,
-  limit,
-  emptyState,
-  hint,
-  hintId,
-  removeRefs,
-  onRemove,
-}: {
-  items: string[];
-  limit?: number;
-  emptyState?: ReactNode;
-  hint?: string;
-  hintId: string;
-  removeRefs: RefObject<Map<string, HTMLButtonElement>>;
-  onRemove: (index: number) => void;
-}) {
-  return (
-    <>
-      {items.length === 0 ? (
-        emptyState
-      ) : (
-        <BlockItems
-          items={items}
-          limit={limit}
-          removeRefs={removeRefs}
-          onRemove={onRemove}
-        />
-      )}
-      {hint && (
-        <p className="plover-blocklist-hint" id={hintId}>
-          {hint}
-        </p>
-      )}
-    </>
-  );
-}
-
 interface BlockListProps {
   id?: string;
   inputLabel: string;
   items: string[];
+  held?: string[];
+  staysBlocked?: (domain: string) => boolean;
   onChange: (next: string[]) => void;
   onAdd?: (domain: string) => void;
   suggestions?: string[];
@@ -334,10 +239,23 @@ interface BlockListProps {
   emptyState?: ReactNode;
   hint?: string;
   limit?: number;
+  isLocked?: (domain: string) => boolean;
   atLimit?: ReactNode;
 }
 
-function Announcer({ text, isNotice }: { text: string; isNotice: boolean }) {
+function Hint({ id, text }: { id: string; text: string }) {
+  return (
+    <p className="plover-blocklist-hint" id={id}>
+      {text}
+    </p>
+  );
+}
+
+function Announcer({
+  announcement: { text, isNotice },
+}: {
+  announcement: { text: string; isNotice: boolean };
+}) {
   return (
     <p
       className={isNotice ? "plover-blocklist-hint" : "plover-sr"}
@@ -354,27 +272,31 @@ export function BlockList({
   currentSite = null,
   ...props
 }: BlockListProps) {
-  const { id, inputLabel, items, emptyState, hint, limit, atLimit } = props;
+  const { items, held = [], emptyState, hint, atLimit } = props;
   const hintId = useId();
   const state = useBlockListState(props);
 
   return (
     <>
-      <ListAndHint
-        items={items}
-        limit={limit}
-        emptyState={emptyState}
-        hint={hint}
-        hintId={hintId}
-        removeRefs={state.removeRefs}
-        onRemove={state.remove}
-      />
+      {items.length + held.length === 0 ? (
+        emptyState
+      ) : (
+        <BlockItems
+          listId={state.listId}
+          items={items}
+          held={held}
+          isLocked={props.isLocked}
+          removeRefs={state.removeRefs}
+          onRemove={state.remove}
+        />
+      )}
+      {hint && <Hint id={hintId} text={hint} />}
       {state.full ? (
         atLimit
       ) : (
         <AddControls
-          id={id}
-          inputLabel={inputLabel}
+          id={props.id}
+          inputLabel={props.inputLabel}
           hintId={hintId}
           hasHint={Boolean(hint)}
           state={state}
@@ -382,10 +304,7 @@ export function BlockList({
           suggestions={suggestions}
         />
       )}
-      <Announcer
-        text={state.announcement.text}
-        isNotice={state.announcement.isNotice}
-      />
+      <Announcer announcement={state.announcement} />
     </>
   );
 }

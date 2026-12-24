@@ -1,4 +1,5 @@
-import type { Session, Task } from "@/shared/types";
+import { DEFAULT_FOCUS } from "@/shared/local-parsers";
+import type { FocusState, Session, Task } from "@/shared/types";
 
 const POMODORO_MS = 25 * 60_000;
 
@@ -23,4 +24,8 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     completed: true,
     ...overrides,
   };
+}
+
+export function makeFocus(overrides: Partial<FocusState> = {}): FocusState {
+  return { ...DEFAULT_FOCUS, ...overrides };
 }

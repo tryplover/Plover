@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser";
 import { isUsageSurface, type UsageSurface } from "@/features/usage/events";
 import { isRecord } from "@/shared/parse";
-import type { Task } from "@/shared/types";
+import type { Task, UnlockGoal } from "@/shared/types";
 
 export type Command =
   | { type: "preset/save"; name: string }
@@ -46,7 +46,9 @@ export type Command =
   | { type: "auth/handoff"; tokenHash: string }
   | { type: "auth/resetPassword"; email: string }
   | { type: "focus/set"; on: boolean }
-  | { type: "blocking/peek"; domain: string; minutes: number }
+  | { type: "unlock/start"; goal: UnlockGoal }
+  | { type: "unlock/answer"; text: string }
+  | { type: "unlock/cancel" }
   | { type: "calendar/connect" }
   | { type: "calendar/disconnect" }
   | { type: "calendar/dismissHint" }
@@ -117,7 +119,9 @@ const COMMAND_TYPE_FLAGS = {
   "auth/handoff": true,
   "auth/resetPassword": true,
   "focus/set": true,
-  "blocking/peek": true,
+  "unlock/start": true,
+  "unlock/answer": true,
+  "unlock/cancel": true,
   "calendar/connect": true,
   "calendar/disconnect": true,
   "calendar/dismissHint": true,

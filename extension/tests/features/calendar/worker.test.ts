@@ -1,3 +1,4 @@
+import { makeFocus } from "../../support/factories";
 import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -347,7 +348,7 @@ describe("heads-up", () => {
   }
 
   it("during focus, schedules the alarm 5 min before and nudges", async () => {
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     await connectWithEvent(20 * MIN);
     const alarm = await fakeBrowser.alarms.get("calendar-headsup");
     expect(alarm?.scheduledTime).toBe(T0 + 15 * MIN);
@@ -360,7 +361,7 @@ describe("heads-up", () => {
   });
 
   it("shows time remaining when the five-minute alert fires three minutes late", async () => {
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     await connectWithEvent(20 * MIN);
     vi.setSystemTime(T0 + 18 * MIN);
     await fireAlarm("calendar-headsup");
@@ -371,7 +372,7 @@ describe("heads-up", () => {
 
   it("uses the heads-up lead from settings", async () => {
     await updateSettings({ headsUpMinutes: 10 });
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     await connectWithEvent(20 * MIN);
     const alarm = await fakeBrowser.alarms.get("calendar-headsup");
     expect(alarm?.scheduledTime).toBe(T0 + 10 * MIN);
@@ -384,13 +385,13 @@ describe("heads-up", () => {
 
   it("schedules no heads-up when the lead is off", async () => {
     await updateSettings({ headsUpMinutes: 0 });
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     await connectWithEvent(20 * MIN);
     expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined();
   });
 
   it("reschedules the heads-up when the lead changes", async () => {
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     await connectWithEvent(20 * MIN);
     await updateSettings({ headsUpMinutes: 10 });
     await vi.waitFor(async () =>
@@ -405,7 +406,7 @@ describe("heads-up", () => {
   });
 
   it("targets the next upcoming event, not one already in progress", async () => {
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
     respondWith([
       apiEvent("run", "Running", T0 - 10 * MIN, 60),
@@ -422,9 +423,9 @@ describe("heads-up", () => {
   });
 
   it("does nothing if focus ended before the alarm fired", async () => {
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     await connectWithEvent(20 * MIN);
-    await setLocal({ focus: { on: false, startedAt: null } });
+    await setLocal({ focus: makeFocus({ on: false, startedAt: null }) });
     await fireAlarm("calendar-headsup");
     expect((await getLocal("transient")).nudgeText).toBeNull();
   });
@@ -432,7 +433,7 @@ describe("heads-up", () => {
   it("is not scheduled outside focus, for past alarm times, or all-day events", async () => {
     await connectWithEvent(20 * MIN);
     expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined();
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     await connectWithEvent(3 * MIN);
     expect(await fakeBrowser.alarms.get("calendar-headsup")).toBeUndefined();
     await connectWithEvent(0, true);
@@ -440,7 +441,7 @@ describe("heads-up", () => {
   });
 
   it("does not nudge for a far-future event when the alarm fires late, and reschedules for it", async () => {
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
     respondWith([
       apiEvent("a", "Morning Stand-up", T0 + 20 * MIN),
@@ -461,7 +462,7 @@ describe("heads-up", () => {
   });
 
   it("skips an event already inside the heads-up window and schedules the next one", async () => {
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
     respondWith([
       apiEvent("a", "Soon", T0 + 2 * MIN),
@@ -474,7 +475,7 @@ describe("heads-up", () => {
   });
 
   it("nudges for the current event and schedules the next heads-up alarm", async () => {
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     launchWebAuthFlow.mockResolvedValue(redirectWith("tok"));
     respondWith([
       apiEvent("a", "First", T0 + 20 * MIN),

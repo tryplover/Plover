@@ -1,15 +1,17 @@
+import { makeFocus } from "../../support/factories";
 import { stubBrowserApis } from "../../support/platform";
 import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dispatch } from "@/worker/controller";
 import {
+  isHostBlocked,
+  peek,
   PEEK_ALARM,
+  reapplyBlocking,
   registerBlockingHandlers,
   setBlocking,
 } from "@/features/blocking/worker";
 import { getLocal, setLocal, updateSettings } from "@/shared/storage";
-import type { Command } from "@/shared/messages";
 
 const MIN = 60_000;
 
@@ -35,11 +37,6 @@ async function fireAlarm(name: string) {
   );
 }
 
-type PeekCommand = Extract<Command, { type: "blocking/peek" }>;
-
-const peek = (domain: unknown, minutes: unknown) =>
-  dispatch({ type: "blocking/peek", domain, minutes } as PeekCommand);
-
 beforeEach(async () => {
   fakeBrowser.reset();
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -64,7 +61,7 @@ beforeEach(async () => {
 });
 
 async function turnBlocking(on: boolean) {
-  await setLocal({ focus: { on, startedAt: on ? T0 : null } });
+  await setLocal({ focus: makeFocus({ on, startedAt: on ? T0 : null }) });
   await setBlocking(on);
 }
 
@@ -73,10 +70,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("blocking/peek", () => {
+describe("peek", () => {
   it("unblocks the site's blocklist entry and arms the peek-end alarm", async () => {
-    const response = await peek("news.example.com", 5);
-    expect(response.ok).toBe(true);
+    expect(await peek("news.example.com", 5)).toBe(true);
     expect(await getLocal("peeks")).toEqual({ "example.com": T0 + 5 * MIN });
     expect(blockedDomains()).toEqual(["reddit.com"]);
     expect((await fakeBrowser.alarms.get(PEEK_ALARM))?.scheduledTime).toBe(
@@ -84,28 +80,16 @@ describe("blocking/peek", () => {
     );
   });
 
-  it.each([
-    ["a fraction", "example.com", 2.5],
-    ["zero minutes", "example.com", 0],
-    ["over 15 minutes", "example.com", 16],
-    ["a string", "example.com", "5"],
-    ["a non-string domain", 42, 5],
-  ])("ignores %s", async (_name, domain, minutes) => {
-    const response = await peek(domain, minutes);
-    expect(response.ok).toBe(false);
-    expect(await getLocal("peeks")).toEqual({});
-    expect(blockedDomains()).toEqual(["example.com", "reddit.com"]);
-  });
-
   it("ignores a site that is not on the blocklist", async () => {
-    expect((await peek("youtube.com", 5)).ok).toBe(false);
+    expect(await isHostBlocked("youtube.com")).toBe(false);
+    expect(await peek("youtube.com", 5)).toBe(false);
     expect(await getLocal("peeks")).toEqual({});
     expect(await fakeBrowser.alarms.get(PEEK_ALARM)).toBeUndefined();
   });
 
   it("ignores a peek while blocking is off", async () => {
     await turnBlocking(false);
-    expect((await peek("example.com", 5)).ok).toBe(false);
+    expect(await peek("example.com", 5)).toBe(false);
     expect(await getLocal("peeks")).toEqual({});
   });
 
@@ -177,11 +161,32 @@ describe("setBlocking", () => {
       .mockRejectedValueOnce(new Error("No tab with id: 1"))
       .mockResolvedValueOnce(undefined);
 
-    await expect(setBlocking(true)).resolves.toBeUndefined();
+    await expect(setBlocking(true)).resolves.toEqual([
+      "example.com",
+      "reddit.com",
+    ]);
 
     expect(tabsUpdate).toHaveBeenCalledTimes(2);
     expect(tabsUpdate).toHaveBeenNthCalledWith(2, 2, {
       url: "chrome-extension://test-extension-id/blocked.html#from=tab&https://reddit.com/r/x",
     });
+  });
+});
+
+describe("held sites", () => {
+  it("keeps blocking a site removed from the list while focus is on", async () => {
+    await reapplyBlocking();
+    await updateSettings({ blocklist: ["reddit.com"] });
+    await reapplyBlocking();
+    expect(blockedDomains()).toEqual(["example.com", "reddit.com"]);
+    expect(await peek("example.com", 5)).toBe(true);
+  });
+
+  it("records the sites of an older install's session that had none", async () => {
+    await reapplyBlocking();
+    expect((await getLocal("focus")).heldSites).toEqual([
+      "example.com",
+      "reddit.com",
+    ]);
   });
 });
