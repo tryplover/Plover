@@ -15,3 +15,14 @@
 .plover-buddy.is-peek img {
   transform: translateY(-8%);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .plover-buddy--celebrating.is-peek {
+    animation: plover-pop-up 0.6s ease-in-out 4;
+  }
+}
+/* The room's top edge would crop a hop, so the peeking bird ducks behind its card instead. */
+@keyframes plover-pop-up {
+  50% {
+    transform: translateY(16%);
+  }
+}

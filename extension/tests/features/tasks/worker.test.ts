@@ -67,18 +67,39 @@ describe("task handlers", () => {
     expect(await getLocal("activeTaskId")).toBe("t1");
   });
 
-  it("step/toggle flips done and celebrates only when it becomes done", async () => {
+  it("step/toggle flips done and celebrates only when the task is finished", async () => {
+    const toggle = async (stepId: string) => {
+      await setLocal({
+        transient: { ...(await getLocal("transient")), celebrateUntil: 0 },
+      });
+      await dispatch({ type: "step/toggle", taskId: "t1", stepId });
+      return {
+        steps: (await getLocal("tasks"))[0]?.steps.map((step) => step.done),
+        celebrateUntil: (await getLocal("transient")).celebrateUntil,
+      };
+    };
     await setLocal({ tasks: [task] });
-    await dispatch({ type: "step/toggle", taskId: "t1", stepId: "s1" });
-    expect((await getLocal("tasks"))[0]?.steps[0]?.done).toBe(true);
-    expect((await getLocal("transient")).celebrateUntil).toBe(T0 + 3000);
-
-    await setLocal({
-      transient: { ...(await getLocal("transient")), celebrateUntil: 0 },
+    expect(await toggle("s1")).toEqual({
+      steps: [true, false],
+      celebrateUntil: 0,
     });
-    await dispatch({ type: "step/toggle", taskId: "t1", stepId: "s1" });
-    expect((await getLocal("tasks"))[0]?.steps[0]?.done).toBe(false);
+    expect(await toggle("s2")).toEqual({
+      steps: [true, true],
+      celebrateUntil: T0 + 3000,
+    });
+    expect(await toggle("s2")).toEqual({
+      steps: [true, false],
+      celebrateUntil: 0,
+    });
+  });
+
+  it("checkin/answer celebrates when the step finishes the task", async () => {
+    await setLocal({ tasks: [task], activeTaskId: "t1" });
+    await dispatch({ type: "checkin/answer", stepId: "s1" });
     expect((await getLocal("transient")).celebrateUntil).toBe(0);
+    await dispatch({ type: "checkin/answer", stepId: "s2" });
+    expect((await getLocal("tasks"))[0]?.doneAt).toBe(T0);
+    expect((await getLocal("transient")).celebrateUntil).toBe(T0 + 3000);
   });
 
   it("checkin/answer with a step marks it done and clears the flag", async () => {
