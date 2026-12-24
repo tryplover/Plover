@@ -5,6 +5,7 @@
 body{background:#efe9dd;font-family:Nunito}
 .s{position:relative;overflow:hidden;background:#efe9dd}
 .floor{position:absolute;left:0;right:0;bottom:0}
+h1,.sub{text-wrap:balance}
 h1{font-family:Fredoka;font-weight:600;color:#3f4e44;letter-spacing:-.5px;line-height:1.05}
 p{color:#705a49;font-weight:600}
 .shot{position:absolute;border:3px solid #6b5545;border-radius:22px 26px 23px 25px;overflow:hidden;background:#e2d9c7}
@@ -19,24 +20,21 @@ const W=+q.get('w'), H=+q.get('h');
 function floor(y,amp,stroke){const pts=[];for(let x=0;x<=W;x+=10)pts.push(x+','+(y+Math.sin(x/W*Math.PI*2*1.3)*amp).toFixed(1));
 return `<svg class="floor" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="top:0"><polygon points="${pts.join(' ')} ${W},${H} 0,${H}" fill="#e6dbc6"/><polyline points="${pts.join(' ')}" fill="none" stroke="#6b5545" stroke-width="${stroke}" stroke-linecap="round"/></svg>`}
 const shots={
- s1:['popup','popup-now-idle.png',380/600,'A cute focus buddy for your browser','A Pomodoro timer, site blocking and small steps.',600],
- s2:['popup','popup-now-running.png',380/600,'Big task? Write small steps.','Add your own steps and tick them off as you go.',600],
- s3:['page','blocked.png','width:880px;margin-left:-110px;margin-top:-20px',520,'Distractions? Blocked.','Turn on Focus mode and the sites you pick stay closed.'],
- s4:['popup','popup-now-insights.png',760/696,'See what you got done.','Your focus time and Pomodoros, day by day.',348],
- s5:['page','page.png','width:660px;margin-top:0',562,'A little bird on your pages','Plover keeps your timer in the corner while you work.'],
+ s1:{img:'popup-now-idle.png',box:[740,60,431,680],h:'A cute focus buddy for your browser',p:'A Pomodoro timer, site blocking and small steps.',bird:['hi',120,466,440]},
+ s2:{img:'popup-now-running.png',box:[740,60,431,680],h:'Big task? Write small steps.',p:'Add your own steps and tick them off as you go.',bird:['leaf',190,416,310]},
+ s3:{img:'blocked.png',style:'width:880px;margin-left:-110px;margin-top:-20px',box:[560,90,660,520],h:'Distractions? Blocked.',p:'Turn on Focus mode and the sites you pick stay closed.',bird:['tilt',110,470,370]},
+ s4:{img:'popup-now-insights.png',box:[640,112,568,508],h:'See what you got done.',p:'Your focus time and Pomodoros, day by day.',bird:['peek',110,452,400]},
+ s5:{img:'page.png',box:[560,90,660,562],h:'A little bird on your pages',p:'Plover keeps your timer in the corner while you work.',bird:['fly',50,430,470],shadow:[230,752,200]},
 };
 let html='';
 const S=shots[K];
-if(S&&S[0]==='popup'){const [,img,r,h,p,vh,mask]=S;const ph=Math.round(680*vh/600);const w=Math.round(ph*r);
- html=`<div class="s" style="width:${W}px;height:${H}px">${floor(560,10,4)}
- <div class="mark" style="position:absolute;left:90px;top:84px;font-size:30px"><img src="plover-icon-1024.png" width="52" height="52">Plover</div>
- <div style="position:absolute;left:90px;top:200px;width:600px"><h1 style="font-size:62px">${h}</h1><p style="margin-top:24px;width:560px;font-size:30px;line-height:1.35">${p}</p></div>
- <div class="shot" style="left:${1170-w}px;top:${60+(680-ph)/2}px;border:0;background:none"><img src="${img}" style="height:${ph}px;width:auto;${mask||''}"></div></div>`;}
-if(S&&S[0]==='page'){const [,img,st,ht,h,p]=S;
- html=`<div class="s" style="width:${W}px;height:${H}px">${floor(600,10,4)}
- <div class="mark" style="position:absolute;left:80px;top:70px;font-size:28px"><img src="plover-icon-1024.png" width="48" height="48">Plover</div>
- <div style="position:absolute;left:80px;top:170px;width:440px"><h1 style="font-size:58px">${h}</h1><p style="margin-top:22px;width:430px;font-size:28px;line-height:1.35">${p}</p></div>
- <div class="shot" style="left:560px;top:90px;width:660px;height:${ht}px;border-radius:18px"><img src="${img}" style="${st}"></div></div>`;}
+if(S){const [l,t,w,ht]=S.box,[pose,bl,bt,bw]=S.bird,page=l<600;
+ html=`<div class="s" style="width:${W}px;height:${H}px">${floor(630,10,5)}
+ <div class="mark" style="position:absolute;left:80px;top:64px;font-size:28px"><img src="plover-icon-1024.png" width="48" height="48">Plover</div>
+ <div style="position:absolute;left:80px;top:146px;width:${page?450:l-130}px"><h1 style="font-size:58px">${S.h}</h1><p class="sub" style="margin-top:20px;font-size:28px;line-height:1.35">${S.p}</p></div>
+ ${S.shadow?`<div style="position:absolute;left:${S.shadow[0]}px;top:${S.shadow[1]}px;width:${S.shadow[2]}px;height:18px;border-radius:50%;background:#d8c9ae"></div>`:''}
+ <img src="bird-${pose}.svg" style="position:absolute;left:${bl}px;top:${bt}px;width:${bw}px">
+ <div class="shot" style="left:${l}px;top:${t}px;width:${w}px;height:${ht}px;border-radius:20px;${l>700?'border:0;':''}"><img src="${S.img}" style="${S.style||'width:100%'}"></div></div>`;}
 if(K==='small'){html=`<div class="s" style="width:440px;height:280px">${floor(212,5,3)}
  <img src="bird-peek.svg" style="position:absolute;left:184px;top:90px;width:240px">
  <div style="position:absolute;left:28px;top:56px"><h1 style="font-size:52px">Plover</h1><p style="font-size:19px;line-height:1.3;margin-top:8px;width:130px">Your cute focus buddy</p></div></div>`;}

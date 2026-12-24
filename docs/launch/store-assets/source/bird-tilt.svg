@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 760" width="840" height="760">
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M276 480C262 600 250 680 250 760H700C700 680 690 610 670 540Z" fill="#faf8f3" />
+<path d="M640 560C664 640 668 700 664 760H700C700 680 690 610 670 540Z" fill="#efebe2" />
+<clipPath id="w"><path d="M230 430C140 440 76 520 64 660L64 760H250C250 680 268 600 276 500Z"/></clipPath><g clip-path="url(#w)"><path d="M0 400H320V780H0Z" fill="#dccfbb" /><path d="M50 640C100 720 180 720 260 560V780H50Z" fill="#cdbca5" /></g>
+<path d="M226 432C130 446 66 560 60 770" fill="none" stroke="#6b5545" stroke-width="21" />
+<path d="M276 500C264 600 250 680 248 770" fill="none" stroke="#6b5545" stroke-width="21" />
+<path d="M672 540C692 620 702 690 702 770" fill="none" stroke="#6b5545" stroke-width="21" />
+<path d="M490 60C650 60 760 180 760 330C760 480 650 592 494 592C330 592 214 480 214 330C214 176 334 60 490 60Z" fill="#faf8f3" />
+<clipPath id="h"><path d="M490 60C650 60 760 180 760 330C760 480 650 592 494 592C330 592 214 480 214 330C214 176 334 60 490 60Z"/></clipPath><g clip-path="url(#h)"><path d="M180 326C260 290 320 246 410 246C480 250 540 244 580 278C620 310 640 330 680 352C710 372 726 392 740 440L800 440V20H180Z" fill="#dccfbb" /></g>
+<path d="M300 540C380 610 540 612 630 560" fill="none" stroke="#e9e4d9" stroke-width="12"/>
+<path d="M276 500C236 452 214 396 214 330C214 176 334 60 490 60C650 60 760 180 760 330C760 430 716 516 636 566" fill="none" stroke="#6b5545" stroke-width="22" />
+<ellipse cx="357" cy="318" rx="31" ry="23" fill="#efb9ab" transform="rotate(14 357 318)"/>
+<ellipse cx="666" cy="445" rx="31" ry="23" fill="#efb9ab" transform="rotate(14 666 445)"/>
+<ellipse cx="432" cy="304" rx="23" ry="33" fill="#6b5545" transform="rotate(18 432 304)"/>
+<ellipse cx="638" cy="390" rx="23" ry="33" fill="#6b5545" transform="rotate(18 638 390)"/>
+<path d="M530 340C556 342 566 366 562 392C558 414 546 428 531 438C512 422 498 404 496 384C494 360 506 340 530 340Z" fill="#e8a33d" stroke="#6b5545" stroke-width="17" />
+</g>
+</svg>

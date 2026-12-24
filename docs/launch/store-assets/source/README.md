@@ -6,7 +6,7 @@ These render the icon and the store images. They expect, in one folder: the bird
 2. `python3 final_icon.py` writes `plover-icon-1024.png` and `icon-{16,32,48,128}.png`.
 3. `node store.js` writes the five 1280×800 screenshots and the two promo tiles from `store.html`.
 
-`bird-peek.svg` is the bird on the small promo tile: frame 98 of `extension/public/sandy/peek.webp`, traced as vectors so it stays sharp at any size.
+`bird-*.svg` are the birds on the screenshots and the small promo tile: frames of the in-app animations in `extension/public/sandy/`, traced as vectors so they stay sharp at any size. `hi` is frame 30 of `peek.webp`, `tilt` is 72 and `peek` is 98; `leaf` is frame 64 of `sneeze.webp`; `fly` is frame 113 of `swoop.webp`.
 
 ## Extension icon (face)
 

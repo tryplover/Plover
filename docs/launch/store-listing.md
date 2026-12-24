@@ -86,7 +86,8 @@ Plover works in Chrome, Microsoft Edge, Brave, Arc and other Chromium browsers. 
 ## Screenshots (1280×800)
 
 Screenshot 1 shows first; most visitors see only 1 and 2. Headline 56–64 px,
-subline 28–32 px, one idea per slide, real UI only.
+subline 28–32 px, one idea per slide. The app is a real capture; the large bird
+beside it is a traced frame of an in-app animation, a different pose on each.
 
 | # | Headline | Subline | Image | File |
 | --- | --- | --- | --- | --- |
