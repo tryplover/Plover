@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { browser } from "wxt/browser";
-import { removedButBlocked } from "@/features/blocking/held";
+import { isBlockedUrl } from "@/features/blocking/domains";
+import { removedButBlocked, sitesToBlock } from "@/features/blocking/held";
 import {
   FREE_LIMITS,
   maxBlockedSites,
@@ -55,6 +56,7 @@ const BLOCK_HINT = "Blocks the site and its subdomains.";
 interface BlockLimitProps {
   held: string[];
   staysBlocked: (domain: string) => boolean;
+  isLocked?: (domain: string) => boolean;
   hint: string;
   limit?: number;
   atLimit?: ReactNode;
@@ -74,6 +76,11 @@ export function blockLimitProps(
   const max = maxBlockedSites(plan);
   if (max === Infinity) return { held, staysBlocked, hint: BLOCK_HINT };
   const limit = max - held.length;
+  const enforced = sitesToBlock(
+    plan,
+    focus.on ? focus.heldSites : [],
+    blocklist,
+  );
   return {
     held,
     staysBlocked,
@@ -82,6 +89,7 @@ export function blockLimitProps(
         ? `Blocks subdomains too. Up to ${max} sites on Free.`
         : BLOCK_HINT,
     limit,
+    isLocked: (domain) => !isBlockedUrl(`https://${domain}/`, enforced),
     atLimit: (
       <UpgradeNote
         message={

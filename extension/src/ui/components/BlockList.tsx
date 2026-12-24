@@ -239,6 +239,7 @@ interface BlockListProps {
   emptyState?: ReactNode;
   hint?: string;
   limit?: number;
+  isLocked?: (domain: string) => boolean;
   atLimit?: ReactNode;
 }
 
@@ -271,7 +272,7 @@ export function BlockList({
   currentSite = null,
   ...props
 }: BlockListProps) {
-  const { items, held = [], emptyState, hint, limit, atLimit } = props;
+  const { items, held = [], emptyState, hint, atLimit } = props;
   const hintId = useId();
   const state = useBlockListState(props);
 
@@ -284,7 +285,7 @@ export function BlockList({
           listId={state.listId}
           items={items}
           held={held}
-          limit={limit}
+          isLocked={props.isLocked}
           removeRefs={state.removeRefs}
           onRemove={state.remove}
         />

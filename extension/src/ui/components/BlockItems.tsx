@@ -8,14 +8,14 @@ export function BlockItems({
   listId,
   items,
   held,
-  limit,
+  isLocked,
   removeRefs,
   onRemove,
 }: {
   listId: string;
   items: string[];
   held: string[];
-  limit?: number;
+  isLocked?: (domain: string) => boolean;
   removeRefs: RefObject<Map<string, HTMLButtonElement>>;
   onRemove: (index: number) => void;
 }) {
@@ -32,7 +32,7 @@ export function BlockItems({
         <BlockItem
           key={domain}
           domain={domain}
-          locked={limit !== undefined && index >= limit}
+          locked={isLocked?.(domain) ?? false}
           removeRefs={removeRefs}
           onRemove={() => onRemove(index)}
         />

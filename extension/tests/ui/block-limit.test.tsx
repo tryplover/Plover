@@ -92,6 +92,19 @@ describe("BlockList while focus holds removed sites", () => {
     expect(over).toContain("Free blocks your first 3 sites.");
   });
 
+  it("locks the sites the worker leaves open, whatever the list order", () => {
+    const html = render(
+      "free",
+      ["c.com", "d.com", "a.com"],
+      ["a.com", "b.com", "c.com"],
+    );
+    const locked = html
+      .split("<li")
+      .filter((row) => row.includes("not blocked on the free plan"));
+    expect(locked).toHaveLength(1);
+    expect(locked[0]).toContain("d.com");
+  });
+
   it("holds nothing once focus is off", () => {
     expect(
       blockLimitProps("free", [], {
