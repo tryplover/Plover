@@ -41,42 +41,36 @@ Your cute focus buddy: a little bird that floats on every page with a Pomodoro t
 
 ## Description
 
+Lead with the bird, then the timer and blocking. The privacy details stay in the
+dashboard's Privacy tab and the privacy policy.
+
 Under 5 uses of every keyword, so the store's keyword-spam check has nothing to
 flag. Every claim matches `docs/DESIGN.md`; change this text when a feature it
 names changes.
 
 ```text
-Plover is a cute focus buddy that keeps you company while you work in your browser. Open it and press Start timer, and a little bird runs a Pomodoro timer next to you. Turn on Focus mode to block the sites that distract you.
+Plover is a cute little bird that lives in your browser and keeps you company while you work. It runs your Pomodoro timer, blocks distracting sites and helps you get through your tasks.
 
-PLOVER IS PRIVATE
-• Plover asks for no site access when you install it. You choose where the buddy appears.
-• Plover never reads the page you are on and never saves your browsing history.
-• Your to-do list and history stay on your device.
-• Plover records which features you use and when, never your tasks or sites. You can turn this off in Settings.
-• You need a free account. Sign in with Google or email.
-
-WHAT YOU GET
+✦ Meet Plover
+Plover sits in a corner of your page and shows how much time you have left. Click it to open the timer, and it might peek, swoop or sneeze. It hops when you finish a task. Drag it to any corner, pick its size, or hide it on any site.
 
 ✦ Pomodoro timer
-The clock is the first thing you see when you open Plover. Pick 15 or 25 minutes and press start. You get a 5-minute break after each round and a longer break after every 4 rounds.
-
-✦ Tasks and small steps
-Add a task, like "Write the intro of my history essay", then write the small steps in your own words. You can reorder and edit the steps before you save the task. When a round runs out, Plover asks which step you finished, and one click ticks it off.
+Pick 15 or 25 minutes and press start. Work until the round ends, take a 5-minute break, and get a longer break after every 4 rounds.
 
 ✦ Website blocker
-Add YouTube, Reddit, X, Instagram or any other site to your list. Turn on Focus mode, and those sites stay blocked until you turn it off. If you allow Plover on a site, you see its stop page there instead of a browser error. It works with or without a session running.
+Add YouTube, Reddit, X, Instagram or any other site to your list. Turn on Focus mode and those sites stay blocked until you turn it off. Allow Plover on a site, and the bird is there to send you back to work. If you need the site for a moment, you can open it for a few minutes.
 
-✦ A study buddy on your pages
-Plover sits in a corner of the page and shows your time left. It works like a virtual body double: someone to work next to. Drag it to any corner, pick its size, or hide it on any site.
+✦ Tasks and small steps
+Add a task, like "Write the intro of my history essay", and split it into small steps. Tick them off as you go. When a round runs out, Plover asks which step you finished. If a saved task is hard to start, do just 5 minutes of it and then decide if you want to keep going.
 
 ✦ Insights
 See your focus time and Pomodoros for today and this week, with a chart of each day. Export your history to CSV or JSON.
 
-✦ Google Calendar (optional, read-only)
+✦ Google Calendar (optional)
 Connect your calendar, and Plover warns you before a session runs into a meeting.
 
 PLOVER PRO
-Plover is free to use. Plover Pro adds:
+Plover is free to use with a free account. Plover Pro adds:
 • Any session length between 5 and 90 minutes
 • Unlimited blocked sites (Free covers up to 3)
 • A stopwatch for work with no set end time
@@ -84,13 +78,7 @@ Plover is free to use. Plover Pro adds:
 • Your full Insights history (Free shows the last 7 days)
 Pro is $1.99 a month or $14.99 a year. New accounts get a 7-day Pro trial, no card needed.
 
-WHO IT IS FOR
-Plover is for students, writers, developers and anyone who works alone on long projects. It helps if you find it hard to start or to stay on one thing, as many people with ADHD do.
-
-WORKS IN
 Plover works in Chrome, Microsoft Edge, Brave, Arc and other Chromium browsers. Press Alt+Shift+O to open it.
-
-Privacy policy: https://tryplover.com/privacy
 ```
 
 **Category:** Workflow and planning (under the Productivity group). **Language:** English.
@@ -106,7 +94,7 @@ subline 28–32 px, one idea per slide, real UI only.
 | 2 | Big task? Write small steps. | Add your own steps and tick them off as you go. | The popup during a focus block, with the task's steps under the timer. | `store-assets/screenshot-2-steps.png` |
 | 3 | Distractions? Blocked. | Turn on Focus mode and the sites you pick stay closed. | The blocked page: **Back to work** and **Open for a few minutes**. | `store-assets/screenshot-3-blocked.png` |
 | 4 | See what you got done. | Your focus time and Pomodoros, day by day. | The popup's Insights tab: today, this week and each day of it. | `store-assets/screenshot-4-history.png` |
-| 5 | Private by design | Plover never reads your pages or saves your browsing history. | The Settings page. | `store-assets/screenshot-5-private.png` |
+| 5 | A little bird on your pages | Plover keeps your timer in the corner while you work. | A web page with the in-page player and its open panel. | `store-assets/screenshot-5-page.png` |
 
 The store icon is `store-assets/store-icon-128.png`: the face icon as 96 px artwork with 16 px transparent padding, as the store asks. `extension/public/icon/128.png` is the same face filling the full 128 px. `store-assets/logo-1024.png` is the master logo: a flat, front-on Plover face (cream face, tan cap with the hairline traced from the 3D bird, eyes, teardrop beak, cheeks) on a rounded tile with the ink border. `store-assets/source/face-icon/` renders the icons and logo from `settings.json`; `store-assets/source/` holds the scripts for the other store images; rerun them after a UI change.
 
@@ -127,15 +115,14 @@ look at the suggestions and the user counts of the top results.
 | --- | --- | --- | --- |
 | pomodoro timer | Very high | Very high | Title, summary, description |
 | website blocker / block sites | High | Very high | Title, description |
-| focus timer / study timer | High | High | Description |
-| study buddy | Medium | Low | Description |
+| focus timer / study timer | High | High | Not used |
+| study buddy | Medium | Low | Not used |
 | focus buddy / focus companion | Low–medium | Very low | Title, description |
 | cute pomodoro / cute timer | Medium | Low | Title, summary |
-| body doubling / virtual body double | Medium, growing | Very low | Description |
+| body doubling / virtual body double | Medium, growing | Very low | Not used |
 | pomodoro with tasks / to-do | Medium | Medium | Summary, description |
-| ADHD focus | Medium | Medium | Description (once) |
 
-Plover's fastest wins are "cute", "buddy" and "body double": no large timer or
+Plover's fastest wins are "cute" and "buddy": no large timer or
 blocker shows a character on the page next to your task steps.
 
 **Rules:** never name a competitor in the listing (store keyword-spam policy).
