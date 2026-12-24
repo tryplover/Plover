@@ -5,7 +5,7 @@ decide**. How Plover works is in [DESIGN.md](DESIGN.md); this file does not
 repeat it. Update this file when a PR merges or a decision is made. Do not
 start a new catch-up or triage file: edit this one.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-24.
 
 ## 1. Decisions made
 
@@ -23,16 +23,15 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
 
 ## 2. Where things stand
 
-- **Store:** v0.4.0 is live (released 2026-12-21).
-- **On main for v0.4.1, not released:** Focus mode is the one blocking switch
+- **Store:** v0.4.1 was submitted for review on 2026-12-24. v0.4.0 stays live
+  until Google approves it.
+- **New in v0.4.1:** Focus mode is the one blocking switch
   and no longer starts the timer (#812); one small muted Upgrade link and
   one-line notes (#828, #831); full-size panel on short screens (#825, #827);
   Sandy stays one size when idle (#829), shows without WebGL (#822) and bows
   once on the blocked page (#824); fixes to the Insights week (#826), the
   Settings heading (#821) and the Open for a few minutes dialog (#830); faster
-  History (#820). Before tagging, save the new description and screenshots 1–5
-  from `docs/launch/` as a draft in the store dashboard: the live text says
-  Focus mode starts a session.
+  History (#820).
 - **New in v0.4.0:** Free and Pro plans with a 7-day trial (#726, #727,
   #731, #751) and trial messages (#790); Stopwatch, presets and test
   builds (#739–#743); Just 5 min (#766), Skip labels (#765), stepper
@@ -131,8 +130,9 @@ password sign-in works without it.
 - **Website copy:** the FAQ still says "AI only suggests steps…" (AI removed
   2026-12-09); the `PlanPreview` placeholder says "work blocks up to 15
   minutes". Website #171 fixes the pricing copy.
-- **Store screenshot:** regenerate `docs/launch/store-assets/screenshot-2-steps.png`
-  from `source/store.html`; it still shows the AI-era caption and button.
+- **No visible celebration:** finishing a task sets the `celebrating` state, but
+  the page's player draws a still face and the panel shows the peeking bird or
+  Sandy, so nobody sees the hop that DESIGN §4.4 describes.
 - **Privacy notice:** check the published notice covers usage reporting
   (#730) before public claims.
 
