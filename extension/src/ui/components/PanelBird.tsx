@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { browser } from "wxt/browser";
 import { useReducedMotion } from "@/ui/hooks/useReducedMotion";
 
-const reactions = ["peek", "swoop", "sneeze"] as const;
+const reactions = [
+  "peek",
+  "swoop",
+  "sneeze",
+  "paper-plane",
+  "butterfly",
+  "puddle-jump",
+] as const;
 type Reaction = (typeof reactions)[number];
 const REACTION_MS = 6000;
 

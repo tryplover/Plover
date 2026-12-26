@@ -1,6 +1,7 @@
 import { expect, playerBox, test } from "./fixtures";
 
-const REACTION = /sandy\/(peek|swoop|sneeze)\.webp/;
+const REACTION =
+  /sandy\/(peek|swoop|sneeze|paper-plane|butterfly|puddle-jump)\.webp/;
 
 test("Sandy plays a different reaction each time the panel opens", async ({
   context,
