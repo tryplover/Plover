@@ -71,36 +71,37 @@ function toggleStepIn(
   taskId: string,
   stepId: string,
   now: number,
-): { tasks: Task[]; becameDone: boolean } {
-  let becameDone = false;
-  const next = tasks.map((task) => {
+): Task[] {
+  return tasks.map((task) => {
     if (task.id !== taskId) return task;
-    const steps = task.steps.map((step) => {
-      if (step.id !== stepId) return step;
-      becameDone = !step.done;
-      return { ...step, done: !step.done };
-    });
+    const steps = task.steps.map((step) =>
+      step.id === stepId ? { ...step, done: !step.done } : step,
+    );
     const allDone = steps.length > 0 && steps.every((step) => step.done);
     return { ...task, steps, doneAt: allDone ? (task.doneAt ?? now) : null };
   });
-  return { tasks: next, becameDone };
+}
+
+function isTaskDone(tasks: Task[], taskId: string | null): boolean {
+  return tasks.some((task) => task.id === taskId && task.doneAt !== null);
+}
+
+function celebrationFor(before: Task[], after: Task[], taskId: string | null) {
+  const done = isTaskDone(after, taskId);
+  if (done === isTaskDone(before, taskId)) return {};
+  return { celebrateUntil: done ? Date.now() + CELEBRATE_MS : 0 };
 }
 
 const toggleStep: Handler<"step/toggle"> = async ({ taskId, stepId }) => {
-  const { tasks, becameDone } = toggleStepIn(
-    await getLocal("tasks"),
-    taskId,
-    stepId,
-    Date.now(),
-  );
-  const patch: Parameters<typeof setLocal>[0] = { tasks };
-  if (becameDone) {
-    patch.transient = {
-      ...(await getLocal("transient")),
-      celebrateUntil: Date.now() + CELEBRATE_MS,
-    };
-  }
-  await setLocal(patch);
+  const [before, transient] = await Promise.all([
+    getLocal("tasks"),
+    getLocal("transient"),
+  ]);
+  const tasks = toggleStepIn(before, taskId, stepId, Date.now());
+  await setLocal({
+    tasks,
+    transient: { ...transient, ...celebrationFor(before, tasks, taskId) },
+  });
   return OK;
 };
 
@@ -121,18 +122,24 @@ function markStepDoneIn(
 }
 
 const answerCheckIn: Handler<"checkin/answer"> = async ({ stepId }) => {
-  const [tasks, activeTaskId, transient] = await Promise.all([
+  const [before, activeTaskId, transient] = await Promise.all([
     getLocal("tasks"),
     getLocal("activeTaskId"),
     getLocal("transient"),
   ]);
   const targetId = transient.checkInTaskId ?? activeTaskId;
+  const tasks =
+    stepId === null
+      ? before
+      : markStepDoneIn(before, targetId, stepId, Date.now());
   await setLocal({
-    tasks:
-      stepId === null
-        ? tasks
-        : markStepDoneIn(tasks, targetId, stepId, Date.now()),
-    transient: { ...transient, checkInPending: false, checkInTaskId: null },
+    tasks,
+    transient: {
+      ...transient,
+      checkInPending: false,
+      checkInTaskId: null,
+      ...celebrationFor(before, tasks, targetId),
+    },
   });
   await browser.notifications.clear(CHECKIN_NOTIFICATION);
   return OK;
@@ -153,29 +160,35 @@ const resumeTask: Handler<"task/resume"> = async ({
 
 const markTaskDone: Handler<"task/markDone"> = async ({ taskId }) => {
   const now = Date.now();
+  const [before, transient] = await Promise.all([
+    getLocal("tasks"),
+    getLocal("transient"),
+  ]);
+  const tasks = before.map((task) =>
+    task.id === taskId
+      ? { ...task, doneAt: task.doneAt ?? now, parked: null }
+      : task,
+  );
   await setLocal({
-    tasks: (await getLocal("tasks")).map((task) =>
-      task.id === taskId
-        ? { ...task, doneAt: task.doneAt ?? now, parked: null }
-        : task,
-    ),
+    tasks,
+    transient: { ...transient, celebrateUntil: now + CELEBRATE_MS },
   });
   if ((await getLocal("activeTaskId")) === taskId) await stopAndPark(now);
-  await setLocal({
-    transient: {
-      ...(await getLocal("transient")),
-      celebrateUntil: Date.now() + CELEBRATE_MS,
-    },
-  });
   return OK;
 };
 
 const reopenTask: Handler<"task/reopen"> = async ({ taskId }) => {
   const now = Date.now();
+  const [before, transient] = await Promise.all([
+    getLocal("tasks"),
+    getLocal("transient"),
+  ]);
+  const tasks = before.map((task) =>
+    task.id === taskId ? { ...task, doneAt: null, lastActiveAt: now } : task,
+  );
   await setLocal({
-    tasks: (await getLocal("tasks")).map((task) =>
-      task.id === taskId ? { ...task, doneAt: null, lastActiveAt: now } : task,
-    ),
+    tasks,
+    transient: { ...transient, ...celebrationFor(before, tasks, taskId) },
   });
   return OK;
 };
