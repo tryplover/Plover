@@ -109,3 +109,8 @@
 .signin-confirmation {
   overflow-wrap: anywhere;
 }
+
+.signin-confirmation .signin-intro,
+.signin-confirmation > p {
+  padding-inline: 14px;
+}
