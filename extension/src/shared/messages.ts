@@ -44,6 +44,7 @@ export type Command =
     }
   | { type: "auth/signOut" }
   | { type: "auth/handoff"; tokenHash: string }
+  | { type: "auth/resendConfirmation"; email: string }
   | { type: "auth/resetPassword"; email: string }
   | { type: "focus/set"; on: boolean }
   | { type: "blocking/peek"; domain: string; minutes: number }
@@ -115,6 +116,7 @@ const COMMAND_TYPE_FLAGS = {
   "auth/password": true,
   "auth/signOut": true,
   "auth/handoff": true,
+  "auth/resendConfirmation": true,
   "auth/resetPassword": true,
   "focus/set": true,
   "blocking/peek": true,

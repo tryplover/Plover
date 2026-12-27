@@ -268,7 +268,7 @@ function NowHeader({
   const { surface, local, now, facts } = ctx;
   return (
     <>
-      {surface === "popup" && (
+      {surface === "popup" && !facts.signedOutIdle && (
         <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
       )}
       {facts.idle && (

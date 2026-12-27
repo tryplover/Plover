@@ -8,10 +8,12 @@ import { browser } from "wxt/browser";
 import { CONNECT_URL } from "@/shared/links";
 import { sendCommand, type Command } from "@/shared/messages";
 import { tabKeyTarget } from "@/ui/tab-keys";
+import { CheckEmail } from "./CheckEmail";
 import { PasswordForm, ResetForm } from "./SignInForms";
 import { needsEmailConfirmation } from "./sign-in-result";
 import "./SignIn.css";
 
+type Step = "password" | "reset" | "confirm";
 type Mode = "signIn" | "signUp";
 
 const COPY: Record<Mode, { title: string; body: string; action: string }> = {
@@ -41,7 +43,7 @@ function useMessages() {
   return { error, notice, setError, setNotice, clear };
 }
 
-function useAuthRequest() {
+function useAuthRequest(onConfirmation: (email: string) => void) {
   const [busy, setBusy] = useState(false);
   const messages = useMessages();
 
@@ -52,8 +54,11 @@ function useAuthRequest() {
     setBusy(false);
     if (!result.ok) messages.setError(result.error);
     else if (okNotice) messages.setNotice(okNotice);
-    else if (needsEmailConfirmation(result.data))
-      messages.setNotice("Check your email to confirm your account.");
+    else if (
+      command.type === "auth/password" &&
+      needsEmailConfirmation(result.data)
+    )
+      onConfirmation(command.email);
   }
 
   return { busy, run, messages };
@@ -63,22 +68,26 @@ function useSignInFlow(defaultMode: Mode) {
   const [mode, setMode] = useState<Mode>(defaultMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [resetting, setResetting] = useState(false);
-  const { busy, run, messages } = useAuthRequest();
+  const [step, setStep] = useState<Step>("password");
+  const { busy, run, messages } = useAuthRequest((submittedEmail) => {
+    setEmail(submittedEmail);
+    setPassword("");
+    setStep("confirm");
+  });
 
   function setResettingMode(next: boolean) {
-    setResetting(next);
+    setStep(next ? "reset" : "password");
     messages.clear();
   }
 
   return {
     mode,
+    confirming: step === "confirm",
     email,
     password,
     busy,
-    error: messages.error,
-    notice: messages.notice,
-    resetting,
+    messages,
+    resetting: step === "reset",
     setEmail,
     setPassword,
     setResettingMode,
@@ -216,6 +225,25 @@ function SignInBody({ flow }: { flow: SignInFlow }) {
   );
 }
 
+function Feedback({
+  flow,
+  signUpNote,
+}: {
+  flow: SignInFlow;
+  signUpNote?: string;
+}) {
+  const { error, notice } = flow.messages;
+  return (
+    <>
+      {flow.mode === "signUp" && !flow.resetting && signUpNote && (
+        <p className="signin-muted">{signUpNote}</p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+    </>
+  );
+}
+
 export function SignIn({
   defaultMode = "signIn",
   intro = true,
@@ -231,6 +259,15 @@ export function SignIn({
 }) {
   const flow = useSignInFlow(defaultMode);
 
+  if (flow.confirming)
+    return (
+      <CheckEmail
+        Heading={Heading}
+        email={flow.email}
+        onBack={() => flow.pickMode("signIn")}
+      />
+    );
+
   return (
     <div className="signin">
       <ModeTabs mode={flow.mode} onPick={flow.pickMode} />
@@ -243,11 +280,7 @@ export function SignIn({
         />
       )}
       <SignInBody flow={flow} />
-      {flow.mode === "signUp" && !flow.resetting && signUpNote && (
-        <p className="signin-muted">{signUpNote}</p>
-      )}
-      {flow.error && <p role="alert">{flow.error}</p>}
-      {flow.notice && <p role="status">{flow.notice}</p>}
+      <Feedback flow={flow} signUpNote={signUpNote} />
       <WebsiteLink />
     </div>
   );

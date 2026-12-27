@@ -74,6 +74,16 @@ async function signInWithHandoff(
   return error ? { ok: false, error: error.message } : signedIn();
 }
 
+async function resendConfirmation(
+  command: Extract<Command, { type: "auth/resendConfirmation" }>,
+): Promise<CommandResult> {
+  const { error } = await getSupabase().auth.resend({
+    type: "signup",
+    email: command.email,
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
 async function sendPasswordReset(
   cmd: Extract<Command, { type: "auth/resetPassword" }>,
 ): Promise<CommandResult> {
@@ -101,6 +111,7 @@ export function registerAuthHandlers(): void {
   registerHandler("auth/google", signInWithGoogle);
   registerHandler("auth/password", signInWithPassword);
   registerHandler("auth/handoff", signInWithHandoff);
+  registerHandler("auth/resendConfirmation", resendConfirmation);
   registerHandler("auth/resetPassword", sendPasswordReset);
   registerHandler("auth/signOut", signOut);
 }
