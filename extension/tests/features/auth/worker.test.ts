@@ -6,6 +6,7 @@ const sb = vi.hoisted(() => ({
   signInWithIdToken: vi.fn(),
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
+  resend: vi.fn(),
   signOut: vi.fn(),
   verifyOtp: vi.fn(),
   getSession: vi.fn(),
@@ -460,5 +461,31 @@ describe("auth/resetPassword", () => {
     expect(
       await dispatch({ type: "auth/resetPassword", email: "a@b.co" }),
     ).toEqual({ ok: false, error: "rate limited" });
+  });
+});
+
+describe("auth/resendConfirmation", () => {
+  it("resends only the signup email without starting a session", async () => {
+    sb.resend.mockResolvedValue({ error: null });
+    const result = await dispatch({
+      type: "auth/resendConfirmation",
+      email: "a@b.co",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(sb.resend).toHaveBeenCalledWith({ type: "signup", email: "a@b.co" });
+    expect(sb.signUp).not.toHaveBeenCalled();
+    expect(await getLocal("needsSignIn")).toBe(true);
+  });
+
+  it("reports resend failures and stays signed out", async () => {
+    sb.resend.mockResolvedValue({ error: { message: "rate limited" } });
+    const result = await dispatch({
+      type: "auth/resendConfirmation",
+      email: "a@b.co",
+    });
+
+    expect(result).toEqual({ ok: false, error: "rate limited" });
+    expect(await getLocal("needsSignIn")).toBe(true);
   });
 });
