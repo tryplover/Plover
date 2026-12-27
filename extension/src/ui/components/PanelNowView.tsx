@@ -286,7 +286,7 @@ function NowSignIn({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
       {local.transient.checkInPending && facts.idle && (
         <IdleCheckIn ctx={ctx} />
       )}
-      {facts.signedOutIdle && <SignIn />}
+      {facts.signedOutIdle && <SignIn confirmationCard />}
       {local.needsSignIn && !facts.idle && <ReauthBanner ui={ui} />}
     </>
   );

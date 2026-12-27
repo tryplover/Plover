@@ -107,14 +107,27 @@
 }
 
 .plover-surface-popup .signin-confirmation {
-  padding-top: 48px;
+  padding-top: var(--space-6);
 }
 
 .signin-confirmation {
   overflow-wrap: anywhere;
 }
 
-.signin-confirmation .signin-intro,
-.signin-confirmation > p {
-  padding-inline: 14px;
+.signin-confirmation-copy {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.signin-confirmation p {
+  margin: 0;
+}
+
+.signin-confirmation-copy strong {
+  display: block;
+}
+
+.signin-confirmation .plover-btn-secondary {
+  width: 100%;
 }

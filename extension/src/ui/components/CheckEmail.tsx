@@ -5,33 +5,38 @@ import { useClock } from "@/ui/hooks/useClock";
 const RESEND_SECONDS = 60;
 
 export function CheckEmail({
+  card,
   Heading,
   email,
   onBack,
 }: {
+  card: boolean;
   Heading: ElementType;
   email: string;
   onBack: () => void;
 }) {
   return (
     <div className="signin signin-confirmation">
-      <div className="signin-intro" role="status">
-        <Heading className="plover-heading signin-title" tabIndex={-1}>
-          Check your email
-        </Heading>
-        <p>
-          We sent a confirmation link to <strong>{email}</strong>. Open the
-          link, then come back here to sign in.
-        </p>
-        <p className="signin-muted">
-          Can’t find it? Check Spam or Junk for a message from
-          noreply@tryplover.com.
-        </p>
+      <div className={card ? "plover-card" : "signin"}>
+        <div className="signin-confirmation-copy" role="status">
+          <Heading className="plover-card-title" tabIndex={-1}>
+            Check your email
+          </Heading>
+          <p>
+            We sent a confirmation link to <strong>{email}</strong>
+          </p>
+          <p>Open the link, then sign in here.</p>
+          <hr className="plover-divider" />
+          <p className="signin-muted">
+            Can’t find it? Check Spam or Junk for a message from
+            noreply@tryplover.com.
+          </p>
+        </div>
+        <button type="button" className="plover-btn-brand" onClick={onBack}>
+          Back to sign in
+        </button>
+        <ResendEmail email={email} />
       </div>
-      <ResendEmail email={email} />
-      <button type="button" className="plover-btn-brand" onClick={onBack}>
-        Back to sign in
-      </button>
     </div>
   );
 }

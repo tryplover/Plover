@@ -244,24 +244,29 @@ function Feedback({
   );
 }
 
-export function SignIn({
-  defaultMode = "signIn",
-  intro = true,
-  signUpNote,
-  signUpTitle,
-  Heading = "h2",
-}: {
+interface SignInProps {
   defaultMode?: Mode;
   intro?: boolean;
+  confirmationCard?: boolean;
   signUpNote?: string;
   signUpTitle?: string;
   Heading?: ElementType;
-}) {
+}
+
+export function SignIn({
+  defaultMode = "signIn",
+  intro = true,
+  confirmationCard = false,
+  signUpNote,
+  signUpTitle,
+  Heading = "h2",
+}: SignInProps) {
   const flow = useSignInFlow(defaultMode);
 
   if (flow.confirming)
     return (
       <CheckEmail
+        card={confirmationCard}
         Heading={Heading}
         email={flow.email}
         onBack={() => flow.pickMode("signIn")}
