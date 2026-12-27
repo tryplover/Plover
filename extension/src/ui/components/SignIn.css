@@ -106,6 +106,10 @@
   margin: -8px 0;
 }
 
+.plover-surface-popup .signin-confirmation {
+  padding-top: 48px;
+}
+
 .signin-confirmation {
   overflow-wrap: anywhere;
 }
