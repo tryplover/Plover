@@ -5,7 +5,7 @@ decide**. How Plover works is in [DESIGN.md](DESIGN.md); this file does not
 repeat it. Update this file when a PR merges or a decision is made. Do not
 start a new catch-up or triage file: edit this one.
 
-Last updated: 2026-12-24.
+Last updated: 2026-12-28.
 
 ## 1. Decisions made
 
@@ -23,8 +23,10 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
 
 ## 2. Where things stand
 
-- **Store:** v0.4.1 was submitted for review on 2026-12-24. v0.4.0 stays live
-  until Google approves it.
+- **Store:** v0.4.1 is live (approved 2026-12-24).
+- **New in v0.4.2:** leaving a block takes a 30 or 60 second wait (#834); three
+  more Sandy animations (#836); finishing a task is celebrated (#835); a Check
+  your email screen after sign-up (#837).
 - **New in v0.4.1:** Focus mode is the one blocking switch
   and no longer starts the timer (#812); one small muted Upgrade link and
   one-line notes (#828, #831); full-size panel on short screens (#825, #827);
@@ -45,6 +47,9 @@ The design is DESIGN.md §4.16 (plans and limits) and §4.13 (Insights access).
 - **Open PRs:** Dependabot updates (#814–#818). #793 (draft, Liyu)
   is obsolete: main already uses the Linux runner. Website: #193 (`/reset-password`), #191 (Stripe checkout and
   pricing), #171 (pricing copy without AI claims), and older ones.
+- **Planned for v0.4.3:** type out a short passage after the wait to get past a
+  block (§4.6). A first version, with the passages and the no-paste field, is in
+  the early commits of #834. (owner, 2026-12-28)
 - **CI** runs again on the self-hosted Linux runner (green on main 2026-12-21).
 - **`main` is not protected.** The "disable merge to main" ruleset is active but
   matches no branch. See §5.

@@ -1,3 +1,4 @@
+import { makeFocus } from "../support/factories";
 import { describe, expect, it } from "vitest";
 import {
   derivePanelFacts,
@@ -21,7 +22,7 @@ describe("idleHeroFor", () => {
 
   it.each<[string, Partial<LocalState>]>([
     ["nothing is running", {}],
-    ["focus mode is on", { focus: { on: true, startedAt: NOW } }],
+    ["focus mode is on", { focus: makeFocus({ on: true, startedAt: NOW }) }],
     [
       "a task was just finished",
       { transient: { ...transient, celebrateUntil: NOW + 1000 } },

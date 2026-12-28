@@ -85,6 +85,7 @@ button:disabled {
 }
 button:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 .plover-watch select:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -584,6 +585,12 @@ button.plover-chip {
   overflow-wrap: anywhere;
   color: var(--color-text-primary);
   font-weight: 700;
+}
+.plover-blocklist li > .plover-blocklist-held {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
 }
 .plover-blocklist .plover-btn-secondary {
   flex: none;

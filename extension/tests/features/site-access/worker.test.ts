@@ -1,3 +1,4 @@
+import { makeFocus } from "../../support/factories";
 import { stubBrowserApis, stubTabsQuery } from "../../support/platform";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -139,7 +140,7 @@ describe("registerSiteAccess", () => {
 
   it("re-applies blocking with redirects when focus mode is on", async () => {
     await updateSettings({ blocklist: ["x.com"] });
-    await setLocal({ focus: { on: true, startedAt: 1 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: 1 }) });
     permissions.getAll.mockResolvedValue({ origins: ["*://*.x.com/*"] });
     listeners().added({ origins: ["*://*.x.com/*"] });
     await vi.waitFor(() => expect(updateDynamicRules).toHaveBeenCalled());

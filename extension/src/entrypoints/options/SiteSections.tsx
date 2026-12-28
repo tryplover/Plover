@@ -27,7 +27,7 @@ export function BlockingSection({
         id="blocked-sites"
         inputLabel="Blocked sites"
         items={settings.blocklist}
-        {...blockLimitProps(plan, settings.blocklist.length)}
+        {...blockLimitProps(plan, settings.blocklist, local.focus)}
         onChange={(blocklist) => save({ blocklist })}
         onAdd={(domain) =>
           void browser.permissions.request({ origins: [siteOrigin(domain)] })

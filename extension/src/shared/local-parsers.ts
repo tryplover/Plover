@@ -8,6 +8,7 @@ import type {
   TimerState,
 } from "@/features/timer/types";
 import type { UsageEvent, UsageProps } from "@/features/usage/events";
+import { parseUnlockGoal } from "@/features/unlock/wait";
 import {
   isRecord,
   parseArray,
@@ -35,6 +36,7 @@ import type {
   TimerPreset,
   Theme,
   Transient,
+  Unlock,
 } from "@/shared/types";
 
 const parseNullableString = parseNullable(parseString);
@@ -172,12 +174,24 @@ const parseTimer = parseObject<TimerState>(
 export const DEFAULT_FOCUS: LocalState["focus"] = {
   on: false,
   startedAt: null,
+  heldSites: [],
+  unlock: null,
 };
+
+const parseUnlock = parseObject<Unlock>(
+  {
+    goal: parseUnlockGoal,
+    startedAt: parseNumber,
+  },
+  {},
+);
 
 const parseFocus = parseObject<LocalState["focus"]>(
   {
     on: parseBoolean,
     startedAt: parseNullableNumber,
+    heldSites: parseStringArray,
+    unlock: parseNullable(parseUnlock),
   },
   DEFAULT_FOCUS,
 );
@@ -188,7 +202,7 @@ export function focusWithLegacyBlocking(
   now: number,
 ): LocalState["focus"] {
   if (focus.on || parseBoolean(legacyBlockingOn) !== true) return focus;
-  return { on: true, startedAt: now };
+  return { ...DEFAULT_FOCUS, on: true, startedAt: now };
 }
 
 export const DEFAULT_TRANSIENT: Transient = {

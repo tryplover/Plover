@@ -1,6 +1,60 @@
+import type { Page, Worker } from "@playwright/test";
+import type { Unlock } from "../../src/shared/types";
 import { expect, shot, test } from "./fixtures";
 
 const target = "https://news.example.com/docs/page?x=1";
+
+async function shotBothSchemes(page: Page, name: string) {
+  await shot(page, name);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await shot(page, `${name}-dark`);
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+async function blockSites(serviceWorker: Worker, sites: string[]) {
+  await serviceWorker.evaluate(async (blocklist) => {
+    await chrome.storage.local.set({
+      focus: {
+        on: true,
+        startedAt: Date.now() - 5 * 60_000,
+        heldSites: blocklist,
+        unlock: null,
+      },
+    });
+    await chrome.storage.sync.set({ settings: { blocklist } });
+  }, sites);
+  await expect.poll(() => ruleCount(serviceWorker)).toBe(sites.length);
+}
+
+function ruleCount(serviceWorker: Worker) {
+  return serviceWorker.evaluate(
+    async () => (await chrome.declarativeNetRequest.getDynamicRules()).length,
+  );
+}
+
+function storedFocus(serviceWorker: Worker) {
+  return serviceWorker.evaluate(async () => {
+    const { focus } = await chrome.storage.local.get("focus");
+    return focus as { on: boolean; unlock: Unlock | null };
+  });
+}
+
+async function finishWait(page: Page, serviceWorker: Worker, exit: string) {
+  const exitButton = page.getByRole("button", { name: exit, exact: true });
+  const leave = page.getByRole("button", { name: /Back to work|Close tab/ });
+  await expect(exitButton).toBeDisabled();
+  const leaveBox = await leave.boundingBox();
+  await serviceWorker.evaluate(async () => {
+    const { focus } = await chrome.storage.local.get<{
+      focus: { unlock: { startedAt: number } };
+    }>("focus");
+    focus.unlock.startedAt = Date.now() - 60_000;
+    await chrome.storage.local.set({ focus });
+  });
+  await expect(exitButton).toBeEnabled();
+  expect(await leave.boundingBox()).toEqual(leaveBox);
+  await exitButton.click();
+}
 
 test("blocked page: names the site, then offers to continue", async ({
   context,
@@ -46,20 +100,7 @@ test("blocked page: opens the site for a few minutes", async ({
       body: "<!doctype html><title>News</title><h1>News page</h1>",
     }),
   );
-  await serviceWorker.evaluate(async () => {
-    await chrome.storage.local.set({
-      focus: { on: true, startedAt: Date.now() },
-    });
-    await chrome.storage.sync.set({ settings: { blocklist: ["example.com"] } });
-  });
-  await expect
-    .poll(() =>
-      serviceWorker.evaluate(
-        async () =>
-          (await chrome.declarativeNetRequest.getDynamicRules()).length,
-      ),
-    )
-    .toBe(1);
+  await blockSites(serviceWorker, ["example.com", "other.test"]);
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
   const trigger = page.getByRole("button", { name: "Open for a few minutes…" });
@@ -100,20 +141,87 @@ test("blocked page: opens the site for a few minutes", async ({
   await expect(trigger).toBeFocused();
   await trigger.click();
   await dialog.getByRole("button", { name: "Open for 7 min" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "Wait a moment" }),
+  ).toBeFocused();
+  await expect(page.getByText(/^0:(30|2\d)$/)).toBeVisible();
+  await shotBothSchemes(page, "blocked-peek-wait");
+
+  const bystander = await context.newPage();
+  await bystander.goto(
+    `chrome-extension://${extensionId}/blocked.html#${target}`,
+  );
+  await expect(
+    bystander.getByRole("heading", { name: "Wait a moment" }),
+  ).toBeVisible();
+  await finishWait(page, serviceWorker, "Open for 7 min");
+
   await expect(page).toHaveURL(target);
   await expect(page.getByRole("heading", { name: "News page" })).toBeVisible();
+  await expect(bystander).toHaveURL(
+    `chrome-extension://${extensionId}/blocked.html#${target}`,
+  );
   const peeks = await serviceWorker.evaluate(
     async () => (await chrome.storage.local.get("peeks")).peeks as object,
   );
   expect(Object.keys(peeks)).toEqual(["example.com"]);
+  await expect.poll(() => ruleCount(serviceWorker)).toBe(1);
+  const stillBlocked = await serviceWorker.evaluate(async () =>
+    (await chrome.declarativeNetRequest.getDynamicRules()).flatMap(
+      (rule) => rule.condition.requestDomains ?? [],
+    ),
+  );
+  expect(stillBlocked).toEqual(["other.test"]);
+});
+
+test("blocked page: ends focus early after the wait", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await blockSites(serviceWorker, ["example.com"]);
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/blocked.html#unlock`);
+  await expect(
+    page.getByRole("heading", { name: "Turn off focus mode?" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Keep going" })).toBeFocused();
+  await expect(page.getByText("There's a 1-minute wait first.")).toBeVisible();
+  expect((await storedFocus(serviceWorker)).unlock).toBeNull();
+  await shotBothSchemes(page, "blocked-end-confirm");
+  await page.getByRole("button", { name: "End focus", exact: true }).click();
+  await expect(page.getByText(/^(1:00|0:5\d)$/)).toBeVisible();
+  expect((await storedFocus(serviceWorker)).on).toBe(true);
+  await finishWait(page, serviceWorker, "End focus mode");
+  await expect(
+    page.getByRole("heading", { name: "Focus is over. You're free to go." }),
+  ).toBeVisible();
+  expect((await storedFocus(serviceWorker)).on).toBe(false);
+  await expect.poll(() => ruleCount(serviceWorker)).toBe(0);
+});
+
+test("blocked page: leaving during the wait drops it", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await blockSites(serviceWorker, ["example.com"]);
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+  await page.getByRole("button", { name: "End focus early" }).click();
+  await page.getByRole("button", { name: "End focus", exact: true }).click();
+  await expect(page.getByText(/^(1:00|0:5\d)$/)).toBeVisible();
+  await page.getByRole("button", { name: "Back to work" }).click();
+  await expect(page).toHaveURL("about:blank");
   await expect
-    .poll(() =>
-      serviceWorker.evaluate(
-        async () =>
-          (await chrome.declarativeNetRequest.getDynamicRules()).length,
-      ),
-    )
-    .toBe(0);
+    .poll(async () => (await storedFocus(serviceWorker)).unlock)
+    .toBeNull();
+  expect((await storedFocus(serviceWorker)).on).toBe(true);
 });
 
 test("blocked page: Back to work skips the site in a tab blocked while open", async ({

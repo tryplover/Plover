@@ -117,10 +117,28 @@ describe("eventForCommand", () => {
       { event: "focus_set", props: { on: true } },
     ],
     [
-      "peek",
-      { type: "blocking/peek", domain: "secret.com", minutes: 5 },
-      ok(),
+      "finished peek",
+      { type: "unlock/finish" },
+      ok({ unlocked: { kind: "peek", domain: "secret.com", minutes: 5 } }),
       { event: "peek_used", props: { minutes: 5 } },
+    ],
+    [
+      "finished end of focus",
+      { type: "unlock/finish" },
+      ok({ unlocked: { kind: "endFocus" } }),
+      { event: "focus_set", props: { on: false } },
+    ],
+    [
+      "end of focus with no wait",
+      { type: "unlock/start", goal: { kind: "endFocus" } },
+      ok({ unlocked: { kind: "endFocus" } }),
+      { event: "focus_set", props: { on: false } },
+    ],
+    [
+      "started wait",
+      { type: "unlock/start", goal: { kind: "endFocus" } },
+      ok(),
+      null,
     ],
     [
       "calendar connect",

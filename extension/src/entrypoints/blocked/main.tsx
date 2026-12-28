@@ -73,6 +73,7 @@ function Blocked() {
     <BlockedRoom bird={<NoddingBird />}>
       <BlockingCard
         local={local}
+        now={now}
         site={site}
         destination={destination}
         canGoBack={canGoBack}

@@ -1,3 +1,4 @@
+import { makeFocus } from "../support/factories";
 import { stubBrowserApis } from "../support/platform";
 import { T0 } from "../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
@@ -86,7 +87,7 @@ describe("reconcile", () => {
 
   it("installs blocking rules when focus is on", async () => {
     await updateSettings({ blocklist: ["youtube.com"] });
-    await setLocal({ focus: { on: true, startedAt: T0 } });
+    await setLocal({ focus: makeFocus({ on: true, startedAt: T0 }) });
     await reconcile();
     expect(installed.map((rule) => rule.condition.requestDomains)).toEqual([
       ["youtube.com"],
@@ -95,7 +96,7 @@ describe("reconcile", () => {
 
   it("recreates focus-nudge, calendar-refresh and calendar-headsup", async () => {
     await setLocal({
-      focus: { on: true, startedAt: T0 - 5 * MIN },
+      focus: makeFocus({ on: true, startedAt: T0 - 5 * MIN }),
       calendarConnected: true,
     });
     await fakeBrowser.storage.session.set({
@@ -123,7 +124,9 @@ describe("reconcile", () => {
   it("moves old manual blocking into focus mode and arms its nudge", async () => {
     await fakeBrowser.storage.local.set({ blockingOn: true });
     await reconcile();
-    expect(await getLocal("focus")).toEqual({ on: true, startedAt: T0 });
+    expect(await getLocal("focus")).toEqual(
+      makeFocus({ on: true, startedAt: T0 }),
+    );
     expect(await fakeBrowser.storage.local.get("blockingOn")).toEqual({});
     expect((await fakeBrowser.alarms.get("focus-nudge"))?.periodInMinutes).toBe(
       15,
@@ -153,7 +156,7 @@ describe("reconcile", () => {
   it("drops expired peeks, re-blocks their sites and re-arms peek-end", async () => {
     await updateSettings({ blocklist: ["youtube.com", "reddit.com"] });
     await setLocal({
-      focus: { on: true, startedAt: T0 },
+      focus: makeFocus({ on: true, startedAt: T0 }),
       peeks: { "youtube.com": T0 - MIN, "reddit.com": T0 + 4 * MIN },
     });
     await reconcile();
@@ -173,7 +176,7 @@ describe("reconcile", () => {
     getAllPermissions.mockResolvedValue({ origins: ["<all_urls>"] });
     await updateSettings({ blocklist: ["youtube.com"] });
     await setLocal({
-      focus: { on: true, startedAt: T0 },
+      focus: makeFocus({ on: true, startedAt: T0 }),
       peeks: { "youtube.com": T0 - MIN },
     });
     failRuleInstall = true;

@@ -50,7 +50,7 @@ export function BlockingView({ ctx }: { ctx: PanelContext }) {
         id={BLOCK_INPUT_ID}
         inputLabel="Add a site to block"
         items={blocklist}
-        {...blockLimitProps(ctx.local.plan.plan, blocklist.length)}
+        {...blockLimitProps(ctx.local.plan.plan, blocklist, ctx.local.focus)}
         onChange={(next) => void updateSettings({ blocklist: next })}
         suggestions={suggestedSites(blocklist)}
         currentSite={currentTabDomain(tabUrl, blocklist)}

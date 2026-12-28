@@ -447,10 +447,13 @@ for (const [name, transient] of [
     const page = await context.newPage();
     const { iframe, frame } = await openPanel(page, testPage, 520, "running");
     await iframe.hover();
-    await page.mouse.wheel(0, 2000);
-    await expect(
-      frame.getByRole("switch", { name: "Focus mode" }),
-    ).toBeInViewport({ ratio: 1 });
+    // A busy browser can drop a wheel event sent into an iframe.
+    await expect(async () => {
+      await page.mouse.wheel(0, 2000);
+      await expect(
+        frame.getByRole("switch", { name: "Focus mode" }),
+      ).toBeInViewport({ ratio: 1, timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
     await seed({ transient });
     const prompt = frame
       .getByRole("heading", { name })

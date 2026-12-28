@@ -1,3 +1,4 @@
+import { peek } from "@/features/blocking/worker";
 import { stubBrowserApis } from "../../support/platform";
 import { T0 } from "../../support/clock";
 import { fakeBrowser } from "wxt/testing/fake-browser";
@@ -224,26 +225,17 @@ describe("blocked sites cap on free", () => {
     expect(tabsUpdate).toHaveBeenCalledWith(1, expect.anything());
   });
 
-  it("a settings change re-applies with the cap", async () => {
+  it("a settings change mid-focus cannot push a held site over the cap", async () => {
     await dispatch({ type: "focus/set", on: true });
     await updateSettings({ blocklist: ["x.com", ...SITES] });
-    await vi.waitFor(() =>
-      expect(blockedDomains()).toEqual(["x.com", "a.com", "b.com"]),
-    );
+    await enqueue(async () => undefined);
+    expect(blockedDomains()).toEqual(["a.com", "b.com", "c.com"]);
   });
 
   it("a locked site cannot be peeked (it is not blocked)", async () => {
     await dispatch({ type: "focus/set", on: true });
-    const response = await dispatch({
-      type: "blocking/peek",
-      domain: "e.com",
-      minutes: 5,
-    });
-    expect(response.ok).toBe(false);
-    expect(
-      (await dispatch({ type: "blocking/peek", domain: "a.com", minutes: 5 }))
-        .ok,
-    ).toBe(true);
+    expect(await enqueue(() => peek("e.com", 5))).toBe(false);
+    expect(await enqueue(() => peek("a.com", 5))).toBe(true);
     expect(blockedDomains()).toEqual(["b.com", "c.com"]);
   });
 

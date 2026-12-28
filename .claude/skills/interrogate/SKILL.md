@@ -14,7 +14,7 @@ with `in-your-own-words` from the messages, commits and PR description. When the
 
 ## Fan out
 
-Spawn three adversaries (`model: "sonnet"`, plus one `opus` for a high-stakes change), each in its own worktree
+Spawn three adversaries (two `model: "opus"`, one `model: "sonnet"`), each in its own worktree
 (`isolation: "worktree"`, copy the uncommitted changes in), per `arena` phases A.3 to B. Give each the scope, the intent
 and this brief:
 

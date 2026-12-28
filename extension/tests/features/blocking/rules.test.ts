@@ -4,6 +4,8 @@ import {
   redirectedFromTab,
   blockedPageFor,
   buildRules,
+  unlockPagePath,
+  wantsToEndFocus,
 } from "@/features/blocking/rules";
 
 const PAGE = "chrome-extension://abc/blocked.html";
@@ -125,5 +127,14 @@ describe("blocked page destination", () => {
     expect(redirectedFromTab("#https://x.com/a?b=1")).toBe(false);
     expect(redirectedFromTab("#from=tab&javascript:alert(1)")).toBe(true);
     expect(blockedDestination("#from=tab&javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("the end-focus page", () => {
+  it("asks to end focus without naming a site", () => {
+    const hash = new URL(unlockPagePath(), PAGE).hash;
+    expect(wantsToEndFocus(hash)).toBe(true);
+    expect(blockedDestination(hash)).toBeNull();
+    expect(wantsToEndFocus("#https://x.com/unlock")).toBe(false);
   });
 });

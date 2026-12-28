@@ -3,12 +3,16 @@ import { sendCommand, type Command } from "@/shared/messages";
 
 export function useCommand() {
   const [error, setError] = useState("");
-  const run = useCallback(async (command: Command): Promise<boolean> => {
+  const send = useCallback(async (command: Command) => {
     setError("");
     const result = await sendCommand(command);
     setError(result.ok ? "" : result.error);
-    return result.ok;
+    return result;
   }, []);
+  const run = useCallback(
+    async (command: Command): Promise<boolean> => (await send(command)).ok,
+    [send],
+  );
   const clearError = useCallback(() => setError(""), []);
-  return { run, error, clearError };
+  return { run, send, error, clearError };
 }

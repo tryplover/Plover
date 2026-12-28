@@ -1,3 +1,4 @@
+import { makeFocus } from "../../support/factories";
 import { describe, expect, it } from "vitest";
 import { deriveBuddyState } from "@/features/buddy/buddy-state";
 import { IDLE_TIMER } from "@/features/timer/machine";
@@ -22,8 +23,8 @@ const calm = {
   extendOffer: false,
   awaitingStart: false,
 };
-const off = { on: false, startedAt: null };
-const on = { on: true, startedAt: NOW };
+const off = makeFocus();
+const on = makeFocus({ on: true, startedAt: NOW });
 
 describe("deriveBuddyState", () => {
   it("celebrating has the highest priority", () => {
