@@ -5,6 +5,7 @@ import { useTimerAnnouncement } from "@/ui/hooks/useTimerAnnouncement";
 
 const NOTE_MS = 5000;
 const REPEAT_GAP_MS = 100;
+const FOCUS_WAIT_MS = 2000;
 
 function timerKeyOf(local: LocalState): string {
   return `${local.timer.phase}:${local.timer.pausedAt !== null}`;
@@ -47,33 +48,30 @@ function useNote(timerKey: string) {
 
 function useFocusRequest(
   local: LocalState,
-  timerKey: string,
   activeView: PanelView,
   panelRef: RefObject<HTMLDivElement | null>,
 ) {
-  const target = useRef<{
-    name: string;
-    local: LocalState;
-    timerKey: string;
-  } | null>(null);
+  const target = useRef<{ name: string; expiresAt: number } | null>(null);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
     const wanted = target.current;
     if (!wanted) return;
+    if (Date.now() >= wanted.expiresAt) {
+      target.current = null;
+      return;
+    }
     const element = panelRef.current?.querySelector<HTMLElement>(
       `[data-focus-target="${wanted.name}"]`,
     );
-    if (element) {
-      element.focus();
-      target.current = null;
-    } else if (wanted.local !== local || wanted.timerKey !== timerKey) {
-      target.current = null;
-    }
-  }, [tick, local, timerKey, activeView, panelRef]);
+    // The target can take several updates to appear, so a miss keeps the request.
+    if (!element) return;
+    element.focus();
+    target.current = null;
+  }, [tick, local, activeView, panelRef]);
 
   function requestFocus(name: string) {
-    target.current = { name, local, timerKey };
+    target.current = { name, expiresAt: Date.now() + FOCUS_WAIT_MS };
     setTick((count) => count + 1);
   }
 
@@ -92,7 +90,7 @@ export function usePanelAnnouncer(
     local.transient.awaitingStart,
   );
   const { note, say } = useNote(timerKey);
-  const requestFocus = useFocusRequest(local, timerKey, activeView, panelRef);
+  const requestFocus = useFocusRequest(local, activeView, panelRef);
 
   function announce(message: string, target: string) {
     say(message);
