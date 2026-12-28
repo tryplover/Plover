@@ -118,7 +118,6 @@ async function focusSinceAWhile(serviceWorker: Worker, sites: string[]) {
         on: true,
         startedAt: Date.now() - 5 * 60_000,
         heldSites: blocklist,
-        unlocksUsed: 0,
         unlock: null,
       },
     });
@@ -147,14 +146,14 @@ test("after a minute the switch opens the unlock page and stays on", async ({
   const popup = await context.newPage();
   await openPopup(popup, extensionId);
   const focusMode = popup.getByRole("switch", { name: "Focus mode" });
-  const description = popup.getByText("Turning it off takes a few steps.");
+  const description = popup.getByText("Turning it off takes a 1-minute wait.");
   await expect(description).toBeVisible();
   await popup.setViewportSize({ width: 320, height: 600 });
   expect((await description.boundingBox())?.height).toBeLessThan(25);
   await popup.setViewportSize({ width: 380, height: 600 });
-  await shot(popup, "focus-4-on-takes-steps");
+  await shot(popup, "focus-4-on-takes-wait");
   await popup.emulateMedia({ colorScheme: "dark" });
-  await shot(popup, "focus-4-on-takes-steps-dark");
+  await shot(popup, "focus-4-on-takes-wait-dark");
 
   const opened = context.waitForEvent("page");
   await focusMode.click();

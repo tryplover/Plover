@@ -1,11 +1,11 @@
 import { browser } from "wxt/browser";
 import { unlockPagePath } from "@/features/blocking/rules";
-import { needsUnlock } from "@/features/unlock/steps";
+import { needsUnlock } from "@/features/unlock/wait";
 import type { PanelContext } from "@/ui/components/panel-layout";
 import { ToggleRow } from "@/ui/components/ToggleRow";
 
 const FOCUS_DESCRIPTION = "Blocks your sites and keeps me quiet.";
-const STEPS_DESCRIPTION = "Turning it off takes a few steps.";
+const WAIT_DESCRIPTION = "Turning it off takes a 1-minute wait.";
 
 function openUnlockPage(): void {
   void browser.tabs.create({
@@ -15,7 +15,7 @@ function openUnlockPage(): void {
 
 function toggleDescription({ local, now }: PanelContext): string | undefined {
   if (!local.focus.on) return FOCUS_DESCRIPTION;
-  return needsUnlock(local.focus, now) ? STEPS_DESCRIPTION : undefined;
+  return needsUnlock(local.focus, now) ? WAIT_DESCRIPTION : undefined;
 }
 
 export function FocusToggle({

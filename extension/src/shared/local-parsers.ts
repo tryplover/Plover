@@ -8,10 +8,9 @@ import type {
   TimerState,
 } from "@/features/timer/types";
 import type { UsageEvent, UsageProps } from "@/features/usage/events";
-import { parseUnlockGoal } from "@/features/unlock/steps";
+import { parseUnlockGoal } from "@/features/unlock/wait";
 import {
   isRecord,
-  parseAll,
   parseArray,
   parseBoolean,
   parseNullable,
@@ -38,7 +37,6 @@ import type {
   Theme,
   Transient,
   Unlock,
-  UnlockStep,
 } from "@/shared/types";
 
 const parseNullableString = parseNullable(parseString);
@@ -177,39 +175,13 @@ export const DEFAULT_FOCUS: LocalState["focus"] = {
   on: false,
   startedAt: null,
   heldSites: [],
-  unlocksUsed: 0,
   unlock: null,
 };
-
-function parseUnlockStep(raw: unknown): UnlockStep | undefined {
-  if (!isRecord(raw)) return undefined;
-  switch (raw.kind) {
-    case "wait": {
-      const seconds = parseNumber(raw.seconds);
-      return seconds === undefined ? undefined : { kind: "wait", seconds };
-    }
-    case "copy": {
-      const text = parseString(raw.text);
-      return text === undefined ? undefined : { kind: "copy", text };
-    }
-    case "sum": {
-      const left = parseNumber(raw.left);
-      const right = parseNumber(raw.right);
-      return left === undefined || right === undefined
-        ? undefined
-        : { kind: "sum", left, right };
-    }
-    default:
-      return undefined;
-  }
-}
 
 const parseUnlock = parseObject<Unlock>(
   {
     goal: parseUnlockGoal,
-    steps: parseAll(parseUnlockStep),
-    total: parseNumber,
-    stepStartedAt: parseNumber,
+    startedAt: parseNumber,
   },
   {},
 );
@@ -219,7 +191,6 @@ const parseFocus = parseObject<LocalState["focus"]>(
     on: parseBoolean,
     startedAt: parseNullableNumber,
     heldSites: parseStringArray,
-    unlocksUsed: parseNumber,
     unlock: parseNullable(parseUnlock),
   },
   DEFAULT_FOCUS,

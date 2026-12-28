@@ -1,4 +1,4 @@
-import { parseUnlockGoal } from "@/features/unlock/steps";
+import { parseUnlockGoal } from "@/features/unlock/wait";
 import type { Command, CommandResult } from "@/shared/messages";
 
 const USAGE_SURFACES = [
@@ -115,7 +115,7 @@ function unlockEvent(
   cmd: Command,
   data: Record<string, unknown>,
 ): UsageDraft | undefined {
-  if (cmd.type !== "unlock/start" && cmd.type !== "unlock/answer")
+  if (cmd.type !== "unlock/start" && cmd.type !== "unlock/finish")
     return undefined;
   const goal = parseUnlockGoal(data["unlocked"]);
   if (!goal) return null;

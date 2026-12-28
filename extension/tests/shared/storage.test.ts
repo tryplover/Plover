@@ -302,13 +302,7 @@ describe("malformed stored data", () => {
 describe("stored focus", () => {
   const UNLOCK = {
     goal: { kind: "peek", domain: "a.com", minutes: 5 },
-    steps: [
-      { kind: "wait", seconds: 30 },
-      { kind: "copy", text: "words" },
-      { kind: "sum", left: 123, right: 456 },
-    ],
-    total: 3,
-    stepStartedAt: 1,
+    startedAt: 1,
   } as const;
 
   const stored = async (focus: unknown) => {
@@ -321,8 +315,7 @@ describe("stored focus", () => {
       on: true,
       startedAt: 1,
       heldSites: ["a.com"],
-      unlocksUsed: 2,
-      unlock: { ...UNLOCK, steps: [...UNLOCK.steps] },
+      unlock: UNLOCK,
     });
     expect(await stored(focus)).toEqual(focus);
   });
@@ -334,13 +327,8 @@ describe("stored focus", () => {
   });
 
   it.each([
-    ["a broken step", { ...UNLOCK, steps: [{ kind: "sum", left: 1 }] }],
-    [
-      "one unknown step among good ones",
-      { ...UNLOCK, steps: [...UNLOCK.steps, { kind: "skip" }] },
-    ],
     ["a broken goal", { ...UNLOCK, goal: { kind: "peek" } }],
-    ["no step list", { ...UNLOCK, steps: "none" }],
+    ["no start time", { ...UNLOCK, startedAt: "now" }],
   ])("drops an unlock with %s but keeps focus on", async (_name, unlock) => {
     expect(await stored({ on: true, startedAt: 1, unlock })).toEqual(
       makeFocus({ on: true, startedAt: 1 }),

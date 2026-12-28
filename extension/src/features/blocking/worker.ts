@@ -141,10 +141,10 @@ export async function peek(host: string, minutes: number): Promise<boolean> {
   const peeks: Peeks = { ...activePeeks(await getLocal("peeks"), now) };
   for (const domain of domains) peeks[domain] = until;
   const focus = await getLocal("focus");
-  // One write, so a worker stopped here cannot open the site without using up the steps.
+  // One write, so a worker stopped here cannot open the site without using up the wait.
   await setLocal({
     peeks,
-    focus: { ...focus, unlock: null, unlocksUsed: focus.unlocksUsed + 1 },
+    focus: { ...focus, unlock: null },
   });
   await installRules(await enforcedSites(), Object.keys(peeks));
   await armPeekAlarm(peeks);

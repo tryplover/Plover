@@ -13,11 +13,11 @@ import {
   syncBlockingToFocus,
 } from "@/features/blocking/worker";
 import { registerFocusHandlers } from "@/features/focus/worker";
-import { FOCUS_GRACE_MS, UNLOCK_IDLE_MS } from "@/features/unlock/steps";
+import { FOCUS_GRACE_MS, UNLOCK_IDLE_MS } from "@/features/unlock/wait";
 import { registerUnlockHandlers } from "@/features/unlock/worker";
 import type { Command } from "@/shared/messages";
 import { getLocal, setLocal, updateSettings } from "@/shared/storage";
-import type { UnlockGoal, UnlockStep } from "@/shared/types";
+import type { UnlockGoal } from "@/shared/types";
 import { dispatch } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 import { makeFocus } from "../../support/factories";
@@ -26,7 +26,7 @@ const PEEK: UnlockGoal = { kind: "peek", domain: "a.com", minutes: 5 };
 const END: UnlockGoal = { kind: "endFocus" };
 const REFUSED = {
   ok: false,
-  error: "Finish the unlock steps to turn off focus mode.",
+  error: "Finish the wait to turn off focus mode.",
 };
 
 let installed: { id: number; condition: { requestDomains?: string[] } }[] = [];
@@ -76,59 +76,41 @@ async function focusOn(): Promise<void> {
 }
 
 const start = (goal: UnlockGoal) => dispatch({ type: "unlock/start", goal });
-const answer = (text: string) => dispatch({ type: "unlock/answer", text });
+const finish = () => dispatch({ type: "unlock/finish" });
 
 function later(ms: number): void {
   vi.setSystemTime(Date.now() + ms);
 }
 
-async function currentStep(): Promise<UnlockStep> {
-  const [step] = (await getLocal("focus")).unlock?.steps ?? [];
-  if (!step) throw new Error("no unlock step");
-  return step;
-}
-
-function rightAnswer(step: UnlockStep): string {
-  if (step.kind === "copy") return step.text;
-  return step.kind === "sum" ? String(step.left + step.right) : "";
-}
-
-async function passStep() {
-  const step = await currentStep();
-  if (step.kind === "wait") later(step.seconds * 1000);
-  return answer(rightAnswer(step));
-}
-
-async function finishSteps() {
-  let result = await passStep();
-  while (result.ok && !("data" in result)) result = await passStep();
-  return result;
+function finishAfter(ms: number) {
+  later(ms);
+  return finish();
 }
 
 describe("unlock flow", () => {
-  it("opens a peek only after every step", async () => {
+  it("opens a peek only once 30 seconds have passed", async () => {
     expect(await start(PEEK)).toEqual({ ok: true });
-    for (let step = 0; step < 4; step++) {
-      expect(await passStep()).toEqual({ ok: true });
-      expect(await getLocal("peeks")).toEqual({});
-    }
-    expect(await passStep()).toEqual({ ok: true, data: { unlocked: PEEK } });
+    expect(await finishAfter(29_999)).toEqual({
+      ok: false,
+      error: "The wait isn't over yet.",
+    });
+    expect(await getLocal("peeks")).toEqual({});
+    expect(blockedDomains()).toEqual(["a.com", "b.com"]);
+    expect(await finishAfter(1)).toEqual({
+      ok: true,
+      data: { unlocked: PEEK },
+    });
     expect(Object.keys(await getLocal("peeks"))).toEqual(["a.com"]);
     expect(blockedDomains()).toEqual(["b.com"]);
-    expect(await getLocal("focus")).toMatchObject({
-      on: true,
-      unlock: null,
-      unlocksUsed: 1,
-    });
+    expect(await getLocal("focus")).toMatchObject({ on: true, unlock: null });
   });
 
-  it("ends focus after every step, for a signed-out user", async () => {
+  it("ends focus only once 60 seconds have passed, for a signed-out user", async () => {
     later(FOCUS_GRACE_MS);
     await start(END);
-    expect(await finishSteps()).toEqual({
-      ok: true,
-      data: { unlocked: END },
-    });
+    expect((await finishAfter(59_999)).ok).toBe(false);
+    expect((await getLocal("focus")).on).toBe(true);
+    expect(await finishAfter(1)).toEqual({ ok: true, data: { unlocked: END } });
     expect(await getLocal("focus")).toEqual(makeFocus());
     expect(installed).toEqual([]);
   });
@@ -138,38 +120,27 @@ describe("unlock flow", () => {
     expect((await getLocal("focus")).on).toBe(false);
   });
 
-  it("keeps the step and reports a wrong or early answer", async () => {
+  it("asks for the same wait again on a second peek", async () => {
     await start(PEEK);
-    expect(await answer("")).toEqual({
+    await finishAfter(30_000);
+    expect((await finish()).ok).toBe(false);
+    await start(PEEK);
+    expect((await finishAfter(29_999)).ok).toBe(false);
+    expect((await finishAfter(1)).ok).toBe(true);
+  });
+
+  it("waits from the beginning when started over", async () => {
+    await start(PEEK);
+    later(20_000);
+    await start(PEEK);
+    expect((await finishAfter(20_000)).ok).toBe(false);
+  });
+
+  it("drops an abandoned wait", async () => {
+    await start(PEEK);
+    expect(await finishAfter(30_000 + UNLOCK_IDLE_MS)).toEqual({
       ok: false,
-      error: "The wait isn't over yet.",
-    });
-    await passStep();
-    expect((await answer("nope")).ok).toBe(false);
-    expect((await currentStep()).kind).toBe("copy");
-  });
-
-  it("doubles the wait for a second peek", async () => {
-    await start(PEEK);
-    await finishSteps();
-    await start(PEEK);
-    expect(await currentStep()).toEqual({ kind: "wait", seconds: 60 });
-  });
-
-  it("replaces the old steps when started over", async () => {
-    await start(PEEK);
-    await passStep();
-    await start(PEEK);
-    expect((await currentStep()).kind).toBe("wait");
-    expect((await getLocal("focus")).unlock?.steps).toHaveLength(5);
-  });
-
-  it("drops abandoned steps", async () => {
-    await start(PEEK);
-    later(30_000 + UNLOCK_IDLE_MS);
-    expect(await answer("")).toEqual({
-      ok: false,
-      error: "These steps timed out. Start again.",
+      error: "This wait timed out. Start again.",
     });
     expect((await getLocal("focus")).unlock).toBeNull();
   });
@@ -179,7 +150,7 @@ describe("unlock flow", () => {
     expect(await dispatch({ type: "unlock/cancel" })).toEqual({ ok: true });
     expect((await getLocal("focus")).unlock).toBeNull();
     expect(await dispatch({ type: "unlock/cancel" })).toEqual({ ok: true });
-    expect((await answer("")).ok).toBe(false);
+    expect((await finishAfter(30_000)).ok).toBe(false);
   });
 
   it.each([
@@ -198,22 +169,18 @@ describe("unlock flow", () => {
     });
   });
 
-  it("refuses the last step of a peek on a site no longer blocked", async () => {
+  it("refuses to open a peek on a site no longer blocked", async () => {
     await start(PEEK);
-    for (let step = 0; step < 4; step++) await passStep();
     await updateSettings({ blocklist: ["b.com"] });
     await enqueue(async () => undefined);
     await setLocal({
       focus: { ...(await getLocal("focus")), heldSites: ["b.com"] },
     });
-    expect(await passStep()).toEqual({
+    expect(await finishAfter(30_000)).toEqual({
       ok: false,
       error: "site is not blocked",
     });
-    expect(await getLocal("focus")).toMatchObject({
-      unlock: null,
-      unlocksUsed: 0,
-    });
+    expect((await getLocal("focus")).unlock).toBeNull();
   });
 });
 
@@ -237,7 +204,7 @@ describe("the other exits", () => {
     expect(blockedDomains()).toEqual(["a.com", "b.com"]);
     later(FOCUS_GRACE_MS);
     await start(END);
-    await finishSteps();
+    await finishAfter(60_000);
     expect(installed).toEqual([]);
     await focusOn();
     expect(blockedDomains()).toEqual(["b.com"]);
@@ -270,39 +237,34 @@ describe("the other exits", () => {
     expect(await dispatch({ type: "focus/set", on: false })).toEqual(REFUSED);
   });
 
-  it("does not carry finished steps over to another goal", async () => {
+  it("does not carry a finished wait over to another goal", async () => {
     later(FOCUS_GRACE_MS);
     await start(PEEK);
-    for (let step = 0; step < 4; step++) await passStep();
+    later(30_000);
     await start(END);
-    expect((await passStep()).ok).toBe(true);
+    expect((await finishAfter(30_000)).ok).toBe(false);
     expect((await getLocal("focus")).on).toBe(true);
-    expect((await getLocal("focus")).unlock?.steps).toHaveLength(7);
   });
 
-  it("still needs the steps when the system clock is set back", async () => {
+  it("still needs the wait when the system clock is set back", async () => {
     later(FOCUS_GRACE_MS);
     vi.setSystemTime(T0 - 3_600_000);
     expect(await dispatch({ type: "focus/set", on: false })).toEqual(REFUSED);
   });
 
-  it("drops steps started in the future instead of freezing the wait", async () => {
+  it("drops a wait started in the future instead of freezing it", async () => {
     await start(PEEK);
     vi.setSystemTime(T0 - 3_600_000);
-    expect((await answer("")).ok).toBe(false);
+    expect((await finish()).ok).toBe(false);
     expect((await getLocal("focus")).unlock).toBeNull();
   });
 
-  it("counts a peek even when the worker stops while opening it", async () => {
+  it("uses up the wait even when the worker stops while opening it", async () => {
     await start(PEEK);
-    for (let step = 0; step < 4; step++) await passStep();
     updateDynamicRules.mockRejectedValueOnce(new Error("stopped"));
-    expect((await passStep()).ok).toBe(false);
+    expect((await finishAfter(30_000)).ok).toBe(false);
     await enqueue(syncBlockingToFocus);
     expect(blockedDomains()).toEqual(["b.com"]);
-    expect(await getLocal("focus")).toMatchObject({
-      unlock: null,
-      unlocksUsed: 1,
-    });
+    expect((await getLocal("focus")).unlock).toBeNull();
   });
 });

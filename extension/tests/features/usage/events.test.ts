@@ -118,29 +118,28 @@ describe("eventForCommand", () => {
     ],
     [
       "finished peek",
-      { type: "unlock/answer", text: "42" },
+      { type: "unlock/finish" },
       ok({ unlocked: { kind: "peek", domain: "secret.com", minutes: 5 } }),
       { event: "peek_used", props: { minutes: 5 } },
     ],
     [
       "finished end of focus",
-      { type: "unlock/answer", text: "42" },
+      { type: "unlock/finish" },
       ok({ unlocked: { kind: "endFocus" } }),
       { event: "focus_set", props: { on: false } },
     ],
     [
-      "end of focus with no steps",
+      "end of focus with no wait",
       { type: "unlock/start", goal: { kind: "endFocus" } },
       ok({ unlocked: { kind: "endFocus" } }),
       { event: "focus_set", props: { on: false } },
     ],
     [
-      "started steps",
+      "started wait",
       { type: "unlock/start", goal: { kind: "endFocus" } },
       ok(),
       null,
     ],
-    ["a step answered", { type: "unlock/answer", text: "42" }, ok(), null],
     [
       "calendar connect",
       { type: "calendar/connect" },

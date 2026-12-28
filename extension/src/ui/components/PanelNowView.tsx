@@ -86,7 +86,7 @@ function IdleHero({
     );
   return (
     <>
-      <PanelBird />
+      <PanelBird celebrating={ctx.facts.buddy === "celebrating"} />
       {!ctx.local.stopwatch && (
         <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
       )}
@@ -268,7 +268,7 @@ function NowHeader({
   const { surface, local, now, facts } = ctx;
   return (
     <>
-      {surface === "popup" && (
+      {surface === "popup" && !facts.signedOutIdle && (
         <SiteAccess dismissedUntil={local.siteBannerDismissedUntil} now={now} />
       )}
       {facts.idle && (
@@ -286,7 +286,7 @@ function NowSignIn({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
       {local.transient.checkInPending && facts.idle && (
         <IdleCheckIn ctx={ctx} />
       )}
-      {facts.signedOutIdle && <SignIn />}
+      {facts.signedOutIdle && <SignIn confirmationCard />}
       {local.needsSignIn && !facts.idle && <ReauthBanner ui={ui} />}
     </>
   );

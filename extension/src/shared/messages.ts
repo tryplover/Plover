@@ -44,10 +44,11 @@ export type Command =
     }
   | { type: "auth/signOut" }
   | { type: "auth/handoff"; tokenHash: string }
+  | { type: "auth/resendConfirmation"; email: string }
   | { type: "auth/resetPassword"; email: string }
   | { type: "focus/set"; on: boolean }
   | { type: "unlock/start"; goal: UnlockGoal }
-  | { type: "unlock/answer"; text: string }
+  | { type: "unlock/finish" }
   | { type: "unlock/cancel" }
   | { type: "calendar/connect" }
   | { type: "calendar/disconnect" }
@@ -117,10 +118,11 @@ const COMMAND_TYPE_FLAGS = {
   "auth/password": true,
   "auth/signOut": true,
   "auth/handoff": true,
+  "auth/resendConfirmation": true,
   "auth/resetPassword": true,
   "focus/set": true,
   "unlock/start": true,
-  "unlock/answer": true,
+  "unlock/finish": true,
   "unlock/cancel": true,
   "calendar/connect": true,
   "calendar/disconnect": true,

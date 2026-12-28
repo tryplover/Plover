@@ -1,5 +1,5 @@
 import type { Worker } from "@playwright/test";
-import type { Unlock } from "../../src/shared/types";
+import type { Unlock, UnlockGoal } from "../../src/shared/types";
 import { expect, shot, test } from "./fixtures";
 
 const MIN = 60_000;
@@ -12,93 +12,81 @@ async function focusWith(
 ) {
   await serviceWorker.evaluate(
     async ({ sites, unlock, startedAt }) => {
-      await chrome.storage.sync.set({ settings: { blocklist: sites } });
       await chrome.storage.local.set({
         focus: {
           on: true,
           startedAt,
           heldSites: sites,
-          unlocksUsed: 0,
           unlock,
         },
       });
+      await chrome.storage.sync.set({ settings: { blocklist: sites } });
     },
     { sites, unlock, startedAt: Date.now() - 5 * MIN },
   );
 }
 
-const sums = (kind: "endFocus" | "peek", count: number): Unlock => ({
-  goal:
-    kind === "peek"
-      ? { kind, domain: "news.example.com", minutes: 5 }
-      : { kind },
-  steps: Array.from({ length: count }, (_, index) => ({
-    kind: "sum" as const,
-    left: 200 + index,
-    right: 300,
-  })),
-  total: count,
-  stepStartedAt: Date.now(),
+const finishedWait = (goal: UnlockGoal): Unlock => ({
+  goal,
+  startedAt: Date.now() - MIN,
 });
 
-test("a double click on Continue answers one step only", async ({
+test("a double click on Continue opens the site once", async ({
   context,
   extensionId,
   serviceWorker,
   signIn,
 }) => {
   await signIn();
-  await focusWith(serviceWorker, ["example.com"], sums("peek", 3));
+  await context.route(`${site}**`, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>News page</h1>" }),
+  );
+  await focusWith(serviceWorker, ["example.com"], null);
+  await expect
+    .poll(() =>
+      serviceWorker.evaluate(
+        async () =>
+          (await chrome.declarativeNetRequest.getDynamicRules()).length,
+      ),
+    )
+    .toBe(1);
+  await focusWith(
+    serviceWorker,
+    ["example.com"],
+    finishedWait({ kind: "peek", domain: "news.example.com", minutes: 5 }),
+  );
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/blocked.html#${site}`);
-  await page.getByLabel("200 + 300").fill("500");
   await page.getByRole("button", { name: "Continue" }).dblclick({ delay: 60 });
-  await expect(page.getByText("Step 2 of 3")).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByLabel("201 + 300")).toBeFocused();
-  await expect(page.getByText("Not quite.")).toHaveCount(0);
+  await expect(page).toHaveURL(site);
+  await expect(page.getByRole("heading", { name: "News page" })).toBeVisible();
 });
 
-test("ending focus and steps that vanish both keep keyboard focus", async ({
+test("ending focus and a wait that vanishes both keep keyboard focus", async ({
   context,
   extensionId,
   serviceWorker,
   signIn,
 }) => {
   await signIn();
-  await focusWith(serviceWorker, ["example.com"], sums("endFocus", 1));
+  const endFocus = finishedWait({ kind: "endFocus" });
+  await focusWith(serviceWorker, ["example.com"], endFocus);
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/blocked.html#${site}`);
-  await expect(page.getByLabel("200 + 300")).toBeFocused();
+  const waiting = page.getByRole("heading", { name: "Wait a moment" });
+  await expect(waiting).toBeFocused();
   await focusWith(serviceWorker, ["example.com"], null);
   const blocked = page.getByRole("heading", { name: "Blocked while focus" });
   await expect(blocked).toBeFocused();
-  await expect(page.getByRole("status")).toHaveText("The unlock steps ended.");
+  await expect(page.getByRole("status")).toHaveText("The wait was stopped.");
 
-  await focusWith(serviceWorker, ["example.com"], sums("endFocus", 1));
-  await page.getByLabel("200 + 300").fill("500");
+  await focusWith(serviceWorker, ["example.com"], endFocus);
+  await expect(waiting).toBeFocused();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "Focus is over." }),
   ).toBeFocused();
-});
-
-test("the copy step reads the passage to screen readers", async ({
-  context,
-  extensionId,
-  serviceWorker,
-  signIn,
-}) => {
-  await signIn();
-  await focusWith(serviceWorker, ["example.com"], {
-    ...sums("endFocus", 1),
-    steps: [{ kind: "copy", text: "One small step first." }],
-  });
-  const page = await context.newPage();
-  await page.goto(`chrome-extension://${extensionId}/blocked.html#${site}`);
-  await expect(
-    page.getByLabel("Type the passage here"),
-  ).toHaveAccessibleDescription(/One small step first\. Pasting is off/);
 });
 
 test("removing every site during focus says they stay blocked and keeps focus", async ({

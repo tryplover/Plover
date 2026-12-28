@@ -74,8 +74,8 @@ function PeekForm(props: PeekFormProps) {
     <>
       <h2 id={titleId}>Open {site} for a few minutes?</h2>
       <p>
-        A few short steps come first. Plover blocks it again when the time is
-        up.
+        There&apos;s a 30-second wait first. Plover blocks it again when the
+        time is up.
       </p>
       <label className="plover-sr" htmlFor={inputId}>
         Minutes

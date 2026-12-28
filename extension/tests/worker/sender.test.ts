@@ -53,7 +53,7 @@ describe("commandAllowedFrom", () => {
     { type: "stats/clear" },
     { type: "focus/set", on: false },
     { type: "unlock/start", goal: { kind: "endFocus" } },
-    { type: "unlock/answer", text: "42" },
+    { type: "unlock/finish" },
     { type: "unlock/cancel" },
   ];
 

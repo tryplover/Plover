@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { wantsToEndFocus } from "@/features/blocking/rules";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
-import { liveUnlock, needsUnlock } from "@/features/unlock/steps";
+import { liveUnlock, needsUnlock } from "@/features/unlock/wait";
 import type { FocusState, LocalState, Unlock } from "@/shared/types";
 import { useCommand } from "@/ui/hooks/useCommand";
 import { PeekButton } from "./PeekDialog";
-import { UnlockSteps } from "./UnlockSteps";
+import { UnlockWait } from "./UnlockWait";
 
 export function FocusOverCard({
   destination,
@@ -84,14 +84,14 @@ function ConfirmButtons({
 }
 
 function ConfirmEnd({
-  takesSteps,
+  needsWait,
   keepRef,
   error,
   busy,
   onEnd,
   onKeep,
 }: {
-  takesSteps: boolean;
+  needsWait: boolean;
   keepRef: RefObject<HTMLButtonElement | null>;
   error: string;
   busy: boolean;
@@ -101,7 +101,7 @@ function ConfirmEnd({
   return (
     <div className="blocked-confirm" role="group" aria-label="Confirm">
       <p>This ends focus mode and unblocks all sites.</p>
-      {takesSteps && <p>It takes a few short steps and a few minutes.</p>}
+      {needsWait && <p>There&apos;s a 1-minute wait first.</p>}
       <ConfirmButtons
         keepRef={keepRef}
         busy={busy}
@@ -128,7 +128,7 @@ function useEndAction(onEnded: () => void) {
   return { busy, error, clearError, end };
 }
 
-function EndFocus({ takesSteps }: { takesSteps: boolean }) {
+function EndFocus({ needsWait }: { needsWait: boolean }) {
   const [confirming, setConfirming] = useState(() =>
     wantsToEndFocus(location.hash),
   );
@@ -153,7 +153,7 @@ function EndFocus({ takesSteps }: { takesSteps: boolean }) {
   }
   return (
     <ConfirmEnd
-      takesSteps={takesSteps}
+      needsWait={needsWait}
       keepRef={keepRef}
       error={error}
       busy={busy}
@@ -207,19 +207,19 @@ function EntryButtons({
       <button type="button" className="plover-btn-brand" onClick={onLeave}>
         {leaveLabel}
       </button>
-      <EndFocus takesSteps={needsUnlock(local.focus, now)} />
+      <EndFocus needsWait={needsUnlock(local.focus, now)} />
       {destination && site && <PeekButton site={site} />}
     </div>
   );
 }
 
-function useStepsEnded(hasSteps: boolean) {
+function useWaitEnded(isWaiting: boolean) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [hadSteps, setHadSteps] = useState(hasSteps);
+  const [wasWaiting, setWasWaiting] = useState(isWaiting);
   const [ended, setEnded] = useState(false);
-  if (hadSteps !== hasSteps) {
-    setHadSteps(hasSteps);
-    setEnded(hadSteps);
+  if (wasWaiting !== isWaiting) {
+    setWasWaiting(isWaiting);
+    setEnded(wasWaiting);
   }
   useEffect(() => {
     if (ended) headingRef.current?.focus();
@@ -230,7 +230,7 @@ function useStepsEnded(hasSteps: boolean) {
 export function BlockingCard({ canGoBack, ...props }: BlockingCardProps) {
   const { local, now, site, destination, onLeave } = props;
   const unlock = unlockForPage(local.focus, now, site);
-  const { ended, headingRef } = useStepsEnded(unlock !== null);
+  const { ended, headingRef } = useWaitEnded(unlock !== null);
   const leaveLabel = canGoBack ? "Back to work" : "Close tab";
   return (
     <section className="plover-card blocked-card">
@@ -239,11 +239,11 @@ export function BlockingCard({ canGoBack, ...props }: BlockingCardProps) {
         {site ? "Blocked while focus mode is on" : "Turn off focus mode?"}
       </h1>
       <p className="plover-sr" role="status">
-        {ended ? "The unlock steps ended." : ""}
+        {ended ? "The wait was stopped." : ""}
       </p>
       <TaskLine local={local} />
       {unlock ? (
-        <UnlockSteps
+        <UnlockWait
           unlock={unlock}
           now={now}
           destination={destination}

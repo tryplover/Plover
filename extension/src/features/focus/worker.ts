@@ -15,13 +15,13 @@ import {
   reapplyBlocking,
   setBlocking,
 } from "@/features/blocking/worker";
-import { needsUnlock } from "@/features/unlock/steps";
+import { needsUnlock } from "@/features/unlock/wait";
 import { DEFAULT_FOCUS } from "@/shared/local-parsers";
 import { registerHandler } from "@/worker/controller";
 import { enqueue } from "@/worker/queue";
 
 const NUDGE_ALARM = "focus-nudge";
-const UNLOCK_FIRST = "Finish the unlock steps to turn off focus mode.";
+const UNLOCK_FIRST = "Finish the wait to turn off focus mode.";
 
 async function scheduleFocusNudge(restart: boolean): Promise<void> {
   const { focusNudgeMinutes } = await getSettings();

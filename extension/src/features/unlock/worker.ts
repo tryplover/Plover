@@ -1,12 +1,11 @@
 import { isHostBlocked, peek } from "@/features/blocking/worker";
 import { setFocus } from "@/features/focus/worker";
 import {
-  answerStep,
   liveUnlock,
   needsUnlock,
   parseUnlockGoal,
-  startUnlock,
-} from "@/features/unlock/steps";
+  waitEndsAt,
+} from "@/features/unlock/wait";
 import type { Command, CommandResult } from "@/shared/messages";
 import { getLocal, setLocal } from "@/shared/storage";
 import type { Unlock, UnlockGoal } from "@/shared/types";
@@ -16,18 +15,22 @@ type PeekGoal = Extract<UnlockGoal, { kind: "peek" }>;
 
 const INVALID: CommandResult = { ok: false, error: "invalid unlock" };
 const NOT_BLOCKED: CommandResult = { ok: false, error: "site is not blocked" };
+const TOO_EARLY: CommandResult = {
+  ok: false,
+  error: "The wait isn't over yet.",
+};
 const TIMED_OUT: CommandResult = {
   ok: false,
-  error: "These steps timed out. Start again.",
+  error: "This wait timed out. Start again.",
 };
 
 export function registerUnlockHandlers(): void {
-  registerHandler("unlock/start", startSteps);
-  registerHandler("unlock/answer", answerSteps);
-  registerHandler("unlock/cancel", cancelSteps);
+  registerHandler("unlock/start", startWait);
+  registerHandler("unlock/finish", finishWait);
+  registerHandler("unlock/cancel", cancelWait);
 }
 
-async function startSteps(
+async function startWait(
   cmd: Extract<Command, { type: "unlock/start" }>,
 ): Promise<CommandResult> {
   const goal = parseUnlockGoal(cmd.goal);
@@ -39,14 +42,11 @@ async function startSteps(
   const now = Date.now();
   if (goal.kind === "endFocus" && !needsUnlock(focus, now))
     return complete(goal);
-  await storeUnlock(startUnlock(goal, focus.unlocksUsed, now, Math.random));
+  await storeUnlock({ goal, startedAt: now });
   return { ok: true };
 }
 
-async function answerSteps({
-  text,
-}: Extract<Command, { type: "unlock/answer" }>): Promise<CommandResult> {
-  if (typeof text !== "string") return INVALID;
+async function finishWait(): Promise<CommandResult> {
   const focus = await getLocal("focus");
   const now = Date.now();
   const unlock = liveUnlock(focus, now);
@@ -54,15 +54,10 @@ async function answerSteps({
     if (focus.unlock) await storeUnlock(null);
     return TIMED_OUT;
   }
-  const answer = answerStep(unlock, text, now, Math.random);
-  if (answer.kind === "done") return complete(unlock.goal);
-  await storeUnlock(answer.unlock);
-  return answer.kind === "retry"
-    ? { ok: false, error: answer.error }
-    : { ok: true };
+  return now < waitEndsAt(unlock) ? TOO_EARLY : complete(unlock.goal);
 }
 
-async function cancelSteps(): Promise<CommandResult> {
+async function cancelWait(): Promise<CommandResult> {
   if ((await getLocal("focus")).unlock) await storeUnlock(null);
   return { ok: true };
 }

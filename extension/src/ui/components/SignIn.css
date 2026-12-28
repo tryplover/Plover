@@ -105,3 +105,29 @@
 .plover-surface-popup .signin-forgot {
   margin: -8px 0;
 }
+
+.plover-surface-popup .signin-confirmation {
+  padding-top: var(--space-6);
+}
+
+.signin-confirmation {
+  overflow-wrap: anywhere;
+}
+
+.signin-confirmation-copy {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.signin-confirmation p {
+  margin: 0;
+}
+
+.signin-confirmation-copy strong {
+  display: block;
+}
+
+.signin-confirmation .plover-btn-secondary {
+  width: 100%;
+}

@@ -18,7 +18,6 @@ async function blockSites(serviceWorker: Worker, sites: string[]) {
         on: true,
         startedAt: Date.now() - 5 * 60_000,
         heldSites: blocklist,
-        unlocksUsed: 0,
         unlock: null,
       },
     });
@@ -40,75 +39,15 @@ function storedFocus(serviceWorker: Worker) {
   });
 }
 
-async function currentStep(serviceWorker: Worker) {
-  const { unlock } = await storedFocus(serviceWorker);
-  const step = unlock?.steps[0];
-  if (!unlock || !step) throw new Error("No unlock step is stored");
-  const number = unlock.total - unlock.steps.length + 1;
-  return { step, number, total: unlock.total, left: unlock.steps.length };
-}
-
-async function skipWait(serviceWorker: Worker) {
+async function finishWait(page: Page, serviceWorker: Worker) {
   await serviceWorker.evaluate(async () => {
     const { focus } = await chrome.storage.local.get<{
-      focus: { unlock: { stepStartedAt: number } };
+      focus: { unlock: { startedAt: number } };
     }>("focus");
-    // The longest wait is 5 minutes, well short of the 10 after which steps are dropped.
-    focus.unlock.stepStartedAt = Date.now() - 5 * 60_000;
+    focus.unlock.startedAt = Date.now() - 60_000;
     await chrome.storage.local.set({ focus });
   });
-}
-
-async function answerStep(page: Page, serviceWorker: Worker) {
-  const { step } = await currentStep(serviceWorker);
-  const next = page.getByRole("button", { name: "Continue", exact: true });
-  if (step.kind === "wait") {
-    await skipWait(serviceWorker);
-  } else if (step.kind === "copy") {
-    await page.getByLabel("Type the passage here").fill(step.text);
-  } else {
-    await page
-      .getByLabel(`${step.left} + ${step.right}`)
-      .fill(String(step.left + step.right));
-  }
-  await next.click();
-}
-
-async function passSteps(page: Page, serviceWorker: Worker, shots: string) {
-  const shown = new Set<string>();
-  for (;;) {
-    const { step, number, total, left } = await currentStep(serviceWorker);
-    await expect(page.getByText(`Step ${number} of ${total}`)).toBeVisible();
-    if (!shown.has(step.kind)) {
-      shown.add(step.kind);
-      await shotBothSchemes(page, `${shots}-${step.kind}`);
-    }
-    await answerStep(page, serviceWorker);
-    if (left === 1) return;
-    await expect
-      .poll(async () => (await currentStep(serviceWorker)).left)
-      .toBe(left - 1);
-  }
-}
-
-async function expectPasteRefused(page: Page) {
-  const passage = page.getByLabel("Type the passage here");
-  await page.evaluate(() => {
-    const source = document.createElement("input");
-    source.id = "clipboard-source";
-    document.body.append(source);
-  });
-  const source = page.locator("#clipboard-source");
-  await source.fill("pasted words");
-  await source.press("Control+a");
-  await source.press("Control+c");
-  await source.fill("");
-  await source.press("Control+v");
-  await expect(source).toHaveValue("pasted words");
-  await source.evaluate((element) => element.remove());
-  await passage.focus();
-  await page.keyboard.press("Control+v");
-  await expect(passage).toHaveValue("");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
 
 test("blocked page: names the site, then offers to continue", async ({
@@ -204,38 +143,16 @@ test("blocked page: opens the site for a few minutes", async ({
   await expect(
     page.getByRole("button", { name: "Continue", exact: true }),
   ).toHaveCount(0);
-  await answerStep(page, serviceWorker);
-
-  await expect(page.getByLabel("Type the passage here")).toBeFocused();
-  await expect(page.locator("blockquote")).toHaveCSS("user-select", "none");
-  await expectPasteRefused(page);
-  await shotBothSchemes(page, "blocked-peek-copy");
-  await answerStep(page, serviceWorker);
-
-  await expect(page.getByText("Step 3 of 5")).toBeVisible();
-  const { step } = await currentStep(serviceWorker);
-  if (step.kind !== "sum") throw new Error("Expected a sum");
-  const sum = page.getByLabel(`${step.left} + ${step.right}`);
-  await expect(sum).toBeFocused();
-  await sum.fill("1");
-  await sum.press("Enter");
-  await expect(page.getByRole("alert")).toHaveText(
-    "Not quite. Here's a new one.",
-  );
-  const swapped = (await currentStep(serviceWorker)).step;
-  expect(swapped).not.toEqual(step);
-  if (swapped.kind !== "sum") throw new Error("Expected a new sum");
-  const newSum = page.getByLabel(`${swapped.left} + ${swapped.right}`);
-  await expect(newSum).toHaveValue("");
-  await expect(newSum).toBeFocused();
-  await shotBothSchemes(page, "blocked-peek-wrong-sum");
+  await shotBothSchemes(page, "blocked-peek-wait");
 
   const bystander = await context.newPage();
   await bystander.goto(
     `chrome-extension://${extensionId}/blocked.html#${target}`,
   );
-  await expect(bystander.getByText(/^Step \d of 5$/)).toBeVisible();
-  await passSteps(page, serviceWorker, "blocked-peek");
+  await expect(
+    bystander.getByRole("heading", { name: "Wait a moment" }),
+  ).toBeVisible();
+  await finishWait(page, serviceWorker);
 
   await expect(page).toHaveURL(target);
   await expect(page.getByRole("heading", { name: "News page" })).toBeVisible();
@@ -255,7 +172,7 @@ test("blocked page: opens the site for a few minutes", async ({
   expect(stillBlocked).toEqual(["other.test"]);
 });
 
-test("blocked page: ends focus early after all the steps", async ({
+test("blocked page: ends focus early after the wait", async ({
   context,
   extensionId,
   serviceWorker,
@@ -269,15 +186,16 @@ test("blocked page: ends focus early after all the steps", async ({
     page.getByRole("heading", { name: "Turn off focus mode?" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Keep going" })).toBeFocused();
-  await expect(
-    page.getByText("It takes a few short steps and a few minutes."),
-  ).toBeVisible();
+  await expect(page.getByText("There's a 1-minute wait first.")).toBeVisible();
   expect((await storedFocus(serviceWorker)).unlock).toBeNull();
   await shotBothSchemes(page, "blocked-end-confirm");
   await page.getByRole("button", { name: "End focus", exact: true }).click();
-  await expect(page.getByText("Step 1 of 8")).toBeVisible();
+  await expect(page.getByText(/^(1:00|0:5\d)$/)).toBeVisible();
   expect((await storedFocus(serviceWorker)).on).toBe(true);
-  await passSteps(page, serviceWorker, "blocked-end");
+  await expect(
+    page.getByRole("button", { name: "Continue", exact: true }),
+  ).toHaveCount(0);
+  await finishWait(page, serviceWorker);
   await expect(
     page.getByRole("heading", { name: "Focus is over. You're free to go." }),
   ).toBeVisible();
@@ -285,7 +203,7 @@ test("blocked page: ends focus early after all the steps", async ({
   await expect.poll(() => ruleCount(serviceWorker)).toBe(0);
 });
 
-test("blocked page: leaving from a step drops the steps", async ({
+test("blocked page: leaving during the wait drops it", async ({
   context,
   extensionId,
   serviceWorker,
@@ -297,7 +215,7 @@ test("blocked page: leaving from a step drops the steps", async ({
   await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
   await page.getByRole("button", { name: "End focus early" }).click();
   await page.getByRole("button", { name: "End focus", exact: true }).click();
-  await expect(page.getByText("Step 1 of 8")).toBeVisible();
+  await expect(page.getByText(/^(1:00|0:5\d)$/)).toBeVisible();
   await page.getByRole("button", { name: "Back to work" }).click();
   await expect(page).toHaveURL("about:blank");
   await expect
