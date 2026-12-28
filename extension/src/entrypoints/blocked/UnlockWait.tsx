@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { parseUnlockGoal, WAIT_MS, waitEndsAt } from "@/features/unlock/wait";
 import { sendCommand, type CommandResult } from "@/shared/messages";
 import { isRecord } from "@/shared/parse";
-import type { Unlock } from "@/shared/types";
+import type { Unlock, UnlockGoal } from "@/shared/types";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 function finishedPeek(result: CommandResult): boolean {
@@ -29,26 +29,46 @@ function minutesAndSeconds(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-function Countdown({ remainingMs }: { remainingMs: number }) {
+function exitCopy(goal: UnlockGoal): { button: string; hint: string } {
+  return goal.kind === "peek"
+    ? {
+        button: `Open for ${goal.minutes} min`,
+        hint: "Take a breath. You can open the site after this.",
+      }
+    : {
+        button: "End focus mode",
+        hint: "Take a breath. You can end focus mode after this.",
+      };
+}
+
+function Countdown({
+  hint,
+  remainingMs,
+}: {
+  hint: string;
+  remainingMs: number;
+}) {
   return (
     <>
-      <p>Take a breath. You can carry on when the time is up.</p>
+      <p>{hint}</p>
       <p className="blocked-countdown" role="timer">
         {minutesAndSeconds(remainingMs)}
       </p>
       <p className="plover-sr" role="status">
-        {remainingMs === 0 ? "You can continue now." : ""}
+        {remainingMs === 0 ? "The time is up." : ""}
       </p>
     </>
   );
 }
 
 function WaitActions({
+  exitLabel,
   isOver,
   onFinish,
   leaveLabel,
   onLeave,
 }: {
+  exitLabel: string;
   isOver: boolean;
   onFinish: () => void;
   leaveLabel: string;
@@ -60,21 +80,20 @@ function WaitActions({
   }
   return (
     <div className="blocked-actions">
-      {isOver && (
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          onClick={onFinish}
-        >
-          Continue
-        </button>
-      )}
       <button
         type="button"
         className="plover-btn-brand"
         onClick={() => void cancelAndLeave()}
       >
         {leaveLabel}
+      </button>
+      <button
+        type="button"
+        className="plover-btn-secondary"
+        disabled={!isOver}
+        onClick={onFinish}
+      >
+        {exitLabel}
       </button>
     </div>
   );
@@ -94,6 +113,7 @@ export function UnlockWait({
   onLeave: () => void;
 }) {
   const { error, finish } = useFinish(destination);
+  const copy = exitCopy(unlock.goal);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   // The page clock can lag a wait that has just started.
@@ -106,9 +126,10 @@ export function UnlockWait({
       <h2 ref={headingRef} tabIndex={-1}>
         Wait a moment
       </h2>
-      <Countdown remainingMs={remainingMs} />
+      <Countdown hint={copy.hint} remainingMs={remainingMs} />
       {error && <p role="alert">{error}</p>}
       <WaitActions
+        exitLabel={copy.button}
         isOver={remainingMs === 0}
         onFinish={finish}
         leaveLabel={leaveLabel}

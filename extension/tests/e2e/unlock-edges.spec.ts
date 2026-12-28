@@ -31,7 +31,7 @@ const finishedWait = (goal: UnlockGoal): Unlock => ({
   startedAt: Date.now() - MIN,
 });
 
-test("a double click on Continue opens the site once", async ({
+test("a double click on the exit button opens the site once", async ({
   context,
   extensionId,
   serviceWorker,
@@ -57,7 +57,9 @@ test("a double click on Continue opens the site once", async ({
   );
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/blocked.html#${site}`);
-  await page.getByRole("button", { name: "Continue" }).dblclick({ delay: 60 });
+  await page
+    .getByRole("button", { name: "Open for 5 min" })
+    .dblclick({ delay: 60 });
   await expect(page).toHaveURL(site);
   await expect(page.getByRole("heading", { name: "News page" })).toBeVisible();
 });
@@ -78,15 +80,44 @@ test("ending focus and a wait that vanishes both keep keyboard focus", async ({
   await focusWith(serviceWorker, ["example.com"], null);
   const blocked = page.getByRole("heading", { name: "Blocked while focus" });
   await expect(blocked).toBeFocused();
-  await expect(page.getByRole("status")).toHaveText("The wait was stopped.");
+  await expect(page.getByRole("status")).toHaveText("This wait has ended.");
 
   await focusWith(serviceWorker, ["example.com"], endFocus);
   await expect(waiting).toBeFocused();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "Focus is over." }),
   ).toBeFocused();
+});
+
+test("a wait replaced from another tab says what it now leads to", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await focusWith(
+    serviceWorker,
+    ["example.com"],
+    finishedWait({ kind: "peek", domain: "news.example.com", minutes: 5 }),
+  );
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/blocked.html#${site}`);
+  await expect(
+    page.getByRole("button", { name: "Open for 5 min" }),
+  ).toBeEnabled();
+  const other = await context.newPage();
+  await other.goto(`chrome-extension://${extensionId}/blocked.html#unlock`);
+  await other.getByRole("button", { name: "End focus", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "End focus mode" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText("You can end focus mode after this"),
+  ).toBeVisible();
 });
 
 test("removing every site during focus says they stay blocked and keeps focus", async ({

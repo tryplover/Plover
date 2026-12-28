@@ -239,7 +239,7 @@ export function BlockingCard({ canGoBack, ...props }: BlockingCardProps) {
         {site ? "Blocked while focus mode is on" : "Turn off focus mode?"}
       </h1>
       <p className="plover-sr" role="status">
-        {ended ? "The wait was stopped." : ""}
+        {ended ? "This wait has ended." : ""}
       </p>
       <TaskLine local={local} />
       {unlock ? (

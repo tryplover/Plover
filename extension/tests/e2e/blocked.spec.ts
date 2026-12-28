@@ -39,7 +39,11 @@ function storedFocus(serviceWorker: Worker) {
   });
 }
 
-async function finishWait(page: Page, serviceWorker: Worker) {
+async function finishWait(page: Page, serviceWorker: Worker, exit: string) {
+  const exitButton = page.getByRole("button", { name: exit, exact: true });
+  const leave = page.getByRole("button", { name: /Back to work|Close tab/ });
+  await expect(exitButton).toBeDisabled();
+  const leaveBox = await leave.boundingBox();
   await serviceWorker.evaluate(async () => {
     const { focus } = await chrome.storage.local.get<{
       focus: { unlock: { startedAt: number } };
@@ -47,7 +51,9 @@ async function finishWait(page: Page, serviceWorker: Worker) {
     focus.unlock.startedAt = Date.now() - 60_000;
     await chrome.storage.local.set({ focus });
   });
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(exitButton).toBeEnabled();
+  expect(await leave.boundingBox()).toEqual(leaveBox);
+  await exitButton.click();
 }
 
 test("blocked page: names the site, then offers to continue", async ({
@@ -140,9 +146,6 @@ test("blocked page: opens the site for a few minutes", async ({
     page.getByRole("heading", { name: "Wait a moment" }),
   ).toBeFocused();
   await expect(page.getByText(/^0:(30|2\d)$/)).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Continue", exact: true }),
-  ).toHaveCount(0);
   await shotBothSchemes(page, "blocked-peek-wait");
 
   const bystander = await context.newPage();
@@ -152,7 +155,7 @@ test("blocked page: opens the site for a few minutes", async ({
   await expect(
     bystander.getByRole("heading", { name: "Wait a moment" }),
   ).toBeVisible();
-  await finishWait(page, serviceWorker);
+  await finishWait(page, serviceWorker, "Open for 7 min");
 
   await expect(page).toHaveURL(target);
   await expect(page.getByRole("heading", { name: "News page" })).toBeVisible();
@@ -192,10 +195,7 @@ test("blocked page: ends focus early after the wait", async ({
   await page.getByRole("button", { name: "End focus", exact: true }).click();
   await expect(page.getByText(/^(1:00|0:5\d)$/)).toBeVisible();
   expect((await storedFocus(serviceWorker)).on).toBe(true);
-  await expect(
-    page.getByRole("button", { name: "Continue", exact: true }),
-  ).toHaveCount(0);
-  await finishWait(page, serviceWorker);
+  await finishWait(page, serviceWorker, "End focus mode");
   await expect(
     page.getByRole("heading", { name: "Focus is over. You're free to go." }),
   ).toBeVisible();
