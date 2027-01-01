@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { conflictDuring } from "@/features/calendar/events";
 import { formatClock } from "@/features/timer/clock";
-import { sortSavedTasks } from "@/features/tasks/parking";
+import { resumeMs, sortSavedTasks } from "@/features/tasks/parking";
 import type { CalendarEvent, Task } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { Icon } from "@/ui/components/Icon";
@@ -300,7 +300,7 @@ function useResume(props: SavedTasksProps) {
     if (resumed) onResumed();
   }
   function tryResume(task: Task, justFive = false) {
-    const remaining = task.parked?.remainingMs ?? workMinutes * 60_000;
+    const remaining = resumeMs(task, workMinutes, justFive);
     const event = conflictDuring(events, now, now + remaining);
     if (event) setConflict({ task, event, justFive });
     else void resume(task, undefined, justFive);

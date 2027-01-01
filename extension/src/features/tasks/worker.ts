@@ -30,7 +30,7 @@ async function resumeTaskNow(
         : candidate,
     ),
   });
-  const plan = resumePlan(task, await effectiveTimerConfig(), now);
+  const plan = resumePlan(task, await effectiveTimerConfig(), now, justFive);
   await startTimerNow(
     endBy !== undefined && endBy > now
       ? Math.min(plan.endBy, endBy)
