@@ -67,9 +67,17 @@ function flyInto(from: HTMLElement, to: HTMLElement) {
     easing: "cubic-bezier(0.45, 0, 0.35, 1)",
     fill: "forwards",
   });
+  // The puzzle piece moves when the page does, so the bird lands instead of missing it.
+  const land = () => flight.finish();
+  window.addEventListener("resize", land);
+  window.addEventListener("scroll", land, true);
   return {
     landed: flight.finished,
-    cleanup: () => flier.remove(),
+    cleanup() {
+      window.removeEventListener("resize", land);
+      window.removeEventListener("scroll", land, true);
+      flier.remove();
+    },
   };
 }
 
@@ -142,10 +150,12 @@ export function usePinnedToToolbar() {
 export function usePinDemo(
   buddyRef: RefObject<HTMLDivElement | null>,
   replay: number,
+  pinned: boolean | null,
 ) {
   const [phase, setPhase] = useState<PinPhase>("wait");
   const puzzleRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
+    if (pinned !== false) return;
     const buddy = buddyRef.current;
     const puzzle = puzzleRef.current;
     if (!buddy || !puzzle) return;
@@ -154,6 +164,6 @@ export function usePinDemo(
       return () => clearTimeout(id);
     }
     return playPinDemo(buddy, puzzle, setPhase);
-  }, [buddyRef, replay]);
-  return { phase, puzzleRef };
+  }, [buddyRef, replay, pinned]);
+  return { phase: pinned ? ("done" as const) : phase, puzzleRef };
 }
