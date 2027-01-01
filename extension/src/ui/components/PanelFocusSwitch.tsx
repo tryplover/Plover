@@ -39,6 +39,7 @@ function ToggleWithConfirm({ ctx, describe }: FocusToggleProps) {
   const { local, run, announcer } = ctx;
   const [confirming, setConfirming] = useState(false);
   const on = local.focus.on;
+  if (confirming && !on) setConfirming(false);
   const toggle = () => {
     if (on && needsUnlock(local.focus, Date.now())) setConfirming(true);
     else void run({ type: "focus/set", on: !on });
@@ -56,7 +57,7 @@ function ToggleWithConfirm({ ctx, describe }: FocusToggleProps) {
         onChange={toggle}
         focusTarget={SWITCH_TARGET}
       />
-      {confirming && on && (
+      {confirming && (
         <EndFocusDialog
           onKeep={() => close(SWITCH_TARGET)}
           onStarted={() => close(END_FOCUS_WAIT_TARGET)}

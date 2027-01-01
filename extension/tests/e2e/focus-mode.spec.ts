@@ -233,6 +233,26 @@ test("Keep going during the wait drops it and focus stays on", async ({
   expect(focus).toMatchObject({ on: true, unlock: null });
 });
 
+test("focus ending elsewhere drops the question for good", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await focusSinceAWhile(serviceWorker, ["example.com"]);
+  const popup = await context.newPage();
+  await openPopup(popup, extensionId);
+  const focusMode = popup.getByRole("switch", { name: "Focus mode" });
+  await focusMode.click();
+  await expect(popup.getByRole("dialog")).toBeVisible();
+  await serviceWorker.evaluate(() => chrome.storage.local.remove("focus"));
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+  await focusMode.click();
+  await expect(focusMode).toBeChecked();
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+});
+
 test("a site removed during focus stays blocked until focus ends", async ({
   context,
   extensionId,
