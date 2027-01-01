@@ -1,10 +1,7 @@
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  STATE_PORT,
-  buildSnapshot,
-  registerStatePort,
-} from "@/worker/state-port";
+import { STATE_PORT } from "@/features/buddy/buddy-state";
+import { buildSnapshot, registerStatePort } from "@/worker/state-port";
 import { DEFAULT_LOCAL } from "@/shared/storage";
 import { FakePort } from "../support/port";
 

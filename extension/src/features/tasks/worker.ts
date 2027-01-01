@@ -12,7 +12,7 @@ import type { Task, Transient } from "@/shared/types";
 
 const CELEBRATE_MS = 3000;
 
-export async function resumeTaskNow(
+async function resumeTaskNow(
   taskId: string,
   endBy?: number,
   justFive?: boolean,

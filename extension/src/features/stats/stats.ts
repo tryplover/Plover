@@ -22,7 +22,7 @@ export interface DayFocus {
   pomodoros: number;
 }
 
-export interface TaskFocus {
+interface TaskFocus {
   taskId: string | null;
   title: string;
   focusMs: number;

@@ -1,6 +1,6 @@
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 
-export type GoogleIdTokenRedirect =
+type GoogleIdTokenRedirect =
   { idToken: string } | { error: string } | { cancelled: true };
 
 export function googleSignInUrl(

@@ -21,7 +21,7 @@ export interface Bookkeeping {
   transient: Transient;
 }
 
-export interface BookkeepingContext {
+interface BookkeepingContext {
   nowMs: number;
   newId: () => string;
   reason?: "skip";

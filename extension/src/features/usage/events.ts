@@ -26,7 +26,7 @@ export interface UsageEvent {
   version: string;
 }
 
-export interface UsageRow {
+interface UsageRow {
   client_id: string;
   event: string;
   props: UsageProps;

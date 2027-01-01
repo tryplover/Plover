@@ -19,7 +19,7 @@ export interface PanelContext {
   announcer: PanelAnnouncer;
 }
 
-export type BuddyMood = ReturnType<typeof deriveBuddyState>;
+type BuddyMood = ReturnType<typeof deriveBuddyState>;
 
 export interface PanelFacts {
   idle: boolean;
@@ -78,7 +78,7 @@ export function showHistoryTab(local: LocalState): boolean {
   return !local.needsSignIn;
 }
 
-export type IdleHero = "sandy" | "buddy";
+type IdleHero = "sandy" | "buddy";
 
 export function idleHeroFor({
   facts,

@@ -7,7 +7,7 @@ import { TasksTab } from "./tasks-tab";
 
 export type Tab = "stats" | "tasks" | "insights";
 
-export const TABS: readonly Tab[] = ["stats", "tasks", "insights"];
+const TABS: readonly Tab[] = ["stats", "tasks", "insights"];
 
 const TAB_LABEL: Record<Tab, string> = {
   stats: "Stats",

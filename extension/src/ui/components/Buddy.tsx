@@ -71,12 +71,10 @@ function useBird(placement: BuddyPlacement, mood: BirdMood, still: boolean) {
 
 export function Buddy({
   state,
-  onClick,
   placement = "stand",
   still = false,
 }: {
   state: BuddyAnimationState;
-  onClick?: () => void;
   placement?: BuddyPlacement;
   still?: boolean;
 }) {
@@ -86,10 +84,7 @@ export function Buddy({
   return (
     <div
       className={`plover-buddy plover-buddy--${state} is-${placement}`}
-      onClick={() => {
-        handleRef.current?.poke();
-        onClick?.();
-      }}
+      onClick={() => handleRef.current?.poke()}
       role="img"
       aria-label={LABEL[state]}
       title={LABEL[state]}

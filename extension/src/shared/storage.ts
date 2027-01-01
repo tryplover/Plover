@@ -109,7 +109,7 @@ export async function updateSettings(
   return next;
 }
 
-export function parseLocalValue<K extends keyof LocalState>(
+function parseLocalValue<K extends keyof LocalState>(
   key: K,
   raw: unknown,
 ): LocalState[K] {
