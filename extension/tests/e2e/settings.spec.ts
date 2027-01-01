@@ -616,3 +616,65 @@ test("settings: a full blocklist says so and keeps what was typed", async ({
   expect(stored).not.toContain(long(5));
   await shot(page, "settings-full-blocklist");
 });
+
+for (const leave of ["close", "navigate"] as const) {
+  test(`settings: a step is kept when the page goes at once (${leave})`, async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await page
+      .getByRole("spinbutton", { name: "Short break" })
+      .press("ArrowUp");
+    if (leave === "close") await page.close({ runBeforeUnload: true });
+    else await page.goto("about:blank");
+    await expect
+      .poll(async () =>
+        serviceWorker.evaluate(
+          async () => (await chrome.storage.sync.get("settings")).settings,
+        ),
+      )
+      .toMatchObject({ shortBreakMinutes: 6 });
+  });
+}
+
+test("settings: a change made elsewhere wins over a step not saved yet", async ({
+  context,
+  extensionId,
+  serviceWorker,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const field = page.getByRole("spinbutton", { name: "Short break" });
+  await field.press("ArrowUp");
+  await serviceWorker.evaluate(() =>
+    chrome.storage.sync.set({ settings: { shortBreakMinutes: 20 } }),
+  );
+  await page.waitForTimeout(900);
+  await expect(field).toHaveValue("20");
+  await field.press("ArrowUp");
+  await page.waitForTimeout(450);
+  await field.press("ArrowUp");
+  await page.waitForTimeout(900);
+  await expect(field).toHaveValue("22");
+});
+
+test("settings: a failed save is in view on a short window", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.evaluate(() => {
+    chrome.storage.sync.set = () => Promise.reject(new Error("rate"));
+  });
+  const field = page.getByRole("spinbutton", { name: "Short break" });
+  await field.press("ArrowUp");
+  await field.press("Tab");
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(field).toHaveValue("5");
+  await shot(page, "settings-save-failed-short");
+});

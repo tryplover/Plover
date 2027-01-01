@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode, RefObject } from "react";
-import { EMPTY_DRAFT, type TaskDraft } from "@/features/tasks/draft";
+import { emptyDraft, type TaskDraft } from "@/features/tasks/draft";
 import type { CalendarEvent } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { DraftStepsForm } from "@/ui/components/DraftStepsForm";
@@ -18,7 +18,7 @@ interface TaskBreakdownProps {
   workMinutes: number;
   now: number;
   onStarted: () => void;
-  onEdited?: (draft: TaskDraft) => void;
+  onEdited: (draft: TaskDraft) => void;
   onClose: () => void;
 }
 
@@ -100,6 +100,18 @@ function useTitleField(title: string, focusTitle: boolean) {
   };
 }
 
+/** The form after a save: empty, or what was typed while the save ran, as another task. */
+function useNextDraft(draft: TaskDraft) {
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
+  });
+  return (saved: TaskDraft): TaskDraft =>
+    latest.current === saved
+      ? emptyDraft()
+      : { ...latest.current, id: crypto.randomUUID() };
+}
+
 function useBreakdown(props: TaskBreakdownProps) {
   const { draft, onDraft, canStart } = props;
   const field = useTitleField(draft.title, props.focusTitle);
@@ -107,17 +119,18 @@ function useBreakdown(props: TaskBreakdownProps) {
   const editor = useStepEditor(draft.steps, (steps) =>
     onDraft({ ...draft, steps }),
   );
+  const nextDraft = useNextDraft(draft);
   async function start(options?: StartOptions) {
     if (await task.start(options)) props.onStarted();
   }
   async function save() {
     field.clearNotice();
     if (!(await task.save())) return;
-    if (draft.taskId !== null) return props.onEdited?.(draft);
-    onDraft(EMPTY_DRAFT);
+    if (!draft.isNew) return props.onEdited(draft);
+    onDraft(nextDraft(draft));
     field.titleRef.current?.focus();
   }
-  const starts = canStart && draft.taskId === null;
+  const starts = canStart && draft.isNew;
   return {
     field,
     editor,
@@ -175,7 +188,7 @@ function closeOnEscape(onClose: () => void) {
 
 function submitLabelFor(draft: TaskDraft, starts: boolean): string {
   if (starts) return "Start timer";
-  return draft.taskId === null ? "Add to list" : "Save";
+  return draft.isNew ? "Add to list" : "Save";
 }
 
 function BreakdownFields({
@@ -228,9 +241,7 @@ export function TaskBreakdown(props: TaskBreakdownProps) {
       onKeyDown={closeOnEscape(props.onClose)}
     >
       <BreakdownHeader
-        heading={
-          draft.taskId === null ? "What are you working on?" : "Edit task"
-        }
+        heading={draft.isNew ? "What are you working on?" : "Edit task"}
         onClose={props.onClose}
       />
       <BreakdownFields draft={draft} form={form} />

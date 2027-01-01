@@ -51,6 +51,24 @@ afterEach(() => {
 });
 
 describe("task handlers", () => {
+  it("saving or editing a task clears its own draft and no other", async () => {
+    const { session } = fakeBrowser.storage;
+    const taskDraft = { id: "t1", isNew: true, title: "Essay", steps: null };
+    await session.set({ taskDraft });
+    await dispatch({ type: "task/save", task: { ...task, id: "t2" } });
+    expect(await session.get("taskDraft")).toEqual({ taskDraft });
+    await dispatch({ type: "task/save", task });
+    expect(await session.get("taskDraft")).toEqual({});
+    await session.set({ taskDraft: { ...taskDraft, isNew: false } });
+    await dispatch({
+      type: "task/edit",
+      taskId: "t1",
+      title: "Essay",
+      steps: [],
+    });
+    expect(await session.get("taskDraft")).toEqual({});
+  });
+
   it("task/save upserts by id", async () => {
     await dispatch({ type: "task/save", task });
     await dispatch({

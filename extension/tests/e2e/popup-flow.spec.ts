@@ -461,17 +461,17 @@ test("popup: a 25-minute block starts at 25:00", async ({
   await signIn();
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  await page.evaluate(() => {
-    const win = window as unknown as { seen: Set<string> };
-    win.seen = new Set();
+  const clocks = await page.evaluateHandle(() => {
+    const seen = new Set<string>();
     new MutationObserver(() => {
       for (const [time] of document.body.innerText.matchAll(/\d\d:\d\d/g))
-        win.seen.add(time);
+        seen.add(time);
     }).observe(document.body, {
       childList: true,
       characterData: true,
       subtree: true,
     });
+    return seen;
   });
   for (let attempt = 0; attempt < 4; attempt++) {
     await page.waitForTimeout(300 * attempt);
@@ -479,9 +479,87 @@ test("popup: a 25-minute block starts at 25:00", async ({
     await expect(page.getByText("24:59")).toBeVisible();
     await page.getByRole("button", { name: "Stop", exact: true }).click();
   }
-  const seen = await page.evaluate(() => [
-    ...(window as unknown as { seen: Set<string> }).seen,
-  ]);
+  const seen = await clocks.evaluate((times) => [...times]);
   expect(seen).toContain("25:00");
   expect(seen).not.toContain("25:01");
+});
+
+test("panel: saving an edit begun in the popup closes the form there too", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+  serviceWorker,
+}) => {
+  await signIn();
+  await seed({
+    tasks: [
+      { id: "t1", title: "Essay", steps: [], createdAt: 1, doneAt: null },
+    ],
+  });
+  await serviceWorker.evaluate(() =>
+    chrome.storage.session.set({
+      taskDraft: { id: "t1", isNew: false, title: "Essay v2", steps: [] },
+    }),
+  );
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/panel.html`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Edit task")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start timer" })).toBeVisible();
+});
+
+test("popup: text typed while a task is being added is kept", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page.getByRole("button", { name: /^Add (a|my own) task$/ }).click();
+  const title = page.getByRole("textbox", { name: "What are you working on?" });
+  await title.fill("History essay");
+  await title.press("Enter");
+  await page.getByRole("textbox", { name: "Step 1" }).fill("Outline");
+  await page.evaluate(() => {
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    Object.assign(chrome.runtime, {
+      sendMessage: async (message: unknown) => {
+        const reply: unknown = await send(message);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        return reply;
+      },
+    });
+  });
+  await page.getByRole("button", { name: "Add to list" }).click();
+  await title.fill("Next thing");
+  await expect(page.getByText("History essay")).toBeVisible();
+  await page.waitForTimeout(900);
+  await expect(title).toHaveValue("Next thing");
+});
+
+test("popup: Sign in works while a stopwatch runs", async ({
+  context,
+  extensionId,
+  seed,
+}) => {
+  await seed({
+    needsSignIn: true,
+    stopwatch: {
+      taskId: null,
+      taskTitle: null,
+      startedAt: Date.now() - 60_000,
+      pausedAt: null,
+      pausedMs: 0,
+    },
+  });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 380, height: 600 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: /email/i })).toBeVisible();
+  await shot(page, "popup-signin-stopwatch");
 });

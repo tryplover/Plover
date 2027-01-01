@@ -6,6 +6,7 @@ import {
   getSettings,
   isStateChange,
   loadLocalState,
+  trackSettings,
   type StorageChanges,
   type StoredState,
 } from "@/shared/storage";
@@ -75,6 +76,7 @@ export function useStoredState(
     };
     return followStoredState(update, () => setReady(true));
   }, [onUpdate]);
+  useEffect(() => trackSettings(), []);
 
   const { theme } = state.settings;
   useEffect(() => {

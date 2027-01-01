@@ -1,7 +1,7 @@
 import {
   draftFromStarter,
   draftFromTask,
-  EMPTY_DRAFT,
+  emptyDraft,
   isBlankDraft,
   type TaskDraft,
 } from "@/features/tasks/draft";
@@ -25,16 +25,16 @@ export function TasksView(props: TasksViewProps) {
   const { ctx, onStarted } = props;
   const { draft } = ctx.taskDraft;
   const form = useTaskForm(ctx);
-  function finishEdit({ taskId, title }: TaskDraft) {
+  function finishEdit({ id, title }: TaskDraft) {
     form.end();
-    ctx.announcer.announce(`Saved “${title.trim()}”.`, `resume-${taskId}`);
+    ctx.announcer.announce(`Saved “${title.trim()}”.`, `resume-${id}`);
   }
   return (
     <>
       {draft && (
         <TaskBreakdown
           {...form.props}
-          key={draft.taskId}
+          key={draft.isNew ? "new" : draft.id}
           draft={draft}
           onStarted={() => {
             form.end();
@@ -62,13 +62,13 @@ function TaskList({
       <NoSavedTasks
         hasFinished={local.tasks.some((task) => task.doneAt !== null)}
         onAdd={(starter) =>
-          openForm(starter ? draftFromStarter(starter) : EMPTY_DRAFT)
+          openForm(starter ? draftFromStarter(starter) : emptyDraft())
         }
       />
     );
   return (
     <>
-      {!draft && <AddTaskButton onClick={() => openForm(EMPTY_DRAFT)} />}
+      {!draft && <AddTaskButton onClick={() => openForm(emptyDraft())} />}
       <SavedTasks
         tasks={local.tasks}
         activeTaskId={local.activeTaskId}

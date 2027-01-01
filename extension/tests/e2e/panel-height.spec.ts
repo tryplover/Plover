@@ -236,7 +236,7 @@ test("a running stopwatch keeps its full width in a short window", async ({
     },
   });
   const page = await context.newPage();
-  const { frame } = await openPanel(page, testPage, 450);
+  const { frame } = await openPanel(page, testPage, 450, "stopwatch");
   for (const name of ["Pause", "Stop & save"])
     await expect(frame.getByRole("button", { name })).toBeInViewport({
       ratio: 1,
@@ -325,7 +325,7 @@ async function openPanel(
   page: Page,
   testPage: string,
   height: number,
-  mode: "idle" | "running" = "idle",
+  mode: "idle" | "running" | "stopwatch" = "idle",
 ) {
   await page.setViewportSize({ width: 1280, height });
   await page.goto(testPage);

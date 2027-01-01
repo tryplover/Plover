@@ -151,4 +151,19 @@ describe("Stepper", () => {
     await wait(600);
     expect(field.value).toBe("5");
   });
+
+  it.each([
+    ["9", "99", 15],
+    ["9", "", 1],
+  ])(
+    "typing %s then '%s' saves what the field ends on",
+    async (first, then, kept) => {
+      const field = renderField();
+      type(field, first);
+      type(field, then);
+      await leave(field);
+      expect(field.value).toBe(String(kept));
+      expect(save.mock.calls).toEqual([[kept]]);
+    },
+  );
 });

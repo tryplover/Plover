@@ -105,7 +105,13 @@ function PanelContent(props: {
   return (
     <>
       {ctx.local.needsSignIn && (
-        <SignInPrompt view={view} onSignIn={() => setView("now")} />
+        <SignInPrompt
+          view={view}
+          onSignIn={() => {
+            nowUi.setReauth(true);
+            setView("now");
+          }}
+        />
       )}
       {view === "tasks" ? (
         <PanelTasks ctx={ctx} toast={toast} setView={setView} />

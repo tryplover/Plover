@@ -12,7 +12,7 @@ export interface StartOptions {
 
 function buildTask(draft: TaskDraft): Task {
   return {
-    id: crypto.randomUUID(),
+    id: draft.id,
     title: draft.title.trim(),
     steps: filledSteps(draft).map((step) => ({ ...step, done: false })),
     createdAt: Date.now(),
@@ -21,11 +21,10 @@ function buildTask(draft: TaskDraft): Task {
 }
 
 function saveCommand(draft: TaskDraft): Command {
-  if (draft.taskId === null)
-    return { type: "task/save", task: buildTask(draft) };
+  if (draft.isNew) return { type: "task/save", task: buildTask(draft) };
   return {
     type: "task/edit",
-    taskId: draft.taskId,
+    taskId: draft.id,
     title: draft.title.trim(),
     steps: filledSteps(draft),
   };

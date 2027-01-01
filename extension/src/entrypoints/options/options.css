@@ -178,3 +178,12 @@
   color: var(--color-text-secondary);
   text-decoration: underline;
 }
+
+.settings-save-error {
+  position: sticky;
+  bottom: 16px;
+  padding: 10px 16px;
+  border: 2px solid currentcolor;
+  border-radius: 12px;
+  background: var(--color-bg-surface);
+}

@@ -63,10 +63,19 @@ const SAVE_ERRORS = {
   failed: "I couldn't save that. Wait a moment and try again.",
 } as const;
 
-function useSave(onChange: BlockListProps["onChange"]) {
+function useSave({ items, onChange }: BlockListProps) {
   const [error, setError] = useState<string | null>(null);
-  async function save(next: string[]): Promise<boolean> {
-    const outcome = await onChange(next);
+  const latest = useRef(items);
+  useEffect(() => {
+    latest.current = items;
+  }, [items]);
+  async function save(
+    change: (current: string[]) => string[],
+  ): Promise<boolean> {
+    const before = latest.current;
+    latest.current = change(before);
+    const outcome = await onChange(latest.current);
+    if (outcome !== "saved") latest.current = before;
     setError(outcome === "saved" ? null : SAVE_ERRORS[outcome]);
     return outcome === "saved";
   }
@@ -95,7 +104,7 @@ function useDraft(
 
 function useBlockListState(props: BlockListProps) {
   const { items, limit, onAdd, staysBlocked } = props;
-  const { save, error, setError } = useSave(props.onChange);
+  const { save, error, setError } = useSave(props);
   const announcement = useAnnouncement();
   const { focusAfterChange, ...refs } = useBlockListFocus(props.id, items);
   const full = limit !== undefined && items.length >= limit;
@@ -104,7 +113,7 @@ function useBlockListState(props: BlockListProps) {
     const domain = items[index];
     if (domain === undefined) return;
     focusAfterChange(neighbourOf(items, index));
-    if (await save(items.filter((entry) => entry !== domain)))
+    if (await save((current) => current.filter((entry) => entry !== domain)))
       announcement.announce(
         removedAnnouncement(domain, staysBlocked?.(domain) ?? false),
       );
@@ -118,7 +127,7 @@ function useBlockListState(props: BlockListProps) {
       return true;
     }
     focusAfterChange(null);
-    if (!(await save([...items, domain]))) return false;
+    if (!(await save((current) => [...current, domain]))) return false;
     announcement.announce(addedAnnouncement(domain, wholeSite), wholeSite);
     return true;
   }

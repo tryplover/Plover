@@ -1,5 +1,6 @@
 import {
   parseArray,
+  parseBoolean,
   parseNullable,
   parseObject,
   parseString,
@@ -12,18 +13,27 @@ export interface DraftStep {
   title: string;
 }
 
-/** What is in the task form. `taskId` is set while editing a saved task. */
+/** What is in the task form. `id` is the task's own, chosen before a new task is saved. */
 export interface TaskDraft {
-  taskId: string | null;
+  id: string;
+  isNew: boolean;
   title: string;
   steps: DraftStep[] | null;
 }
 
-export const EMPTY_DRAFT: TaskDraft = { taskId: null, title: "", steps: null };
+export const TASK_DRAFT_KEY = "taskDraft";
+
+export const emptyDraft = (): TaskDraft => ({
+  id: crypto.randomUUID(),
+  isNew: true,
+  title: "",
+  steps: null,
+});
 
 export const parseTaskDraft = parseObject<TaskDraft>(
   {
-    taskId: parseNullable(parseString),
+    id: parseString,
+    isNew: parseBoolean,
     title: parseString,
     steps: parseNullable(
       parseArray(
@@ -41,7 +51,7 @@ export const newStep = (title = ""): DraftStep => ({
 
 export function draftFromStarter(starter: TaskStarter): TaskDraft {
   return {
-    ...EMPTY_DRAFT,
+    ...emptyDraft(),
     title: starter.title,
     steps: starter.steps.map(newStep),
   };
@@ -49,15 +59,16 @@ export function draftFromStarter(starter: TaskStarter): TaskDraft {
 
 export function draftFromTask(task: Task): TaskDraft {
   return {
-    taskId: task.id,
+    id: task.id,
+    isNew: false,
     title: task.title,
     steps: task.steps.map(({ id, title }) => ({ id, title })),
   };
 }
 
-export function isBlankDraft({ taskId, title, steps }: TaskDraft): boolean {
+export function isBlankDraft({ isNew, title, steps }: TaskDraft): boolean {
   return (
-    taskId === null &&
+    isNew &&
     title.trim() === "" &&
     !steps?.some((step) => step.title.trim() !== "")
   );

@@ -5,7 +5,7 @@ import {
   isOnTrial,
   trialEndedNoticeVisible,
 } from "@/features/plan/limits";
-import { EMPTY_DRAFT } from "@/features/tasks/draft";
+import { emptyDraft } from "@/features/tasks/draft";
 import type { Task } from "@/shared/types";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
 import { PeekingBird } from "@/ui/components/PeekingBird";
@@ -179,11 +179,18 @@ function PanelTimerOrTask({ ctx }: { ctx: PanelContext }) {
   const { draft } = ctx.taskDraft;
   const form = useTaskForm(ctx);
   if (draft)
-    return <TaskBreakdown {...form.props} draft={draft} onStarted={form.end} />;
+    return (
+      <TaskBreakdown
+        {...form.props}
+        draft={draft}
+        onStarted={form.end}
+        onEdited={form.end}
+      />
+    );
   return (
     <>
       <TimerStartCard ctx={ctx} autoFocus={false} />
-      <AddTaskButton onClick={() => form.open(EMPTY_DRAFT)} />
+      <AddTaskButton onClick={() => form.open(emptyDraft())} />
     </>
   );
 }
@@ -268,7 +275,7 @@ function NowSignIn({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
         <IdleCheckIn ctx={ctx} />
       )}
       {facts.signedOutIdle && <SignIn confirmationCard />}
-      {local.needsSignIn && !facts.idle && <ReauthBanner ui={ui} />}
+      {local.needsSignIn && !facts.signedOutIdle && <ReauthBanner ui={ui} />}
     </>
   );
 }

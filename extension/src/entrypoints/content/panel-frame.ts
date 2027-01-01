@@ -67,6 +67,9 @@ function scaleFrame(iframe: HTMLIFrameElement, layout: PanelLayout): void {
   const vertical = corner.startsWith("top") ? "top" : "bottom";
   const horizontal = corner.endsWith("left") ? "left" : "right";
   pinStyles(iframe, {
+    inset: "auto",
+    [vertical]: "0",
+    [horizontal]: "0",
     height: `${content}px`,
     "transform-origin": `${vertical} ${horizontal}`,
     transform: scale < 1 ? `scale(${scale})` : "none",
@@ -77,6 +80,7 @@ function colorSchemeFor(theme: Theme): string {
   return theme === "system" ? "light dark" : theme;
 }
 
+// No size of its own, so a page's "div::after" inside it cannot push the iframe away.
 const WRAPPER_STYLE = {
   all: "initial",
   position: "fixed",
@@ -88,8 +92,8 @@ const WRAPPER_STYLE = {
   border: "0",
   outline: "0",
   background: "transparent",
-  width: "auto",
-  height: "auto",
+  width: "0",
+  height: "0",
   "min-width": "0",
   "max-width": "none",
   "min-height": "0",
@@ -99,6 +103,7 @@ const WRAPPER_STYLE = {
 
 const IFRAME_STYLE = {
   all: "initial",
+  position: "absolute",
   display: "block",
   "box-sizing": "border-box",
   margin: "0",
@@ -126,12 +131,13 @@ function styleFrame(
 }
 
 function createStyledFrame(ctx: ContentScriptContext, height: number) {
-  return createIframeUi(ctx, {
+  const frame = createIframeUi(ctx, {
     page: "/panel.html",
     position: "inline",
     anchor: "html",
-    onMount: (wrapper, iframe) => styleFrame(wrapper, iframe, height),
   });
+  styleFrame(frame.wrapper, frame.iframe, height);
+  return frame;
 }
 
 function fitToWindow(
@@ -160,13 +166,18 @@ function initialLayout(): PanelLayout {
 
 function hideWhilePrinting(ctx: ContentScriptContext, wrapper: HTMLElement) {
   let shown = false;
-  const display = (visible: boolean) =>
-    pinStyles(wrapper, { display: visible ? "block" : "none" });
-  ctx.addEventListener(window, "beforeprint", () => display(false));
-  ctx.addEventListener(window, "afterprint", () => display(shown));
+  let printing = false;
+  const update = () =>
+    pinStyles(wrapper, { display: shown && !printing ? "block" : "none" });
+  const setPrinting = (next: boolean) => {
+    printing = next;
+    update();
+  };
+  ctx.addEventListener(window, "beforeprint", () => setPrinting(true));
+  ctx.addEventListener(window, "afterprint", () => setPrinting(false));
   return (next: boolean) => {
     shown = next;
-    display(next);
+    update();
   };
 }
 

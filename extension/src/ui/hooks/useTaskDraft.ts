@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import {
+  TASK_DRAFT_KEY,
   isBlankDraft,
   parseTaskDraft,
   type TaskDraft,
 } from "@/features/tasks/draft";
 import type { StorageChanges } from "@/shared/storage";
 
-const DRAFT_KEY = "taskDraft";
-
 async function saveDraft(draft: TaskDraft | null): Promise<void> {
   const { session } = browser.storage;
-  if (draft && !isBlankDraft(draft)) await session.set({ [DRAFT_KEY]: draft });
-  else await session.remove(DRAFT_KEY);
+  if (draft && !isBlankDraft(draft))
+    await session.set({ [TASK_DRAFT_KEY]: draft });
+  else await session.remove(TASK_DRAFT_KEY);
 }
 
 function followStoredDraft(
@@ -22,12 +22,14 @@ function followStoredDraft(
   const read = (raw: unknown) => parseTaskDraft(raw) ?? null;
   // The focused page is the one being typed in, so an echo of its own older write must not win.
   const onChanged = (changes: StorageChanges) => {
-    const change = changes[DRAFT_KEY];
+    const change = changes[TASK_DRAFT_KEY];
     if (change && !document.hasFocus()) update(() => read(change.newValue));
   };
   void session
-    .get(DRAFT_KEY)
-    .then((stored) => update((current) => current ?? read(stored[DRAFT_KEY])))
+    .get(TASK_DRAFT_KEY)
+    .then((stored) =>
+      update((current) => current ?? read(stored[TASK_DRAFT_KEY])),
+    )
     .catch((error: unknown) =>
       console.error("Plover could not read the task draft", error),
     );

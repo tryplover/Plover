@@ -217,27 +217,24 @@ test("the flying bird lands at once when the window is resized", async ({
 }) => {
   await signIn();
   const page = await openPinStep(context, extensionId, false);
-  await page.evaluate(() => {
-    const now = window as unknown as { landedAfter?: number };
-    new MutationObserver(() => {
-      if (!document.querySelector(".welcome-flier") || now.landedAfter) return;
-      const start = performance.now();
-      window.dispatchEvent(new Event("resize"));
-      const check = () => {
-        if (document.querySelector(".welcome-flier"))
+  const landedAfter = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (!document.querySelector(".welcome-flier")) return;
+          observer.disconnect();
+          const start = performance.now();
+          window.dispatchEvent(new Event("resize"));
+          const check = () => {
+            if (document.querySelector(".welcome-flier"))
+              requestAnimationFrame(check);
+            else resolve(performance.now() - start);
+          };
           requestAnimationFrame(check);
-        else now.landedAfter = performance.now() - start;
-      };
-      requestAnimationFrame(check);
-    }).observe(document.body, { childList: true });
-  });
-  await page.waitForFunction(
-    () => (window as unknown as { landedAfter?: number }).landedAfter,
+        });
+        observer.observe(document.body, { childList: true });
+      }),
   );
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { landedAfter: number }).landedAfter,
-    ),
-  ).toBeLessThan(400);
+  expect(landedAfter).toBeLessThan(400);
   await expect(page.locator(".welcome-xmenu")).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { TASK_DRAFT_KEY, parseTaskDraft } from "@/features/tasks/draft";
 import { browser } from "wxt/browser";
 import { resumePlan, sortSavedTasks } from "@/features/tasks/parking";
 import {
@@ -55,6 +56,16 @@ async function startRecentNow(): Promise<void> {
 const OK = { ok: true } as const;
 const TASK_NOT_FOUND = { ok: false, error: "Task not found" } as const;
 
+// The worker clears the form's draft, because the popup can close before it hears that the task
+// was saved and would then offer the same task again.
+async function dropDraftOf(taskId: string): Promise<void> {
+  const { session } = browser.storage;
+  const draft = parseTaskDraft(
+    (await session.get(TASK_DRAFT_KEY))[TASK_DRAFT_KEY],
+  );
+  if (draft?.id === taskId) await session.remove(TASK_DRAFT_KEY);
+}
+
 const saveTask: Handler<"task/save"> = async ({ task: saved }) => {
   const task = { ...saved, lastActiveAt: saved.lastActiveAt ?? Date.now() };
   const tasks = await getLocal("tasks");
@@ -64,6 +75,7 @@ const saveTask: Handler<"task/save"> = async ({ task: saved }) => {
       ? tasks.map((candidate) => (candidate.id === task.id ? task : candidate))
       : [...tasks, task],
   });
+  await dropDraftOf(task.id);
   return { ok: true, data: { created: !exists } };
 };
 
@@ -87,6 +99,7 @@ const editTask: Handler<"task/edit"> = async ({ taskId, title, steps }) => {
     tasks: tasks.map((task) => (task.id === taskId ? edited : task)),
   });
   if (edited.steps.every((step) => step.done)) await dropCheckInFor(taskId);
+  await dropDraftOf(taskId);
   return OK;
 };
 

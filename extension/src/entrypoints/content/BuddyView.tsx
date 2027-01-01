@@ -199,6 +199,24 @@ function PlayerFace({
   );
 }
 
+function RunningTime({ snap, mode }: Pick<PlayerProps, "snap" | "mode">) {
+  const { clock, stopwatch } = snap;
+  if (mode === "stopwatch" && stopwatch)
+    return (
+      <StopwatchTime
+        key={stopwatch.pausedAt ?? "running"}
+        stopwatch={stopwatch}
+      />
+    );
+  if (!clock || mode === "waiting") return null;
+  return (
+    <>
+      <PlayerTime clock={clock} />
+      <PauseButton mode={mode} />
+    </>
+  );
+}
+
 function Player({
   snap,
   mode,
@@ -226,15 +244,7 @@ function Player({
         faceHandlers={faceHandlers}
       />
       <StartButtons mode={mode} onStart={onStart} />
-      {snap.clock && mode !== "waiting" && (
-        <>
-          <PlayerTime clock={snap.clock} />
-          <PauseButton mode={mode} />
-        </>
-      )}
-      {mode === "stopwatch" && snap.stopwatch && (
-        <StopwatchTime stopwatch={snap.stopwatch} />
-      )}
+      <RunningTime snap={snap} mode={mode} />
       {mode !== "idle" && <ToggleButton open={open} onToggle={onToggle} />}
     </div>
   );

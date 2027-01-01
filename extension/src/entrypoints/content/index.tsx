@@ -28,6 +28,8 @@ export default defineContentScript({
       },
       onRemove: (root) => root?.unmount(),
     });
+    // A second injection can replace this script while it loads its styles.
+    if (ctx.isInvalid) return;
     ui.mount();
     ctx.onInvalidated(() => {
       ui.remove();
