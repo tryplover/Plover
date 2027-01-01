@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { currentTabDomain, suggestedSites } from "@/features/blocking/domains";
-import { updateSettings } from "@/shared/storage";
 import { Buddy } from "@/ui/components/Buddy";
 import { BlockList } from "@/ui/components/BlockList";
 import type { PanelContext } from "@/ui/components/panel-layout";
 import { FocusToggle } from "@/ui/components/PanelFocusSwitch";
+import { saveSettings } from "@/ui/hooks/useSaveSettings";
 import { blockLimitProps } from "@/ui/components/UpgradeNote";
 
 const BLOCK_INPUT_ID = "plover-block-input";
@@ -51,7 +51,7 @@ export function BlockingView({ ctx }: { ctx: PanelContext }) {
         inputLabel="Add a site to block"
         items={blocklist}
         {...blockLimitProps(ctx.local.plan.plan, blocklist, ctx.local.focus)}
-        onChange={(next) => void updateSettings({ blocklist: next })}
+        onChange={(next) => saveSettings({ blocklist: next })}
         suggestions={suggestedSites(blocklist)}
         currentSite={currentTabDomain(tabUrl, blocklist)}
         emptyState={<EmptyBlockList />}

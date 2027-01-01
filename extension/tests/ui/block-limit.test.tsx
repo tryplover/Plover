@@ -10,7 +10,7 @@ const render = (plan: Plan, items: string[], heldSites: string[] = []) =>
     <BlockList
       inputLabel="Blocked sites"
       items={items}
-      onChange={() => undefined}
+      onChange={() => Promise.resolve("saved")}
       suggestions={["x.com"]}
       currentSite="y.com"
       {...blockLimitProps(plan, items, {
