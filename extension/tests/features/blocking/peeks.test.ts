@@ -4,6 +4,7 @@ import {
   isPeekMinutes,
   nextPeekEnd,
   peekDomainsFor,
+  peekOpenUntil,
   withoutPeeked,
 } from "@/features/blocking/peeks";
 
@@ -66,5 +67,34 @@ describe("withoutPeeked", () => {
         ["youtube.com"],
       ),
     ).toEqual(["reddit.com"]);
+  });
+});
+
+describe("peekOpenUntil", () => {
+  const sites = ["example.com", "news.example.com", "reddit.com"];
+
+  it("gives the first end when every entry covering the host is open", () => {
+    const peeks = { "example.com": 300, "news.example.com": 200 };
+    expect(peekOpenUntil("news.example.com", sites, peeks, 100)).toBe(200);
+  });
+
+  it("is null when one of them still blocks the host", () => {
+    expect(
+      peekOpenUntil("news.example.com", sites, { "example.com": 300 }, 100),
+    ).toBeNull();
+    expect(
+      peekOpenUntil(
+        "news.example.com",
+        sites,
+        { "example.com": 300, "news.example.com": 100 },
+        100,
+      ),
+    ).toBeNull();
+  });
+
+  it("is null for a host that is not blocked", () => {
+    expect(
+      peekOpenUntil("other.test", sites, { "other.test": 300 }, 100),
+    ).toBeNull();
   });
 });

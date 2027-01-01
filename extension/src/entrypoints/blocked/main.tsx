@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
+import { sitesToBlock } from "@/features/blocking/held";
+import { peekOpenUntil } from "@/features/blocking/peeks";
 import { remainingWaitMs } from "@/features/unlock/wait";
-import type { Unlock } from "@/shared/types";
+import type { LocalState, Settings, Unlock } from "@/shared/types";
 import { sendCommand } from "@/shared/messages";
 import {
   blockedDestination,
@@ -12,7 +14,12 @@ import { Room } from "@/ui/components/Room";
 import { SandyBird } from "@/ui/components/SandyBird";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { applyStoredTheme } from "@/ui/theme";
-import { BlockingCard, FocusOverCard, unlockForPage } from "./BlockedCards";
+import {
+  BlockingCard,
+  FocusOverCard,
+  PeekOpenCard,
+  unlockForPage,
+} from "./BlockedCards";
 import "@/ui/base.css";
 import "./blocked.css";
 
@@ -67,16 +74,7 @@ function WaitingBird({ unlock, now }: { unlock: Unlock; now: number }) {
   );
 }
 
-function Blocked() {
-  const { local, now, ready } = useExtensionState();
-  if (!ready) return null;
-  if (!local.focus.on) {
-    return (
-      <BlockedRoom bird={<SandyBird key="over" reaction="swoop" cue={1} />}>
-        <FocusOverCard destination={destination} site={site} />
-      </BlockedRoom>
-    );
-  }
+function BlockingRoom({ local, now }: { local: LocalState; now: number }) {
   const unlock = unlockForPage(local.focus, now, site);
   return (
     <BlockedRoom
@@ -98,6 +96,39 @@ function Blocked() {
       />
     </BlockedRoom>
   );
+}
+
+function peekEnd(local: LocalState, settings: Settings, now: number) {
+  if (!site) return null;
+  const { plan, focus, peeks } = local;
+  const blocked = sitesToBlock(plan.plan, focus.heldSites, settings.blocklist);
+  return peekOpenUntil(site, blocked, peeks, now);
+}
+
+function Blocked() {
+  const { local, settings, now, ready } = useExtensionState();
+  if (!ready) return null;
+  if (!local.focus.on) {
+    return (
+      <BlockedRoom bird={<SandyBird key="over" reaction="swoop" cue={1} />}>
+        <FocusOverCard destination={destination} site={site} />
+      </BlockedRoom>
+    );
+  }
+  const openUntil = peekEnd(local, settings, now);
+  if (openUntil) {
+    return (
+      <BlockedRoom bird={<SandyBird key="open" reaction="swoop" cue={1} />}>
+        <PeekOpenCard
+          destination={destination}
+          site={site}
+          until={openUntil}
+          now={now}
+        />
+      </BlockedRoom>
+    );
+  }
+  return <BlockingRoom local={local} now={now} />;
 }
 
 applyStoredTheme();

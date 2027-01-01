@@ -354,3 +354,41 @@ test("blocked page: the bird rests under reduced motion", async ({
     /rest\.webp/,
   );
 });
+
+test("blocked page: a second tab can use a peek that is already open", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await context.route("https://news.example.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>News page</h1>" }),
+  );
+  await blockSites(serviceWorker, ["example.com", "news.example.com"]);
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+  const blocked = page.getByRole("heading", {
+    name: "Blocked while focus mode is on",
+  });
+  await expect(blocked).toBeVisible();
+
+  const until = Date.now() + 5 * 60_000;
+  await seed({ peeks: { "example.com": until } });
+  await page.waitForTimeout(300);
+  await expect(blocked).toBeVisible();
+
+  await seed({ peeks: { "example.com": until, "news.example.com": until } });
+  await expect(
+    page.getByRole("heading", { name: "news.example.com is open right now" }),
+  ).toBeVisible();
+  await expect(page.getByText("I'll block it again in 5 min.")).toBeVisible();
+  await shotBothSchemes(page, "blocked-peek-open");
+  await expect(
+    page.getByRole("link", { name: "Continue to news.example.com" }),
+  ).toHaveAttribute("href", target);
+
+  await seed({ peeks: {} });
+  await expect(blocked).toBeVisible();
+});

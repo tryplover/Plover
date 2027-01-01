@@ -7,20 +7,25 @@ import { useEndFocus } from "@/ui/hooks/useEndFocus";
 import { PeekButton } from "./PeekDialog";
 import { UnlockWait } from "./UnlockWait";
 
-export function FocusOverCard({
-  destination,
-  site,
-}: {
+interface OpenSite {
   destination: string | null;
   site: string | null;
-}) {
+}
+
+function FreeToGoCard({
+  heading,
+  note,
+  destination,
+  site,
+}: OpenSite & { heading: string; note?: string }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   return (
     <section className="plover-card blocked-card">
       <h1 ref={headingRef} tabIndex={-1}>
-        Focus is over. You&apos;re free to go.
+        {heading}
       </h1>
+      {note && <p>{note}</p>}
       {destination && site && (
         <div className="blocked-actions">
           <a className="plover-btn-brand blocked-link" href={destination}>
@@ -29,6 +34,26 @@ export function FocusOverCard({
         </div>
       )}
     </section>
+  );
+}
+
+export function FocusOverCard(props: OpenSite) {
+  return (
+    <FreeToGoCard heading="Focus is over. You're free to go." {...props} />
+  );
+}
+
+export function PeekOpenCard({
+  until,
+  now,
+  ...props
+}: OpenSite & { until: number; now: number }) {
+  return (
+    <FreeToGoCard
+      heading={`${props.site} is open right now`}
+      note={`I'll block it again in ${Math.ceil((until - now) / 60_000)} min.`}
+      {...props}
+    />
   );
 }
 
