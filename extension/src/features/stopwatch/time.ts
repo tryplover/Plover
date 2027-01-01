@@ -1,12 +1,18 @@
-export interface Stopwatch {
-  taskId: string | null;
-  taskTitle: string | null;
+export interface StopwatchTimes {
   startedAt: number;
   pausedAt: number | null;
   pausedMs: number;
 }
 
-export function formatStopwatch(watch: Stopwatch | null, now: number): string {
+export interface Stopwatch extends StopwatchTimes {
+  taskId: string | null;
+  taskTitle: string | null;
+}
+
+export function formatStopwatch(
+  watch: StopwatchTimes | null,
+  now: number,
+): string {
   if (!watch) return "00:00:00";
   const elapsed = Math.max(
     0,

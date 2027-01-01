@@ -16,6 +16,7 @@ function snap(over: Partial<BuddySnapshot> = {}): BuddySnapshot {
     awaitingStart: false,
     dragHintSeen: true,
     clock: null,
+    stopwatch: null,
     ...over,
   };
 }
@@ -32,6 +33,14 @@ describe("playerMode", () => {
 
   it("is waiting while the next block waits for Start", () => {
     expect(playerMode(snap({ awaitingStart: true }))).toBe("waiting");
+  });
+
+  it("is stopwatch while one runs or is paused", () => {
+    const stopwatch = { startedAt: T0, pausedAt: null, pausedMs: 0 };
+    expect(playerMode(snap({ stopwatch }))).toBe("stopwatch");
+    expect(
+      playerMode(snap({ stopwatch: { ...stopwatch, pausedAt: T0 + 1 } })),
+    ).toBe("stopwatch");
   });
 
   it("is running during an unpaused work block", () => {

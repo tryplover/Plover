@@ -14,7 +14,7 @@ import type { BuddyCorner, BuddySize, Settings } from "@/shared/types";
 import { Buddy } from "@/ui/components/Buddy";
 import { Icon } from "@/ui/components/Icon";
 import { useBuddySnapshot } from "@/ui/hooks/useBuddySnapshot";
-import { PlayerTime } from "./PlayerTime";
+import { PlayerTime, StopwatchTime } from "./PlayerTime";
 import { MARGIN } from "./layout";
 import type { PanelFrame } from "./panel-frame";
 import { sendLogged } from "./send-logged";
@@ -40,9 +40,10 @@ function cornerStyle(corner: BuddyCorner): CSSProperties {
 interface PanelHost {
   panel: PanelFrame;
   hostEl: HTMLElement;
+  onExtensionGone: () => void;
 }
 
-export function BuddyApp({ panel, hostEl }: PanelHost) {
+export function BuddyApp(host: PanelHost) {
   const settings = useSyncedSettings();
   const [fullscreen, setFullscreen] = useState(
     () => document.fullscreenElement !== null,
@@ -56,7 +57,7 @@ export function BuddyApp({ panel, hostEl }: PanelHost) {
 
   if (!settings || fullscreen || !isBuddyVisible(location.href, settings))
     return null;
-  return <BuddyView settings={settings} panel={panel} hostEl={hostEl} />;
+  return <BuddyView settings={settings} {...host} />;
 }
 
 function HideMenu({
@@ -231,6 +232,9 @@ function Player({
           <PauseButton mode={mode} />
         </>
       )}
+      {mode === "stopwatch" && snap.stopwatch && (
+        <StopwatchTime stopwatch={snap.stopwatch} />
+      )}
       {mode !== "idle" && <ToggleButton open={open} onToggle={onToggle} />}
     </div>
   );
@@ -238,10 +242,9 @@ function Player({
 
 function useBuddyController(
   settings: Settings,
-  panel: PanelFrame,
-  hostEl: HTMLElement,
+  { panel, hostEl, onExtensionGone }: PanelHost,
 ) {
-  const snap = useBuddySnapshot();
+  const snap = useBuddySnapshot(onExtensionGone);
   const { panelState, setPanelState } = usePanelState(snap);
   const open = panelState.open;
   const faceRef = useRef<HTMLButtonElement>(null);
@@ -298,12 +301,8 @@ function Bubble({
   );
 }
 
-function BuddyView({
-  settings,
-  panel,
-  hostEl,
-}: PanelHost & { settings: Settings }) {
-  const view = useBuddyController(settings, panel, hostEl);
+function BuddyView({ settings, ...host }: PanelHost & { settings: Settings }) {
+  const view = useBuddyController(settings, host);
   const { snap, open, drag } = view;
   if (!snap) return null;
 

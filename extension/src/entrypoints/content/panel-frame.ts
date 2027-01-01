@@ -21,6 +21,12 @@ export interface PanelFrame {
   frameElement(): HTMLIFrameElement | null;
 }
 
+// The wrapper and the iframe sit in the page's own document, so its "!important" rules reach them.
+function pinStyles(element: HTMLElement, styles: Record<string, string>): void {
+  for (const [name, value] of Object.entries(styles))
+    element.style.setProperty(name, value, "important");
+}
+
 function placeFrame(
   wrapper: HTMLElement,
   corner: BuddyCorner,
@@ -28,12 +34,11 @@ function placeFrame(
 ): void {
   const vertical = corner.startsWith("top") ? "top" : "bottom";
   const horizontal = corner.endsWith("left") ? "left" : "right";
-  wrapper.style.top = "auto";
-  wrapper.style.bottom = "auto";
-  wrapper.style.left = "auto";
-  wrapper.style.right = "auto";
-  wrapper.style[vertical] = `${offset}px`;
-  wrapper.style[horizontal] = `${MARGIN}px`;
+  pinStyles(wrapper, {
+    inset: "auto",
+    [vertical]: `${offset}px`,
+    [horizontal]: `${MARGIN}px`,
+  });
 }
 
 interface PanelLayout {
@@ -61,9 +66,11 @@ function scaleFrame(iframe: HTMLIFrameElement, layout: PanelLayout): void {
   const scale = panelScale(content, spaceFor(layout));
   const vertical = corner.startsWith("top") ? "top" : "bottom";
   const horizontal = corner.endsWith("left") ? "left" : "right";
-  iframe.style.height = `${content}px`;
-  iframe.style.transformOrigin = `${vertical} ${horizontal}`;
-  iframe.style.transform = scale < 1 ? `scale(${scale})` : "none";
+  pinStyles(iframe, {
+    height: `${content}px`,
+    "transform-origin": `${vertical} ${horizontal}`,
+    transform: scale < 1 ? `scale(${scale})` : "none",
+  });
 }
 
 function colorSchemeFor(theme: Theme): string {
@@ -71,10 +78,11 @@ function colorSchemeFor(theme: Theme): string {
 }
 
 const WRAPPER_STYLE = {
+  all: "initial",
   position: "fixed",
-  zIndex: "2147483647",
+  "z-index": "2147483647",
   display: "none",
-  boxSizing: "border-box",
+  "box-sizing": "border-box",
   margin: "0",
   padding: "0",
   border: "0",
@@ -82,28 +90,29 @@ const WRAPPER_STYLE = {
   background: "transparent",
   width: "auto",
   height: "auto",
-  minWidth: "0",
-  maxWidth: "none",
-  minHeight: "0",
-  maxHeight: "none",
-  pointerEvents: "none",
+  "min-width": "0",
+  "max-width": "none",
+  "min-height": "0",
+  "max-height": "none",
+  "pointer-events": "none",
 };
 
 const IFRAME_STYLE = {
+  all: "initial",
   display: "block",
-  boxSizing: "border-box",
+  "box-sizing": "border-box",
   margin: "0",
   padding: "0",
-  minWidth: "0",
-  maxWidth: "none",
-  minHeight: "0",
-  maxHeight: "none",
+  "min-width": "0",
+  "max-width": "none",
+  "min-height": "0",
+  "max-height": "none",
   width: `${PANEL_WIDTH}px`,
   border: "0",
   outline: "0",
   background: "transparent",
   filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.18))",
-  pointerEvents: "auto",
+  "pointer-events": "auto",
 };
 
 function styleFrame(
@@ -111,9 +120,9 @@ function styleFrame(
   iframe: HTMLIFrameElement,
   height: number,
 ): void {
-  Object.assign(wrapper.style, WRAPPER_STYLE);
+  pinStyles(wrapper, WRAPPER_STYLE);
   iframe.title = "Plover";
-  Object.assign(iframe.style, IFRAME_STYLE, { height: `${height}px` });
+  pinStyles(iframe, { ...IFRAME_STYLE, height: `${height}px` });
 }
 
 function createStyledFrame(ctx: ContentScriptContext, height: number) {
@@ -149,6 +158,18 @@ function initialLayout(): PanelLayout {
   };
 }
 
+function hideWhilePrinting(ctx: ContentScriptContext, wrapper: HTMLElement) {
+  let shown = false;
+  const display = (visible: boolean) =>
+    pinStyles(wrapper, { display: visible ? "block" : "none" });
+  ctx.addEventListener(window, "beforeprint", () => display(false));
+  ctx.addEventListener(window, "afterprint", () => display(shown));
+  return (next: boolean) => {
+    shown = next;
+    display(next);
+  };
+}
+
 export function createPanelFrame(
   ctx: ContentScriptContext,
 ): PanelFrame & { remove(): void } {
@@ -156,7 +177,8 @@ export function createPanelFrame(
   const layout = initialLayout();
   let mounted = false;
   const apply = fitToWindow(frame.iframe, layout);
-  window.addEventListener("resize", apply);
+  const setShown = hideWhilePrinting(ctx, frame.wrapper);
+  ctx.addEventListener(window, "resize", apply);
   return {
     show(corner, size) {
       if (!mounted) frame.mount();
@@ -165,13 +187,13 @@ export function createPanelFrame(
       layout.offset = panelOffset(size, MARGIN, GAP, MENU_HEIGHT);
       apply();
       placeFrame(frame.wrapper, corner, layout.offset);
-      frame.wrapper.style.display = "block";
+      setShown(true);
     },
     setTheme(theme) {
-      frame.iframe.style.colorScheme = colorSchemeFor(theme);
+      pinStyles(frame.iframe, { "color-scheme": colorSchemeFor(theme) });
     },
     hide() {
-      frame.wrapper.style.display = "none";
+      setShown(false);
     },
     setContentHeight(px) {
       layout.content = px;
@@ -180,7 +202,6 @@ export function createPanelFrame(
     frameWindow: () => (mounted ? frame.iframe.contentWindow : null),
     frameElement: () => (mounted ? frame.iframe : null),
     remove() {
-      window.removeEventListener("resize", apply);
       frame.remove();
       mounted = false;
     },

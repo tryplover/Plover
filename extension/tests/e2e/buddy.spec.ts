@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, playerBox, shot, test } from "./fixtures";
 
 const FACE = playerBox(1100, 800).face;
@@ -135,4 +136,113 @@ test("buddy: menu leads with Hide on this site; the drag hint shows once", async
     .poll(() => names("button", "Hide "))
     .toEqual(["Hide on this site", "Hide everywhere"]);
   expect(await names("StaticText", "Drag me")).toEqual([]);
+});
+
+const WIDTH = 1100;
+const HEIGHT = 800;
+
+async function openPanelOn(page: Page, url: string, head = "", dir = "ltr") {
+  await page.route(url, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><html dir="${dir}"><head><style>${head}</style></head><body><h1>Page</h1></body></html>`,
+    }),
+  );
+  await page.goto(url);
+  await expect(page.locator("plover-buddy")).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const { face } = playerBox(WIDTH, HEIGHT);
+  await page.mouse.click(face.x, face.y);
+  return page.locator('iframe[src*="panel.html"]');
+}
+
+test("buddy: a page's own !important styles and right-to-left text change nothing", async ({
+  context,
+  signIn,
+  testPage,
+}) => {
+  await signIn();
+  const plain = await context.newPage();
+  const expected = await (await openPanelOn(plain, testPage)).boundingBox();
+  expect(expected?.width).toBe(320);
+  const page = await context.newPage();
+  const iframe = await openPanelOn(
+    page,
+    testPage,
+    `iframe { display: none !important; width: 100% !important; max-width: 50px !important; opacity: 0 !important; visibility: hidden !important; transform: scale(2) !important; }
+     div { opacity: 0.2 !important; display: none !important; position: static !important; filter: blur(4px) !important; }`,
+    "rtl",
+  );
+  await expect(iframe).toBeVisible();
+  await expect.poll(() => iframe.boundingBox()).toEqual(expected);
+  await expect(iframe).toHaveCSS("opacity", "1");
+  await expect(iframe.locator("..")).toHaveCSS("opacity", "1");
+  await shot(page, "buddy-hostile-page");
+});
+
+test("buddy: the bird and its panel stay out of a printed page", async ({
+  context,
+  signIn,
+  testPage,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  const iframe = await openPanelOn(page, testPage);
+  await expect(iframe).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await page.emulateMedia({ media: "print" });
+  await expect(iframe).toBeHidden();
+  await expect(page.locator("plover-buddy")).toHaveCSS("display", "none");
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(iframe).toBeVisible();
+  await expect(page.locator("plover-buddy")).not.toHaveCSS("display", "none");
+});
+
+const markOld = (page: Page) =>
+  page
+    .locator("plover-buddy")
+    .evaluate((host) => host.setAttribute("data-old", ""));
+
+test("buddy: an update puts one fresh bird on a page that is already open", async ({
+  context,
+  serviceWorker,
+  signIn,
+  testPage,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  const iframe = await openPanelOn(page, testPage);
+  await expect(iframe).toBeVisible();
+  await markOld(page);
+  await serviceWorker.evaluate(() => {
+    (
+      chrome.runtime.onInstalled as unknown as {
+        dispatch(details: chrome.runtime.InstalledDetails): void;
+      }
+    ).dispatch({ reason: "update", previousVersion: "0.0.1" });
+  });
+  await expect(page.locator("plover-buddy:not([data-old])")).toHaveCount(1);
+  await expect(page.locator("plover-buddy[data-old]")).toHaveCount(0);
+  await expect(iframe).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  const { face } = playerBox(WIDTH, HEIGHT);
+  await page.mouse.click(face.x, face.y);
+  await expect(iframe).toBeVisible();
+  await expect(iframe).toHaveCount(1);
+});
+
+test("buddy: a bird that lost its extension leaves the page", async ({
+  context,
+  serviceWorker,
+  signIn,
+  testPage,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  const iframe = await openPanelOn(page, testPage);
+  await expect(iframe).toBeVisible();
+  await serviceWorker.evaluate(() => chrome.runtime.reload()).catch(() => null);
+  await expect(page.locator("plover-buddy")).toHaveCount(0);
+  await expect(iframe).toHaveCount(0);
 });

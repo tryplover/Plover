@@ -1,3 +1,4 @@
+import type { StopwatchTimes } from "@/features/stopwatch/time";
 import type { TimerPhase } from "@/features/timer/types";
 import type { BuddyAnimationState, LocalState } from "@/shared/types";
 
@@ -15,6 +16,7 @@ export interface BuddySnapshot {
     phaseEndsAt: number;
     pausedAt: number | null;
   } | null;
+  stopwatch: StopwatchTimes | null;
 }
 
 export function deriveBuddyState(

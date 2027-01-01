@@ -6,6 +6,12 @@
   top: 0 !important;
   left: 0 !important;
   z-index: 2147483647 !important;
+  direction: ltr !important;
+}
+@media print {
+  :host {
+    display: none !important;
+  }
 }
 .plover-buddy-wrap {
   position: fixed;
@@ -125,6 +131,9 @@
   width: 100px;
   height: 34px;
   padding: 2px;
+}
+.plover-player.is-stopwatch {
+  width: 164px;
 }
 .plover-player button {
   position: relative;

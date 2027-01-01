@@ -205,3 +205,34 @@ test("mini player: a panel the user opened stays open after a nudge ends", async
   await page.waitForTimeout(500);
   await expect(panel).toBeVisible();
 });
+
+test("mini player: a stopwatch shows its time and opens the panel", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  const now = Date.now();
+  await seed({
+    plan: { plan: "paid", checkedAt: now, trialEndsAt: null },
+    stopwatch: {
+      taskId: null,
+      taskTitle: null,
+      startedAt: now - 754_000,
+      pausedAt: now,
+      pausedMs: 0,
+    },
+  });
+  const page = await openPage(context, testPage);
+  await shot(page, "mini-stopwatch", CLOSE_UP);
+  const player = playerBox(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, {
+    mode: "stopwatch",
+  });
+  const iframe = page.locator('iframe[src*="panel.html"]');
+  await page.mouse.click(player.left + 80, player.expand.y);
+  await page.waitForTimeout(500);
+  await expect(iframe).toHaveCount(0);
+  await page.mouse.click(player.expand.x, player.expand.y);
+  await expect(iframe).toBeVisible();
+});

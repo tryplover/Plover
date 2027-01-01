@@ -4,6 +4,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   openWelcome,
+  refreshBuddyInOpenTabs,
   registerSiteAccess,
   syncBuddyScript,
 } from "@/features/site-access/worker";
@@ -207,5 +208,26 @@ describe("siteAccess/dismissBanner", () => {
     expect(await getLocal("siteBannerDismissedUntil")).toBe(
       1_000_000 + DISMISS_MS,
     );
+  });
+});
+
+describe("refreshBuddyInOpenTabs", () => {
+  it("replaces the buddy in every open tab, even while one tab never answers", async () => {
+    permissions.getAll.mockResolvedValue({ origins: ["<all_urls>"] });
+    tabsQuery.mockResolvedValue([{ id: 1 }, {}, { id: 2 }, { id: 3 }]);
+    scripting.executeScript
+      .mockReturnValueOnce(new Promise(() => undefined))
+      .mockRejectedValueOnce(new Error("no access"));
+    void refreshBuddyInOpenTabs();
+    await vi.waitFor(() =>
+      expect(
+        scripting.executeScript.mock.calls.map(([call]) => call.target.tabId),
+      ).toEqual([1, 2, 3]),
+    );
+  });
+
+  it("does nothing without site access", async () => {
+    await refreshBuddyInOpenTabs();
+    expect(tabsQuery).not.toHaveBeenCalled();
   });
 });
