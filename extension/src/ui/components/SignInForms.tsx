@@ -2,7 +2,7 @@ import type { FormEvent } from "react";
 
 type Mode = "signIn" | "signUp";
 
-export function EmailInput({
+function EmailInput({
   value,
   onChange,
 }: {

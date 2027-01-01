@@ -13,7 +13,6 @@ import { BIRD_FRAGMENT, BIRD_VERTEX } from "./shader";
 interface BirdOptions {
   mood: () => BirdMood;
   framing: BirdFraming;
-  ink?: string;
   still?: boolean;
 }
 
@@ -26,7 +25,7 @@ export interface BirdHandle {
 const FPS = 30;
 const POKE_COOLDOWN_MS = 900;
 const PIXEL_BUDGET = 140000;
-const DEFAULT_INK = "#6B5545";
+const BIRD_INK = "#6B5545";
 
 function compile(gl: WebGLRenderingContext, type: number, src: string) {
   const shader = gl.createShader(type);
@@ -161,16 +160,12 @@ function paintBird(
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
-function createScene(
-  gl: Gl,
-  canvas: HTMLCanvasElement,
-  opts: BirdOptions,
-): BirdScene {
+function createScene(gl: Gl, canvas: HTMLCanvasElement): BirdScene {
   return {
     gl,
     uniforms: setUpProgram(gl),
     canvas,
-    ink: hex(opts.ink ?? DEFAULT_INK),
+    ink: hex(BIRD_INK),
     geometry: birdGeometry(birdParams),
   };
 }
@@ -211,7 +206,7 @@ export function startBird(
   const gl = webgl(canvas);
   if (!gl) return null;
   const still = prefersStill(opts);
-  const drawer = createDrawer(createScene(gl, canvas, opts), opts, still);
+  const drawer = createDrawer(createScene(gl, canvas), opts, still);
   let raf = 0;
 
   function loop(now: number) {

@@ -44,8 +44,7 @@ export async function fetchUpcoming(
   });
 }
 
-export type TokenResult =
-  { kind: "token"; token: GoogleToken } | { kind: "failed" };
+type TokenResult = { kind: "token"; token: GoogleToken } | { kind: "failed" };
 
 const FAILED: TokenResult = { kind: "failed" };
 

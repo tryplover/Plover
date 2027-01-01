@@ -876,9 +876,6 @@ body:has(> #root > .plover-surface-popup) {
   min-height: 0;
   padding: 14px;
 }
-.plover-view[hidden] {
-  display: none;
-}
 .plover-surface-popup .plover-toast {
   position: absolute;
   right: 12px;

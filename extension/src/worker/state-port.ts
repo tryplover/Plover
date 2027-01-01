@@ -9,8 +9,6 @@ import { getLocal, pickLocal } from "@/shared/storage";
 
 import { INSIGHTS_PORT, insights } from "@/features/stats/insights";
 
-export { STATE_PORT };
-
 async function readInsights(page: number) {
   const [plan, sessions, tasks] = await Promise.all([
     getLocal("plan"),

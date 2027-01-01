@@ -16,11 +16,9 @@ const PATHS = {
   "chevron-down": "M6 9l6 6 6-6",
   "arrow-up": "M12 19V5M6 11l6-6 6 6",
   "arrow-down": "M12 5v14M6 13l6 6 6-6",
-  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
   more: "M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2zM19 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z",
   expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
   collapse: "M4 14h6v6M3 21l7-7M20 10h-6V4M21 3l-7 7",
-  undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   lock: "M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6z",
 } as const;
 

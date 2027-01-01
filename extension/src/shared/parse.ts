@@ -60,7 +60,7 @@ export function parseNumberRecord(
 
 const OPTIONAL = Symbol("optional");
 
-export type FieldParser<T> = Parser<T> & { [OPTIONAL]?: true };
+type FieldParser<T> = Parser<T> & { [OPTIONAL]?: true };
 
 export function parseOptional<T>(
   parser: Parser<T>,

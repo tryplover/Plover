@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   FREE_LIMITS,
   PLAN_GRACE_MS,
-  canAddBlockedSite,
   canUsePresets,
   canUseStopwatch,
   clampEndBy,
@@ -16,7 +15,6 @@ import {
   isOverLimit,
   isPaid,
   insightsSince,
-  lockedSites,
   maxBlockedSites,
   maxWorkMinutes,
   isOnTrial,
@@ -54,30 +52,22 @@ describe("free limits", () => {
 });
 
 describe("blocked sites", () => {
-  it("free allows adding until 3, paid always", () => {
+  it("free allows 3, paid has no limit", () => {
     expect(maxBlockedSites("free")).toBe(3);
-    expect(canAddBlockedSite("free", 0)).toBe(true);
-    expect(canAddBlockedSite("free", 2)).toBe(true);
-    expect(canAddBlockedSite("free", 3)).toBe(false);
-    expect(canAddBlockedSite("free", 7)).toBe(false);
     expect(maxBlockedSites("paid")).toBe(Infinity);
-    expect(canAddBlockedSite("paid", 500)).toBe(true);
   });
 
-  it("free enforces the first 3 in list order and locks the rest", () => {
+  it("free enforces only the first 3 in list order", () => {
     expect(enforcedBlocklist("free", SITES)).toEqual([
       "a.com",
       "b.com",
       "c.com",
     ]);
-    expect(lockedSites("free", SITES)).toEqual(["d.com", "e.com"]);
     expect(enforcedBlocklist("free", ["a.com"])).toEqual(["a.com"]);
-    expect(lockedSites("free", ["a.com"])).toEqual([]);
   });
 
   it("paid enforces everything", () => {
     expect(enforcedBlocklist("paid", SITES)).toEqual(SITES);
-    expect(lockedSites("paid", SITES)).toEqual([]);
   });
 });
 

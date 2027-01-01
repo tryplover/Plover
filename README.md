@@ -10,9 +10,9 @@ you company. The MVP is deliberately simple and doesn't lean on AI:
   them off as you go.
 - **Pomodoro timer**: work/break cycles, with the buddy working alongside you.
 - **Site and tab blocking**: keep a blocklist; distracting sites stay blocked
-  until your focus block ends.
-- **Focus mode**: one "lock in" switch that starts the timer, turns on
-  blocking and quiets everything but gentle nudges.
+  while Focus mode is on.
+- **Focus mode**: one switch that turns on blocking and quiets everything but
+  gentle nudges. It does not touch the timer.
 - **Calendar integration**: read-only Google Calendar, so a focus block
   doesn't run into your next meeting.
 

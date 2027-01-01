@@ -2,7 +2,7 @@ import { addDays, startOfDay } from "@/features/stats/days";
 import { focusMs, isPomodoro } from "@/features/stats/session";
 import type { Session, Task } from "@/shared/types";
 
-export interface TaskStats {
+interface TaskStats {
   blocks: number;
   focusMs: number;
 }

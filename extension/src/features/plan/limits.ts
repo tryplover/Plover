@@ -74,18 +74,10 @@ export function maxBlockedSites(plan: Plan): number {
   return isPaid(plan) ? Infinity : FREE_LIMITS.maxBlockedSites;
 }
 
-export function canAddBlockedSite(plan: Plan, count: number): boolean {
-  return count < maxBlockedSites(plan);
-}
-
 export function enforcedBlocklist(plan: Plan, blocklist: string[]): string[] {
   return isPaid(plan)
     ? blocklist
     : blocklist.slice(0, FREE_LIMITS.maxBlockedSites);
-}
-
-export function lockedSites(plan: Plan, blocklist: string[]): string[] {
-  return isPaid(plan) ? [] : blocklist.slice(FREE_LIMITS.maxBlockedSites);
 }
 
 export function isFreeWorkMinutes(minutes: number): boolean {
