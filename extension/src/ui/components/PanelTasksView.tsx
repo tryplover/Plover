@@ -1,12 +1,18 @@
-import { useState } from "react";
+import {
+  draftFromStarter,
+  draftFromTask,
+  EMPTY_DRAFT,
+  isBlankDraft,
+  type TaskDraft,
+} from "@/features/tasks/draft";
 import { sortSavedTasks } from "@/features/tasks/parking";
-import type { TaskStarter } from "@/features/tasks/starters";
 import type { Task } from "@/shared/types";
 import { AddTaskButton } from "@/ui/components/AddTaskButton";
 import { NoSavedTasks } from "@/ui/components/NoSavedTasks";
 import type { PanelContext } from "@/ui/components/panel-layout";
 import { SavedTasks } from "@/ui/components/SavedTasks";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
+import { useTaskForm } from "@/ui/components/useTaskForm";
 
 interface TasksViewProps {
   ctx: PanelContext;
@@ -17,41 +23,27 @@ interface TasksViewProps {
 
 export function TasksView(props: TasksViewProps) {
   const { ctx, onStarted } = props;
-  const { local, now, workMinutes } = ctx;
-  const [adding, setAdding] = useState(false);
-  const [starter, setStarter] = useState<TaskStarter>();
-  const { open } = sortSavedTasks(local.tasks, local.activeTaskId);
-  const canAdd = ctx.facts.idle && !local.stopwatch;
-  const formOpen = canAdd && adding;
-  if (!canAdd && adding) setAdding(false);
-  function close() {
-    setAdding(false);
-    ctx.announcer.requestFocus("add-task");
+  const { draft } = ctx.taskDraft;
+  const form = useTaskForm(ctx);
+  function finishEdit({ taskId, title }: TaskDraft) {
+    form.end();
+    ctx.announcer.announce(`Saved “${title.trim()}”.`, `resume-${taskId}`);
   }
-  const openForm = canAdd
-    ? (picked?: TaskStarter) => {
-        setStarter(picked);
-        setAdding(true);
-      }
-    : undefined;
   return (
     <>
-      {formOpen && (
+      {draft && (
         <TaskBreakdown
-          starter={starter}
-          events={local.calendar.events}
-          workMinutes={workMinutes}
-          now={now}
-          onStarted={onStarted}
-          onClose={close}
+          {...form.props}
+          key={draft.taskId}
+          draft={draft}
+          onStarted={() => {
+            form.end();
+            onStarted();
+          }}
+          onEdited={finishEdit}
         />
       )}
-      <TaskList
-        {...props}
-        hasTasks={open.length > 0}
-        formOpen={formOpen}
-        onAddTask={openForm}
-      />
+      <TaskList {...props} openForm={form.open} />
     </>
   );
 }
@@ -61,31 +53,30 @@ function TaskList({
   markDone,
   deleteTask,
   onStarted,
-  hasTasks,
-  formOpen,
-  onAddTask,
-}: TasksViewProps & {
-  hasTasks: boolean;
-  formOpen: boolean;
-  onAddTask?: (starter?: TaskStarter) => void;
-}) {
+  openForm,
+}: TasksViewProps & { openForm: (draft: TaskDraft) => void }) {
   const { local, now, workMinutes } = ctx;
-  if (!hasTasks)
-    return formOpen ? null : (
+  const { draft } = ctx.taskDraft;
+  if (sortSavedTasks(local.tasks, local.activeTaskId).open.length === 0)
+    return draft ? null : (
       <NoSavedTasks
         hasFinished={local.tasks.some((task) => task.doneAt !== null)}
-        onAdd={onAddTask}
+        onAdd={(starter) =>
+          openForm(starter ? draftFromStarter(starter) : EMPTY_DRAFT)
+        }
       />
     );
   return (
     <>
-      {onAddTask && !formOpen && <AddTaskButton onClick={() => onAddTask()} />}
+      {!draft && <AddTaskButton onClick={() => openForm(EMPTY_DRAFT)} />}
       <SavedTasks
         tasks={local.tasks}
         activeTaskId={local.activeTaskId}
         events={local.calendar.events}
         workMinutes={workMinutes}
         now={now}
+        canEdit={!draft || isBlankDraft(draft)}
+        onEdit={(task) => openForm(draftFromTask(task))}
         onMarkDone={markDone}
         onDelete={deleteTask}
         onResumed={onStarted}

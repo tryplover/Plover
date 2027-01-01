@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { conflictDuring } from "@/features/calendar/events";
+import { filledSteps, type TaskDraft } from "@/features/tasks/draft";
 import type { Command } from "@/shared/messages";
 import type { CalendarEvent, Task } from "@/shared/types";
-import { newKey, type DraftStep } from "@/ui/components/useDraftSteps";
 import { useCommand } from "@/ui/hooks/useCommand";
 
 export interface StartOptions {
@@ -10,16 +10,24 @@ export interface StartOptions {
   checked?: boolean;
 }
 
-function buildTask(text: string, draft: DraftStep[]): Task {
+function buildTask(draft: TaskDraft): Task {
   return {
-    id: newKey(),
-    title: text,
-    steps: draft
-      .map((step) => step.title.trim())
-      .filter((title) => title.length > 0)
-      .map((title) => ({ id: newKey(), title, done: false })),
+    id: crypto.randomUUID(),
+    title: draft.title.trim(),
+    steps: filledSteps(draft).map((step) => ({ ...step, done: false })),
     createdAt: Date.now(),
     doneAt: null,
+  };
+}
+
+function saveCommand(draft: TaskDraft): Command {
+  if (draft.taskId === null)
+    return { type: "task/save", task: buildTask(draft) };
+  return {
+    type: "task/edit",
+    taskId: draft.taskId,
+    title: draft.title.trim(),
+    steps: filledSteps(draft),
   };
 }
 
@@ -39,28 +47,22 @@ interface TaskStartArgs {
   events: CalendarEvent[];
   workMinutes: number;
   now: number;
-  title: string;
-  steps: DraftStep[] | null;
+  draft: TaskDraft;
 }
 
 export function useTaskStart({
   events,
   workMinutes,
   now,
-  title,
-  steps,
+  draft,
 }: TaskStartArgs) {
   const { run, error, clearError } = useCommand();
   const { busy, whileBusy } = useBusy();
   const [conflict, setConflict] = useState<CalendarEvent | null>(null);
 
-  async function addToList(): Promise<boolean> {
-    const text = title.trim();
-    if (!text || !steps) return false;
+  function save(): Promise<boolean> {
     setConflict(null);
-    return whileBusy(() =>
-      run({ type: "task/save", task: buildTask(text, steps) }),
-    );
+    return whileBusy(() => run(saveCommand(draft)));
   }
 
   function blockedByConflict({ checked }: StartOptions): boolean {
@@ -72,13 +74,11 @@ export function useTaskStart({
   }
 
   async function start(options: StartOptions = {}): Promise<boolean> {
-    const text = title.trim();
-    if (!text || blockedByConflict(options)) return false;
-    const task = buildTask(text, steps ?? []);
-    return whileBusy(() => saveAndStart(run, task, options.endBy));
+    if (blockedByConflict(options)) return false;
+    return whileBusy(() => saveAndStart(run, buildTask(draft), options.endBy));
   }
 
-  return { busy, error, clearError, conflict, addToList, start };
+  return { busy, error, clearError, conflict, save, start };
 }
 
 function useBusy() {

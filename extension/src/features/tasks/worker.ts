@@ -53,6 +53,7 @@ async function startRecentNow(): Promise<void> {
 }
 
 const OK = { ok: true } as const;
+const TASK_NOT_FOUND = { ok: false, error: "Task not found" } as const;
 
 const saveTask: Handler<"task/save"> = async ({ task: saved }) => {
   const task = { ...saved, lastActiveAt: saved.lastActiveAt ?? Date.now() };
@@ -64,6 +65,29 @@ const saveTask: Handler<"task/save"> = async ({ task: saved }) => {
       : [...tasks, task],
   });
   return { ok: true, data: { created: !exists } };
+};
+
+const editTask: Handler<"task/edit"> = async ({ taskId, title, steps }) => {
+  const tasks = await getLocal("tasks");
+  const found = tasks.find((task) => task.id === taskId);
+  if (!found || found.doneAt !== null) return TASK_NOT_FOUND;
+  const wasDone = new Set(
+    found.steps.filter((step) => step.done).map((step) => step.id),
+  );
+  const edited = {
+    ...found,
+    title,
+    steps: steps.map((step) => ({
+      id: step.id,
+      title: step.title,
+      done: wasDone.has(step.id),
+    })),
+  };
+  await setLocal({
+    tasks: tasks.map((task) => (task.id === taskId ? edited : task)),
+  });
+  if (edited.steps.every((step) => step.done)) await dropCheckInFor(taskId);
+  return OK;
 };
 
 function toggleStepIn(
@@ -151,9 +175,7 @@ const resumeTask: Handler<"task/resume"> = async ({
   justFive,
 }) => {
   const found = (await getLocal("tasks")).find((task) => task.id === taskId);
-  if (!found || found.doneAt !== null) {
-    return { ok: false, error: "Task not found" };
-  }
+  if (!found || found.doneAt !== null) return TASK_NOT_FOUND;
   await resumeTaskNow(taskId, endBy, justFive);
   return OK;
 };
@@ -232,6 +254,7 @@ const clearDoneTasks: Handler<"task/clearDone"> = async () => {
 
 export function registerTaskHandlers(): void {
   registerHandler("task/save", saveTask);
+  registerHandler("task/edit", editTask);
   registerHandler("task/setActive", async ({ taskId }) => {
     await setLocal({ activeTaskId: taskId });
     return OK;

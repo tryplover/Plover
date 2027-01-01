@@ -5,6 +5,7 @@ import {
   isOnTrial,
   trialEndedNoticeVisible,
 } from "@/features/plan/limits";
+import { EMPTY_DRAFT } from "@/features/tasks/draft";
 import type { Task } from "@/shared/types";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
 import { PeekingBird } from "@/ui/components/PeekingBird";
@@ -19,6 +20,7 @@ import { SignIn } from "@/ui/components/SignIn";
 import { SiteAccess } from "@/ui/components/SiteAccess";
 import { StopwatchControls } from "@/ui/components/StopwatchControls";
 import { AddTaskButton } from "@/ui/components/AddTaskButton";
+import { useTaskForm } from "@/ui/components/useTaskForm";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
 import { TimerStartCard } from "@/ui/components/TimerStartCard";
 import { TimerControls } from "@/ui/components/TimerControls";
@@ -27,14 +29,11 @@ import { TrialEndedNotice, TrialLine } from "@/ui/components/TrialNotices";
 export function useNowUiState() {
   const [watchMode, setWatchMode] = useState(false);
   const [reauth, setReauth] = useState(false);
-  const [addingTask, setAddingTask] = useState(false);
   return {
     watchMode,
     setWatchMode,
     reauth,
     setReauth,
-    addingTask,
-    setAddingTask,
   };
 }
 
@@ -151,7 +150,7 @@ function ReauthBanner({ ui }: { ui: NowUiState }) {
   );
 }
 
-function IdleBody({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
+function IdleBody({ ctx }: { ctx: PanelContext }) {
   const { surface, local, now, facts } = ctx;
   const trialMessage =
     isOnTrial(local.plan.trialEndsAt, now) ||
@@ -159,7 +158,7 @@ function IdleBody({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
   return (
     <div className="plover-idle" hidden={facts.signedOutIdle}>
       {surface === "buddy" ? (
-        <PanelTimerOrTask ctx={ctx} ui={ui} />
+        <PanelTimerOrTask ctx={ctx} />
       ) : (
         <TimerStartCard ctx={ctx} autoFocus={!facts.signedOutIdle} />
       )}
@@ -176,31 +175,15 @@ function IdleBody({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
   );
 }
 
-function useCloseFormWhenBusy(ctx: PanelContext, ui: NowUiState) {
-  if (!ctx.facts.idle && ui.addingTask) ui.setAddingTask(false);
-}
-
-function PanelTimerOrTask({ ctx, ui }: { ctx: PanelContext; ui: NowUiState }) {
-  const { local, now, workMinutes, announcer } = ctx;
-  const { addingTask, setAddingTask } = ui;
-  function close() {
-    setAddingTask(false);
-    announcer.requestFocus("add-task");
-  }
-  if (addingTask)
-    return (
-      <TaskBreakdown
-        events={local.calendar.events}
-        workMinutes={workMinutes}
-        now={now}
-        onStarted={() => setAddingTask(false)}
-        onClose={close}
-      />
-    );
+function PanelTimerOrTask({ ctx }: { ctx: PanelContext }) {
+  const { draft } = ctx.taskDraft;
+  const form = useTaskForm(ctx);
+  if (draft)
+    return <TaskBreakdown {...form.props} draft={draft} onStarted={form.end} />;
   return (
     <>
       <TimerStartCard ctx={ctx} autoFocus={false} />
-      <AddTaskButton onClick={() => setAddingTask(true)} />
+      <AddTaskButton onClick={() => form.open(EMPTY_DRAFT)} />
     </>
   );
 }
@@ -250,7 +233,7 @@ function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
 function NowBody(props: NowViewProps & { showWatch: boolean }) {
   const { ctx, showWatch } = props;
   if (showWatch) return <WatchBody ctx={ctx} />;
-  if (ctx.facts.idle) return <IdleBody ctx={ctx} ui={props.ui} />;
+  if (ctx.facts.idle) return <IdleBody ctx={ctx} />;
   return <RunningBody {...props} />;
 }
 
@@ -294,7 +277,6 @@ export function NowView(props: NowViewProps) {
   const { ctx, ui } = props;
   const { local, now, facts } = ctx;
   const { watchMode, setWatchMode } = ui;
-  useCloseFormWhenBusy(ctx, ui);
   const showWatch =
     !!local.stopwatch || (watchMode && facts.idle && !local.needsSignIn);
   return (

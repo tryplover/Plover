@@ -20,6 +20,12 @@ export type Command =
   | { type: "timer/stopHere" }
   | { type: "checkin/answer"; stepId: string | null }
   | { type: "task/save"; task: Task }
+  | {
+      type: "task/edit";
+      taskId: string;
+      title: string;
+      steps: { id: string; title: string }[];
+    }
   | { type: "task/setActive"; taskId: string | null }
   | { type: "step/toggle"; taskId: string; stepId: string }
   | { type: "task/park" }
@@ -104,6 +110,7 @@ const COMMAND_TYPE_FLAGS = {
   "timer/stopHere": true,
   "checkin/answer": true,
   "task/save": true,
+  "task/edit": true,
   "task/setActive": true,
   "step/toggle": true,
   "task/park": true,

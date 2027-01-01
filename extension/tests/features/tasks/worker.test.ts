@@ -474,6 +474,59 @@ describe("task handlers", () => {
   });
 });
 
+describe("task/edit", () => {
+  const edit = (steps: { id: string; title: string }[], taskId = "t1") =>
+    dispatch({ type: "task/edit", taskId, title: "Write report", steps });
+
+  it("changes only the title and steps, and keeps ticks made meanwhile", async () => {
+    const saved: Task = {
+      ...task,
+      lastActiveAt: 5,
+      parked: { remainingMs: 12 * MIN, blocksCompleted: 2, parkedAt: T0 },
+    };
+    await setLocal({ tasks: [saved] });
+    await dispatch({ type: "step/toggle", taskId: "t1", stepId: "s2" });
+    const result = await edit([
+      { id: "s3", title: "Find sources" },
+      { id: "s2", title: "First draft" },
+    ]);
+    expect(result.ok).toBe(true);
+    expect(await getLocal("tasks")).toEqual([
+      {
+        ...saved,
+        title: "Write report",
+        steps: [
+          { id: "s3", title: "Find sources", done: false },
+          { id: "s2", title: "First draft", done: true },
+        ],
+      },
+    ]);
+  });
+
+  it("refuses a task that is gone or finished", async () => {
+    const finished = [{ ...task, doneAt: T0 }];
+    await setLocal({ tasks: finished });
+    expect((await edit([], "gone")).ok).toBe(false);
+    expect((await edit([])).ok).toBe(false);
+    expect(await getLocal("tasks")).toEqual(finished);
+  });
+
+  it("drops the task's check-in when no open step is left to pick", async () => {
+    await setLocal({
+      tasks: [task],
+      transient: {
+        ...(await getLocal("transient")),
+        checkInPending: true,
+        checkInTaskId: "t1",
+      },
+    });
+    await edit([{ id: "s1", title: "Outline" }]);
+    expect((await getLocal("transient")).checkInPending).toBe(true);
+    await edit([]);
+    expect((await getLocal("transient")).checkInPending).toBe(false);
+  });
+});
+
 describe("task/startRecent", () => {
   const open = (
     id: string,

@@ -247,6 +247,212 @@ test("popup: Start timer begins a block with the title only", async ({
   expect(local.activeTaskId).toBe(task?.id);
 });
 
+const titleBox = (page: Page) =>
+  page.getByRole("textbox", { name: "What are you working on?" });
+
+test("popup: a half-written task survives a tab switch and a closed popup", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await (await openTaskForm(page)).fill("History essay");
+  await openStepEditor(page, signIn);
+  await page.getByRole("textbox", { name: "Step 1" }).fill("Pick a topic");
+  await page.getByRole("textbox", { name: "Step 1" }).press("Enter");
+  await page.getByRole("textbox", { name: "Step 2" }).fill("Find a source");
+
+  const expectDraft = async () => {
+    await expect(titleBox(page)).toHaveValue("History essay");
+    await expect(page.getByRole("textbox", { name: "Step 1" })).toHaveValue(
+      "Pick a topic",
+    );
+    await expect(page.getByRole("textbox", { name: "Step 2" })).toHaveValue(
+      "Find a source",
+    );
+  };
+  await page.getByRole("tab", { name: "Timer" }).click();
+  const tasksTab = page.getByRole("tab", { name: "Tasks" });
+  await tasksTab.click();
+  await expectDraft();
+  await expect(tasksTab).toBeFocused();
+  await page.reload();
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await expectDraft();
+
+  await page.getByRole("button", { name: "Close the task form" }).click();
+  await page.reload();
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await expect(page.getByText("What's on your plate?")).toBeVisible();
+  await expect(titleBox(page)).toHaveCount(0);
+});
+
+test("popup: starting a half-written task clears the draft", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await (await openTaskForm(page)).fill("History essay");
+  await page.getByRole("button", { name: "Start timer" }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await expect(page.getByText("What's on your plate?")).toBeVisible();
+  await expect(titleBox(page)).toHaveCount(0);
+});
+
+test("popup: a task can be added while a block runs, without touching it", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 380, height: 600 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("button", { name: "Start timer" }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  const running = () =>
+    serviceWorker.evaluate(() =>
+      chrome.storage.local.get(["timer", "activeTaskId"]),
+    );
+  const before = await running();
+  await (await openTaskForm(page)).fill("Email my tutor");
+  await expect(page.getByRole("button", { name: "Start timer" })).toHaveCount(
+    0,
+  );
+  await shot(page, "popup-add-during-block");
+  await page.getByRole("button", { name: "Add to list" }).click();
+  await expect(page.getByText("Your tasks · 1")).toBeVisible();
+  await expect(titleBox(page)).toHaveValue("");
+  await openStepEditorWith(page, "Read chapter 4", "Skim the headings");
+  await expect(page.getByRole("button", { name: "Start timer" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Add to list" }).click();
+  await expect(page.getByText("Your tasks · 2")).toBeVisible();
+  expect(await running()).toEqual(before);
+});
+
+async function openStepEditorWith(page: Page, title: string, step: string) {
+  await titleBox(page).fill(title);
+  await titleBox(page).press("Enter");
+  await page.getByRole("textbox", { name: "Step 1" }).fill(step);
+}
+
+test("popup: Edit changes a saved task and keeps its time and ticks", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  const now = Date.now();
+  const essay = {
+    id: "t1",
+    title: "Essay",
+    steps: [
+      { id: "s1", title: "Outline", done: true },
+      { id: "s2", title: "Draft", done: false },
+    ],
+    createdAt: now,
+    doneAt: null,
+    parked: { remainingMs: 720_000, blocksCompleted: 1, parkedAt: now },
+    lastActiveAt: now,
+  };
+  await seed({ tasks: [essay] });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 380, height: 600 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page.getByRole("button", { name: "More actions for Essay" }).click();
+  await shot(page, "popup-task-menu");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const title = page.getByRole("textbox", { name: "Edit task" });
+  await expect(title).toBeFocused();
+  await title.fill("History essay");
+  await page.getByRole("textbox", { name: "Step 2" }).press("Enter");
+  await page.getByRole("textbox", { name: "Step 3" }).fill("Cite");
+  await shot(page, "popup-edit-task");
+  await page.getByRole("button", { name: "More actions for Essay" }).click();
+  await expect(
+    page.getByRole("button", { name: "Edit", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Resume History essay" }),
+  ).toBeFocused();
+  await expect(page.locator(".plover-sr")).toHaveText("Saved “History essay”.");
+  await expect(title).toHaveCount(0);
+  const { tasks } = await serviceWorker.evaluate(() =>
+    chrome.storage.local.get<{ tasks: (typeof essay)[] }>("tasks"),
+  );
+  expect(tasks).toMatchObject([
+    {
+      ...essay,
+      title: "History essay",
+      steps: [...essay.steps, { title: "Cite", done: false }],
+    },
+  ]);
+});
+
+test("popup: editing a task with many steps keeps Save in reach", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  const now = Date.now();
+  await seed({
+    tasks: [
+      {
+        id: "t1",
+        title: "Thesis",
+        steps: Array.from({ length: 12 }, (_, index) => ({
+          id: `s${index}`,
+          title: `Chapter ${index + 1}`,
+          done: false,
+        })),
+        createdAt: now,
+        doneAt: null,
+        lastActiveAt: now,
+      },
+    ],
+  });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 380, height: 600 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page.getByRole("button", { name: "More actions for Thesis" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await shot(page, "popup-edit-long-task");
+  await expect(
+    page.getByRole("button", { name: "Save", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
+for (const tab of ["Tasks", "Blocking"])
+  test(`popup: signed out, ${tab} leads to the sign-in form`, async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 380, height: 600 });
+    await page.goto(`chrome-extension://${extensionId}/popup.html`);
+    await page.getByRole("tab", { name: tab }).click();
+    await shot(page, `popup-signed-out-${tab.toLowerCase()}`);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Email" })).toBeVisible();
+  });
+
 test("popup: a 25-minute block starts at 25:00", async ({
   context,
   extensionId,

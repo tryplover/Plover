@@ -27,6 +27,7 @@ import { Toast } from "@/ui/components/Toast";
 import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 import { usePanelToast } from "@/ui/components/usePanelToast";
 import { usePanelCommand } from "@/ui/hooks/usePanelCommand";
+import { useTaskDraft } from "@/ui/hooks/useTaskDraft";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 import "./Panel.css";
@@ -100,8 +101,6 @@ function PanelContent(props: {
         justStarted={arrival.justStarted}
       />
     );
-  if (view === "tasks")
-    return <PanelTasks ctx={ctx} toast={toast} setView={setView} />;
   if (view === "insights") return <InsightsView ctx={ctx} />;
   return (
     <>
@@ -238,15 +237,18 @@ function usePanelContext(
 ) {
   const announcer = usePanelAnnouncer(local, activeView, panelRef);
   const { run, error, clearError } = usePanelCommand(activeView);
+  const facts = derivePanelFacts(local, now);
+  const taskDraft = useTaskDraft(!facts.idle || local.stopwatch !== null);
   const ctx: PanelContext = {
     surface,
     local,
     settings,
     now,
     workMinutes: clampWorkMinutes(local.plan.plan, settings.workMinutes),
-    facts: derivePanelFacts(local, now),
+    facts,
     run,
     announcer,
+    taskDraft,
   };
   return { ctx, error, clearError };
 }

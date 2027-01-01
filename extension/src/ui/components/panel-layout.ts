@@ -4,6 +4,7 @@ import type { TimerPhase } from "@/features/timer/types";
 import type { LocalState, Settings, Task } from "@/shared/types";
 import type { Command } from "@/shared/messages";
 import type { PanelView } from "@/ui/components/NavBar";
+import type { TaskDraftState } from "@/ui/hooks/useTaskDraft";
 import type { PanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 
 export type PanelSurface = "popup" | "buddy";
@@ -17,6 +18,7 @@ export interface PanelContext {
   facts: PanelFacts;
   run: (command: Command) => Promise<boolean>;
   announcer: PanelAnnouncer;
+  taskDraft: TaskDraftState;
 }
 
 type BuddyMood = ReturnType<typeof deriveBuddyState>;

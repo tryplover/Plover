@@ -10,6 +10,7 @@ const GATED_COMMANDS: Command["type"][] = [
   "timer/start",
   "focus/set",
   "task/save",
+  "task/edit",
   "task/resume",
   "task/startRecent",
   "task/markDone",

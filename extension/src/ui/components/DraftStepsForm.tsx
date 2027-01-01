@@ -1,6 +1,7 @@
 import type { FormEvent, KeyboardEvent } from "react";
 import { Icon, type IconName } from "@/ui/components/Icon";
-import type { DraftSteps, DraftStep } from "@/ui/components/useDraftSteps";
+import type { DraftStep } from "@/features/tasks/draft";
+import type { StepEditor } from "@/ui/components/useStepEditor";
 
 function isPlainEnter(event: KeyboardEvent<HTMLInputElement>): boolean {
   return (
@@ -50,12 +51,12 @@ function StepRowButtons({
   step,
   index,
   count,
-  draft,
+  editor,
 }: {
   step: DraftStep;
   index: number;
   count: number;
-  draft: DraftSteps;
+  editor: StepEditor;
 }) {
   return (
     <>
@@ -63,18 +64,18 @@ function StepRowButtons({
         label={`Move step ${index + 1} up`}
         icon="arrow-up"
         disabled={index === 0}
-        onClick={() => draft.move(index, -1)}
+        onClick={() => editor.move(index, -1)}
       />
       <RowButton
         label={`Move step ${index + 1} down`}
         icon="arrow-down"
         disabled={index === count - 1}
-        onClick={() => draft.move(index, 1)}
+        onClick={() => editor.move(index, 1)}
       />
       <RowButton
         label={`Delete step ${index + 1}: ${step.title.trim() || "empty"}`}
         icon="close"
-        onClick={() => draft.remove(index)}
+        onClick={() => editor.remove(index)}
       />
     </>
   );
@@ -84,26 +85,26 @@ function DraftStepRow({
   step,
   index,
   count,
-  draft,
+  editor,
 }: {
   step: DraftStep;
   index: number;
   count: number;
-  draft: DraftSteps;
+  editor: StepEditor;
 }) {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) =>
-    addStepOnEnter(event, index === count - 1, () => draft.addAfter(index));
+    addStepOnEnter(event, index === count - 1, () => editor.addAfter(index));
   return (
     <li className="plover-task-row">
       <input
-        ref={(element) => draft.register(step.key, element)}
+        ref={(element) => editor.register(step.id, element)}
         type="text"
         aria-label={`Step ${index + 1}`}
         value={step.title}
-        onChange={(event) => draft.update(index, { title: event.target.value })}
+        onChange={(event) => editor.rename(index, event.target.value)}
         onKeyDown={onKeyDown}
       />
-      <StepRowButtons step={step} index={index} count={count} draft={draft} />
+      <StepRowButtons step={step} index={index} count={count} editor={editor} />
     </li>
   );
 }
@@ -122,40 +123,46 @@ function formHandlers(canSubmit: boolean, onSubmit: () => void) {
   };
 }
 
+function AddStepButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="plover-btn-add" onClick={onClick}>
+      <Icon name="plus" />
+      Add step
+    </button>
+  );
+}
+
 function StepsFooter({
   canSubmit,
+  submitLabel,
   onAddStep,
   onAddToList,
 }: {
   canSubmit: boolean;
+  submitLabel: string;
   onAddStep: () => void;
-  onAddToList: () => void;
+  onAddToList?: () => void;
 }) {
   return (
     <>
-      <button
-        type="button"
-        className="plover-btn-add"
-        onClick={() => onAddStep()}
-      >
-        <Icon name="plus" />
-        Add step
-      </button>
+      <AddStepButton onClick={onAddStep} />
       <div className="plover-row">
-        <button
-          type="button"
-          className="plover-btn-secondary"
-          disabled={!canSubmit}
-          onClick={onAddToList}
-        >
-          Add to list
-        </button>
+        {onAddToList && (
+          <button
+            type="button"
+            className="plover-btn-secondary"
+            disabled={!canSubmit}
+            onClick={onAddToList}
+          >
+            Add to list
+          </button>
+        )}
         <button
           type="submit"
           className="plover-btn-brand"
           disabled={!canSubmit}
         >
-          Start timer
+          {submitLabel}
         </button>
       </div>
     </>
@@ -164,16 +171,18 @@ function StepsFooter({
 
 export function DraftStepsForm({
   steps,
-  draft,
+  editor,
   canSubmit,
+  submitLabel,
   onSubmit,
   onAddToList,
 }: {
   steps: DraftStep[];
-  draft: DraftSteps;
+  editor: StepEditor;
   canSubmit: boolean;
+  submitLabel: string;
   onSubmit: () => void;
-  onAddToList: () => void;
+  onAddToList?: () => void;
 }) {
   const { submit, onKeyDown } = formHandlers(canSubmit, onSubmit);
   return (
@@ -181,17 +190,18 @@ export function DraftStepsForm({
       <ul className="plover-steps">
         {steps.map((step, index) => (
           <DraftStepRow
-            key={step.key}
+            key={step.id}
             step={step}
             index={index}
             count={steps.length}
-            draft={draft}
+            editor={editor}
           />
         ))}
       </ul>
       <StepsFooter
         canSubmit={canSubmit}
-        onAddStep={() => draft.addAfter(steps.length - 1)}
+        submitLabel={submitLabel}
+        onAddStep={() => editor.addAfter(steps.length - 1)}
         onAddToList={onAddToList}
       />
     </form>

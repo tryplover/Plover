@@ -155,6 +155,7 @@ function SavedTaskSide({
 interface MenuItem {
   label: string;
   className?: string;
+  disabledReason?: string;
   onSelect: () => void;
 }
 
@@ -177,6 +178,8 @@ function SavedTaskMenu({
           key={item.label}
           type="button"
           className={item.className}
+          disabled={item.disabledReason !== undefined}
+          title={item.disabledReason}
           onClick={() => {
             onClose();
             item.onSelect();
@@ -219,12 +222,21 @@ interface SavedTaskRowProps {
   setMenuId: (id: string | null) => void;
   tryResume: (task: Task, justFive?: boolean) => void;
   resume: (task: Task, endBy?: number, justFive?: boolean) => void;
+  canEdit: boolean;
+  onEdit: (task: Task) => void;
   onMarkDone: (task: Task) => void;
   onDelete: (task: Task) => void;
 }
 
 function menuItems(task: Task, props: SavedTaskRowProps): MenuItem[] {
   return [
+    {
+      label: "Edit",
+      disabledReason: props.canEdit
+        ? undefined
+        : "Save or close the task you're writing first.",
+      onSelect: () => props.onEdit(task),
+    },
     { label: "Just 5 min", onSelect: () => props.tryResume(task, true) },
     { label: "Mark done", onSelect: () => props.onMarkDone(task) },
     {
@@ -280,6 +292,8 @@ interface SavedTasksProps {
   events: CalendarEvent[];
   workMinutes: number;
   now: number;
+  canEdit: boolean;
+  onEdit: (task: Task) => void;
   onMarkDone: (task: Task) => void;
   onDelete: (task: Task) => void;
   onResumed: () => void;
@@ -345,6 +359,8 @@ function SavedTaskList({
           setMenuId={setMenuId}
           tryResume={tryResume}
           resume={(...args) => void resume(...args)}
+          canEdit={props.canEdit}
+          onEdit={props.onEdit}
           onMarkDone={props.onMarkDone}
           onDelete={props.onDelete}
         />

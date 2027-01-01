@@ -727,7 +727,8 @@ body:has(> #root > .plover-surface-popup) {
   gap: 8px;
 }
 .plover-saved-menu {
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin: 0 12px;
   padding: 10px 0 12px;
@@ -764,18 +765,18 @@ body:has(> #root > .plover-surface-popup) {
   background: var(--color-bg-quiet);
   color: var(--color-text-primary);
 }
+.plover-signin-prompt {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.plover-signin-prompt > button {
+  flex: none;
+}
+.plover-signin-prompt > .plover-banner__text {
+  padding-right: 0;
+}
 .plover-banner__text {
-  .plover-signin-prompt {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .plover-signin-prompt > button {
-    flex: none;
-  }
-  .plover-signin-prompt > .plover-banner__text {
-    padding-right: 0;
-  }
   margin: 0;
   padding-right: 32px;
 }
@@ -794,6 +795,15 @@ body:has(> #root > .plover-surface-popup) {
   white-space: nowrap;
   padding: 0 16px 2px;
   font-size: 18px;
+}
+.plover-surface-popup .plover-breakdown .plover-steps {
+  overflow-y: auto;
+  max-height: 214px;
+  margin: -6px;
+  padding: 6px;
+}
+.plover-breakdown .plover-task-row {
+  flex-shrink: 0;
 }
 .plover-breakdown > form > input[type="text"] {
   min-height: 50px;
