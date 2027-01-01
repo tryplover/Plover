@@ -122,7 +122,11 @@ function IdleCheckIn({ ctx }: { ctx: PanelContext }) {
   const { checkInTask } = ctx.facts;
   return (
     <div className="plover-card plover-card-fill">
-      {checkInTask && <p className="plover-eyebrow">{checkInTask.title}</p>}
+      {checkInTask && (
+        <p className="plover-eyebrow" title={checkInTask.title}>
+          {checkInTask.title}
+        </p>
+      )}
       <CheckIn
         task={checkInTask}
         onAnswered={(message) => ctx.announcer.announce(message, "start-timer")}

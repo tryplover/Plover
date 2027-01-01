@@ -1,5 +1,5 @@
 import { expect, shot, test } from "./fixtures";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 const now = () => Date.now();
 
@@ -643,3 +643,172 @@ test("a reminder with the site-access banner keeps Start timer in view", async (
   ).toBeInViewport({ ratio: 1 });
   await expectNoPageScroll(page, "idle-reminder-banner");
 });
+
+const ESSAY_PROMPT =
+  "Write a 1,500 word essay that compares how two novels from the course show memory and loss, using at least three secondary sources, and explain which narrator you trust more and why, with page references for every quotation in the final draft.";
+const UNBROKEN = "a".repeat(200);
+
+const working = () => ({
+  phase: "work",
+  phaseEndsAt: now() + 25 * 60_000,
+  blocksCompleted: 0,
+  pausedAt: null,
+});
+
+const shortSteps = (titles: string[]) =>
+  titles.map((title, index) => ({ id: `s${index}`, title, done: false }));
+
+async function expectInside(inner: Locator, outer: Locator) {
+  const [box, frame] = [await inner.boundingBox(), await outer.boundingBox()];
+  if (!box || !frame) throw new Error("not drawn");
+  expect(box.x).toBeGreaterThanOrEqual(frame.x);
+  expect(box.y).toBeGreaterThanOrEqual(frame.y);
+  expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
+}
+
+test("a pasted essay prompt leaves the steps in view while running", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    tasks: [
+      {
+        ...task("t1", ESSAY_PROMPT, 0),
+        steps: shortSteps(["Outline", "Draft", "Cite", "Edit"]),
+      },
+    ],
+    activeTaskId: "t1",
+    timer: working(),
+    phaseStartedAt: now(),
+  });
+  const page = await context.newPage();
+  await open(page, extensionId);
+  const card = page.locator(".plover-card-fill");
+  for (const name of ["Outline", "Draft"])
+    await expectInside(
+      page.getByRole("checkbox", { name }).locator("xpath=ancestor::li"),
+      card,
+    );
+  await expect(
+    page.getByRole("heading", { name: ESSAY_PROMPT }),
+  ).toHaveAttribute("title", ESSAY_PROMPT);
+  await expectNoPageScroll(page, "running-long-title");
+});
+
+test("a pasted essay prompt leaves the check-in choices in view", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    tasks: [
+      {
+        ...task("t1", ESSAY_PROMPT, 0),
+        steps: shortSteps(["Outline", "Draft", "Cite", "Edit"]),
+      },
+    ],
+    transient: { ...QUIET, checkInPending: true, checkInTaskId: "t1" },
+  });
+  const page = await context.newPage();
+  await open(page, extensionId);
+  for (const name of ["Outline", "Draft", "None yet"])
+    await expect(page.getByRole("button", { name })).toBeInViewport({
+      ratio: 0.9,
+    });
+  await expect(page.getByText(ESSAY_PROMPT)).toHaveAttribute(
+    "title",
+    ESSAY_PROMPT,
+  );
+  await expectNoPageScroll(page, "idle-check-in-long-title");
+});
+
+test("a 200-letter word wraps in the title and the steps", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    tasks: [
+      {
+        ...task("t1", UNBROKEN, 0),
+        steps: shortSteps([UNBROKEN, "Draft"]),
+      },
+    ],
+    activeTaskId: "t1",
+    timer: working(),
+    phaseStartedAt: now(),
+  });
+  const page = await context.newPage();
+  await open(page, extensionId);
+  const card = page.locator(".plover-card-fill");
+  await expectInside(page.getByRole("heading", { name: UNBROKEN }), card);
+  await expectInside(page.locator(".plover-now"), card);
+  await expectNoPageScroll(page, "running-unbroken-title");
+});
+
+test("a long stopwatch task title stays on two lines", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    plan: { plan: "paid", checkedAt: now(), trialEndsAt: null },
+    stopwatch: {
+      startedAt: now(),
+      pausedAt: null,
+      pausedMs: 0,
+      taskId: "t1",
+      taskTitle: ESSAY_PROMPT,
+    },
+  });
+  const page = await context.newPage();
+  await open(page, extensionId);
+  const title = page.getByText(ESSAY_PROMPT);
+  await expect(title).toHaveAttribute("title", ESSAY_PROMPT);
+  expect((await title.boundingBox())?.height).toBeLessThan(50);
+  await expectNoPageScroll(page, "stopwatch-long-title");
+});
+
+for (const [name, message] of [
+  ["one line", "Wrong email or password."],
+  [
+    "wrapping",
+    "We could not reach the sign-in service just now. Check your internet connection, wait a minute, and then try to sign in again.",
+  ],
+] as const)
+  test(`signed out popup keeps the website link with a ${name} error`, async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await context.newPage();
+    await page.addInitScript((error) => {
+      const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+      Object.assign(chrome.runtime, {
+        sendMessage: (command: { type: string }) =>
+          command.type === "auth/password"
+            ? Promise.resolve({ ok: false, error })
+            : send(command),
+      });
+    }, message);
+    await open(page, extensionId);
+    await page.getByRole("textbox", { name: "Email" }).fill("maya@example.com");
+    await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+    await page.getByLabel("Password", { exact: true }).press("Enter");
+    await expect(page.getByRole("alert")).toHaveText(message);
+    const link = page.getByText("Continue on tryplover.com");
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(
+      await link.evaluate((el) => el.getBoundingClientRect().bottom),
+    ).toBeLessThanOrEqual(592);
+    await expectNoPageScroll(page, `signed-out-error-${name.split(" ")[0]}`);
+  });

@@ -203,6 +203,7 @@ body:has(> #root > .plover-surface-popup) {
   align-items: center;
   gap: 10px;
   font-size: 15px;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .plover-steps-active label {
@@ -224,6 +225,10 @@ body:has(> #root > .plover-surface-popup) {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-phase-focus);
+}
+.plover-steps-active .plover-now {
+  align-self: flex-start;
+  margin-top: 8px;
 }
 .plover-task-row .plover-btn-icon {
   flex: none;
@@ -284,9 +289,8 @@ body:has(> #root > .plover-surface-popup) {
   > .plover-card-fill:has(.plover-checkin-step:nth-child(4)) {
   min-height: 312px;
 }
-.plover-surface-buddy
-  .plover-view.plover-scroll
-  .plover-card-fill
+.plover-view
+  > :is(.plover-card-fill, .plover-watch)
   > :is(.plover-task, .plover-eyebrow) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -529,6 +533,7 @@ body:has(> #root > .plover-surface-popup) {
   font-size: 16px;
   font-weight: 400;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 .plover-checkin-step::before {
   content: "";
@@ -577,6 +582,9 @@ body:has(> #root > .plover-surface-popup) {
   > .plover-panel-bird,
 .plover-surface-popup
   .plover-view:has(.plover-banner):has(.plover-nudge)
+  > .plover-panel-bird,
+.plover-surface-popup
+  .plover-view:has(.signin > :is([role="alert"], [role="status"]))
   > .plover-panel-bird,
 .plover-surface-popup .plover-view:has(.plover-checkin) .plover-banner,
 .plover-surface-popup .plover-view:has(.plover-checkin) .plover-toggle-card,
