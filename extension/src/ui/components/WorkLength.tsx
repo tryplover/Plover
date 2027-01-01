@@ -6,9 +6,10 @@ import {
   type Plan,
 } from "@/features/plan/limits";
 import { SETTING_RANGES } from "@/shared/number-input";
-import { updateSettings } from "@/shared/storage";
 import { Segmented } from "@/ui/components/Segmented";
 import { Stepper } from "@/ui/components/Stepper";
+import type { ChangeAmount } from "@/ui/hooks/useDelayedChange";
+import { useSaveSettings } from "@/ui/hooks/useSaveSettings";
 import { UpgradeNote } from "@/ui/components/UpgradeNote";
 
 const LENGTH_PRESETS = FREE_LIMITS.workMinutePresets.map((minutes) => ({
@@ -25,6 +26,8 @@ export function WorkLength({
   plan: Plan;
   workMinutes: number;
 }) {
+  const { save, error } = useSaveSettings();
+  const saveLength = (minutes: number) => save({ workMinutes: minutes });
   return (
     <div className="plover-length">
       <Segmented
@@ -32,18 +35,25 @@ export function WorkLength({
         label="Block length"
         options={LENGTH_PRESETS}
         value={clampWorkMinutes(plan, workMinutes)}
-        onChange={saveWorkMinutes}
+        onChange={(minutes) => void saveLength(minutes)}
       />
       {isPaid(plan) ? (
-        <CustomLength workMinutes={workMinutes} />
+        <CustomLength workMinutes={workMinutes} onChange={saveLength} />
       ) : (
         <UpgradeNote message={CUSTOM_LENGTH_NOTE} />
       )}
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }
 
-function CustomLength({ workMinutes }: { workMinutes: number }) {
+function CustomLength({
+  workMinutes,
+  onChange,
+}: {
+  workMinutes: number;
+  onChange: ChangeAmount;
+}) {
   const id = useId();
   const { min, max } = SETTING_RANGES.workMinutes;
   return (
@@ -56,12 +66,8 @@ function CustomLength({ workMinutes }: { workMinutes: number }) {
         value={workMinutes}
         min={min}
         max={max}
-        onChange={saveWorkMinutes}
+        onChange={onChange}
       />
     </div>
   );
-}
-
-function saveWorkMinutes(workMinutes: number): void {
-  void updateSettings({ workMinutes });
 }

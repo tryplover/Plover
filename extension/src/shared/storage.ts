@@ -98,9 +98,16 @@ export async function getSettings(): Promise<Settings> {
   return parseSettings(stored[SETTINGS_KEY]);
 }
 
-export async function updateSettings(
-  patch: Partial<Settings>,
-): Promise<Settings> {
+let lastUpdate: Promise<unknown> = Promise.resolve();
+
+// Every setting shares one item, so two saves that overlap would undo each other.
+export function updateSettings(patch: Partial<Settings>): Promise<Settings> {
+  const update = lastUpdate.then(() => writeSettings(patch));
+  lastUpdate = update.catch(() => undefined);
+  return update;
+}
+
+async function writeSettings(patch: Partial<Settings>): Promise<Settings> {
   const stored = (await browser.storage.sync.get(SETTINGS_KEY))[SETTINGS_KEY];
   const next = { ...parseSettings(stored), ...patch };
   await browser.storage.sync.set({

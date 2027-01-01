@@ -1,10 +1,10 @@
 import type { ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { useEffect } from "react";
-import { updateSettings } from "@/shared/storage";
 import type { LocalState, Settings } from "@/shared/types";
 import { Room } from "@/ui/components/Room";
 import { useCommand } from "@/ui/hooks/useCommand";
+import { useSaveSettings } from "@/ui/hooks/useSaveSettings";
 import { useStoredState } from "@/ui/hooks/useStoredState";
 import { applyStoredTheme } from "@/ui/theme";
 import { AccountSection } from "./AccountSection";
@@ -25,8 +25,6 @@ import "@/ui/base.css";
 import "./options.css";
 
 const FLOOR_Y = 66;
-
-const save = (patch: Partial<Settings>) => void updateSettings(patch);
 
 function SettingsNav({ section }: { section: SectionId }) {
   return (
@@ -64,6 +62,7 @@ function SettingsSections({
   settings: Settings;
   local: LocalState;
 }) {
+  const { save, error } = useSaveSettings();
   return (
     <main className="settings-main">
       {SECTIONS.map(({ id }) => {
@@ -78,6 +77,7 @@ function SettingsSections({
           />
         );
       })}
+      {error && <p role="alert">{error}</p>}
     </main>
   );
 }
