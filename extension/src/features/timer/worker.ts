@@ -175,8 +175,7 @@ export async function stopAndPark(now: number): Promise<void> {
         ? task
         : {
             ...task,
-            parked:
-              task.doneAt === null ? parkedFrom(timer, config, now) : null,
+            parked: parkedFrom(timer, config, now),
             lastActiveAt: now,
           },
     ),

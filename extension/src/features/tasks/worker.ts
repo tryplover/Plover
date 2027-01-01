@@ -117,7 +117,7 @@ function markStepDoneIn(
       step.id === stepId ? { ...step, done: true } : step,
     );
     const allDone = steps.every((step) => step.done);
-    return { ...task, steps, doneAt: allDone ? (task.doneAt ?? now) : null };
+    return { ...task, steps, doneAt: task.doneAt ?? (allDone ? now : null) };
   });
 }
 
@@ -158,6 +158,17 @@ const resumeTask: Handler<"task/resume"> = async ({
   return OK;
 };
 
+function withoutCheckIn(transient: Transient): Transient {
+  return { ...transient, checkInPending: false, checkInTaskId: null };
+}
+
+async function dropCheckInFor(taskId: string): Promise<void> {
+  const transient = await getLocal("transient");
+  if (transient.checkInTaskId !== taskId) return;
+  await setLocal({ transient: withoutCheckIn(transient) });
+  await browser.notifications.clear(CHECKIN_NOTIFICATION);
+}
+
 const markTaskDone: Handler<"task/markDone"> = async ({ taskId }) => {
   const now = Date.now();
   const [before, transient] = await Promise.all([
@@ -165,15 +176,14 @@ const markTaskDone: Handler<"task/markDone"> = async ({ taskId }) => {
     getLocal("transient"),
   ]);
   const tasks = before.map((task) =>
-    task.id === taskId
-      ? { ...task, doneAt: task.doneAt ?? now, parked: null }
-      : task,
+    task.id === taskId ? { ...task, doneAt: task.doneAt ?? now } : task,
   );
   await setLocal({
     tasks,
     transient: { ...transient, celebrateUntil: now + CELEBRATE_MS },
   });
   if ((await getLocal("activeTaskId")) === taskId) await stopAndPark(now);
+  await dropCheckInFor(taskId);
   return OK;
 };
 
@@ -193,20 +203,13 @@ const reopenTask: Handler<"task/reopen"> = async ({ taskId }) => {
   return OK;
 };
 
-function withoutCheckIn(transient: Transient): Transient {
-  return { ...transient, checkInPending: false, checkInTaskId: null };
-}
-
 const deleteTask: Handler<"task/delete"> = async ({ taskId }) => {
   if ((await getLocal("activeTaskId")) === taskId) {
     await stopAndPark(Date.now());
   }
-  const transient = await getLocal("transient");
+  await dropCheckInFor(taskId);
   await setLocal({
     tasks: (await getLocal("tasks")).filter((task) => task.id !== taskId),
-    ...(transient.checkInTaskId === taskId && {
-      transient: withoutCheckIn(transient),
-    }),
   });
   return OK;
 };

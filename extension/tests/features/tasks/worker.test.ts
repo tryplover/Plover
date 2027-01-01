@@ -214,7 +214,6 @@ describe("task handlers", () => {
     await dispatch({ type: "task/markDone", taskId: "t1" });
     const t1 = (await getLocal("tasks"))[0];
     expect(t1?.doneAt).toBe(T0 + 5 * MIN);
-    expect(t1?.parked == null).toBe(true);
     expect((await getLocal("timer")).phase).toBe("idle");
     expect(await getLocal("activeTaskId")).toBeNull();
     expect((await getLocal("transient")).celebrateUntil).toBe(
@@ -231,6 +230,25 @@ describe("task handlers", () => {
     });
     await dispatch({ type: "task/markDone", taskId: "t1" });
     expect(atIdle[0]).toBe(T0 + 5 * MIN + 3000);
+  });
+
+  const parked = { remainingMs: 12 * MIN, blocksCompleted: 2, parkedAt: T0 };
+
+  it("undoing Mark done brings a saved task back with its time", async () => {
+    await setLocal({ tasks: [{ ...task, parked }] });
+    await dispatch({ type: "task/markDone", taskId: "t1" });
+    await dispatch({ type: "task/reopen", taskId: "t1" });
+    expect((await getLocal("tasks"))[0]?.parked).toEqual(parked);
+  });
+
+  it("undoing Mark done brings a running task back with the time it had left", async () => {
+    await run(task);
+    await dispatch({ type: "task/markDone", taskId: "t1" });
+    await dispatch({ type: "task/reopen", taskId: "t1" });
+    expect((await getLocal("tasks"))[0]?.parked).toMatchObject({
+      remainingMs: 20 * MIN,
+      blocksCompleted: 0,
+    });
   });
 
   it("reopen ends the celebration", async () => {
@@ -387,6 +405,34 @@ describe("task handlers", () => {
     const transient = await getLocal("transient");
     expect(transient.checkInPending).toBe(false);
     expect(transient.checkInTaskId).toBeNull();
+  });
+
+  it.each([
+    ["saved after its block", "task/park"],
+    ["still on its overdue block", null],
+  ] as const)(
+    "marking a task done clears its check-in when %s",
+    async (_, before) => {
+      await setLocal({ tasks: [task], activeTaskId: "t1" });
+      await dispatch({ type: "timer/start" });
+      vi.setSystemTime(T0 + 25 * MIN);
+      if (before) {
+        await fireAlarm("timer-phase");
+        await dispatch({ type: before });
+      }
+      await dispatch({ type: "task/markDone", taskId: "t1" });
+      expect(await getLocal("transient")).toMatchObject({
+        checkInPending: false,
+        checkInTaskId: null,
+      });
+      expect(fakeBrowser.notifications.getAllCreateOptions()).toEqual({});
+    },
+  );
+
+  it("answering a check-in never reopens a finished task", async () => {
+    await setLocal({ tasks: [{ ...task, doneAt: T0 }], activeTaskId: "t1" });
+    await dispatch({ type: "checkin/answer", stepId: "s1" });
+    expect((await getLocal("tasks"))[0]?.doneAt).toBe(T0);
   });
 
   it("clearDone clears a pending check-in pointing to a removed done task", async () => {

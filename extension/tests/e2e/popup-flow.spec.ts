@@ -101,7 +101,7 @@ test("popup: start, pause, skip, mark done, undo", async ({
   await expect(page.getByText("Your tasks")).toBeVisible();
   await expect(page.getByText(title).first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: `Start ${title}` }),
+    page.getByRole("button", { name: `Resume ${title}` }),
   ).toBeFocused();
   await expect(page.locator(".plover-sr")).toHaveText(`Restored “${title}”.`);
 });
