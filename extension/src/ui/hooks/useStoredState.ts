@@ -60,11 +60,21 @@ function followStoredState(
   };
 }
 
-export function useStoredState(): StoredState & { ready: boolean } {
+const ignoreUpdate = () => undefined;
+
+export function useStoredState(
+  onUpdate: () => void = ignoreUpdate,
+): StoredState & { ready: boolean } {
   const [state, setState] = useState(DEFAULT_STATE);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => followStoredState(setState, () => setReady(true)), []);
+  useEffect(() => {
+    const update: typeof setState = (next) => {
+      setState(next);
+      onUpdate();
+    };
+    return followStoredState(update, () => setReady(true));
+  }, [onUpdate]);
 
   const { theme } = state.settings;
   useEffect(() => {

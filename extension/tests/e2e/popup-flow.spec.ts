@@ -246,3 +246,36 @@ test("popup: Start timer begins a block with the title only", async ({
   expect(task?.steps).toEqual([]);
   expect(local.activeTaskId).toBe(task?.id);
 });
+
+test("popup: a 25-minute block starts at 25:00", async ({
+  context,
+  extensionId,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.evaluate(() => {
+    const win = window as unknown as { seen: Set<string> };
+    win.seen = new Set();
+    new MutationObserver(() => {
+      for (const [time] of document.body.innerText.matchAll(/\d\d:\d\d/g))
+        win.seen.add(time);
+    }).observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.waitForTimeout(300 * attempt);
+    await page.getByRole("button", { name: "Start timer" }).click();
+    await expect(page.getByText("24:59")).toBeVisible();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+  }
+  const seen = await page.evaluate(() => [
+    ...(window as unknown as { seen: Set<string> }).seen,
+  ]);
+  expect(seen).toContain("25:00");
+  expect(seen).not.toContain("25:01");
+});
