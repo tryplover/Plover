@@ -22,6 +22,7 @@ import { InsightsView } from "@/ui/components/PanelInsightsView";
 import { NowView, useNowUiState } from "@/ui/components/PanelNowView";
 import { TasksView } from "@/ui/components/PanelTasksView";
 import { floorPath } from "@/ui/components/Room";
+import { SignInPrompt } from "@/ui/components/SignInPrompt";
 import { Toast } from "@/ui/components/Toast";
 import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 import { usePanelToast } from "@/ui/components/usePanelToast";
@@ -102,7 +103,18 @@ function PanelContent(props: {
   if (view === "tasks")
     return <PanelTasks ctx={ctx} toast={toast} setView={setView} />;
   if (view === "insights") return <InsightsView ctx={ctx} />;
-  return <BlockingView ctx={ctx} />;
+  return (
+    <>
+      {ctx.local.needsSignIn && (
+        <SignInPrompt view={view} onSignIn={() => setView("now")} />
+      )}
+      {view === "tasks" ? (
+        <PanelTasks ctx={ctx} toast={toast} setView={setView} />
+      ) : (
+        <BlockingView ctx={ctx} />
+      )}
+    </>
+  );
 }
 
 function SheetFloor({ y }: { y: number }) {

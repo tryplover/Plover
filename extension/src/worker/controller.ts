@@ -72,7 +72,7 @@ async function callHandler(cmd: Command): Promise<CommandResult> {
 
 async function run(cmd: Command, queued: boolean): Promise<CommandResult> {
   if (!(await gateSignIn(cmd, queued)))
-    return { ok: false, error: "not signed in" };
+    return { ok: false, error: "Sign in first." };
   if (STOPWATCH_BLOCKED_COMMANDS.has(cmd.type) && (await getLocal("stopwatch")))
     return { ok: false, error: "Stop the stopwatch first." };
   return callHandler(cmd);

@@ -765,6 +765,17 @@ body:has(> #root > .plover-surface-popup) {
   color: var(--color-text-primary);
 }
 .plover-banner__text {
+  .plover-signin-prompt {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .plover-signin-prompt > button {
+    flex: none;
+  }
+  .plover-signin-prompt > .plover-banner__text {
+    padding-right: 0;
+  }
   margin: 0;
   padding-right: 32px;
 }
