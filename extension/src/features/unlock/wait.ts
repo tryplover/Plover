@@ -23,6 +23,17 @@ export function waitEndsAt({ goal, startedAt }: Unlock): number {
   return startedAt + WAIT_MS[goal.kind];
 }
 
+// A page's clock can lag a wait that has just started.
+export function remainingWaitMs(unlock: Unlock, nowMs: number): number {
+  const remainingMs = waitEndsAt(unlock) - nowMs;
+  return Math.max(0, Math.min(remainingMs, WAIT_MS[unlock.goal.kind]));
+}
+
+export function minutesAndSeconds(ms: number): string {
+  const total = Math.ceil(ms / 1000);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
 export function liveUnlock(focus: FocusState, nowMs: number): Unlock | null {
   const { unlock } = focus;
   if (!focus.on || !unlock) return null;

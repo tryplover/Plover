@@ -70,7 +70,7 @@ body:has(> #root > .plover-surface-popup) {
   padding-top: 50px;
 }
 .plover-surface-popup .plover-peek {
-  top: -34px;
+  top: -26px;
 }
 .plover-surface-popup .plover-steps-active > .plover-step {
   min-height: 32px;
@@ -267,11 +267,7 @@ body:has(> #root > .plover-surface-popup) {
 }
 .is-short
   .plover-surface-buddy
-  :is(
-    .plover-panel-bird,
-    .plover-buddy-large:not(:has(> .segmented)),
-    .plover-buddy-large > .plover-buddy
-  ) {
+  :is(.plover-panel-bird, .plover-empty > .plover-sandy-stage) {
   display: none;
 }
 .plover-surface-buddy
@@ -301,21 +297,39 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-peek {
   position: absolute;
-  top: -40px;
-  right: 28px;
+  top: -26px;
+  right: 43px;
   z-index: 0;
 }
-.plover-peek .plover-buddy {
-  --plover-buddy-w: 150px;
-  --plover-buddy-h: 195px;
+.plover-peek-bird {
+  overflow: hidden;
+  width: 120px;
+  height: 159px;
+}
+.plover-peek-bird img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plover-peek-bird.is-celebrating {
+    animation: plover-pop-up 0.6s ease-in-out 4;
+  }
+}
+/* The room's top edge would crop a hop, so the peeking bird ducks behind its card instead. */
+@keyframes plover-pop-up {
+  50% {
+    transform: translateY(16%);
+  }
 }
 .plover-surface-buddy .plover-peek {
-  top: -30px;
-  right: 18px;
+  top: -26px;
+  right: 24px;
 }
-.plover-surface-buddy .plover-peek .plover-buddy {
-  --plover-buddy-w: 100px;
-  --plover-buddy-h: 130px;
+.plover-surface-buddy .plover-peek-bird {
+  width: 88px;
+  height: 112px;
 }
 .plover-timer {
   position: relative;
@@ -473,34 +487,8 @@ body:has(> #root > .plover-surface-popup) {
 .plover-phase.is-focus {
   color: var(--color-phase-focus);
 }
-.plover-buddy-large {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding-top: 4px;
-}
-.plover-buddy-large .plover-buddy {
-  width: 130px;
-  height: auto;
-  aspect-ratio: 150 / 195;
-}
-.plover-surface-popup .plover-buddy-large .plover-buddy {
-  width: 60px;
-}
-.plover-surface-popup .plover-buddy-small .plover-buddy {
-  width: 48px;
-}
-.plover-surface-buddy .plover-buddy-large .plover-buddy {
-  width: 64px;
-}
 .plover-view > .segmented {
   align-self: center;
-}
-.plover-buddy-small .plover-buddy {
-  width: 72px;
-  height: auto;
-  aspect-ratio: 150 / 195;
 }
 .plover-checkin {
   display: flex;
@@ -594,7 +582,7 @@ body:has(> #root > .plover-surface-popup) {
 .plover-surface-popup .plover-view:has(.plover-checkin) .plover-toggle-card,
 .plover-surface-popup .plover-view:has(.plover-checkin) > .segmented,
 .plover-surface-popup
-  .plover-view:has(.plover-checkin, .plover-nudge)
+  .plover-view:has(.plover-checkin, .plover-nudge, .end-focus-wait)
   .plover-hint,
 .plover-surface-popup
   .plover-view:has(.plover-timer-start .plover-conflict)
@@ -827,6 +815,26 @@ body:has(> #root > .plover-surface-popup) {
   justify-content: center;
 }
 
+.plover-sandy-stage {
+  width: 276px;
+  max-width: 100%;
+}
+.plover-sandy-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 420 / 175;
+}
+.plover-starters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+.plover-starters > li > .plover-chip {
+  width: 100%;
+  padding-inline: 8px;
+}
+
 .plover-nav {
   position: relative;
   z-index: 2;
@@ -962,13 +970,6 @@ body:has(> #root > .plover-surface-popup) {
   position: absolute;
   inset: 0 -8px -16px;
 }
-.plover-surface-popup
-  .plover-view:has(.signin)
-  .plover-buddy-large
-  .plover-buddy {
-  width: 76px;
-  margin-top: -20px;
-}
 
 .plover-watch {
   align-items: center;
@@ -1100,7 +1101,4 @@ body:has(> #root > .plover-surface-popup) {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-.plover-surface-popup .plover-empty-fill .plover-buddy-small .plover-buddy {
-  width: 72px;
 }

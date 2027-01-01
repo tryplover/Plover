@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
-import { parseUnlockGoal, WAIT_MS, waitEndsAt } from "@/features/unlock/wait";
+import {
+  minutesAndSeconds,
+  parseUnlockGoal,
+  remainingWaitMs,
+} from "@/features/unlock/wait";
 import { sendCommand, type CommandResult } from "@/shared/messages";
 import { isRecord } from "@/shared/parse";
 import type { Unlock, UnlockGoal } from "@/shared/types";
@@ -22,11 +26,6 @@ function useFinish(destination: string | null) {
     if (destination && finishedPeek(result)) location.replace(destination);
   }
   return { error, finish: () => void finish() };
-}
-
-function minutesAndSeconds(ms: number): string {
-  const total = Math.ceil(ms / 1000);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 function exitCopy(goal: UnlockGoal): { button: string; hint: string } {
@@ -116,11 +115,7 @@ export function UnlockWait({
   const copy = exitCopy(unlock.goal);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
-  // The page clock can lag a wait that has just started.
-  const remainingMs = Math.max(
-    0,
-    Math.min(waitEndsAt(unlock) - now, WAIT_MS[unlock.goal.kind]),
-  );
+  const remainingMs = remainingWaitMs(unlock, now);
   return (
     <div className="blocked-wait">
       <h2 ref={headingRef} tabIndex={-1}>

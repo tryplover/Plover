@@ -261,10 +261,10 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.getByRole("tab", { name: "Tasks" }).click();
   await expect(
-    popup.getByText("Tasks you add or pause wait here."),
+    popup.getByRole("heading", { name: "What's on your plate?" }),
   ).toBeVisible();
   await shot(popup, "popup-7-tasks-empty");
-  await popup.getByRole("button", { name: "Add a task" }).click();
+  await popup.getByRole("button", { name: "Add my own task" }).click();
   await expect(
     popup.getByRole("textbox", { name: "What are you working on?" }),
   ).toBeFocused();

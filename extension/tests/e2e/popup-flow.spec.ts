@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 async function openTaskForm(page: Page) {
   await page.getByRole("tab", { name: "Tasks" }).click();
-  await page.getByRole("button", { name: "Add a task" }).click();
+  await page.getByRole("button", { name: /^Add (a|my own) task$/ }).click();
   const input = page.getByRole("textbox", { name: "What are you working on?" });
   await expect(input).toBeFocused();
   return input;

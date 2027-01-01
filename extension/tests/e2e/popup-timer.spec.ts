@@ -149,15 +149,49 @@ test("the Tasks form closes with Escape and gives focus back to Add a task", asy
   await openPopup(page, extensionId);
   await page.getByRole("tab", { name: "Tasks" }).click();
   await expect(
-    page.getByText("Tasks you add or pause wait here."),
+    page.getByRole("heading", { name: "What's on your plate?" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Add a task" }).click();
+  await page.getByRole("button", { name: "Add my own task" }).click();
   const input = page.getByRole("textbox", { name: "What are you working on?" });
   await expect(input).toBeFocused();
   await shot(page, "popup-tasks-form");
   await page.keyboard.press("Escape");
   await expect(input).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add a task" })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Add my own task" }),
+  ).toBeFocused();
+});
+
+test("a task idea fills in the title and tiny steps, ready to start", async ({
+  page,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await openPopup(page, extensionId);
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await shot(page, "popup-tasks-ideas");
+  await page.getByRole("button", { name: "Write an essay" }).click();
+  const title = page.getByRole("textbox", { name: "What are you working on?" });
+  await expect(title).toBeFocused();
+  await shot(page, "popup-tasks-idea-picked");
+  await page.keyboard.type("Essay on Hamlet");
+  await expect(title).toHaveValue("Essay on Hamlet");
+  await page.getByRole("button", { name: "Start timer" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Essay on Hamlet" }),
+  ).toBeVisible();
+  const { tasks } = await serviceWorker.evaluate(() =>
+    chrome.storage.local.get<{ tasks: { steps: { title: string }[] }[] }>(
+      "tasks",
+    ),
+  );
+  expect(tasks[0]?.steps.map((step) => step.title)).toEqual([
+    "Open the doc",
+    "Write a messy line",
+    "List three points",
+  ]);
 });
 
 test("Insights tab: empty, then totals, the Free note and the full history", async ({

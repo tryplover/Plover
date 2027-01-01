@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { sortSavedTasks } from "@/features/tasks/parking";
+import type { TaskStarter } from "@/features/tasks/starters";
 import type { Task } from "@/shared/types";
 import { AddTaskButton } from "@/ui/components/AddTaskButton";
-import { Buddy } from "@/ui/components/Buddy";
-import { EmptyState } from "@/ui/components/EmptyState";
+import { NoSavedTasks } from "@/ui/components/NoSavedTasks";
 import type { PanelContext } from "@/ui/components/panel-layout";
 import { SavedTasks } from "@/ui/components/SavedTasks";
 import { TaskBreakdown } from "@/ui/components/TaskBreakdown";
@@ -19,6 +19,7 @@ export function TasksView(props: TasksViewProps) {
   const { ctx, onStarted } = props;
   const { local, now, workMinutes } = ctx;
   const [adding, setAdding] = useState(false);
+  const [starter, setStarter] = useState<TaskStarter>();
   const { open } = sortSavedTasks(local.tasks, local.activeTaskId);
   const canAdd = ctx.facts.idle && !local.stopwatch;
   const formOpen = canAdd && adding;
@@ -27,11 +28,17 @@ export function TasksView(props: TasksViewProps) {
     setAdding(false);
     ctx.announcer.requestFocus("add-task");
   }
-  const openForm = canAdd ? () => setAdding(true) : undefined;
+  const openForm = canAdd
+    ? (picked?: TaskStarter) => {
+        setStarter(picked);
+        setAdding(true);
+      }
+    : undefined;
   return (
     <>
       {formOpen && (
         <TaskBreakdown
+          starter={starter}
           events={local.calendar.events}
           workMinutes={workMinutes}
           now={now}
@@ -60,14 +67,19 @@ function TaskList({
 }: TasksViewProps & {
   hasTasks: boolean;
   formOpen: boolean;
-  onAddTask?: () => void;
+  onAddTask?: (starter?: TaskStarter) => void;
 }) {
   const { local, now, workMinutes } = ctx;
   if (!hasTasks)
-    return formOpen ? null : <NoSavedTasks onAddTask={onAddTask} />;
+    return formOpen ? null : (
+      <NoSavedTasks
+        hasFinished={local.tasks.some((task) => task.doneAt !== null)}
+        onAdd={onAddTask}
+      />
+    );
   return (
     <>
-      {onAddTask && !formOpen && <AddTaskButton onClick={onAddTask} />}
+      {onAddTask && !formOpen && <AddTaskButton onClick={() => onAddTask()} />}
       <SavedTasks
         tasks={local.tasks}
         activeTaskId={local.activeTaskId}
@@ -79,32 +91,5 @@ function TaskList({
         onResumed={onStarted}
       />
     </>
-  );
-}
-
-function NoSavedTasks({ onAddTask }: { onAddTask?: () => void }) {
-  return (
-    <div className="plover-card plover-card-fill plover-empty-fill">
-      <EmptyState
-        buddy={
-          <div className="plover-buddy-small">
-            <Buddy state="idle" />
-          </div>
-        }
-        message="Tasks you add or pause wait here."
-        action={
-          onAddTask && (
-            <button
-              type="button"
-              className="plover-btn-brand"
-              data-focus-target="add-task"
-              onClick={onAddTask}
-            >
-              Add a task
-            </button>
-          )
-        }
-      />
-    </div>
   );
 }

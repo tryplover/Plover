@@ -192,7 +192,7 @@ function PlayerFace({
       {...faceHandlers}
     >
       <span className="plover-player-face-clip">
-        <Buddy state={snap.buddyState} placement="face" />
+        <Buddy state={snap.buddyState} />
       </span>
     </button>
   );

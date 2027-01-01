@@ -31,7 +31,7 @@ function EmptyBlockList() {
   return (
     <label className="plover-blocklist-empty" htmlFor={BLOCK_INPUT_ID}>
       <span className="plover-blocklist-empty-face">
-        <Buddy state="idle" placement="face" />
+        <Buddy state="idle" />
       </span>
       No sites blocked yet.
     </label>

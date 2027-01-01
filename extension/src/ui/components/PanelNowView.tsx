@@ -7,13 +7,13 @@ import {
 } from "@/features/plan/limits";
 import type { Task } from "@/shared/types";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
-import { Buddy } from "@/ui/components/Buddy";
+import { PeekingBird } from "@/ui/components/PeekingBird";
 import { CalendarHint, CalendarNext } from "@/ui/components/CalendarNext";
 import { CheckIn } from "@/ui/components/CheckIn";
 import { ExtendOffer } from "@/ui/components/ExtendOffer";
 import { FocusSwitch } from "@/ui/components/PanelFocusSwitch";
 import { PanelBird } from "@/ui/components/PanelBird";
-import { idleHeroFor, type PanelContext } from "@/ui/components/panel-layout";
+import type { PanelContext } from "@/ui/components/panel-layout";
 import { Segmented } from "@/ui/components/Segmented";
 import { SignIn } from "@/ui/components/SignIn";
 import { SiteAccess } from "@/ui/components/SiteAccess";
@@ -78,16 +78,10 @@ function IdleHero({
   showWatch: boolean;
   onWatchMode: (watch: boolean) => void;
 }) {
-  if (idleHeroFor(ctx) === "buddy")
-    return (
-      <div className="plover-buddy-large">
-        <Buddy state={ctx.facts.buddy} />
-      </div>
-    );
   return (
     <>
       <PanelBird celebrating={ctx.facts.buddy === "celebrating"} />
-      {!ctx.local.stopwatch && (
+      {!ctx.local.stopwatch && !ctx.facts.signedOutIdle && (
         <TimerModeSwitch showWatch={showWatch} onChange={onWatchMode} />
       )}
     </>
@@ -241,7 +235,7 @@ function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
         autoFocusPause={justStarted && arrived}
         focusStart={arrived && !checkInPending}
         awaitingStart={local.transient.awaitingStart}
-        buddy={<Buddy state={facts.buddy} placement="peek" />}
+        buddy={<PeekingBird state={facts.buddy} />}
       />
       {!asking && card}
       {!(surface === "popup" && asking) && <FocusSwitch ctx={ctx} />}

@@ -1,17 +1,18 @@
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
+import { remainingWaitMs } from "@/features/unlock/wait";
+import type { Unlock } from "@/shared/types";
 import { sendCommand } from "@/shared/messages";
 import {
   blockedDestination,
   redirectedFromTab,
 } from "@/features/blocking/rules";
-import { Buddy } from "@/ui/components/Buddy";
 import { Room } from "@/ui/components/Room";
-import { deriveBuddyState } from "@/features/buddy/buddy-state";
+import { SandyBird } from "@/ui/components/SandyBird";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { applyStoredTheme } from "@/ui/theme";
-import { BlockingCard, FocusOverCard } from "./BlockedCards";
+import { BlockingCard, FocusOverCard, unlockForPage } from "./BlockedCards";
 import "@/ui/base.css";
 import "./blocked.css";
 
@@ -51,11 +52,18 @@ function BlockedRoom({
   );
 }
 
-function NoddingBird() {
+const WAIT_REACTIONS = ["sneeze", "butterfly"] as const;
+const WAIT_REACTION_EVERY_MS = 15_000;
+
+function WaitingBird({ unlock, now }: { unlock: Unlock; now: number }) {
+  const waitedMs = Math.max(0, now - unlock.startedAt);
+  const turn = Math.floor(waitedMs / WAIT_REACTION_EVERY_MS);
+  const isOver = remainingWaitMs(unlock, now) === 0;
   return (
-    <div className="blocked-nod">
-      <Buddy state="nudging" still />
-    </div>
+    <SandyBird
+      reaction={WAIT_REACTIONS[turn % WAIT_REACTIONS.length]}
+      cue={isOver ? 0 : turn + 1}
+    />
   );
 }
 
@@ -64,13 +72,22 @@ function Blocked() {
   if (!ready) return null;
   if (!local.focus.on) {
     return (
-      <BlockedRoom bird={<Buddy state={deriveBuddyState(local, now)} />}>
+      <BlockedRoom bird={<SandyBird key="over" reaction="swoop" cue={1} />}>
         <FocusOverCard destination={destination} site={site} />
       </BlockedRoom>
     );
   }
+  const unlock = unlockForPage(local.focus, now, site);
   return (
-    <BlockedRoom bird={<NoddingBird />}>
+    <BlockedRoom
+      bird={
+        unlock ? (
+          <WaitingBird key="waiting" unlock={unlock} now={now} />
+        ) : (
+          <SandyBird key="blocked" reaction="butterfly" cue={1} />
+        )
+      }
+    >
       <BlockingCard
         local={local}
         now={now}

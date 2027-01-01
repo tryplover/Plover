@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { useReducedMotion } from "@/ui/hooks/useReducedMotion";
 
-export type SandyReaction = "peek" | "swoop" | "sneeze";
+export type SandyReaction = "peek" | "swoop" | "sneeze" | "butterfly";
 
 const REACTION_MS = 6000;
 
@@ -21,23 +21,34 @@ function useReactionPlaying(cue: number) {
 }
 
 export function SandyBird({
-  reaction,
-  cue,
+  reaction = "peek",
+  cue = 0,
 }: {
-  reaction: SandyReaction;
-  cue: number;
+  reaction?: SandyReaction;
+  cue?: number;
 }) {
   const reduced = useReducedMotion();
   const playing = useReactionPlaying(cue);
+  const [mountedAt] = useState(() => Date.now());
   if (reduced) {
     return <img src={sandyUrl("rest")} alt="Plover is resting" />;
   }
+  // Chrome shares one playback position per address, so a clip that has ended only replays from a new one.
+  const replay = `?play=${mountedAt}-${cue}`;
   return (
     <img
       key={playing ? cue : "idle"}
-      src={sandyUrl(playing ? reaction : "idle")}
+      src={playing ? sandyUrl(reaction) + replay : sandyUrl("idle")}
       alt=""
       draggable={false}
     />
+  );
+}
+
+export function SandyStage(props: { reaction?: SandyReaction; cue?: number }) {
+  return (
+    <div className="plover-sandy-stage">
+      <SandyBird {...props} />
+    </div>
   );
 }

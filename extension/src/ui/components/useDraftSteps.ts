@@ -19,8 +19,12 @@ function swapped(steps: DraftStep[], index: number, delta: number) {
   return next;
 }
 
-export function useDraftSteps() {
-  const [steps, setSteps] = useState<DraftStep[] | null>(null);
+function draftFrom(titles?: readonly string[]): DraftStep[] | null {
+  return titles?.map((title) => ({ key: newKey(), title })) ?? null;
+}
+
+export function useDraftSteps(initialTitles?: readonly string[]) {
+  const [steps, setSteps] = useState(() => draftFrom(initialTitles));
   const stepRefs = useRef(new Map<string, HTMLInputElement>());
   const focusKey = useRef<string | null>(null);
 

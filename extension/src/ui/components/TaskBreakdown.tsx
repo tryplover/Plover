@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, RefObject } from "react";
+import type { TaskStarter } from "@/features/tasks/starters";
 import type { CalendarEvent } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { DraftStepsForm } from "@/ui/components/DraftStepsForm";
@@ -9,7 +10,7 @@ import { useTaskStart, type StartOptions } from "@/ui/components/useTaskStart";
 
 function useTitleFocus() {
   const titleRef = useRef<HTMLInputElement>(null);
-  useEffect(() => titleRef.current?.focus(), []);
+  useEffect(() => titleRef.current?.select(), []);
   return titleRef;
 }
 
@@ -74,6 +75,7 @@ function TitleForm({
 }
 
 interface TaskBreakdownProps {
+  starter?: TaskStarter;
   events: CalendarEvent[];
   workMinutes: number;
   now: number;
@@ -81,8 +83,8 @@ interface TaskBreakdownProps {
   onClose: () => void;
 }
 
-function useTitleField() {
-  const [title, setTitle] = useState("");
+function useTitleField(initialTitle: string) {
+  const [title, setTitle] = useState(initialTitle);
   const [notice, setNotice] = useState<string | null>(null);
   const titleRef = useTitleFocus();
   return {
@@ -108,8 +110,8 @@ function useTitleField() {
 }
 
 function useBreakdown(props: TaskBreakdownProps) {
-  const field = useTitleField();
-  const draft = useDraftSteps();
+  const field = useTitleField(props.starter?.title ?? "");
+  const draft = useDraftSteps(props.starter?.steps);
   const task = useTaskStart({
     ...props,
     title: field.title,

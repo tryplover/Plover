@@ -14,7 +14,6 @@ import {
   derivePanelFacts,
   eyebrowFor,
   floorYFor,
-  idleHeroFor,
   showHistoryTab,
   type PanelContext,
   type PanelSurface,
@@ -144,9 +143,7 @@ function PanelSheet(props: {
   useScrollToPrompt(viewRef, ctx.local.transient);
   return (
     <div className="plover-sheet">
-      <SheetFloor
-        y={floorYFor(surface, activeView, facts.idle, idleHeroFor(ctx))}
-      />
+      <SheetFloor y={floorYFor(surface, activeView, facts.idle)} />
       <div
         ref={viewRef}
         className={"plover-view" + (popup ? "" : ` plover-scroll${edgeClass}`)}

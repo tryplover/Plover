@@ -133,7 +133,7 @@ function focusIsOn(serviceWorker: Worker) {
   });
 }
 
-test("after a minute the switch opens the unlock page and stays on", async ({
+test("after a minute the switch asks first, then waits without leaving the popup", async ({
   context,
   extensionId,
   serviceWorker,
@@ -155,16 +155,29 @@ test("after a minute the switch opens the unlock page and stays on", async ({
   await popup.emulateMedia({ colorScheme: "dark" });
   await shot(popup, "focus-4-on-takes-wait-dark");
 
-  const opened = context.waitForEvent("page");
+  const tabs = context.pages().length;
   await focusMode.click();
-  const unlockPage = await opened;
-  await expect(unlockPage).toHaveURL(
-    `chrome-extension://${extensionId}/blocked.html#unlock`,
-  );
-  await expect(
-    unlockPage.getByRole("button", { name: "Keep going" }),
-  ).toBeVisible();
+  const dialog = popup.getByRole("dialog", { name: "Turn off focus mode?" });
+  const keepInDialog = dialog.getByRole("button", { name: "Keep going" });
+  await expect(keepInDialog).toBeFocused();
+  await shot(popup, "focus-5-confirm-dark");
+  await popup.emulateMedia({ colorScheme: "light" });
+  await shot(popup, "focus-5-confirm");
+  await popup.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(focusMode).toBeFocused();
   await expect(focusMode).toBeChecked();
+
+  await focusMode.click();
+  await dialog.getByRole("button", { name: "Turn it off" }).click();
+  const wait = popup.getByRole("group", { name: "Focus mode" });
+  await expect(wait.getByRole("timer")).toHaveText(/^(1:00|0:5\d)$/);
+  await expect(
+    wait.getByRole("button", { name: "Turn it off" }),
+  ).toBeDisabled();
+  await expect(wait.getByRole("button", { name: "Keep going" })).toBeFocused();
+  await shot(popup, "focus-6-waiting");
+  expect(context.pages()).toHaveLength(tabs);
 
   const refused = await popup.evaluate(() =>
     chrome.runtime.sendMessage<unknown, { ok: boolean }>({
@@ -175,6 +188,49 @@ test("after a minute the switch opens the unlock page and stays on", async ({
   expect(refused.ok).toBe(false);
   expect(await focusIsOn(serviceWorker)).toBe(true);
   expect(await ruleCount(serviceWorker)).toBe(1);
+
+  await popup.getByRole("button", { name: "Start timer" }).click();
+  await expect.poll(() => timerPhase(serviceWorker)).toBe("work");
+  await expect(wait.getByRole("timer")).toBeVisible();
+  await popup.reload();
+  await serviceWorker.evaluate(async () => {
+    const { focus } = await chrome.storage.local.get<{
+      focus: { unlock: { startedAt: number } };
+    }>("focus");
+    focus.unlock.startedAt -= 60_000;
+    await chrome.storage.local.set({ focus });
+  });
+  await shot(popup, "focus-7-over");
+  await wait.getByRole("button", { name: "Turn it off" }).click();
+  await expect(focusMode).not.toBeChecked();
+  await expect(focusMode).toBeFocused();
+  await expect.poll(() => ruleCount(serviceWorker)).toBe(0);
+  expect(await timerPhase(serviceWorker)).toBe("work");
+});
+
+test("Keep going during the wait drops it and focus stays on", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await focusSinceAWhile(serviceWorker, ["example.com"]);
+  const popup = await context.newPage();
+  await openPopup(popup, extensionId);
+  await popup.getByRole("tab", { name: "Blocking" }).click();
+  await popup.getByRole("switch", { name: "Focus mode" }).click();
+  await popup.getByRole("button", { name: "Turn it off" }).click();
+  const wait = popup.getByRole("group", { name: "Focus mode" });
+  await shot(popup, "focus-8-blocking-tab-waiting");
+  await wait.getByRole("button", { name: "Keep going" }).click();
+  await expect(popup.getByRole("switch", { name: "Focus mode" })).toBeChecked();
+  const { focus } = await serviceWorker.evaluate(() =>
+    chrome.storage.local.get<{ focus: { on: boolean; unlock: unknown } }>(
+      "focus",
+    ),
+  );
+  expect(focus).toMatchObject({ on: true, unlock: null });
 });
 
 test("a site removed during focus stays blocked until focus ends", async ({

@@ -184,10 +184,8 @@ test("blocked page: ends focus early after the wait", async ({
   await signIn();
   await blockSites(serviceWorker, ["example.com"]);
   const page = await context.newPage();
-  await page.goto(`chrome-extension://${extensionId}/blocked.html#unlock`);
-  await expect(
-    page.getByRole("heading", { name: "Turn off focus mode?" }),
-  ).toBeVisible();
+  await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+  await page.getByRole("button", { name: "End focus early" }).click();
   await expect(page.getByRole("button", { name: "Keep going" })).toBeFocused();
   await expect(page.getByText("There's a 1-minute wait first.")).toBeVisible();
   expect((await storedFocus(serviceWorker)).unlock).toBeNull();
@@ -318,40 +316,41 @@ test("blocked page: shows the task and asks before ending focus", async ({
   await expect(page.getByRole("link", { name: /Continue to/ })).toBeVisible();
 });
 
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`blocked page: the bird nods at most once, then holds still (${reducedMotion})`, async ({
-    context,
-    extensionId,
-    seed,
-    signIn,
-  }) => {
-    await signIn();
-    await seed({ focus: { on: true, startedAt: Date.now() } });
-    const page = await context.newPage();
-    await page.emulateMedia({ reducedMotion });
-    await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
-    const back = page.getByRole("button", { name: "Back to work" });
-    await expect(back).toBeVisible();
-    await expect(page.locator(".blocked-nod img")).toBeVisible();
-    const before = await back.boundingBox();
-    const nods = await page.locator(".blocked-nod").evaluate(async (bird) => {
-      const animations = bird.getAnimations({ subtree: true });
-      const timings = animations.map((animation) =>
-        animation.effect?.getComputedTiming(),
-      );
-      await Promise.all(animations.map((animation) => animation.finished));
-      return {
-        iterations: timings.map((timing) => timing?.iterations),
-        endsWithin: Math.max(
-          0,
-          ...timings.map((timing) => Number(timing?.endTime)),
-        ),
-        left: bird.getAnimations({ subtree: true }).length,
-      };
-    });
-    expect(nods.iterations).toEqual(reducedMotion === "reduce" ? [] : [1]);
-    expect(nods.endsWithin).toBeLessThanOrEqual(2000);
-    expect(nods.left).toBe(0);
-    expect(await back.boundingBox()).toEqual(before);
-  });
-}
+test("blocked page: the bird moves, and keeps moving through the wait", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  await blockSites(serviceWorker, ["example.com"]);
+  const page = await context.newPage();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+  const bird = page.locator(".blocked-wall img");
+  await expect(bird).toHaveAttribute("src", /butterfly\.webp/);
+  await page.getByRole("button", { name: "End focus early" }).click();
+  await page.getByRole("button", { name: "End focus", exact: true }).click();
+  await expect(bird).toHaveAttribute("src", /sneeze\.webp/);
+  // The pressed button's own motion would read as a moved layout.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await finishWait(page, serviceWorker, "End focus mode");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(bird).toHaveAttribute("src", /swoop\.webp/);
+});
+
+test("blocked page: the bird rests under reduced motion", async ({
+  context,
+  extensionId,
+  seed,
+  signIn,
+}) => {
+  await signIn();
+  await seed({ focus: { on: true, startedAt: Date.now() } });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/blocked.html#${target}`);
+  await expect(page.locator(".blocked-wall img")).toHaveAttribute(
+    "src",
+    /rest\.webp/,
+  );
+});

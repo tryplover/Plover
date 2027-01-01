@@ -417,7 +417,7 @@ for (const count of [0, 8]) {
     const page = await context.newPage();
     await open(page, extensionId);
     await page.getByRole("tab", { name: "Tasks" }).click();
-    await page.getByRole("button", { name: "Add a task" }).click();
+    await page.getByRole("button", { name: /^Add (a|my own) task$/ }).click();
     await expect(
       page.getByRole("textbox", { name: "What are you working on?" }),
     ).toBeFocused();

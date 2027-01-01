@@ -8,7 +8,7 @@ import {
 } from "@/features/stats/stats";
 import { formatDuration } from "@/features/tasks/history";
 import type { Session } from "@/shared/types";
-import { Buddy } from "@/ui/components/Buddy";
+import { SandyStage } from "@/ui/components/SandyBird";
 import { EmptyState } from "@/ui/components/EmptyState";
 import { openHistory } from "@/ui/components/NavBar";
 import type { PanelContext } from "@/ui/components/panel-layout";
@@ -138,11 +138,7 @@ function NoInsightsYet() {
   return (
     <div className="plover-card plover-card-fill plover-empty-fill">
       <EmptyState
-        buddy={
-          <div className="plover-buddy-small">
-            <Buddy state="idle" />
-          </div>
-        }
+        buddy={<SandyStage />}
         message="Finish your first focus block to see it here."
         action={<SeeFullHistory />}
       />
