@@ -90,7 +90,7 @@ A **public** Chrome Web Store listing (it shows in store search), linked from tr
 
 Breaking any of these defeats the design. Reviewers check them on every PR.
 
-1. **The worker owns all state** and every mutation goes through the single command queue. Nothing else writes state (the only page-side writes are settings via `updateSettings`, which the worker reacts to, and the unsaved text of the task form, `taskDraft`, which the worker never reads).
+1. **The worker owns all state** and every mutation goes through the single command queue. Nothing else writes state (the only page-side writes are settings via `updateSettings`, which the worker reacts to, and the unsaved text of the task form, `taskDraft`, which the worker only clears once that task is saved, so a popup that closes too early cannot add it twice).
 2. **The content script draws only the mini player (with the buddy) and reads nothing from the page.** It gets the minimum it needs through the state port. Adding a field to `BuddySnapshot` is a design change: update §2.2 and the state-port test.
 3. **Secrets never reach the content script** (Supabase session, Google token). Only the worker and extension pages touch them.
 4. **`worker.ts` files and `src/worker/*` are worker-only.** UI and page entrypoints never import them (ESLint `no-restricted-imports`). Pages talk to the worker through `@/shared/messages`.
