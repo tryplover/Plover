@@ -4,6 +4,7 @@ import type { TimerPhase } from "@/features/timer/types";
 import type { LocalState, Settings, Task } from "@/shared/types";
 import type { Command } from "@/shared/messages";
 import type { PanelView } from "@/ui/components/NavBar";
+import type { TaskDraftState } from "@/ui/hooks/useTaskDraft";
 import type { PanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 
 export type PanelSurface = "popup" | "buddy";
@@ -17,6 +18,7 @@ export interface PanelContext {
   facts: PanelFacts;
   run: (command: Command) => Promise<boolean>;
   announcer: PanelAnnouncer;
+  taskDraft: TaskDraftState;
 }
 
 type BuddyMood = ReturnType<typeof deriveBuddyState>;
@@ -67,7 +69,7 @@ export function derivePanelFacts(local: LocalState, now: number): PanelFacts {
       ? (checkInTask ?? activeTask)
       : activeTask,
     signedOutIdle,
-    buddy: signedOutIdle ? "working" : deriveBuddyState(local, now),
+    buddy: deriveBuddyState(local, now),
     offer,
     asking: transient.checkInPending || offer,
     nudge: transient.nudgeUntil > now ? transient.nudgeText : null,
@@ -78,20 +80,7 @@ export function showHistoryTab(local: LocalState): boolean {
   return !local.needsSignIn;
 }
 
-type IdleHero = "sandy" | "buddy";
-
-export function idleHeroFor({
-  facts,
-}: {
-  facts: Pick<PanelFacts, "signedOutIdle">;
-}): IdleHero {
-  return facts.signedOutIdle ? "buddy" : "sandy";
-}
-
-const IDLE_FLOOR_Y: Record<PanelSurface, Record<IdleHero, number>> = {
-  popup: { sandy: 106, buddy: 130 },
-  buddy: { sandy: 106, buddy: 92 },
-};
+const IDLE_FLOOR_Y = 106;
 
 const RUNNING_FLOOR_Y: Record<PanelSurface, number> = {
   popup: 42,
@@ -104,8 +93,7 @@ export function floorYFor(
   surface: PanelSurface,
   view: PanelView,
   idle: boolean,
-  hero: IdleHero = "buddy",
 ): number {
   if (view !== "now") return OTHER_VIEW_FLOOR_Y;
-  return idle ? IDLE_FLOOR_Y[surface][hero] : RUNNING_FLOOR_Y[surface];
+  return idle ? IDLE_FLOOR_Y : RUNNING_FLOOR_Y[surface];
 }

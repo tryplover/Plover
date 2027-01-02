@@ -10,7 +10,11 @@ import { getLocal } from "@/shared/storage";
 import { registerAuthHandlers } from "@/features/auth/worker";
 import { registerCalendarHandlers } from "@/features/calendar/worker";
 import { registerBuddyHandlers } from "@/features/buddy/worker";
-import { openWelcome, registerSiteAccess } from "@/features/site-access/worker";
+import {
+  openWelcome,
+  refreshBuddyInOpenTabs,
+  registerSiteAccess,
+} from "@/features/site-access/worker";
 import { registerBadge } from "@/features/timer/badge";
 import { registerFocusHandlers } from "@/features/focus/worker";
 import { registerPlanHandlers } from "@/features/plan/worker";
@@ -49,11 +53,13 @@ function registerAllHandlers() {
 function registerLifecycleListeners() {
   browser.runtime.onStartup.addListener(() => void reconcile());
   browser.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
-    void reconcile();
+    const ready = reconcile();
     if (reason === "install") {
       void recordUsage("installed", {});
       void openWelcome();
     } else if (reason === "update") {
+      // Birds left by the old version can no longer reach the extension.
+      void ready.then(refreshBuddyInOpenTabs);
       void recordUsage("updated", { from: previousVersion ?? "unknown" });
     }
   });

@@ -1,24 +1,35 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent, RefObject } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode, RefObject } from "react";
+import { emptyDraft, type TaskDraft } from "@/features/tasks/draft";
 import type { CalendarEvent } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { DraftStepsForm } from "@/ui/components/DraftStepsForm";
 import { Icon } from "@/ui/components/Icon";
-import { useDraftSteps } from "@/ui/components/useDraftSteps";
+import { useStepEditor } from "@/ui/components/useStepEditor";
 import { useTaskStart, type StartOptions } from "@/ui/components/useTaskStart";
 
-function useTitleFocus() {
-  const titleRef = useRef<HTMLInputElement>(null);
-  useEffect(() => titleRef.current?.focus(), []);
-  return titleRef;
+interface TaskBreakdownProps {
+  draft: TaskDraft;
+  onDraft: (next: TaskDraft | null) => void;
+  /** False when a kept draft comes back on its own, so that it doesn't steal focus. */
+  focusTitle: boolean;
+  canStart: boolean;
+  events: CalendarEvent[];
+  workMinutes: number;
+  now: number;
+  onStarted: () => void;
+  onEdited: (draft: TaskDraft) => void;
+  onClose: () => void;
 }
 
 function TitleButtons({
   busy,
-  onJustStart,
+  submitLabel,
+  onSubmit,
 }: {
   busy: boolean;
-  onJustStart: () => void;
+  submitLabel: string;
+  onSubmit: () => void;
 }) {
   return (
     <div className="plover-row">
@@ -29,9 +40,9 @@ function TitleButtons({
         type="button"
         className="plover-btn-compact"
         disabled={busy}
-        onClick={onJustStart}
+        onClick={onSubmit}
       >
-        Start timer
+        {submitLabel}
       </button>
     </div>
   );
@@ -40,23 +51,19 @@ function TitleButtons({
 function TitleForm({
   titleRef,
   title,
-  showButtons,
-  busy,
+  buttons,
   onTitleChange,
-  onAddSteps,
-  onJustStart,
+  onEnter,
 }: {
   titleRef: RefObject<HTMLInputElement | null>;
   title: string;
-  showButtons: boolean;
-  busy: boolean;
+  buttons: ReactNode;
   onTitleChange: (title: string) => void;
-  onAddSteps: () => void;
-  onJustStart: () => void;
+  onEnter: () => void;
 }) {
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (showButtons && !busy) onAddSteps();
+    onEnter();
   }
   return (
     <form onSubmit={submit}>
@@ -68,36 +75,22 @@ function TitleForm({
         value={title}
         onChange={(event) => onTitleChange(event.target.value)}
       />
-      {showButtons && <TitleButtons busy={busy} onJustStart={onJustStart} />}
+      {buttons}
     </form>
   );
 }
 
-interface TaskBreakdownProps {
-  events: CalendarEvent[];
-  workMinutes: number;
-  now: number;
-  onStarted: () => void;
-  onClose: () => void;
-}
-
-function useTitleField() {
-  const [title, setTitle] = useState("");
+function useTitleField(title: string, focusTitle: boolean) {
   const [notice, setNotice] = useState<string | null>(null);
-  const titleRef = useTitleFocus();
+  const titleRef = useRef<HTMLInputElement>(null);
+  const focusOnMount = useRef(focusTitle);
+  useEffect(() => {
+    if (focusOnMount.current) titleRef.current?.select();
+  }, []);
   return {
-    title,
     notice,
     titleRef,
     clearNotice: () => setNotice(null),
-    change(next: string) {
-      setTitle(next);
-      setNotice(null);
-    },
-    reset() {
-      setTitle("");
-      titleRef.current?.focus();
-    },
     missing(): boolean {
       if (title.trim()) return false;
       setNotice("Type what you're working on first.");
@@ -107,47 +100,68 @@ function useTitleField() {
   };
 }
 
-function useBreakdown(props: TaskBreakdownProps) {
-  const field = useTitleField();
-  const draft = useDraftSteps();
-  const task = useTaskStart({
-    ...props,
-    title: field.title,
-    steps: draft.steps,
+function useTypedSince(draft: TaskDraft) {
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
   });
+  return (saved: TaskDraft) =>
+    latest.current === saved ? null : latest.current;
+}
+
+// What is typed while a new task is being saved is another task, and must not replace it.
+function idWhileTyping(draft: TaskDraft, saving: boolean): string {
+  return saving && draft.isNew ? crypto.randomUUID() : draft.id;
+}
+
+function useBreakdown(props: TaskBreakdownProps) {
+  const { draft, onDraft, canStart } = props;
+  const field = useTitleField(draft.title, props.focusTitle);
+  const task = useTaskStart(props);
+  const typedSince = useTypedSince(draft);
+  const change = (next: Partial<TaskDraft>) =>
+    onDraft({ ...draft, ...next, id: idWhileTyping(draft, task.busy) });
+  const editor = useStepEditor(draft.steps, (steps) => change({ steps }));
   async function start(options?: StartOptions) {
     if (await task.start(options)) props.onStarted();
   }
+  async function save() {
+    field.clearNotice();
+    if (!(await task.save())) return;
+    const typed = typedSince(draft);
+    if (!draft.isNew && !typed) return props.onEdited(draft);
+    onDraft(typed ?? emptyDraft());
+    field.titleRef.current?.focus();
+  }
+  const starts = canStart && draft.isNew;
   return {
-    field,
-    draft,
-    task,
-    canSubmit: !task.busy && field.title.trim() !== "",
-    async addToList() {
+    ...{ field, editor, task, starts, start, save },
+    changeTitle(title: string) {
+      change({ title });
       field.clearNotice();
-      if (!(await task.addToList())) return;
-      draft.clear();
-      field.reset();
-    },
-    changeTitle(next: string) {
-      field.change(next);
       task.clearError();
     },
     addSteps() {
-      if (!field.missing()) draft.open();
+      if (draft.steps === null && !task.busy && !field.missing())
+        editor.addAfter(-1);
     },
-    start,
-    justStart() {
-      if (!task.busy && !field.missing()) void start();
+    submit() {
+      if (!task.busy && !field.missing()) void (starts ? start() : save());
     },
   };
 }
 
-function BreakdownHeader({ onClose }: { onClose: () => void }) {
+function BreakdownHeader({
+  heading,
+  onClose,
+}: {
+  heading: string;
+  onClose: () => void;
+}) {
   return (
     <div className="plover-breakdown-header">
       <label htmlFor="plover-task-title" className="plover-heading">
-        What are you working on?
+        {heading}
       </label>
       <button
         type="button"
@@ -170,38 +184,71 @@ function closeOnEscape(onClose: () => void) {
   };
 }
 
+function submitLabelFor(draft: TaskDraft, starts: boolean): string {
+  if (starts) return "Start timer";
+  return draft.isNew ? "Add to list" : "Save";
+}
+
+function BreakdownFields({
+  draft,
+  form,
+}: {
+  draft: TaskDraft;
+  form: ReturnType<typeof useBreakdown>;
+}) {
+  const { field, editor, task, starts } = form;
+  const submitLabel = submitLabelFor(draft, starts);
+  return (
+    <>
+      <TitleForm
+        titleRef={field.titleRef}
+        title={draft.title}
+        buttons={
+          draft.steps === null && (
+            <TitleButtons
+              busy={task.busy}
+              submitLabel={submitLabel}
+              onSubmit={form.submit}
+            />
+          )
+        }
+        onTitleChange={form.changeTitle}
+        onEnter={form.addSteps}
+      />
+      {draft.steps !== null && (
+        <DraftStepsForm
+          steps={draft.steps}
+          editor={editor}
+          canSubmit={!task.busy && draft.title.trim() !== ""}
+          submitLabel={submitLabel}
+          onSubmit={form.submit}
+          onAddToList={starts ? () => void form.save() : undefined}
+        />
+      )}
+    </>
+  );
+}
+
 export function TaskBreakdown(props: TaskBreakdownProps) {
-  const { field, draft, task, canSubmit, ...actions } = useBreakdown(props);
+  const { draft } = props;
+  const form = useBreakdown(props);
+  const { field, task } = form;
   return (
     <div
       className="plover-breakdown plover-card"
       onKeyDown={closeOnEscape(props.onClose)}
     >
-      <BreakdownHeader onClose={props.onClose} />
-      <TitleForm
-        titleRef={field.titleRef}
-        title={field.title}
-        showButtons={draft.steps === null}
-        busy={task.busy}
-        onTitleChange={actions.changeTitle}
-        onAddSteps={actions.addSteps}
-        onJustStart={actions.justStart}
+      <BreakdownHeader
+        heading={draft.isNew ? "What are you working on?" : "Edit task"}
+        onClose={props.onClose}
       />
-      {draft.steps !== null && (
-        <DraftStepsForm
-          steps={draft.steps}
-          draft={draft}
-          canSubmit={canSubmit}
-          onSubmit={() => void actions.start()}
-          onAddToList={() => void actions.addToList()}
-        />
-      )}
-      {task.conflict && (
+      <BreakdownFields draft={draft} form={form} />
+      {task.conflict && form.starts && (
         <ConflictOffer
           event={task.conflict}
           now={props.now}
-          onShorten={(endBy) => void actions.start({ endBy, checked: true })}
-          onAnyway={() => void actions.start({ checked: true })}
+          onShorten={(endBy) => void form.start({ endBy, checked: true })}
+          onAnyway={() => void form.start({ checked: true })}
         />
       )}
       {field.notice && <p role="status">{field.notice}</p>}

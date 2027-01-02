@@ -302,7 +302,7 @@ describe("auth/signOut", () => {
 describe("sign-in gate", () => {
   it("blocks timer/start when signed out", async () => {
     const result = await dispatch({ type: "timer/start" });
-    expect(result).toEqual({ ok: false, error: "not signed in" });
+    expect(result).toEqual({ ok: false, error: "Sign in first." });
     expect((await getLocal("timer")).phase).toBe("idle");
   });
 
@@ -335,7 +335,7 @@ describe("sign-in gate", () => {
       await setLocal({ needsSignIn: false });
       expect(await dispatch(cmd)).toEqual({
         ok: false,
-        error: "not signed in",
+        error: "Sign in first.",
       });
       expect(await getLocal("needsSignIn")).toBe(true);
     },
@@ -345,7 +345,7 @@ describe("sign-in gate", () => {
     await setLocal({ needsSignIn: false });
     expect(await dispatch({ type: "focus/set", on: false })).not.toEqual({
       ok: false,
-      error: "not signed in",
+      error: "Sign in first.",
     });
     expect(await getLocal("needsSignIn")).toBe(false);
   });
@@ -390,7 +390,7 @@ describe("sign-in gate", () => {
       release();
     }
     const [, outcome] = await Promise.all([inFlight, pending]);
-    expect(outcome).toEqual({ ok: false, error: "not signed in" });
+    expect(outcome).toEqual({ ok: false, error: "Sign in first." });
     expect(await getLocal("needsSignIn")).toBe(true);
   });
 });

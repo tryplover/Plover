@@ -14,7 +14,6 @@ import {
   derivePanelFacts,
   eyebrowFor,
   floorYFor,
-  idleHeroFor,
   showHistoryTab,
   type PanelContext,
   type PanelSurface,
@@ -23,13 +22,16 @@ import { InsightsView } from "@/ui/components/PanelInsightsView";
 import { NowView, useNowUiState } from "@/ui/components/PanelNowView";
 import { TasksView } from "@/ui/components/PanelTasksView";
 import { floorPath } from "@/ui/components/Room";
+import { SignInPrompt } from "@/ui/components/SignInPrompt";
 import { Toast } from "@/ui/components/Toast";
 import { usePanelAnnouncer } from "@/ui/components/usePanelAnnouncer";
 import { usePanelToast } from "@/ui/components/usePanelToast";
 import { usePanelCommand } from "@/ui/hooks/usePanelCommand";
+import { useTaskDraft } from "@/ui/hooks/useTaskDraft";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 import "./Panel.css";
+import { openDraft } from "@/features/tasks/draft";
 
 interface PanelReadyProps {
   surface: PanelSurface;
@@ -100,10 +102,25 @@ function PanelContent(props: {
         justStarted={arrival.justStarted}
       />
     );
-  if (view === "tasks")
-    return <PanelTasks ctx={ctx} toast={toast} setView={setView} />;
   if (view === "insights") return <InsightsView ctx={ctx} />;
-  return <BlockingView ctx={ctx} />;
+  return (
+    <>
+      {ctx.local.needsSignIn && (
+        <SignInPrompt
+          view={view}
+          onSignIn={() => {
+            nowUi.setReauth(true);
+            setView("now");
+          }}
+        />
+      )}
+      {view === "tasks" ? (
+        <PanelTasks ctx={ctx} toast={toast} setView={setView} />
+      ) : (
+        <BlockingView ctx={ctx} />
+      )}
+    </>
+  );
 }
 
 function SheetFloor({ y }: { y: number }) {
@@ -144,9 +161,7 @@ function PanelSheet(props: {
   useScrollToPrompt(viewRef, ctx.local.transient);
   return (
     <div className="plover-sheet">
-      <SheetFloor
-        y={floorYFor(surface, activeView, facts.idle, idleHeroFor(ctx))}
-      />
+      <SheetFloor y={floorYFor(surface, activeView, facts.idle)} />
       <div
         ref={viewRef}
         className={"plover-view" + (popup ? "" : ` plover-scroll${edgeClass}`)}
@@ -229,15 +244,21 @@ function usePanelContext(
 ) {
   const announcer = usePanelAnnouncer(local, activeView, panelRef);
   const { run, error, clearError } = usePanelCommand(activeView);
+  const facts = derivePanelFacts(local, now);
+  const taskDraft = useTaskDraft(!facts.idle || local.stopwatch !== null);
   const ctx: PanelContext = {
     surface,
     local,
     settings,
     now,
     workMinutes: clampWorkMinutes(local.plan.plan, settings.workMinutes),
-    facts: derivePanelFacts(local, now),
+    facts,
     run,
     announcer,
+    taskDraft: {
+      ...taskDraft,
+      draft: openDraft(taskDraft.draft, local),
+    },
   };
   return { ctx, error, clearError };
 }

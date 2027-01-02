@@ -110,7 +110,10 @@ test("a wait replaced from another tab says what it now leads to", async ({
     page.getByRole("button", { name: "Open for 5 min" }),
   ).toBeEnabled();
   const other = await context.newPage();
-  await other.goto(`chrome-extension://${extensionId}/blocked.html#unlock`);
+  await other.goto(
+    `chrome-extension://${extensionId}/blocked.html#https://example.com/`,
+  );
+  await other.getByRole("button", { name: "End focus early" }).click();
   await other.getByRole("button", { name: "End focus", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "End focus mode" }),

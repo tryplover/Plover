@@ -1,17 +1,25 @@
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
+import { sitesToBlock } from "@/features/blocking/held";
+import { peekOpenUntil } from "@/features/blocking/peeks";
+import { remainingWaitMs } from "@/features/unlock/wait";
+import type { LocalState, Settings, Unlock } from "@/shared/types";
 import { sendCommand } from "@/shared/messages";
 import {
   blockedDestination,
   redirectedFromTab,
 } from "@/features/blocking/rules";
-import { Buddy } from "@/ui/components/Buddy";
 import { Room } from "@/ui/components/Room";
-import { deriveBuddyState } from "@/features/buddy/buddy-state";
+import { SandyBird } from "@/ui/components/SandyBird";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { applyStoredTheme } from "@/ui/theme";
-import { BlockingCard, FocusOverCard } from "./BlockedCards";
+import {
+  BlockingCard,
+  FocusOverCard,
+  PeekOpenCard,
+  unlockForPage,
+} from "./BlockedCards";
 import "@/ui/base.css";
 import "./blocked.css";
 
@@ -51,26 +59,33 @@ function BlockedRoom({
   );
 }
 
-function NoddingBird() {
+const WAIT_REACTIONS = ["sneeze", "butterfly"] as const;
+const WAIT_REACTION_EVERY_MS = 15_000;
+
+function WaitingBird({ unlock, now }: { unlock: Unlock; now: number }) {
+  const waitedMs = Math.max(0, now - unlock.startedAt);
+  const turn = Math.floor(waitedMs / WAIT_REACTION_EVERY_MS);
+  const isOver = remainingWaitMs(unlock, now) === 0;
   return (
-    <div className="blocked-nod">
-      <Buddy state="nudging" still />
-    </div>
+    <SandyBird
+      reaction={WAIT_REACTIONS[turn % WAIT_REACTIONS.length]}
+      cue={isOver ? 0 : turn + 1}
+    />
   );
 }
 
-function Blocked() {
-  const { local, now, ready } = useExtensionState();
-  if (!ready) return null;
-  if (!local.focus.on) {
-    return (
-      <BlockedRoom bird={<Buddy state={deriveBuddyState(local, now)} />}>
-        <FocusOverCard destination={destination} site={site} />
-      </BlockedRoom>
-    );
-  }
+function BlockingRoom({ local, now }: { local: LocalState; now: number }) {
+  const unlock = unlockForPage(local.focus, now, site);
   return (
-    <BlockedRoom bird={<NoddingBird />}>
+    <BlockedRoom
+      bird={
+        unlock ? (
+          <WaitingBird key="waiting" unlock={unlock} now={now} />
+        ) : (
+          <SandyBird key="blocked" reaction="butterfly" cue={1} />
+        )
+      }
+    >
       <BlockingCard
         local={local}
         now={now}
@@ -81,6 +96,39 @@ function Blocked() {
       />
     </BlockedRoom>
   );
+}
+
+function peekEnd(local: LocalState, settings: Settings, now: number) {
+  if (!site) return null;
+  const { plan, focus, peeks } = local;
+  const blocked = sitesToBlock(plan.plan, focus.heldSites, settings.blocklist);
+  return peekOpenUntil(site, blocked, peeks, now);
+}
+
+function Blocked() {
+  const { local, settings, now, ready } = useExtensionState();
+  if (!ready) return null;
+  if (!local.focus.on) {
+    return (
+      <BlockedRoom bird={<SandyBird key="over" reaction="swoop" cue={1} />}>
+        <FocusOverCard destination={destination} site={site} />
+      </BlockedRoom>
+    );
+  }
+  const openUntil = peekEnd(local, settings, now);
+  if (openUntil) {
+    return (
+      <BlockedRoom bird={<SandyBird key="open" reaction="swoop" cue={1} />}>
+        <PeekOpenCard
+          destination={destination}
+          site={site}
+          until={openUntil}
+          now={now}
+        />
+      </BlockedRoom>
+    );
+  }
+  return <BlockingRoom local={local} now={now} />;
 }
 
 applyStoredTheme();

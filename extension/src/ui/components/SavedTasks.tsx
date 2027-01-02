@@ -1,8 +1,9 @@
+import { EDIT_BLOCKED_REASON } from "@/features/tasks/draft";
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { conflictDuring } from "@/features/calendar/events";
 import { formatClock } from "@/features/timer/clock";
-import { sortSavedTasks } from "@/features/tasks/parking";
+import { resumeMs, sortSavedTasks } from "@/features/tasks/parking";
 import type { CalendarEvent, Task } from "@/shared/types";
 import { ConflictOffer } from "@/ui/components/CalendarNext";
 import { Icon } from "@/ui/components/Icon";
@@ -155,6 +156,7 @@ function SavedTaskSide({
 interface MenuItem {
   label: string;
   className?: string;
+  disabledReason?: string;
   onSelect: () => void;
 }
 
@@ -177,6 +179,8 @@ function SavedTaskMenu({
           key={item.label}
           type="button"
           className={item.className}
+          disabled={item.disabledReason !== undefined}
+          title={item.disabledReason}
           onClick={() => {
             onClose();
             item.onSelect();
@@ -219,12 +223,19 @@ interface SavedTaskRowProps {
   setMenuId: (id: string | null) => void;
   tryResume: (task: Task, justFive?: boolean) => void;
   resume: (task: Task, endBy?: number, justFive?: boolean) => void;
+  canEdit: boolean;
+  onEdit: (task: Task) => void;
   onMarkDone: (task: Task) => void;
   onDelete: (task: Task) => void;
 }
 
 function menuItems(task: Task, props: SavedTaskRowProps): MenuItem[] {
   return [
+    {
+      label: "Edit",
+      disabledReason: props.canEdit ? undefined : EDIT_BLOCKED_REASON,
+      onSelect: () => props.onEdit(task),
+    },
     { label: "Just 5 min", onSelect: () => props.tryResume(task, true) },
     { label: "Mark done", onSelect: () => props.onMarkDone(task) },
     {
@@ -280,6 +291,8 @@ interface SavedTasksProps {
   events: CalendarEvent[];
   workMinutes: number;
   now: number;
+  canEdit: boolean;
+  onEdit: (task: Task) => void;
   onMarkDone: (task: Task) => void;
   onDelete: (task: Task) => void;
   onResumed: () => void;
@@ -300,7 +313,7 @@ function useResume(props: SavedTasksProps) {
     if (resumed) onResumed();
   }
   function tryResume(task: Task, justFive = false) {
-    const remaining = task.parked?.remainingMs ?? workMinutes * 60_000;
+    const remaining = resumeMs(task, workMinutes, justFive);
     const event = conflictDuring(events, now, now + remaining);
     if (event) setConflict({ task, event, justFive });
     else void resume(task, undefined, justFive);
@@ -345,6 +358,8 @@ function SavedTaskList({
           setMenuId={setMenuId}
           tryResume={tryResume}
           resume={(...args) => void resume(...args)}
+          canEdit={props.canEdit}
+          onEdit={props.onEdit}
           onMarkDone={props.onMarkDone}
           onDelete={props.onDelete}
         />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
 const TICK_MS = 1000;
@@ -18,8 +18,16 @@ function onVisibleTick(callback: () => void): () => void {
   };
 }
 
-export function useClock(read: () => number = Date.now): number {
+export function useRefreshableClock(read: () => number): {
+  now: number;
+  refresh: () => void;
+} {
   const [now, setNow] = useState(read);
-  useEffect(() => onVisibleTick(() => flushSync(() => setNow(read()))), [read]);
-  return now;
+  const refresh = useCallback(() => setNow(read()), [read]);
+  useEffect(() => onVisibleTick(() => flushSync(refresh)), [refresh]);
+  return { now, refresh };
+}
+
+export function useClock(read: () => number = Date.now): number {
+  return useRefreshableClock(read).now;
 }

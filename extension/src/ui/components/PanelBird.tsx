@@ -17,6 +17,11 @@ const reactions = [
   "puddle-jump",
 ] as const;
 type Reaction = (typeof reactions)[number];
+interface Playing {
+  reaction: Reaction;
+  startedAt: number;
+}
+
 const REACTION_MS = 6000;
 const CELEBRATION: Reaction = "swoop";
 
@@ -39,24 +44,24 @@ export function PanelBird({ celebrating }: { celebrating: boolean }) {
 }
 
 function usePlayback() {
-  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const [playing, setPlaying] = useState<Playing | null>(null);
   const previous = useRef<Reaction | null>(null);
   const timeout = useRef<number | undefined>(undefined);
   const play = useCallback((next: Reaction) => {
     previous.current = next;
-    setReaction(next);
+    setPlaying({ reaction: next, startedAt: Date.now() });
     window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setReaction(null), REACTION_MS);
+    timeout.current = window.setTimeout(() => setPlaying(null), REACTION_MS);
   }, []);
   useEffect(() => () => window.clearTimeout(timeout.current), []);
-  return { reaction, previous, play };
+  return { playing, previous, play };
 }
 
 function useReaction(
   stage: RefObject<HTMLDivElement | null>,
   celebrating: boolean,
 ) {
-  const { reaction, previous, play } = usePlayback();
+  const { playing, previous, play } = usePlayback();
   const celebratingRef = useRef(celebrating);
   useEffect(() => {
     celebratingRef.current = celebrating;
@@ -77,20 +82,20 @@ function useReaction(
     observer.observe(element);
     return () => observer.disconnect();
   }, [stage, play, previous]);
-  return reaction;
+  return playing;
 }
 
 function AnimatedBird({ celebrating }: { celebrating: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
-  const scene = useReaction(stage, celebrating) ?? "idle";
+  const playing = useReaction(stage, celebrating);
+  // Chrome shares one playback position per address, so a clip that has ended only replays from a new one.
+  const replay = playing ? `?play=${playing.startedAt}` : "";
+  const clip = browser.runtime.getURL(
+    `/sandy/${playing?.reaction ?? "idle"}.webp`,
+  );
   return (
     <div className="plover-panel-bird" ref={stage}>
-      <img
-        key={scene}
-        src={browser.runtime.getURL(`/sandy/${scene}.webp`)}
-        alt=""
-        draggable={false}
-      />
+      <img key={clip + replay} src={clip + replay} alt="" draggable={false} />
     </div>
   );
 }

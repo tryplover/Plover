@@ -1,18 +1,22 @@
 import { useId } from "react";
 
+interface ToggleRowProps {
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: () => void;
+  className?: string;
+  focusTarget?: string;
+}
+
 export function ToggleRow({
   label,
   description,
   checked,
   onChange,
   className,
-}: {
-  label: string;
-  description?: string;
-  checked: boolean;
-  onChange: () => void;
-  className?: string;
-}) {
+  focusTarget,
+}: ToggleRowProps) {
   const id = useId();
   return (
     <label
@@ -31,6 +35,7 @@ export function ToggleRow({
       <input
         type="checkbox"
         role="switch"
+        data-focus-target={focusTarget}
         checked={checked}
         aria-checked={checked}
         onChange={onChange}

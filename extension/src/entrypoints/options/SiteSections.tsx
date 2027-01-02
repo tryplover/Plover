@@ -4,6 +4,7 @@ import type { BuddySize } from "@/shared/types";
 import { BlockList } from "@/ui/components/BlockList";
 import { Segmented } from "@/ui/components/Segmented";
 import { blockLimitProps } from "@/ui/components/UpgradeNote";
+import { saveSettings } from "@/ui/hooks/useSaveSettings";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { Section, Toggle } from "./fields";
 import type { SectionProps } from "./sections";
@@ -14,12 +15,7 @@ const SIZES: { value: BuddySize; label: string }[] = [
   { value: "large", label: "Large" },
 ];
 
-export function BlockingSection({
-  settings,
-  local,
-  save,
-  active,
-}: SectionProps) {
+export function BlockingSection({ settings, local, active }: SectionProps) {
   const { plan } = local.plan;
   return (
     <Section id="blocking" title="Blocking" active={active}>
@@ -28,7 +24,7 @@ export function BlockingSection({
         inputLabel="Blocked sites"
         items={settings.blocklist}
         {...blockLimitProps(plan, settings.blocklist, local.focus)}
-        onChange={(blocklist) => save({ blocklist })}
+        onChange={(blocklist) => saveSettings({ blocklist })}
         onAdd={(domain) =>
           void browser.permissions.request({ origins: [siteOrigin(domain)] })
         }
@@ -71,7 +67,7 @@ export function AppearsSection({ settings, save, active }: SectionProps) {
       <BlockList
         inputLabel="Sites without the buddy"
         items={settings.hiddenSites}
-        onChange={(hiddenSites) => save({ hiddenSites })}
+        onChange={(hiddenSites) => saveSettings({ hiddenSites })}
       />
     </Section>
   );

@@ -1,9 +1,9 @@
 import { browser } from "wxt/browser";
+import { JUST_FIVE_MS } from "@/features/tasks/parking";
 import { pauseTimer } from "@/features/timer/machine";
 import { applyTransition, JUST_FIVE_ALARM } from "@/features/timer/transition";
 import { getLocal, setLocal } from "@/shared/storage";
 
-const JUST_FIVE_MS = 5 * 60_000;
 const EARLY_SETTLE_MS = 1000;
 
 export async function armJustFiveAlarm(until: number): Promise<void> {

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   FOCUS_GRACE_MS,
   liveUnlock,
+  minutesAndSeconds,
   needsUnlock,
   parseUnlockGoal,
+  remainingWaitMs,
   UNLOCK_IDLE_MS,
   waitEndsAt,
 } from "@/features/unlock/wait";
@@ -22,6 +24,26 @@ describe("waitEndsAt", () => {
     [END, 60_000],
   ])("ends the wait of %o after %i ms", (goal, waitMs) => {
     expect(waitEndsAt(waiting(goal))).toBe(T0 + waitMs);
+  });
+});
+
+describe("remainingWaitMs", () => {
+  it.each([
+    ["never shows more than the whole wait", -2_000, 60_000],
+    ["counts down", 18_000, 42_000],
+    ["stops at zero", 90_000, 0],
+  ])("%s", (_, waitedMs, remainingMs) => {
+    expect(remainingWaitMs(waiting(END), T0 + waitedMs)).toBe(remainingMs);
+  });
+});
+
+describe("minutesAndSeconds", () => {
+  it.each([
+    [60_000, "1:00"],
+    [8_001, "0:09"],
+    [0, "0:00"],
+  ])("shows %i ms as %s", (ms, text) => {
+    expect(minutesAndSeconds(ms)).toBe(text);
   });
 });
 

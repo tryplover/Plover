@@ -75,11 +75,18 @@ function wholeRowOffset(list: HTMLUListElement, row: HTMLElement): number {
   return first instanceof HTMLElement ? first.offsetTop : top;
 }
 
-function keepVisible(list: HTMLUListElement, row: HTMLElement) {
+function keepVisible(list: HTMLUListElement | null, row: HTMLElement | null) {
+  if (!list || !row) return;
   // Not scrollIntoView: it would also scroll the page around the list.
   if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
   else if (hiddenBelow(list).includes(row))
     list.scrollTop = wholeRowOffset(list, row);
+}
+
+// The list grows when its "more steps" line goes, which can push the focused step out of the panel.
+function keepFocusVisible(list: HTMLUListElement | null) {
+  const focused = document.activeElement;
+  if (list?.contains(focused)) focused?.scrollIntoView({ block: "nearest" });
 }
 
 function nextOffset(list: HTMLUListElement): number {
@@ -113,17 +120,16 @@ function useStepsViewport(
   stepCount: number,
 ) {
   const [cut, setCut] = useState(NOTHING_CUT);
-  const pinned = useRef(false);
+  const follows = useRef<"current" | "focus" | "nothing">("current");
   const measure = () => {
     if (listRef.current) setCut(rowsCutFrom(listRef.current));
   };
   const pin = () => {
-    pinned.current = true;
+    follows.current = "nothing";
   };
   function reveal(target: Element) {
-    const row = target.closest("li");
-    pin();
-    if (listRef.current && row) keepVisible(listRef.current, row);
+    follows.current = "focus";
+    keepVisible(listRef.current, target.closest("li"));
   }
   function showNext() {
     pin();
@@ -131,8 +137,9 @@ function useStepsViewport(
       listRef.current.scrollTop = nextOffset(listRef.current);
   }
   useRefitOnResize(listRef, `${currentId} ${stepCount}`, (fresh) => {
-    if (fresh) pinned.current = false;
-    if (listRef.current && currentRef.current && !pinned.current)
+    if (fresh) follows.current = "current";
+    if (follows.current === "focus") keepFocusVisible(listRef.current);
+    if (follows.current === "current")
       keepVisible(listRef.current, currentRef.current);
     measure();
   });

@@ -8,6 +8,7 @@ const VALID = {
   awaitingStart: false,
   dragHintSeen: true,
   clock: { phase: "work", phaseEndsAt: 5, pausedAt: null },
+  stopwatch: null,
 };
 
 describe("parseBuddySnapshot", () => {
@@ -21,6 +22,19 @@ describe("parseBuddySnapshot", () => {
 
   it("drops fields the buddy does not know", () => {
     expect(parseBuddySnapshot({ ...VALID, secret: "x" })).toEqual(VALID);
+  });
+
+  it("reads a stopwatch's times and nothing else of it", () => {
+    const stopwatch = { startedAt: 1, pausedAt: null, pausedMs: 0 };
+    expect(
+      parseBuddySnapshot({
+        ...VALID,
+        stopwatch: { ...stopwatch, taskTitle: "Essay" },
+      }),
+    ).toEqual({ ...VALID, stopwatch });
+    expect(
+      parseBuddySnapshot({ ...VALID, stopwatch: { startedAt: "1" } }),
+    ).toBeUndefined();
   });
 
   it("rejects non-objects, unknown states and bad clocks", () => {

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { droppedPath, siteFromInput } from "@/features/blocking/domains";
 import { BlockItems, HELD_NOTE } from "@/ui/components/BlockItems";
+import type { SaveOutcome } from "@/ui/hooks/useSaveSettings";
 import { Icon } from "@/ui/components/Icon";
 
 function neighbourOf(items: string[], index: number): string | null {
@@ -57,56 +58,87 @@ function useAnnouncement() {
   };
 }
 
-function useDraft(addDomain: (domain: string, wholeSite: boolean) => void) {
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
+const SAVE_ERRORS = {
+  full: "Your list is full. Remove a site to add another.",
+  failed: "I couldn't save that. Wait a moment and try again.",
+} as const;
 
-  function addDraft() {
+function useSave({ items, onChange }: BlockListProps) {
+  const [error, setError] = useState<string | null>(null);
+  const latest = useRef(items);
+  useEffect(() => {
+    latest.current = items;
+  }, [items]);
+  async function save(
+    change: (current: string[]) => string[],
+  ): Promise<boolean> {
+    const before = latest.current;
+    latest.current = change(before);
+    const outcome = await onChange(latest.current);
+    if (outcome !== "saved") latest.current = before;
+    setError(outcome === "saved" ? null : SAVE_ERRORS[outcome]);
+    return outcome === "saved";
+  }
+  return { save, current: () => latest.current, error, setError };
+}
+
+function useDraft(
+  addDomain: (domain: string, wholeSite: boolean) => Promise<boolean>,
+  setError: (error: string | null) => void,
+) {
+  const [draft, setDraft] = useState("");
+
+  async function addDraft() {
     const domain = siteFromInput(draft);
     if (!domain) {
       setError("Enter a site like youtube or example.com");
       return;
     }
     setError(null);
-    setDraft("");
-    addDomain(domain, droppedPath(draft));
+    if (await addDomain(domain, droppedPath(draft)))
+      setDraft((current) => (current === draft ? "" : current));
   }
 
-  return { draft, setDraft, error, addDraft };
+  return { draft, setDraft, addDraft };
 }
 
 function useBlockListState(props: BlockListProps) {
-  const { items, limit, onChange, onAdd, staysBlocked } = props;
+  const { items, limit, onAdd, staysBlocked } = props;
+  const { save, current, error, setError } = useSave(props);
   const announcement = useAnnouncement();
   const { focusAfterChange, ...refs } = useBlockListFocus(props.id, items);
-  const full = limit !== undefined && items.length >= limit;
+  const isFull = (sites: string[]) =>
+    limit !== undefined && sites.length >= limit;
+  const full = isFull(items);
 
-  function remove(index: number) {
+  async function remove(index: number) {
     const domain = items[index];
     if (domain === undefined) return;
     focusAfterChange(neighbourOf(items, index));
-    announcement.announce(
-      removedAnnouncement(domain, staysBlocked?.(domain) ?? false),
-    );
-    onChange(items.filter((entry) => entry !== domain));
+    if (await save((sites) => sites.filter((entry) => entry !== domain)))
+      announcement.announce(
+        removedAnnouncement(domain, staysBlocked?.(domain) ?? false),
+      );
   }
 
-  function addDomain(domain: string, wholeSite = false) {
-    if (full) return;
+  async function addDomain(domain: string, wholeSite = false) {
+    if (isFull(current())) return false;
     onAdd?.(domain);
-    if (items.includes(domain)) {
+    if (current().includes(domain)) {
       announcement.announce(`${domain} is already on the list`);
-      return;
+      return true;
     }
     focusAfterChange(null);
+    if (!(await save((sites) => [...sites, domain]))) return false;
     announcement.announce(addedAnnouncement(domain, wholeSite), wholeSite);
-    onChange([...items, domain]);
+    return true;
   }
 
-  const draftState = useDraft(addDomain);
+  const draftState = useDraft(addDomain, setError);
 
   return {
     ...draftState,
+    error,
     ...refs,
     announcement,
     full,
@@ -185,6 +217,25 @@ function AddRow({
 
 type BlockListState = ReturnType<typeof useBlockListState>;
 
+function SaveError({ text }: { text: string | null }) {
+  return text && <p role="alert">{text}</p>;
+}
+
+function CurrentSiteButton({
+  site,
+  onAdd,
+}: {
+  site: string;
+  onAdd: () => void;
+}) {
+  return (
+    <button type="button" className="plover-btn-add" onClick={onAdd}>
+      <Icon name="plus" />
+      Block {site}
+    </button>
+  );
+}
+
 function AddControls({
   state,
   currentSite,
@@ -206,21 +257,20 @@ function AddControls({
         draft={state.draft}
         inputRef={state.inputRef}
         onDraft={state.setDraft}
-        onAdd={state.addDraft}
+        onAdd={() => void state.addDraft()}
       />
-      {state.error && <p role="alert">{state.error}</p>}
+      <SaveError text={state.error} />
       {currentSite && (
-        <button
-          type="button"
-          className="plover-btn-add"
-          onClick={() => state.addDomain(currentSite)}
-        >
-          <Icon name="plus" />
-          Block {currentSite}
-        </button>
+        <CurrentSiteButton
+          site={currentSite}
+          onAdd={() => void state.addDomain(currentSite)}
+        />
       )}
       {suggestions.length > 0 && (
-        <QuickAdd suggestions={suggestions} onAdd={state.addDomain} />
+        <QuickAdd
+          suggestions={suggestions}
+          onAdd={(site) => void state.addDomain(site)}
+        />
       )}
     </>
   );
@@ -232,7 +282,7 @@ interface BlockListProps {
   items: string[];
   held?: string[];
   staysBlocked?: (domain: string) => boolean;
-  onChange: (next: string[]) => void;
+  onChange: (next: string[]) => Promise<SaveOutcome>;
   onAdd?: (domain: string) => void;
   suggestions?: string[];
   currentSite?: string | null;
@@ -267,6 +317,21 @@ function Announcer({
   );
 }
 
+function LimitReached({
+  error,
+  children,
+}: {
+  error: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <SaveError text={error} />
+      {children}
+    </>
+  );
+}
+
 export function BlockList({
   suggestions = [],
   currentSite = null,
@@ -287,21 +352,19 @@ export function BlockList({
           held={held}
           isLocked={props.isLocked}
           removeRefs={state.removeRefs}
-          onRemove={state.remove}
+          onRemove={(index) => void state.remove(index)}
         />
       )}
       {hint && <Hint id={hintId} text={hint} />}
       {state.full ? (
-        atLimit
+        <LimitReached error={state.error}>{atLimit}</LimitReached>
       ) : (
         <AddControls
           id={props.id}
           inputLabel={props.inputLabel}
           hintId={hintId}
           hasHint={Boolean(hint)}
-          state={state}
-          currentSite={currentSite}
-          suggestions={suggestions}
+          {...{ state, currentSite, suggestions }}
         />
       )}
       <Announcer announcement={state.announcement} />

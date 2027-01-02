@@ -98,15 +98,50 @@ export async function getSettings(): Promise<Settings> {
   return parseSettings(stored[SETTINGS_KEY]);
 }
 
-export async function updateSettings(
-  patch: Partial<Settings>,
-): Promise<Settings> {
-  const stored = (await browser.storage.sync.get(SETTINGS_KEY))[SETTINGS_KEY];
+let lastUpdate: Promise<unknown> = Promise.resolve();
+
+// Every setting shares one item, so two saves that overlap would undo each other.
+export function updateSettings(patch: Partial<Settings>): Promise<Settings> {
+  const update = lastUpdate.then(() => writeSettings(patch));
+  lastUpdate = update.catch(() => undefined);
+  return update;
+}
+
+async function writeSettings(patch: Partial<Settings>): Promise<Settings> {
+  const stored = tracked
+    ? tracked.raw
+    : (await browser.storage.sync.get(SETTINGS_KEY))[SETTINGS_KEY];
   const next = { ...parseSettings(stored), ...patch };
-  await browser.storage.sync.set({
-    [SETTINGS_KEY]: { ...(isRecord(stored) ? stored : {}), ...next },
-  });
+  const raw = { ...(isRecord(stored) ? stored : {}), ...next };
+  await browser.storage.sync.set({ [SETTINGS_KEY]: raw });
+  if (tracked) tracked = { raw };
   return next;
+}
+
+let tracked: { raw: unknown } | null = null;
+
+/**
+ * Keeps the stored settings at hand for the page's own saves. A page that is closing can still
+ * send a write, but not one that first waits for a read.
+ */
+export function trackSettings(): () => void {
+  let active = true;
+  const onChanged = (changes: StorageChanges, area: string) => {
+    if (isSettingsChange(changes, area))
+      tracked = { raw: changes[SETTINGS_KEY]?.newValue };
+  };
+  browser.storage.onChanged.addListener(onChanged);
+  void browser.storage.sync.get(SETTINGS_KEY).then(
+    (stored) => {
+      if (active) tracked ??= { raw: stored[SETTINGS_KEY] };
+    },
+    () => undefined,
+  );
+  return () => {
+    active = false;
+    tracked = null;
+    browser.storage.onChanged.removeListener(onChanged);
+  };
 }
 
 function parseLocalValue<K extends keyof LocalState>(

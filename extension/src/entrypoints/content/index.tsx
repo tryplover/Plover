@@ -8,6 +8,7 @@ export default defineContentScript({
   cssInjectionMode: "ui",
   async main(ctx) {
     const panel = createPanelFrame(ctx);
+    const onExtensionGone = () => ctx.notifyInvalidated();
 
     const ui = await createShadowRootUi(ctx, {
       name: "plover-buddy",
@@ -16,11 +17,19 @@ export default defineContentScript({
       mode: "closed",
       onMount: (container, _shadow, host) => {
         const root = createRoot(container);
-        root.render(<BuddyApp panel={panel} hostEl={host} />);
+        root.render(
+          <BuddyApp
+            panel={panel}
+            hostEl={host}
+            onExtensionGone={onExtensionGone}
+          />,
+        );
         return root;
       },
       onRemove: (root) => root?.unmount(),
     });
+    // A second injection can replace this script while it loads its styles.
+    if (ctx.isInvalid) return;
     ui.mount();
     ctx.onInvalidated(() => {
       ui.remove();

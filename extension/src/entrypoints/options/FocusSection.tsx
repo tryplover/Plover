@@ -11,7 +11,8 @@ import { Segmented } from "@/ui/components/Segmented";
 import { UpgradeNote } from "@/ui/components/UpgradeNote";
 import { Section, Stepper, Toggle } from "./fields";
 import { Presets } from "./Presets";
-import type { SaveSettings, SectionProps } from "./sections";
+import type { SaveSettings } from "@/ui/hooks/useSaveSettings";
+import type { SectionProps } from "./sections";
 
 type NumberKey = keyof typeof SETTING_RANGES;
 

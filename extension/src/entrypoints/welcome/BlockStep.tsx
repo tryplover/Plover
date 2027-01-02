@@ -7,7 +7,7 @@ import {
   normalizeDomain,
   siteFromInput,
 } from "@/features/blocking/domains";
-import { updateSettings } from "@/shared/storage";
+import { useSaveSettings, type SaveOutcome } from "@/ui/hooks/useSaveSettings";
 import { useSiteAccess } from "@/ui/hooks/useSiteAccess";
 import { Heading } from "./Heading";
 import { SiteLogo, hasSiteLogo } from "./site-logos";
@@ -74,19 +74,18 @@ function SiteChoice({
   );
 }
 
-function AddSite({ onAdd }: { onAdd: (domain: string) => void }) {
+function AddSite({ onAdd }: { onAdd: (domain: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  function addDraft() {
+  async function addDraft() {
     const domain = siteFromInput(draft);
     if (!domain) {
       setError("Enter a site like youtube or example.com");
       return;
     }
     setError(null);
-    setDraft("");
-    onAdd(domain);
+    if (await onAdd(domain)) setDraft("");
   }
 
   return (
@@ -98,9 +97,13 @@ function AddSite({ onAdd }: { onAdd: (domain: string) => void }) {
           aria-label="Add another site"
           placeholder="Add another site, like example.com"
           onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => event.key === "Enter" && addDraft()}
+          onKeyDown={(event) => event.key === "Enter" && void addDraft()}
         />
-        <button type="button" className="plover-btn-compact" onClick={addDraft}>
+        <button
+          type="button"
+          className="plover-btn-compact"
+          onClick={() => void addDraft()}
+        >
           Add
         </button>
       </div>
@@ -170,9 +173,11 @@ function withSite(blocklist: string[], domain: string, on: boolean) {
 function SiteChoices({
   blocklist,
   listed,
+  save,
 }: {
   blocklist: string[];
   listed: string[];
+  save: (blocklist: string[]) => Promise<SaveOutcome>;
 }) {
   const choices = [
     ...BLOCK_CHOICES,
@@ -187,11 +192,7 @@ function SiteChoices({
             key={domain}
             domain={domain}
             on={on}
-            onToggle={() =>
-              void updateSettings({
-                blocklist: withSite(blocklist, domain, !on),
-              })
-            }
+            onToggle={() => void save(withSite(blocklist, domain, !on))}
           />
         );
       })}
@@ -210,6 +211,8 @@ export function BlockStep({
 }) {
   const granted = useSiteAccess();
   const listed = cleanBlocklist(blocklist);
+  const { save, error } = useSaveSettings();
+  const saveList = (next: string[]) => save({ blocklist: next });
   useCelebrateFirstSite(listed.length, onCelebrate);
 
   return (
@@ -219,13 +222,14 @@ export function BlockStep({
         Pick the sites I should block while you focus. You can change them any
         time.
       </p>
-      <SiteChoices blocklist={blocklist} listed={listed} />
+      <SiteChoices blocklist={blocklist} listed={listed} save={saveList} />
       <AddSite
-        onAdd={(domain) =>
-          !listed.includes(domain) &&
-          void updateSettings({ blocklist: withSite(blocklist, domain, true) })
+        onAdd={async (domain) =>
+          listed.includes(domain) ||
+          (await saveList(withSite(blocklist, domain, true))) === "saved"
         }
       />
+      {error && <p role="alert">{error}</p>}
       <p className="welcome-count" role="status" aria-live="polite">
         {countLine(listed.length)}
       </p>

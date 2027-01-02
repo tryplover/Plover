@@ -24,12 +24,18 @@ async function readInsights(page: number) {
   });
 }
 
-const SNAPSHOT_KEYS = ["timer", "focus", "transient", "dragHintSeen"] as const;
+const SNAPSHOT_KEYS = [
+  "timer",
+  "focus",
+  "transient",
+  "dragHintSeen",
+  "stopwatch",
+] as const;
 
 async function snapshotAt(
   now: number,
 ): Promise<{ snap: BuddySnapshot; expiresIn: number | null }> {
-  const { timer, focus, transient, dragHintSeen } =
+  const { timer, focus, transient, dragHintSeen, stopwatch } =
     await pickLocal(SNAPSHOT_KEYS);
   const windows = [transient.nudgeUntil, transient.celebrateUntil].filter(
     (until) => until > now,
@@ -53,6 +59,11 @@ async function snapshotAt(
               phaseEndsAt: timer.phaseEndsAt,
               pausedAt: timer.pausedAt,
             },
+      stopwatch: stopwatch && {
+        startedAt: stopwatch.startedAt,
+        pausedAt: stopwatch.pausedAt,
+        pausedMs: stopwatch.pausedMs,
+      },
     },
     expiresIn: windows.length ? Math.min(...windows) - now : null,
   };

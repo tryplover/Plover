@@ -1,6 +1,7 @@
 import type { BuddySnapshot } from "@/features/buddy/buddy-state";
 
-export type PlayerMode = "idle" | "running" | "paused" | "waiting" | "break";
+export type PlayerMode =
+  "idle" | "running" | "paused" | "waiting" | "break" | "stopwatch";
 
 export interface PanelState {
   open: boolean;
@@ -8,10 +9,10 @@ export interface PanelState {
 }
 
 export function playerMode(
-  snap: Pick<BuddySnapshot, "clock" | "awaitingStart">,
+  snap: Pick<BuddySnapshot, "clock" | "awaitingStart" | "stopwatch">,
 ): PlayerMode {
   if (snap.awaitingStart) return "waiting";
-  if (!snap.clock) return "idle";
+  if (!snap.clock) return snap.stopwatch ? "stopwatch" : "idle";
   if (snap.clock.pausedAt !== null) return "paused";
   return snap.clock.phase === "work" ? "running" : "break";
 }

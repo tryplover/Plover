@@ -4,6 +4,7 @@ import {
   PEEK_MAX_MINUTES,
   PEEK_MIN_MINUTES,
 } from "@/features/blocking/peeks";
+import type { ChangeAmount } from "@/ui/hooks/useDelayedChange";
 import { Stepper } from "@/ui/components/Stepper";
 import { useCommand } from "@/ui/hooks/useCommand";
 
@@ -65,10 +66,19 @@ interface PeekFormProps {
   setFailed: (failed: boolean) => void;
 }
 
+function useMinutes() {
+  const [minutes, setMinutes] = useState(PEEK_DEFAULT_MINUTES);
+  const pickMinutes: ChangeAmount = (next) => {
+    setMinutes(next);
+    return Promise.resolve("saved");
+  };
+  return { minutes, pickMinutes };
+}
+
 function PeekForm(props: PeekFormProps) {
   const { site, titleId, onCancel, failed, setFailed } = props;
   const inputId = useId();
-  const [minutes, setMinutes] = useState(PEEK_DEFAULT_MINUTES);
+  const { minutes, pickMinutes } = useMinutes();
   const { busy, start } = usePeekStart(site, minutes, setFailed, onCancel);
   return (
     <>
@@ -87,7 +97,8 @@ function PeekForm(props: PeekFormProps) {
         value={minutes}
         min={PEEK_MIN_MINUTES}
         max={PEEK_MAX_MINUTES}
-        onChange={setMinutes}
+        delayMs={0}
+        onChange={pickMinutes}
       />
       {failed && (
         <p className="blocked-dialog-error" role="alert">

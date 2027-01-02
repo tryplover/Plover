@@ -51,6 +51,24 @@ afterEach(() => {
 });
 
 describe("task handlers", () => {
+  it("saving or editing a task clears its own draft and no other", async () => {
+    const { session } = fakeBrowser.storage;
+    const taskDraft = { id: "t1", isNew: true, title: "Essay", steps: null };
+    await session.set({ taskDraft });
+    await dispatch({ type: "task/save", task: { ...task, id: "t2" } });
+    expect(await session.get("taskDraft")).toEqual({ taskDraft });
+    await dispatch({ type: "task/save", task });
+    expect(await session.get("taskDraft")).toEqual({});
+    await session.set({ taskDraft: { ...taskDraft, isNew: false } });
+    await dispatch({
+      type: "task/edit",
+      taskId: "t1",
+      title: "Essay",
+      steps: [],
+    });
+    expect(await session.get("taskDraft")).toEqual({});
+  });
+
   it("task/save upserts by id", async () => {
     await dispatch({ type: "task/save", task });
     await dispatch({
@@ -214,7 +232,6 @@ describe("task handlers", () => {
     await dispatch({ type: "task/markDone", taskId: "t1" });
     const t1 = (await getLocal("tasks"))[0];
     expect(t1?.doneAt).toBe(T0 + 5 * MIN);
-    expect(t1?.parked == null).toBe(true);
     expect((await getLocal("timer")).phase).toBe("idle");
     expect(await getLocal("activeTaskId")).toBeNull();
     expect((await getLocal("transient")).celebrateUntil).toBe(
@@ -231,6 +248,25 @@ describe("task handlers", () => {
     });
     await dispatch({ type: "task/markDone", taskId: "t1" });
     expect(atIdle[0]).toBe(T0 + 5 * MIN + 3000);
+  });
+
+  const parked = { remainingMs: 12 * MIN, blocksCompleted: 2, parkedAt: T0 };
+
+  it("undoing Mark done brings a saved task back with its time", async () => {
+    await setLocal({ tasks: [{ ...task, parked }] });
+    await dispatch({ type: "task/markDone", taskId: "t1" });
+    await dispatch({ type: "task/reopen", taskId: "t1" });
+    expect((await getLocal("tasks"))[0]?.parked).toEqual(parked);
+  });
+
+  it("undoing Mark done brings a running task back with the time it had left", async () => {
+    await run(task);
+    await dispatch({ type: "task/markDone", taskId: "t1" });
+    await dispatch({ type: "task/reopen", taskId: "t1" });
+    expect((await getLocal("tasks"))[0]?.parked).toMatchObject({
+      remainingMs: 20 * MIN,
+      blocksCompleted: 0,
+    });
   });
 
   it("reopen ends the celebration", async () => {
@@ -389,6 +425,34 @@ describe("task handlers", () => {
     expect(transient.checkInTaskId).toBeNull();
   });
 
+  it.each([
+    ["saved after its block", "task/park"],
+    ["still on its overdue block", null],
+  ] as const)(
+    "marking a task done clears its check-in when %s",
+    async (_, before) => {
+      await setLocal({ tasks: [task], activeTaskId: "t1" });
+      await dispatch({ type: "timer/start" });
+      vi.setSystemTime(T0 + 25 * MIN);
+      if (before) {
+        await fireAlarm("timer-phase");
+        await dispatch({ type: before });
+      }
+      await dispatch({ type: "task/markDone", taskId: "t1" });
+      expect(await getLocal("transient")).toMatchObject({
+        checkInPending: false,
+        checkInTaskId: null,
+      });
+      expect(fakeBrowser.notifications.getAllCreateOptions()).toEqual({});
+    },
+  );
+
+  it("answering a check-in never reopens a finished task", async () => {
+    await setLocal({ tasks: [{ ...task, doneAt: T0 }], activeTaskId: "t1" });
+    await dispatch({ type: "checkin/answer", stepId: "s1" });
+    expect((await getLocal("tasks"))[0]?.doneAt).toBe(T0);
+  });
+
   it("clearDone clears a pending check-in pointing to a removed done task", async () => {
     await setLocal({
       tasks: [{ ...task, id: "t1", doneAt: T0 }],
@@ -425,6 +489,70 @@ describe("task handlers", () => {
   it("task/save keeps an existing lastActiveAt", async () => {
     await dispatch({ type: "task/save", task: { ...task, lastActiveAt: 5 } });
     expect((await getLocal("tasks"))[0]?.lastActiveAt).toBe(5);
+  });
+});
+
+describe("task/edit", () => {
+  const edit = (steps: { id: string; title: string }[], taskId = "t1") =>
+    dispatch({ type: "task/edit", taskId, title: "Write report", steps });
+
+  it("changes only the title and steps, and keeps ticks made meanwhile", async () => {
+    const saved: Task = {
+      ...task,
+      lastActiveAt: 5,
+      parked: { remainingMs: 12 * MIN, blocksCompleted: 2, parkedAt: T0 },
+    };
+    await setLocal({ tasks: [saved] });
+    await dispatch({ type: "step/toggle", taskId: "t1", stepId: "s2" });
+    const result = await edit([
+      { id: "s3", title: "Find sources" },
+      { id: "s2", title: "First draft" },
+    ]);
+    expect(result.ok).toBe(true);
+    expect(await getLocal("tasks")).toEqual([
+      {
+        ...saved,
+        title: "Write report",
+        steps: [
+          { id: "s3", title: "Find sources", done: false },
+          { id: "s2", title: "First draft", done: true },
+        ],
+      },
+    ]);
+  });
+
+  it("refuses a task that is gone or finished", async () => {
+    const finished = [{ ...task, doneAt: T0 }];
+    await setLocal({ tasks: finished });
+    expect((await edit([], "gone")).ok).toBe(false);
+    expect((await edit([])).ok).toBe(false);
+    expect(await getLocal("tasks")).toEqual(finished);
+  });
+
+  it("reopens the running task when a step is added after its last tick", async () => {
+    await setLocal({
+      tasks: [{ ...task, steps: [], doneAt: T0 }],
+      activeTaskId: "t1",
+    });
+    await edit([]);
+    expect((await getLocal("tasks"))[0]?.doneAt).toBe(T0);
+    await edit([{ id: "new", title: "Cite" }]);
+    expect((await getLocal("tasks"))[0]?.doneAt).toBeNull();
+  });
+
+  it("drops the task's check-in when no open step is left to pick", async () => {
+    await setLocal({
+      tasks: [task],
+      transient: {
+        ...(await getLocal("transient")),
+        checkInPending: true,
+        checkInTaskId: "t1",
+      },
+    });
+    await edit([{ id: "s1", title: "Outline" }]);
+    expect((await getLocal("transient")).checkInPending).toBe(true);
+    await edit([]);
+    expect((await getLocal("transient")).checkInPending).toBe(false);
   });
 });
 

@@ -34,6 +34,19 @@ export function peekDomainsFor(host: string, blocklist: string[]): string[] {
   );
 }
 
+export function peekOpenUntil(
+  host: string,
+  blockedSites: string[],
+  peeks: Peeks,
+  nowMs: number,
+): number | null {
+  const ends = peekDomainsFor(host, blockedSites).map(
+    (domain) => peeks[domain] ?? 0,
+  );
+  const until = Math.min(...ends);
+  return ends.length > 0 && until > nowMs ? until : null;
+}
+
 export function withoutPeeked(
   blocklist: string[],
   peeked: readonly string[],

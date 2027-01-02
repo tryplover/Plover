@@ -19,8 +19,14 @@ function StopwatchHeader({
   taskId: string | undefined;
   onSelect: (id: string) => void;
 }) {
-  if (watch)
-    return <p className="plover-eyebrow">{watch.taskTitle ?? "Stopwatch"}</p>;
+  if (watch) {
+    const title = watch.taskTitle ?? "Stopwatch";
+    return (
+      <p className="plover-eyebrow" title={title}>
+        {title}
+      </p>
+    );
+  }
   if (open.length === 0) return null;
   return (
     <select

@@ -335,3 +335,11 @@ describe("stored focus", () => {
     );
   });
 });
+
+it("keeps both of two settings saved at the same moment", async () => {
+  await Promise.all([
+    updateSettings({ workMinutes: 40 }),
+    updateSettings({ theme: "dark" }),
+  ]);
+  expect(await getSettings()).toMatchObject({ workMinutes: 40, theme: "dark" });
+});

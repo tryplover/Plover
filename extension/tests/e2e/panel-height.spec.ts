@@ -186,6 +186,38 @@ test("the idle bird hides on a short window and comes back on a tall one", async
   await expect(bird).toBeVisible();
 });
 
+test("the end-focus dialog fits a short window, and Escape closes only the dialog", async ({
+  context,
+  signIn,
+  seed,
+  testPage,
+}) => {
+  await signIn();
+  await seed({
+    calendarHintDismissed: true,
+    focus: {
+      on: true,
+      startedAt: Date.now() - 5 * 60_000,
+      heldSites: ["example.com"],
+      unlock: null,
+    },
+  });
+  const page = await context.newPage();
+  const { frame } = await openPanel(page, testPage, 430);
+  const focusMode = frame.getByRole("switch", { name: "Focus mode" });
+  await focusMode.click();
+  const dialog = frame.getByRole("dialog", { name: "Turn off focus mode?" });
+  await expect(dialog.getByRole("heading")).toBeInViewport({ ratio: 1 });
+  await expect(
+    dialog.getByRole("button", { name: "Keep going" }),
+  ).toBeInViewport({ ratio: 1 });
+  await shot(page, "panel-short-end-focus");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(focusMode).toBeVisible();
+  await expect(focusMode).toBeFocused();
+});
+
 test("a running stopwatch keeps its full width in a short window", async ({
   context,
   signIn,
@@ -204,7 +236,7 @@ test("a running stopwatch keeps its full width in a short window", async ({
     },
   });
   const page = await context.newPage();
-  const { frame } = await openPanel(page, testPage, 450);
+  const { frame } = await openPanel(page, testPage, 450, "stopwatch");
   for (const name of ["Pause", "Stop & save"])
     await expect(frame.getByRole("button", { name })).toBeInViewport({
       ratio: 1,
@@ -293,7 +325,7 @@ async function openPanel(
   page: Page,
   testPage: string,
   height: number,
-  mode: "idle" | "running" = "idle",
+  mode: "idle" | "running" | "stopwatch" = "idle",
 ) {
   await page.setViewportSize({ width: 1280, height });
   await page.goto(testPage);

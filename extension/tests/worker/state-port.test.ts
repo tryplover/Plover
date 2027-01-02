@@ -43,6 +43,7 @@ describe("buildSnapshot", () => {
       awaitingStart: false,
       dragHintSeen: false,
       clock: null,
+      stopwatch: null,
     });
     const json = JSON.stringify(snap);
     for (const leaked of ["secret", "Write the essay", "Outline", "Dentist"])
@@ -75,6 +76,7 @@ describe("buildSnapshot", () => {
       awaitingStart: true,
       dragHintSeen: false,
       clock: null,
+      stopwatch: null,
     });
   });
 
@@ -93,6 +95,7 @@ describe("buildSnapshot", () => {
       awaitingStart: false,
       dragHintSeen: false,
       clock: null,
+      stopwatch: null,
     });
     vi.setSystemTime(1_000_500);
     expect((await buildSnapshot()).nudgeText).toBeNull();
@@ -116,6 +119,14 @@ describe("buildSnapshot", () => {
     expect(JSON.stringify(snap)).not.toContain("blocksCompleted");
   });
 
+  it("carries the stopwatch's times but never its task", async () => {
+    const times = { startedAt: 900_000, pausedAt: null, pausedMs: 5 };
+    await fakeBrowser.storage.local.set({
+      stopwatch: { ...times, taskId: "t", taskTitle: "Write the essay" },
+    });
+    expect((await buildSnapshot()).stopwatch).toEqual(times);
+  });
+
   it("flags a pending check-in", async () => {
     await fakeBrowser.storage.local.set({
       transient: { ...DEFAULT_LOCAL.transient, checkInPending: true },
@@ -127,6 +138,7 @@ describe("buildSnapshot", () => {
       awaitingStart: false,
       dragHintSeen: false,
       clock: null,
+      stopwatch: null,
     });
   });
 });
@@ -156,6 +168,7 @@ describe("registerStatePort", () => {
       awaitingStart: false,
       dragHintSeen: false,
       clock: null,
+      stopwatch: null,
     });
   });
 
@@ -202,6 +215,7 @@ describe("registerStatePort", () => {
         awaitingStart: false,
         dragHintSeen: false,
         clock: null,
+        stopwatch: null,
       });
     } finally {
       vi.useRealTimers();

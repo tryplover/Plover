@@ -57,3 +57,11 @@ it("shows the resting still and plays nothing under reduced motion", () => {
   expect(source()).toContain("rest.webp");
   expect(host.querySelector("img")?.alt).toBe("Plover is resting");
 });
+
+it("plays a repeated clip from a new address, so Chrome restarts it", () => {
+  show("peek", 1);
+  const first = source();
+  show("peek", 2);
+  expect(source()).toContain("peek.webp");
+  expect(source()).not.toBe(first);
+});

@@ -1,3 +1,4 @@
+import type { Worker } from "@playwright/test";
 import { expect, shot, test } from "./fixtures";
 
 test("settings: stepper and the free work-length choice", async ({
@@ -15,7 +16,9 @@ test("settings: stepper and the free work-length choice", async ({
   await expect(field).toHaveValue("1");
   const synced = (key: "shortBreakMinutes" | "workMinutes") =>
     serviceWorker.evaluate(async (settingKey) => {
-      const { settings } = await chrome.storage.sync.get("settings");
+      const { settings } = await chrome.storage.sync.get<{
+        settings?: object;
+      }>("settings");
       return (settings as Record<string, number> | undefined)?.[settingKey];
     }, key);
   await expect.poll(() => synced("shortBreakMinutes")).toBe(1);
@@ -70,7 +73,9 @@ test("settings: layout, heads-up lead and shortcut", async ({
   await expect
     .poll(() =>
       serviceWorker.evaluate(async () => {
-        const { settings } = await chrome.storage.sync.get("settings");
+        const { settings } = await chrome.storage.sync.get<{
+          settings?: object;
+        }>("settings");
         return (settings as { headsUpMinutes?: number } | undefined)
           ?.headsUpMinutes;
       }),
@@ -261,10 +266,10 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.getByRole("tab", { name: "Tasks" }).click();
   await expect(
-    popup.getByText("Tasks you add or pause wait here."),
+    popup.getByRole("heading", { name: "What's on your plate?" }),
   ).toBeVisible();
   await shot(popup, "popup-7-tasks-empty");
-  await popup.getByRole("button", { name: "Add a task" }).click();
+  await popup.getByRole("button", { name: "Add my own task" }).click();
   await expect(
     popup.getByRole("textbox", { name: "What are you working on?" }),
   ).toBeFocused();
@@ -274,7 +279,9 @@ test("popup: Blocking view adds by typing and by suggestion, removes, and leaves
   await shot(popup, "popup-5-blocking-empty");
   const blocklist = () =>
     serviceWorker.evaluate(async () => {
-      const { settings } = await chrome.storage.sync.get("settings");
+      const { settings } = await chrome.storage.sync.get<{
+        settings?: object;
+      }>("settings");
       return (settings as { blocklist?: string[] } | undefined)?.blocklist;
     });
 
@@ -378,7 +385,9 @@ test("settings: start the next block automatically toggle", async ({
   await expect
     .poll(() =>
       serviceWorker.evaluate(async () => {
-        const { settings } = await chrome.storage.sync.get("settings");
+        const { settings } = await chrome.storage.sync.get<{
+          settings?: object;
+        }>("settings");
         return (settings as { autoStartWork?: boolean } | undefined)
           ?.autoStartWork;
       }),
@@ -487,4 +496,210 @@ test("popup blocking: the free plan stops at 3 sites", async ({
     popup.getByText("Free blocks up to 3 sites.", { exact: false }),
   ).toBeVisible();
   await shot(popup, "popup-blocking-limit");
+});
+
+const PAID = { plan: "paid", checkedAt: Date.now(), trialEndsAt: null };
+
+const storedSettings = (serviceWorker: Worker) =>
+  serviceWorker.evaluate(
+    async () =>
+      (
+        await chrome.storage.sync.get<{
+          settings?: {
+            workMinutes?: number;
+            theme?: string;
+            blocklist?: string[];
+          };
+        }>("settings")
+      ).settings ?? {},
+  );
+
+test("settings: a typed number is kept when the tab closes", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({ plan: PAID });
+  const open = async () => {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    return page.getByRole("spinbutton", { name: "Work block" });
+  };
+  const field = await open();
+  await field.fill("60");
+  await expect
+    .poll(async () => (await storedSettings(serviceWorker)).workMinutes)
+    .toBe(60);
+  await expect(field).toBeFocused();
+  await field.page().close();
+  await expect(await open()).toHaveValue("60");
+});
+
+test("settings: a held arrow key leaves later changes working, and a failed save says so", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({ plan: PAID });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const field = page.getByRole("spinbutton", { name: "Work block" });
+  await field.focus();
+  for (let count = 0; count < 65; count++) await page.keyboard.press("ArrowUp");
+  for (let count = 0; count < 75; count++)
+    await page.keyboard.press("ArrowDown");
+  await expect(field).toHaveValue("15");
+  await page.getByRole("link", { name: "Appearance" }).click();
+  await page.getByText("Dark", { exact: true }).click();
+  await expect
+    .poll(() => storedSettings(serviceWorker))
+    .toMatchObject({ workMinutes: 15, theme: "dark" });
+
+  await page.evaluate(() => {
+    chrome.storage.sync.set = () =>
+      Promise.reject(new Error("MAX_WRITE_OPERATIONS_PER_MINUTE"));
+  });
+  await page.getByText("Light", { exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "I couldn't save that. Wait a moment and try again.",
+  );
+  await shot(page, "settings-save-failed");
+  expect((await storedSettings(serviceWorker)).theme).toBe("dark");
+});
+
+test("settings: a full blocklist says so and keeps what was typed", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({ plan: PAID });
+  const count = await serviceWorker.evaluate(async () => {
+    const { settings = {} } = await chrome.storage.sync.get<{
+      settings?: object;
+    }>("settings");
+    const blocklist: string[] = [];
+    try {
+      for (;;) {
+        for (let add = 0; add < 20; add++)
+          blocklist.push(`site-number-${blocklist.length}.example.com`);
+        await chrome.storage.sync.set({ settings: { ...settings, blocklist } });
+      }
+    } catch {
+      return blocklist.length;
+    }
+  });
+  const room = count - 20;
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html#blocking`);
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
+  const long = (index: number) =>
+    `${"a".repeat(60)}.${"b".repeat(60)}${index}.com`;
+  for (let index = 0; index < 6; index++) {
+    await input.fill(long(index));
+    await input.press("Enter");
+  }
+  await expect(page.getByRole("alert")).toHaveText(
+    "Your list is full. Remove a site to add another.",
+  );
+  await expect(input).toHaveValue(long(5));
+  const stored = (await storedSettings(serviceWorker)).blocklist ?? [];
+  expect(stored.length).toBeGreaterThanOrEqual(room);
+  expect(stored).not.toContain(long(5));
+  await shot(page, "settings-full-blocklist");
+});
+
+for (const leave of ["close", "navigate"] as const) {
+  test(`settings: a step is kept when the page goes at once (${leave})`, async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await page
+      .getByRole("spinbutton", { name: "Short break" })
+      .press("ArrowUp");
+    if (leave === "close") await page.close({ runBeforeUnload: true });
+    else await page.goto("about:blank");
+    await expect
+      .poll(async () =>
+        serviceWorker.evaluate(
+          async () => (await chrome.storage.sync.get("settings")).settings,
+        ),
+      )
+      .toMatchObject({ shortBreakMinutes: 6 });
+  });
+}
+
+test("settings: a change made elsewhere wins over a step not saved yet", async ({
+  context,
+  extensionId,
+  serviceWorker,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const field = page.getByRole("spinbutton", { name: "Short break" });
+  await field.press("ArrowUp");
+  await serviceWorker.evaluate(() =>
+    chrome.storage.sync.set({ settings: { shortBreakMinutes: 20 } }),
+  );
+  await page.waitForTimeout(900);
+  await expect(field).toHaveValue("20");
+  await field.press("ArrowUp");
+  await page.waitForTimeout(450);
+  await field.press("ArrowUp");
+  await page.waitForTimeout(900);
+  await expect(field).toHaveValue("22");
+});
+
+test("settings: a failed save is in view on a short window", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.evaluate(() => {
+    chrome.storage.sync.set = () => Promise.reject(new Error("rate"));
+  });
+  const field = page.getByRole("spinbutton", { name: "Short break" });
+  await field.press("ArrowUp");
+  await field.press("Tab");
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(field).toHaveValue("5");
+  await shot(page, "settings-save-failed-short");
+});
+
+test("settings: adding a site twice in one go stores it once", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html#blocking`);
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
+  for (const site of ["a.com", "b.com"]) {
+    await input.fill(site);
+    await input.evaluate((field) => {
+      for (let presses = 0; presses < 2; presses++)
+        field.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+    });
+    await expect(input).toHaveValue("");
+  }
+  await expect
+    .poll(async () => (await storedSettings(serviceWorker)).blocklist)
+    .toEqual(["a.com", "b.com"]);
 });

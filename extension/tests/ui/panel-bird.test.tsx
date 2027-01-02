@@ -107,3 +107,13 @@ it("replaces playback with a still when reduced motion is enabled", () => {
   expect(host.querySelector("button")).toBeNull();
   expect(vi.getTimerCount()).toBe(0);
 });
+it("gives every play its own address, so Chrome starts the clip over", () => {
+  render(true);
+  const first = source();
+  advance(6000);
+  expect(source()).toMatch(/idle\.webp$/);
+  render(false);
+  render(true);
+  expect(source()).toContain("swoop.webp");
+  expect(source()).not.toBe(first);
+});

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { browser } from "wxt/browser";
 import type { LocalState, Settings } from "@/shared/types";
+import type { SaveSettings } from "@/ui/hooks/useSaveSettings";
 
 export const SECTIONS = [
   { id: "focus", title: "Focus" },
@@ -14,8 +15,6 @@ export const SECTIONS = [
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];
-
-export type SaveSettings = (patch: Partial<Settings>) => void;
 
 export interface SectionProps {
   settings: Settings;

@@ -1,27 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { wantsToEndFocus } from "@/features/blocking/rules";
 import { findActiveTask, firstOpenStep } from "@/features/tasks/active-step";
 import { liveUnlock, needsUnlock } from "@/features/unlock/wait";
 import type { FocusState, LocalState, Unlock } from "@/shared/types";
-import { useCommand } from "@/ui/hooks/useCommand";
+import { useEndFocus } from "@/ui/hooks/useEndFocus";
 import { PeekButton } from "./PeekDialog";
 import { UnlockWait } from "./UnlockWait";
 
-export function FocusOverCard({
-  destination,
-  site,
-}: {
+interface OpenSite {
   destination: string | null;
   site: string | null;
-}) {
+}
+
+function FreeToGoCard({
+  heading,
+  note,
+  destination,
+  site,
+}: OpenSite & { heading: string; note?: string }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   return (
     <section className="plover-card blocked-card">
       <h1 ref={headingRef} tabIndex={-1}>
-        Focus is over. You&apos;re free to go.
+        {heading}
       </h1>
+      {note && <p>{note}</p>}
       {destination && site && (
         <div className="blocked-actions">
           <a className="plover-btn-brand blocked-link" href={destination}>
@@ -30,6 +34,26 @@ export function FocusOverCard({
         </div>
       )}
     </section>
+  );
+}
+
+export function FocusOverCard(props: OpenSite) {
+  return (
+    <FreeToGoCard heading="Focus is over. You're free to go." {...props} />
+  );
+}
+
+export function PeekOpenCard({
+  until,
+  now,
+  ...props
+}: OpenSite & { until: number; now: number }) {
+  return (
+    <FreeToGoCard
+      heading={`${props.site} is open right now`}
+      note={`I'll block it again in ${Math.ceil((until - now) / 60_000)} min.`}
+      {...props}
+    />
   );
 }
 
@@ -113,27 +137,10 @@ function ConfirmEnd({
   );
 }
 
-function useEndAction(onEnded: () => void) {
-  const [busy, setBusy] = useState(false);
-  const { run, error, clearError } = useCommand();
-  async function end() {
-    setBusy(true);
-    const started = await run({
-      type: "unlock/start",
-      goal: { kind: "endFocus" },
-    });
-    setBusy(false);
-    if (started) onEnded();
-  }
-  return { busy, error, clearError, end };
-}
-
 function EndFocus({ needsWait }: { needsWait: boolean }) {
-  const [confirming, setConfirming] = useState(() =>
-    wantsToEndFocus(location.hash),
-  );
+  const [confirming, setConfirming] = useState(false);
   const { endRef, keepRef } = useConfirmFocus(confirming);
-  const action = useEndAction(() => setConfirming(false));
+  const action = useEndFocus(() => setConfirming(false));
   const { busy, error } = action;
   const setOpen = (open: boolean) => {
     action.clearError();
@@ -175,7 +182,7 @@ function TaskLine({ local }: { local: LocalState }) {
   );
 }
 
-function unlockForPage(
+export function unlockForPage(
   focus: FocusState,
   now: number,
   site: string | null,
@@ -236,7 +243,7 @@ export function BlockingCard({ canGoBack, ...props }: BlockingCardProps) {
     <section className="plover-card blocked-card">
       {site && <p className="blocked-site">{site}</p>}
       <h1 ref={headingRef} tabIndex={-1}>
-        {site ? "Blocked while focus mode is on" : "Turn off focus mode?"}
+        Blocked while focus mode is on
       </h1>
       <p className="plover-sr" role="status">
         {ended ? "This wait has ended." : ""}

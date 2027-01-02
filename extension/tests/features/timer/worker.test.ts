@@ -528,6 +528,23 @@ describe("just 5 min", () => {
     expect(await getLocal("justFiveUntil")).toBeNull();
   });
 
+  it("gives five minutes and the offer when less time than that was saved", async () => {
+    await seedOpenTask();
+    const [task] = await getLocal("tasks");
+    if (!task) throw new Error("no task");
+    const parked = { remainingMs: 2 * MIN, blocksCompleted: 3, parkedAt: T0 };
+    await setLocal({ tasks: [{ ...task, parked }], activeTaskId: null });
+    await dispatch({ type: "task/resume", taskId: "t1", justFive: true });
+    expect(await getLocal("timer")).toMatchObject({
+      phaseEndsAt: T0 + 25 * MIN,
+      blocksCompleted: 3,
+    });
+    vi.setSystemTime(T0 + 5 * MIN);
+    await fireAlarm("just-five");
+    expect((await getLocal("timer")).pausedAt).toBe(T0 + 5 * MIN);
+    expect((await getLocal("transient")).extendOffer).toBe(true);
+  });
+
   it("keepGoing resumes and clears the offer", async () => {
     await startJustFive();
     vi.setSystemTime(T0 + 5 * MIN);

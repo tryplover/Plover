@@ -56,7 +56,7 @@ test("Plover celebrates when a task is finished, not on every step", async ({
   await page.mouse.click(player.expand.x, player.expand.y);
   const panel = page.locator('iframe[src*="panel.html"]').contentFrame();
   const frame = panel.locator(".plover-panel");
-  const peeking = panel.locator(".plover-peek .plover-buddy");
+  const peeking = panel.locator(".plover-peek-bird");
   await expect(peeking).toBeVisible();
   await page.mouse.move(10, 10);
   await page.waitForTimeout(500);

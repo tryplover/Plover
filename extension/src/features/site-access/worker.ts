@@ -45,15 +45,24 @@ async function injectBuddy(origins: string[]): Promise<void> {
   const matches = buddyMatches(origins);
   if (matches.length === 0) return;
   const tabs = await browser.tabs.query({ url: matches });
-  for (const tab of tabs) {
-    if (tab.id === undefined) continue;
-    await browser.scripting
-      .executeScript({
-        target: { tabId: tab.id },
-        files: [BUDDY_SCRIPT_FILE as ScriptPublicPath],
-      })
-      .catch(() => undefined);
-  }
+  // All at once, because a sleeping tab answers only after it wakes.
+  await Promise.all(
+    tabs.map(({ id }) =>
+      id === undefined
+        ? undefined
+        : browser.scripting
+            .executeScript({
+              target: { tabId: id },
+              files: [BUDDY_SCRIPT_FILE as ScriptPublicPath],
+            })
+            .catch(() => undefined),
+    ),
+  );
+}
+
+export async function refreshBuddyInOpenTabs(): Promise<void> {
+  const { origins = [] } = await browser.permissions.getAll();
+  await injectBuddy(origins);
 }
 
 async function resync(): Promise<void> {

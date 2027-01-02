@@ -40,9 +40,9 @@ export function PinStep({
 }) {
   const pinned = usePinnedToToolbar();
   const [replay, setReplay] = useState(0);
-  const { phase, puzzleRef } = usePinDemo(buddyRef, replay);
+  const { phase, puzzleRef } = usePinDemo(buddyRef, replay, pinned);
   useCelebrateOnPin(pinned, onCelebrate);
-  const showLogo = pinned === true || phase === "pinned" || phase === "done";
+  const showLogo = phase === "pinned" || phase === "done";
 
   return (
     <>
