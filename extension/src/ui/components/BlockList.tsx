@@ -79,7 +79,7 @@ function useSave({ items, onChange }: BlockListProps) {
     setError(outcome === "saved" ? null : SAVE_ERRORS[outcome]);
     return outcome === "saved";
   }
-  return { save, error, setError };
+  return { save, current: () => latest.current, error, setError };
 }
 
 function useDraft(
@@ -104,30 +104,32 @@ function useDraft(
 
 function useBlockListState(props: BlockListProps) {
   const { items, limit, onAdd, staysBlocked } = props;
-  const { save, error, setError } = useSave(props);
+  const { save, current, error, setError } = useSave(props);
   const announcement = useAnnouncement();
   const { focusAfterChange, ...refs } = useBlockListFocus(props.id, items);
-  const full = limit !== undefined && items.length >= limit;
+  const isFull = (sites: string[]) =>
+    limit !== undefined && sites.length >= limit;
+  const full = isFull(items);
 
   async function remove(index: number) {
     const domain = items[index];
     if (domain === undefined) return;
     focusAfterChange(neighbourOf(items, index));
-    if (await save((current) => current.filter((entry) => entry !== domain)))
+    if (await save((sites) => sites.filter((entry) => entry !== domain)))
       announcement.announce(
         removedAnnouncement(domain, staysBlocked?.(domain) ?? false),
       );
   }
 
   async function addDomain(domain: string, wholeSite = false) {
-    if (full) return false;
+    if (isFull(current())) return false;
     onAdd?.(domain);
-    if (items.includes(domain)) {
+    if (current().includes(domain)) {
       announcement.announce(`${domain} is already on the list`);
       return true;
     }
     focusAfterChange(null);
-    if (!(await save((current) => [...current, domain]))) return false;
+    if (!(await save((sites) => [...sites, domain]))) return false;
     announcement.announce(addedAnnouncement(domain, wholeSite), wholeSite);
     return true;
   }

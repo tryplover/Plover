@@ -100,46 +100,44 @@ function useTitleField(title: string, focusTitle: boolean) {
   };
 }
 
-/** The form after a save: empty, or what was typed while the save ran, as another task. */
-function useNextDraft(draft: TaskDraft) {
+function useTypedSince(draft: TaskDraft) {
   const latest = useRef(draft);
   useEffect(() => {
     latest.current = draft;
   });
-  return (saved: TaskDraft): TaskDraft =>
-    latest.current === saved
-      ? emptyDraft()
-      : { ...latest.current, id: crypto.randomUUID() };
+  return (saved: TaskDraft) =>
+    latest.current === saved ? null : latest.current;
+}
+
+// What is typed while a new task is being saved is another task, and must not replace it.
+function idWhileTyping(draft: TaskDraft, saving: boolean): string {
+  return saving && draft.isNew ? crypto.randomUUID() : draft.id;
 }
 
 function useBreakdown(props: TaskBreakdownProps) {
   const { draft, onDraft, canStart } = props;
   const field = useTitleField(draft.title, props.focusTitle);
   const task = useTaskStart(props);
-  const editor = useStepEditor(draft.steps, (steps) =>
-    onDraft({ ...draft, steps }),
-  );
-  const nextDraft = useNextDraft(draft);
+  const typedSince = useTypedSince(draft);
+  const change = (next: Partial<TaskDraft>) =>
+    onDraft({ ...draft, ...next, id: idWhileTyping(draft, task.busy) });
+  const editor = useStepEditor(draft.steps, (steps) => change({ steps }));
   async function start(options?: StartOptions) {
     if (await task.start(options)) props.onStarted();
   }
   async function save() {
     field.clearNotice();
     if (!(await task.save())) return;
-    if (!draft.isNew) return props.onEdited(draft);
-    onDraft(nextDraft(draft));
+    const typed = typedSince(draft);
+    if (!draft.isNew && !typed) return props.onEdited(draft);
+    onDraft(typed ?? emptyDraft());
     field.titleRef.current?.focus();
   }
   const starts = canStart && draft.isNew;
   return {
-    field,
-    editor,
-    task,
-    starts,
-    start,
-    save,
+    ...{ field, editor, task, starts, start, save },
     changeTitle(title: string) {
-      onDraft({ ...draft, title });
+      change({ title });
       field.clearNotice();
       task.clearError();
     },

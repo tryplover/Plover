@@ -678,3 +678,28 @@ test("settings: a failed save is in view on a short window", async ({
   await expect(field).toHaveValue("5");
   await shot(page, "settings-save-failed-short");
 });
+
+test("settings: adding a site twice in one go stores it once", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+}) => {
+  await signIn();
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html#blocking`);
+  const input = page.getByRole("textbox", { name: "Blocked sites" });
+  for (const site of ["a.com", "b.com"]) {
+    await input.fill(site);
+    await input.evaluate((field) => {
+      for (let presses = 0; presses < 2; presses++)
+        field.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+    });
+    await expect(input).toHaveValue("");
+  }
+  await expect
+    .poll(async () => (await storedSettings(serviceWorker)).blocklist)
+    .toEqual(["a.com", "b.com"]);
+});

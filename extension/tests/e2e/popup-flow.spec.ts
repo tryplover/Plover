@@ -509,6 +509,85 @@ test("panel: saving an edit begun in the popup closes the form there too", async
   await expect(page.getByRole("button", { name: "Start timer" })).toBeVisible();
 });
 
+const slowReplies = (page: Page) =>
+  page.evaluate(() => {
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    Object.assign(chrome.runtime, {
+      sendMessage: async (message: unknown) => {
+        const reply: unknown = await send(message);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        return reply;
+      },
+    });
+  });
+
+test("popup: closing it mid-save never lets the next task replace the saved one", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    stopwatch: {
+      taskId: null,
+      taskTitle: null,
+      startedAt: Date.now(),
+      pausedAt: null,
+      pausedMs: 0,
+    },
+  });
+  const open = async () => {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/popup.html`);
+    await page.getByRole("tab", { name: "Tasks" }).click();
+    return page;
+  };
+  const first = await open();
+  await first.getByRole("button", { name: /^Add (a|my own) task$/ }).click();
+  const name = "What are you working on?";
+  await first.getByRole("textbox", { name }).fill("History essay");
+  await slowReplies(first);
+  await first.getByRole("button", { name: "Add to list" }).click();
+  await first.getByRole("textbox", { name }).fill("Next thing");
+  await first.waitForTimeout(150);
+  await first.close();
+  const second = await open();
+  await expect(second.getByRole("textbox", { name })).toHaveValue("Next thing");
+  await second.getByRole("button", { name: "Add to list" }).click();
+  for (const title of ["History essay", "Next thing"])
+    await expect(second.getByText(title, { exact: true })).toBeVisible();
+});
+
+test("popup: text typed while an edit is being saved is kept", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed({
+    tasks: [
+      { id: "t1", title: "Essay", steps: [], createdAt: 1, doneAt: null },
+    ],
+  });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page.getByRole("button", { name: /^More/ }).click();
+  await page.getByText("Edit", { exact: true }).click();
+  const title = page.getByRole("textbox", { name: "Edit task" });
+  await title.fill("Essay v2");
+  await slowReplies(page);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await title.fill("Essay v3");
+  await page.waitForTimeout(900);
+  await expect(title).toHaveValue("Essay v3");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(title).toHaveCount(0);
+  await expect(page.getByText("Essay v3", { exact: true })).toBeVisible();
+});
+
 test("popup: text typed while a task is being added is kept", async ({
   context,
   extensionId,
@@ -523,16 +602,7 @@ test("popup: text typed while a task is being added is kept", async ({
   await title.fill("History essay");
   await title.press("Enter");
   await page.getByRole("textbox", { name: "Step 1" }).fill("Outline");
-  await page.evaluate(() => {
-    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
-    Object.assign(chrome.runtime, {
-      sendMessage: async (message: unknown) => {
-        const reply: unknown = await send(message);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        return reply;
-      },
-    });
-  });
+  await slowReplies(page);
   await page.getByRole("button", { name: "Add to list" }).click();
   await title.fill("Next thing");
   await expect(page.getByText("History essay")).toBeVisible();
