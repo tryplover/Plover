@@ -529,6 +529,17 @@ describe("task/edit", () => {
     expect(await getLocal("tasks")).toEqual(finished);
   });
 
+  it("reopens the running task when a step is added after its last tick", async () => {
+    await setLocal({
+      tasks: [{ ...task, steps: [], doneAt: T0 }],
+      activeTaskId: "t1",
+    });
+    await edit([]);
+    expect((await getLocal("tasks"))[0]?.doneAt).toBe(T0);
+    await edit([{ id: "new", title: "Cite" }]);
+    expect((await getLocal("tasks"))[0]?.doneAt).toBeNull();
+  });
+
   it("drops the task's check-in when no open step is left to pick", async () => {
     await setLocal({
       tasks: [task],

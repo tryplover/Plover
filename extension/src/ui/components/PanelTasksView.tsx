@@ -27,7 +27,11 @@ export function TasksView(props: TasksViewProps) {
   const form = useTaskForm(ctx);
   function finishEdit({ id, title }: TaskDraft) {
     form.end();
-    ctx.announcer.announce(`Saved “${title.trim()}”.`, `resume-${id}`);
+    const isListed = id !== ctx.local.activeTaskId;
+    ctx.announcer.announce(
+      `Saved “${title.trim()}”.`,
+      isListed ? `resume-${id}` : "add-task",
+    );
   }
   return (
     <>

@@ -47,7 +47,7 @@ it("trims steps and leaves out empty ones", () => {
   ]);
 });
 
-it("leaves out an edit only while its task is finished or deleted", () => {
+it("leaves out an edit only while its task is deleted, or finished and not running", () => {
   const essay = {
     id: "t1",
     title: "Essay",
@@ -56,8 +56,10 @@ it("leaves out an edit only while its task is finished or deleted", () => {
     doneAt: null,
   };
   const edit = draftFromTask(essay);
-  expect(openDraft(edit, [essay])).toBe(edit);
-  expect(openDraft(edit, [{ ...essay, doneAt: 1 }])).toBeNull();
-  expect(openDraft(edit, [])).toBeNull();
-  expect(openDraft(EMPTY, [])).toBe(EMPTY);
+  expect(openDraft(edit, { tasks: [essay], activeTaskId: null })).toBe(edit);
+  const tasks = [{ ...essay, doneAt: 1 }];
+  expect(openDraft(edit, { tasks, activeTaskId: null })).toBeNull();
+  expect(openDraft(edit, { tasks, activeTaskId: "t1" })).toBe(edit);
+  expect(openDraft(edit, { tasks: [], activeTaskId: "t1" })).toBeNull();
+  expect(openDraft(EMPTY, { tasks: [], activeTaskId: null })).toBe(EMPTY);
 });

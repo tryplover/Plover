@@ -80,20 +80,27 @@ const saveTask: Handler<"task/save"> = async ({ task: saved }) => {
 };
 
 const editTask: Handler<"task/edit"> = async ({ taskId, title, steps }) => {
-  const tasks = await getLocal("tasks");
+  const [tasks, activeTaskId] = await Promise.all([
+    getLocal("tasks"),
+    getLocal("activeTaskId"),
+  ]);
   const found = tasks.find((task) => task.id === taskId);
-  if (!found || found.doneAt !== null) return TASK_NOT_FOUND;
+  // Ticking the last step finishes a task while its block still runs, and it can still get a step.
+  if (!found || (found.doneAt !== null && taskId !== activeTaskId))
+    return TASK_NOT_FOUND;
   const wasDone = new Set(
     found.steps.filter((step) => step.done).map((step) => step.id),
   );
+  const editedSteps = steps.map((step) => ({
+    id: step.id,
+    title: step.title,
+    done: wasDone.has(step.id),
+  }));
   const edited = {
     ...found,
     title,
-    steps: steps.map((step) => ({
-      id: step.id,
-      title: step.title,
-      done: wasDone.has(step.id),
-    })),
+    steps: editedSteps,
+    doneAt: editedSteps.every((step) => step.done) ? found.doneAt : null,
   };
   await setLocal({
     tasks: tasks.map((task) => (task.id === taskId ? edited : task)),

@@ -257,7 +257,7 @@ function usePanelContext(
     announcer,
     taskDraft: {
       ...taskDraft,
-      draft: openDraft(taskDraft.draft, local.tasks),
+      draft: openDraft(taskDraft.draft, local),
     },
   };
   return { ctx, error, clearError };

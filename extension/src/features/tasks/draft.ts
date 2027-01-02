@@ -6,7 +6,7 @@ import {
   parseString,
 } from "@/shared/parse";
 import type { TaskStarter } from "@/features/tasks/starters";
-import type { Task } from "@/shared/types";
+import type { LocalState, Task } from "@/shared/types";
 
 export interface DraftStep {
   id: string;
@@ -66,14 +66,16 @@ export function draftFromTask(task: Task): TaskDraft {
   };
 }
 
-/** An edit is left out while its task is finished or deleted, and comes back with Undo. */
+/** An edit is left out while its task is deleted, or finished and no longer running. */
 export function openDraft(
   draft: TaskDraft | null,
-  tasks: Task[],
+  { tasks, activeTaskId }: Pick<LocalState, "tasks" | "activeTaskId">,
 ): TaskDraft | null {
   if (!draft || draft.isNew) return draft;
   const isOpen = tasks.some(
-    (task) => task.id === draft.id && task.doneAt === null,
+    (task) =>
+      task.id === draft.id &&
+      (task.doneAt === null || task.id === activeTaskId),
   );
   return isOpen ? draft : null;
 }

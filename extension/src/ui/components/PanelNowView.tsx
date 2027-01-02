@@ -54,6 +54,14 @@ function runningEdit({ facts, taskDraft }: PanelContext) {
     : null;
 }
 
+/** The popup is 600 px tall at most, so only the timer and the form show during an edit. */
+const isPopupEdit = (ctx: PanelContext) =>
+  ctx.surface === "popup" && runningEdit(ctx) !== null;
+
+/** The start prompt may not take focus from a check-in or from someone typing. */
+const canPromptTakeFocus = (ctx: PanelContext) =>
+  !ctx.local.transient.checkInPending && !runningEdit(ctx);
+
 interface NowViewProps {
   ui: NowUiState;
   ctx: PanelContext;
@@ -135,7 +143,7 @@ function RunningTaskTitle({
 }
 
 function RunningTask({ ctx }: { ctx: PanelContext }) {
-  const form = useTaskForm(ctx, EDIT_BUTTON);
+  const form = useTaskForm(ctx, ctx.local.needsSignIn ? "timer" : EDIT_BUTTON);
   const { activeTask } = ctx.facts;
   const draft = runningEdit(ctx);
   if (draft)
@@ -296,12 +304,12 @@ function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
           activeTask && !checkInPending ? () => markDone(activeTask) : undefined
         }
         autoFocusPause={justStarted && arrived}
-        focusStart={arrived && !checkInPending}
+        focusStart={arrived && canPromptTakeFocus(ctx)}
         awaitingStart={local.transient.awaitingStart}
         buddy={<PeekingBird state={facts.buddy} />}
       />
       {!asking && card}
-      {!(surface === "popup" && (asking || runningEdit(ctx))) && (
+      {!(surface === "popup" && asking) && !isPopupEdit(ctx) && (
         <FocusSwitch ctx={ctx} />
       )}
     </>
@@ -359,13 +367,17 @@ export function NowView(props: NowViewProps) {
     !!local.stopwatch || (watchMode && facts.idle && !local.needsSignIn);
   return (
     <>
-      <NowHeader ctx={ctx} showWatch={showWatch} onWatchMode={setWatchMode} />
+      {!isPopupEdit(ctx) && (
+        <NowHeader ctx={ctx} showWatch={showWatch} onWatchMode={setWatchMode} />
+      )}
       <NowSignIn ctx={ctx} ui={ui} />
-      <CalendarNext
-        events={local.calendar.events}
-        connected={local.calendarConnected}
-        now={now}
-      />
+      {!isPopupEdit(ctx) && (
+        <CalendarNext
+          events={local.calendar.events}
+          connected={local.calendarConnected}
+          now={now}
+        />
+      )}
       <NowBody {...props} showWatch={showWatch} />
     </>
   );
