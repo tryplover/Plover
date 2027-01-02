@@ -1,3 +1,4 @@
+import { EDIT_BLOCKED_REASON } from "@/features/tasks/draft";
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { conflictDuring } from "@/features/calendar/events";
@@ -232,9 +233,7 @@ function menuItems(task: Task, props: SavedTaskRowProps): MenuItem[] {
   return [
     {
       label: "Edit",
-      disabledReason: props.canEdit
-        ? undefined
-        : "Save or close the task you're writing first.",
+      disabledReason: props.canEdit ? undefined : EDIT_BLOCKED_REASON,
       onSelect: () => props.onEdit(task),
     },
     { label: "Just 5 min", onSelect: () => props.tryResume(task, true) },

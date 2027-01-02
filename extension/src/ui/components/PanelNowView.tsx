@@ -5,7 +5,12 @@ import {
   isOnTrial,
   trialEndedNoticeVisible,
 } from "@/features/plan/limits";
-import { emptyDraft } from "@/features/tasks/draft";
+import {
+  canStartEdit,
+  draftFromTask,
+  EDIT_BLOCKED_REASON,
+  emptyDraft,
+} from "@/features/tasks/draft";
 import type { Task } from "@/shared/types";
 import { ActiveSteps } from "@/ui/components/ActiveSteps";
 import { PeekingBird } from "@/ui/components/PeekingBird";
@@ -38,6 +43,16 @@ export function useNowUiState() {
 }
 
 type NowUiState = ReturnType<typeof useNowUiState>;
+
+const EDIT_BUTTON = "edit-task";
+
+/** The open edit of the running task. A check-in or offer comes first, and the text waits. */
+function runningEdit({ facts, taskDraft }: PanelContext) {
+  const { draft } = taskDraft;
+  return draft && draft.id === facts.activeTask?.id && !facts.asking
+    ? draft
+    : null;
+}
 
 interface NowViewProps {
   ui: NowUiState;
@@ -87,7 +102,63 @@ function IdleHero({
   );
 }
 
-function TaskCard({ ctx }: { ctx: PanelContext }) {
+function RunningTaskTitle({
+  ctx,
+  task,
+  onEdit,
+}: {
+  ctx: PanelContext;
+  task: Task;
+  onEdit: () => void;
+}) {
+  const canEdit = canStartEdit(ctx.taskDraft.draft);
+  return (
+    <div className="plover-task-head">
+      <h2 className="plover-task" title={task.title}>
+        {task.title}
+      </h2>
+      {!ctx.local.needsSignIn && (
+        <button
+          type="button"
+          className="plover-btn-secondary"
+          data-focus-target={EDIT_BUTTON}
+          aria-label="Edit task"
+          disabled={!canEdit}
+          title={canEdit ? undefined : EDIT_BLOCKED_REASON}
+          onClick={onEdit}
+        >
+          Edit
+        </button>
+      )}
+    </div>
+  );
+}
+
+function RunningTask({ ctx }: { ctx: PanelContext }) {
+  const form = useTaskForm(ctx, EDIT_BUTTON);
+  const { activeTask } = ctx.facts;
+  const draft = runningEdit(ctx);
+  if (draft)
+    return (
+      <TaskBreakdown
+        {...form.props}
+        draft={draft}
+        onStarted={form.end}
+        onEdited={({ title }) => {
+          form.end();
+          ctx.announcer.announce(`Saved “${title.trim()}”.`, EDIT_BUTTON);
+        }}
+      />
+    );
+  return (
+    <TaskCard
+      ctx={ctx}
+      onEdit={() => activeTask && form.open(draftFromTask(activeTask))}
+    />
+  );
+}
+
+function TaskCard({ ctx, onEdit }: { ctx: PanelContext; onEdit: () => void }) {
   const { local, facts, announcer } = ctx;
   const { titledTask, asking, offer, checkInTask, activeTask } = facts;
   if (!titledTask && !asking) return null;
@@ -99,9 +170,7 @@ function TaskCard({ ctx }: { ctx: PanelContext }) {
             {titledTask.title}
           </p>
         ) : (
-          <h2 className="plover-task" title={titledTask.title}>
-            {titledTask.title}
-          </h2>
+          <RunningTaskTitle ctx={ctx} task={titledTask} onEdit={onEdit} />
         ))}
       {local.transient.checkInPending ? (
         <CheckIn
@@ -213,7 +282,7 @@ function WatchBody({ ctx }: { ctx: PanelContext }) {
 function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
   const { surface, local, now, facts } = ctx;
   const { activeTask, asking } = facts;
-  const card = <TaskCard ctx={ctx} />;
+  const card = <RunningTask ctx={ctx} />;
   const checkInPending = local.transient.checkInPending;
   return (
     <>
@@ -232,7 +301,9 @@ function RunningBody({ ctx, markDone, arrived, justStarted }: NowViewProps) {
         buddy={<PeekingBird state={facts.buddy} />}
       />
       {!asking && card}
-      {!(surface === "popup" && asking) && <FocusSwitch ctx={ctx} />}
+      {!(surface === "popup" && (asking || runningEdit(ctx))) && (
+        <FocusSwitch ctx={ctx} />
+      )}
     </>
   );
 }

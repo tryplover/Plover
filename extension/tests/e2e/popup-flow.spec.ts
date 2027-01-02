@@ -1,5 +1,5 @@
 import { expect, shot, test } from "./fixtures";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 async function openTaskForm(page: Page) {
   await page.getByRole("tab", { name: "Tasks" }).click();
@@ -632,4 +632,182 @@ test("popup: Sign in works while a stopwatch runs", async ({
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("textbox", { name: /email/i })).toBeVisible();
   await shot(page, "popup-signin-stopwatch");
+});
+
+const runningEssay = (stepCount: number) => {
+  const now = Date.now();
+  return {
+    tasks: [
+      {
+        id: "t1",
+        title: "Histroy essay",
+        steps: Array.from({ length: stepCount }, (_, index) => ({
+          id: `s${index}`,
+          title: `Part ${index + 1}`,
+          done: index === 0,
+        })),
+        createdAt: now,
+        doneAt: null,
+        parked: null,
+        lastActiveAt: now,
+      },
+    ],
+    activeTaskId: "t1",
+    timer: {
+      phase: "work",
+      phaseEndsAt: now + 18 * 60_000,
+      blocksCompleted: 0,
+      pausedAt: null,
+    },
+    phaseStartedAt: now - 7 * 60_000,
+    cycleId: "c1",
+  };
+};
+
+async function openRunningPopup(context: BrowserContext, extensionId: string) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 380, height: 600 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  return page;
+}
+
+test("popup: the running task can be edited without stopping the timer", async ({
+  context,
+  extensionId,
+  serviceWorker,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  const start = runningEssay(2);
+  await seed(start);
+  const first = await openRunningPopup(context, extensionId);
+  await shot(first, "popup-running-edit-button");
+  const edit = { name: "Edit task" };
+  await first.getByRole("button", edit).click();
+  await expect(first.getByRole("textbox", edit)).toBeFocused();
+  await first.getByRole("textbox", edit).fill("History essay");
+  await shot(first, "popup-running-edit");
+  await first.close();
+
+  const page = await openRunningPopup(context, extensionId);
+  await expect(page.getByRole("textbox", edit)).toHaveValue("History essay");
+  await page.getByRole("button", { name: "Add step" }).click();
+  await page.getByRole("textbox", { name: "Step 3" }).fill("Cite");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "History essay" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", edit)).toBeFocused();
+  await expect(page.getByRole("checkbox", { name: "Part 1" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Cite" })).toBeVisible();
+  const { timer, activeTaskId } = await serviceWorker.evaluate(() =>
+    chrome.storage.local.get<{ timer: unknown; activeTaskId: string }>([
+      "timer",
+      "activeTaskId",
+    ]),
+  );
+  expect({ timer, activeTaskId }).toEqual({
+    timer: start.timer,
+    activeTaskId: "t1",
+  });
+
+  await page.getByRole("button", edit).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", edit)).toBeFocused();
+});
+
+for (const steps of [0, 2, 5, 12])
+  test(`popup: editing a running task with ${steps} steps keeps Save in view`, async ({
+    context,
+    extensionId,
+    signIn,
+    seed,
+  }) => {
+    await signIn();
+    await seed(runningEssay(steps));
+    const page = await openRunningPopup(context, extensionId);
+    await page.getByRole("button", { name: "Edit task" }).click();
+    await shot(page, `popup-running-edit-${steps}`);
+    for (const name of ["Save", "Pause"])
+      await expect(
+        page.getByRole("button", { name, exact: true }),
+      ).toBeInViewport({ ratio: 1 });
+  });
+
+test("popup: marking a task done mid-edit closes its form, and Undo brings the text back", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed(runningEssay(2));
+  const page = await openRunningPopup(context, extensionId);
+  const title = page.getByRole("textbox", { name: "Edit task" });
+  await page.getByRole("button", { name: "Edit task" }).click();
+  await title.fill("History essay");
+  await page.getByRole("button", { name: "Mark task done" }).click();
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await expect(page.getByText("All done. What's next?")).toBeVisible();
+  await expect(title).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(title).toHaveValue("History essay");
+});
+
+test("popup: a check-in waits above an edit without losing its text", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+  serviceWorker,
+}) => {
+  await signIn();
+  await seed(runningEssay(3));
+  const page = await openRunningPopup(context, extensionId);
+  const title = page.getByRole("textbox", { name: "Edit task" });
+  await page.getByRole("button", { name: "Edit task" }).click();
+  await title.fill("History essay");
+  const setPending = (checkInPending: boolean) =>
+    serviceWorker.evaluate(async (pending) => {
+      const { transient } = await chrome.storage.local.get<{
+        transient?: object;
+      }>("transient");
+      await chrome.storage.local.set({
+        transient: {
+          checkInTaskId: null,
+          nudgeText: null,
+          nudgeUntil: 0,
+          celebrateUntil: 0,
+          extendOffer: false,
+          awaitingStart: false,
+          ...transient,
+          checkInPending: pending,
+        },
+      });
+    }, checkInPending);
+  await setPending(true);
+  await expect(title).toHaveCount(0);
+  await setPending(false);
+  await expect(title).toHaveValue("History essay");
+});
+
+test("panel: the running task can be edited in the in-page panel", async ({
+  context,
+  extensionId,
+  signIn,
+  seed,
+}) => {
+  await signIn();
+  await seed(runningEssay(2));
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto(`chrome-extension://${extensionId}/panel.html`);
+  await page.getByRole("button", { name: "Edit task" }).click();
+  await page.getByRole("textbox", { name: "Edit task" }).fill("History essay");
+  await shot(page, "panel-running-edit");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "History essay" }),
+  ).toBeVisible();
 });

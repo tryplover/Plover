@@ -2,14 +2,10 @@ import { useState } from "react";
 import type { TaskDraft } from "@/features/tasks/draft";
 import type { PanelContext } from "@/ui/components/panel-layout";
 
-export function useTaskForm({
-  local,
-  now,
-  workMinutes,
-  facts,
-  taskDraft,
-  announcer,
-}: PanelContext) {
+export function useTaskForm(
+  { local, now, workMinutes, facts, taskDraft, announcer }: PanelContext,
+  focusOnClose = "add-task",
+) {
   const [openedHere, setOpenedHere] = useState(false);
   const end = () => taskDraft.change(null);
   return {
@@ -27,7 +23,7 @@ export function useTaskForm({
       now,
       onClose() {
         end();
-        announcer.requestFocus("add-task");
+        announcer.requestFocus(focusOnClose);
       },
     },
   };

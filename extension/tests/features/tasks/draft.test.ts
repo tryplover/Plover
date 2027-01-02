@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
 import {
+  draftFromTask,
   emptyDraft,
   filledSteps,
   isBlankDraft,
+  openDraft,
   parseTaskDraft,
 } from "@/features/tasks/draft";
 
@@ -43,4 +45,19 @@ it("trims steps and leaves out empty ones", () => {
   expect(filledSteps({ ...EMPTY, steps })).toEqual([
     { id: "a", title: "Outline" },
   ]);
+});
+
+it("leaves out an edit only while its task is finished or deleted", () => {
+  const essay = {
+    id: "t1",
+    title: "Essay",
+    steps: [],
+    createdAt: 1,
+    doneAt: null,
+  };
+  const edit = draftFromTask(essay);
+  expect(openDraft(edit, [essay])).toBe(edit);
+  expect(openDraft(edit, [{ ...essay, doneAt: 1 }])).toBeNull();
+  expect(openDraft(edit, [])).toBeNull();
+  expect(openDraft(EMPTY, [])).toBe(EMPTY);
 });

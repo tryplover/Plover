@@ -31,6 +31,7 @@ import { useTaskDraft } from "@/ui/hooks/useTaskDraft";
 import { useExtensionState } from "@/ui/hooks/useExtensionState";
 import { useScrollEdges } from "@/ui/hooks/useScrollEdges";
 import "./Panel.css";
+import { openDraft } from "@/features/tasks/draft";
 
 interface PanelReadyProps {
   surface: PanelSurface;
@@ -254,7 +255,10 @@ function usePanelContext(
     facts,
     run,
     announcer,
-    taskDraft,
+    taskDraft: {
+      ...taskDraft,
+      draft: openDraft(taskDraft.draft, local.tasks),
+    },
   };
   return { ctx, error, clearError };
 }

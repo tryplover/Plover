@@ -242,6 +242,48 @@ body:has(> #root > .plover-surface-popup) {
   font-weight: 600;
   line-height: 1.3;
 }
+.plover-task-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.plover-task-head > h2.plover-task {
+  flex: 1;
+  min-width: 0;
+}
+.plover-task-head > button {
+  position: relative;
+  flex: none;
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.plover-task-head > button::before {
+  content: "";
+  position: absolute;
+  inset: -11px -4px;
+}
+.plover-surface-popup .plover-view:has(> .plover-run ~ .plover-breakdown) {
+  .plover-peek {
+    display: none;
+  }
+  .plover-run {
+    padding-top: 0;
+  }
+  .plover-timer {
+    --ring-size: 104px;
+  }
+  .plover-breakdown,
+  .plover-breakdown > form:has(> .plover-steps) {
+    flex-shrink: 1;
+    min-height: 0;
+  }
+  .plover-breakdown .plover-steps:not(:empty) {
+    min-height: 60px;
+  }
+}
 .plover-run {
   position: relative;
   padding-top: 74px;
@@ -291,7 +333,8 @@ body:has(> #root > .plover-surface-popup) {
 }
 .plover-view
   > :is(.plover-card-fill, .plover-watch)
-  > :is(.plover-task, .plover-eyebrow) {
+  > :is(.plover-task, .plover-eyebrow),
+.plover-task-head > .plover-task {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

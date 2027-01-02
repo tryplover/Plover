@@ -152,6 +152,7 @@ test("a long step list ends on a whole row", async ({
         return crosses(box.top) || crosses(bottom);
       }).length;
     });
+  await expectFullTarget(page.getByRole("button", { name: "Edit task" }));
   await expect.poll(cutRows).toBe(0);
   await expectFullTarget(more);
   await shot(page, "popup-steps-whole-rows");

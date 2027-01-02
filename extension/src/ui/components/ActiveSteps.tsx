@@ -82,6 +82,12 @@ function keepVisible(list: HTMLUListElement, row: HTMLElement) {
     list.scrollTop = wholeRowOffset(list, row);
 }
 
+// The list grows when its "more steps" line goes, which can push the focused step out of the panel.
+function keepFocusVisible(list: HTMLUListElement | null) {
+  const focused = document.activeElement;
+  if (list?.contains(focused)) focused?.scrollIntoView({ block: "nearest" });
+}
+
 function nextOffset(list: HTMLUListElement): number {
   const next = hiddenBelow(list)[0];
   if (next && next.offsetTop > list.scrollTop)
@@ -134,6 +140,7 @@ function useStepsViewport(
     if (fresh) pinned.current = false;
     if (listRef.current && currentRef.current && !pinned.current)
       keepVisible(listRef.current, currentRef.current);
+    if (!fresh) keepFocusVisible(listRef.current);
     measure();
   });
   const listHandlers = {

@@ -1,8 +1,8 @@
 import {
+  canStartEdit,
   draftFromStarter,
   draftFromTask,
   emptyDraft,
-  isBlankDraft,
   type TaskDraft,
 } from "@/features/tasks/draft";
 import { sortSavedTasks } from "@/features/tasks/parking";
@@ -75,7 +75,7 @@ function TaskList({
         events={local.calendar.events}
         workMinutes={workMinutes}
         now={now}
-        canEdit={!draft || isBlankDraft(draft)}
+        canEdit={canStartEdit(draft)}
         onEdit={(task) => openForm(draftFromTask(task))}
         onMarkDone={markDone}
         onDelete={deleteTask}

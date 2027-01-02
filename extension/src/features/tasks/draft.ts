@@ -66,6 +66,25 @@ export function draftFromTask(task: Task): TaskDraft {
   };
 }
 
+/** An edit is left out while its task is finished or deleted, and comes back with Undo. */
+export function openDraft(
+  draft: TaskDraft | null,
+  tasks: Task[],
+): TaskDraft | null {
+  if (!draft || draft.isNew) return draft;
+  const isOpen = tasks.some(
+    (task) => task.id === draft.id && task.doneAt === null,
+  );
+  return isOpen ? draft : null;
+}
+
+/** There is one draft, so an edit may not replace another task's unsaved text. */
+export const canStartEdit = (draft: TaskDraft | null): boolean =>
+  !draft || isBlankDraft(draft);
+
+export const EDIT_BLOCKED_REASON =
+  "Save or close the task you're writing first.";
+
 export function isBlankDraft({ isNew, title, steps }: TaskDraft): boolean {
   return (
     isNew &&
