@@ -161,9 +161,11 @@ async function openPinStep(
     });
   }, pinned);
   await page.goto(`chrome-extension://${extensionId}/welcome.html`);
-  await page.getByRole("button", { name: "Get started" }).click();
-  await page.getByRole("button", { name: "Choose distractions" }).click();
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  // Welcome ignores clicks while two steps are on screen, sliding past each other.
+  for (const name of ["Get started", "Choose distractions", "Skip for now"]) {
+    await expect(page.locator(".welcome-step")).toHaveCount(1);
+    await page.getByRole("button", { name }).click();
+  }
   await expect(
     page.getByRole("heading", { name: "Pin me so I'm one click away" }),
   ).toBeVisible();
